@@ -988,7 +988,7 @@ void Rage_Shield(int client, const char[] ability, ConfigData cfg)
 		if(!IsChosen(cfg, group, Group_Boss))
 			continue;
 		
-		int count = GetGroup(client, group, cfg, players);
+		int count = GetGroup(client, group, cfg, players, false);	// "angle" is that of the shield here
 		for(int i; i < count; i++)
 		{
 			int target = players[i];

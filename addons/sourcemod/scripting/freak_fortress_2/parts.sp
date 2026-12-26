@@ -59,7 +59,7 @@ stock float GetMaxDistance(ConfigData cfg)
 }
 
 // The living players of a group. "distance" limits enemies and allies, and so does "angle": how far they can be from where the boss looks
-stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAYERS])
+stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAYERS], bool aimed = true)
 {
 	int count;
 	switch(group)
@@ -78,7 +78,7 @@ stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAY
 		{
 			float distance = cfg ? GetMaxDistance(cfg) : NO_LIMIT;
 			distance *= distance;
-			float angle = cfg ? cfg.GetFloat("angle") : 0.0;
+			float angle = cfg && aimed ? cfg.GetFloat("angle") : 0.0;
 			
 			float pos1[3], pos2[3];
 			GetClientAbsOrigin(client, pos1);
