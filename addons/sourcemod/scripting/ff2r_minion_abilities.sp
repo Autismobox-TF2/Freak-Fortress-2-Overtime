@@ -12,8 +12,8 @@
 	"rage_target_boss"	// Turns the target into a boss on the same team as this boss
 	{
 		"slot"			"0"		// Ability slot
-		"minion"		"false"	// If the new boss doesn't have to die for the round to end
-		"allow bosses"	"false"	// If this works on a target that is already a boss
+		"minion"		"false"	// If the new boss doesn't need to die for the round to end
+		"allow bosses"	"false"	// If it works on targets who are already a boss
 		
 		"character"
 		{
@@ -23,14 +23,14 @@
 		"plugin_name"	"ff2r_minion_abilities"
 	}
 	
-	"special_respawn"	// Enemies come back after they die, a few times. The round still ends when all of them are dead
+	"special_respawn"	// Enemies respawn a limited number of times. The round still ends when all enemies are dead
 	{
-		"lives"			"2"			// How often every enemy can come back
-		"delay"			"10.0"		// Time before they do
-		"place"			"2"			// Where (0=Where they died, 1=At a random teammate, 2=At their spawn)
-		"uber"			"5.0"		// How long they are invulnerable after
-		"model"			"models/props_mvm/mvm_revive_tombstone.mdl"	// Model that stands where they died until then
-		"text"			"You will be back in %d seconds. Lives left: %d"	// Shown to the player who died
+		"lives"			"2"			// Respawns per enemy
+		"delay"			"10.0"		// Respawn time
+		"place"			"2"			// Respawn location (0=Where they died, 1=At a random teammate, 2=At their spawn)
+		"uber"			"5.0"		// Invulnerability duration after respawning
+		"model"			"models/props_mvm/mvm_revive_tombstone.mdl"	// Model left where they died until they respawn
+		"text"			"You will be back in %d seconds. Lives left: %d"	// Text shown to the dead player
 		
 		"plugin_name"	"ff2r_minion_abilities"
 	}
@@ -40,34 +40,34 @@
 		"mvm/mvm_revive.wav"	""
 	}
 	
-	"special_revive_markers"	// Enemies leave a marker when they die, which a Medic can heal to bring them back
+	"special_revive_markers"	// Dead enemies leave a revive marker that Medics can heal
 	{
-		"duration"		"30.0"		// How long a marker stays, 0 to keep it
-		"enemies"		"true"		// If enemies leave one
-		"allies"		"false"		// If the boss's minions leave one
-		"limit"			"0"			// How often the same player leaves one in a round (0=Always)
+		"duration"		"30.0"		// Marker duration. 0 means no limit
+		"enemies"		"true"		// If enemies leave a marker
+		"allies"		"false"		// If the boss's minions leave a marker
+		"limit"			"0"			// Max markers per player each round (0=No limit)
 		
 		"plugin_name"	"ff2r_minion_abilities"
 	}
 	
-	"rage_revive_boss"	// Brings back dead bosses of the same team
+	"rage_revive_boss"	// Revives dead teammate bosses
 	{
 		"slot"			"0"			// Ability slot
-		"amount"		"1"			// How many
-		"health"		"0.2"		// Part of their full health
+		"amount"		"1"			// Amount of bosses to revive
+		"health"		"0.2"		// Fraction of their max health
 		
 		"plugin_name"	"ff2r_minion_abilities"
 	}
 	
-	"rage_switch_team"	// Players fight for the boss for a while. Whoever dies goes back at once. The last enemy never switches
+	"rage_switch_team"	// Makes players fight for the boss for a while. Ends on death. The last enemy never switches
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"8.0"		// How long they stay on the boss's team, 0 for the rest of the round
-		"uber"			"1.0"		// How long they are invulnerable after switching
+		"duration"		"8.0"		// Duration. 0 lasts the rest of the round
+		"uber"			"1.0"		// Invulnerability duration after switching
 		"target"		"false"		// If the target switches
 		"enemies"		"true"		// If enemies switch
 		"distance"		"800.0"		// Max distance of enemies
-		"back"			"false"		// If everyone who switched goes back instead
+		"back"			"false"		// If to return everyone who switched instead
 		
 		"plugin_name"	"ff2r_minion_abilities"
 	}
@@ -77,19 +77,19 @@
 		"ambient/halloween/mysterious_perc_01.wav"	""
 	}
 	
-	"special_rolling"	// Rolls forward all the time, such as a minion that is a rock. A and D or the mouse turn it, and it hurts who it rolls over
+	"special_rolling"	// Constantly rolls forward and hurts enemies on contact, such as a boulder minion. Steered with A and D or the mouse
 	{
-		"minimum speed"	"440.0"		// Slowest speed on the ground, half of it in midair. Everyone gets a random one
-		"maximum speed"	"600.0"		// Fastest speed on the ground
-		"turn"			"120.0"		// Degrees it can turn every second
+		"minimum speed"	"440.0"		// Minimum random speed on the ground. Halved in midair
+		"maximum speed"	"600.0"		// Maximum random speed on the ground
+		"turn"			"120.0"		// Turn speed in degrees per second
 		"damage"		"40.0"		// Damage to enemies
-		"push"			"3.0"		// How hard it throws enemies away, multiplies its speed
-		"interval"		"12.0"		// Time before it can hurt the same enemy again
-		"reach"			"70.0"		// How close to the middle it hurts enemies
-		"height"		"103.0"		// How high it reaches
+		"push"			"3.0"		// Knockback multiplier based on speed
+		"interval"		"12.0"		// Time before the same enemy can get hurt again
+		"reach"			"70.0"		// Hit radius
+		"height"		"103.0"		// Hit height
 		"buildings"		"true"		// If it destroys buildings
-		"max damage"	"50.0"		// The most damage it takes from one hit. 0 for no limit
-		"particle"		""			// Particle effect on enemies it hits
+		"max damage"	"50.0"		// Max damage taken per hit. 0 means no limit
+		"particle"		""			// Particle effect on hit
 		
 		"plugin_name"	"ff2r_minion_abilities"
 	}
@@ -107,18 +107,18 @@
 	"rage_minions"	// Brings dead players back as minions
 	{
 		"slot"				"0"			// Ability slot
-		"amount"			"n/3 + 1"	// How many (Can be a formula)
-		"limit"				"0"			// Brings nobody back while this many minions are alive on the boss's team, 0 for no limit (Can be a formula)
-		"killed"			"false"		// If only the player the boss just killed comes back, where they died. For a kill slot
-		"killed within"		"0.0"		// With "killed", for another slot: how long ago the last kill can be. Each kill works once. 0 for no limit
-		"sentry"			"false"		// If one dead player comes back at each Sentry Gun of the boss that is upgraded, which is then gone. The slot isn't used
+		"amount"			"n/3 + 1"	// Amount of minions (Can be a formula)
+		"limit"				"0"			// Max minions alive on the boss's team. 0 means no limit (Can be a formula)
+		"killed"			"false"		// If to only revive the player the boss just killed, where they died. For a kill slot
+		"killed within"		"0.0"		// Max time since the last kill with "killed" in other slots. Each kill works once. 0 means no limit
+		"sentry"			"false"		// If a dead player spawns at each of the boss's upgraded sentry guns. Uses up the sentry gun and ignores the slot
 		"die on boss death"	"true"		// If they die when the boss dies
-		"allow bosses"		"false"		// If dead bosses can come back too, as something else
+		"allow bosses"		"false"		// If dead bosses can become minions too
 		"rival"				"false"		// If they join the other team
-		"move to spawn"		"false"		// If they start in the spawn room instead of at the boss
-		"low prio"			"false"		// If they can become another kind of minion later, also while they are alive
+		"move to spawn"		"false"		// If they start in the spawn room. Start at the boss if false
+		"low prio"			"false"		// If they can turn into another kind of minion later, even while alive
 		"high prio"			"false"		// If they count as real players instead of minions
-		"weapons only"		"false"		// If the character is only for their weapons and looks, and they aren't bosses
+		"weapons only"		"false"		// If the character is only used for weapons and looks. They don't count as bosses
 		
 		"character"
 		{

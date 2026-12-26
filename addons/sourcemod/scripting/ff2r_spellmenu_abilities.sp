@@ -2,7 +2,7 @@
 	A menu of spells, based on "special_menu_manager" of ff2r_menu_abilities. That one is enough for a boss
 	that doesn't use "jarate", "hud", "button", "mode", "hidden", "full" or "onhit".
 	
-	"special_spell_menu"	// Gives a menu of spells, with its own kinds of mana
+	"special_spell_menu"	// Gives a spell menu with multiple types of mana
 	{
 		"slot"		"0"			// Ability slot to count for refresh rage flag
 		"tickrate"	"0.1"		// Menu tick rate
@@ -12,24 +12,24 @@
 		// 1: On Kill
 		// 2: On Spell Cast
 		// 4: On Rage (Uses "slot")
-		"jarate"	"0.0"		// Seconds without spells after being hit by Jarate
-		"hud"		"false"		// If to show mana and spells as text instead of a menu. The spells need a "button"
-		"x"			"-1.0"		// Where that text is, from left to right (-1.0=Center)
-		"y"			"0.72"		// And from top to bottom
-		"color"		"255 ; 255 ; 255"	// Red ; Green ; Blue of that text
+		"jarate"	"0.0"		// Time without spells after getting hit by Jarate
+		"hud"		"false"		// If to show mana and spells as text instead of a menu. Spells need a "button"
+		"x"			"-1.0"		// Horizontal position of the text (-1.0=Center)
+		"y"			"0.72"		// Vertical position of the text
+		"color"		"255 ; 255 ; 255"	// Red ; Green ; Blue of the text
 		
 		"manas"
 		{
-			"0"	// Ability Slot, eg. 0 syncs with RAGE meter. Don't use slots 1, 2, 3 or your going to have a bad time.
+			"0"	// Ability slot, e.g. 0 syncs with the RAGE meter. Don't use slots 1, 2, 3 or you're going to have a bad time.
 			{
-				"name"		"MP"	// Name, can use "name_en", etc. If left blank, section name is used instead
+				"name"		"MP"	// Name. Can use "name_en", etc. Uses the section name if left blank
 				"start"		"0.0"	// Starting amount
 				"maximum"	"100.0"	// Maximum amount
 				
-				"display"	"0.0"	// Starting display amount. If left blank, "start" is used
-				"rolling"	"0.0"	// Rolling animation speed. Does nothing with "hud" "true"
-				"hidden"	"false"	// If to show it at the spells it pays for, as a number of charges, and not on its own
-				"mode"		"-1"	// Only shown and gained in this mode (-1=Always), see "rage_menu_mode"
+				"display"	"0.0"	// Starting display amount. Uses "start" if left blank
+				"rolling"	"0.0"	// Rolling animation speed. Doesn't work with "hud"
+				"hidden"	"false"	// If to show it as charges next to its spells instead of on its own
+				"mode"		"-1"	// Mode to show and gain this mana in (-1=Always). See "rage_menu_mode"
 				
 				"ontick"		"0.0"	// Gain every menu tick
 				"onkill"		"0.0"	// Gain on a kill
@@ -38,10 +38,10 @@
 				"onbossdeath"	"0.0"	// Gain when a boss dies
 				"onhurt"		"0.0"	// Gain for every point of damage taken
 				"ondamage"		"0.0"	// Gain for every point of damage dealt
-				"onhit"			"0.0"	// Gain every time the boss hurts someone, however much
+				"onhit"			"0.0"	// Gain per hit
 				"onairblast"	"0.0"	// Gain when airblasted
 				
-				"full"			""		// Slot to activate the first time it reaches the maximum
+				"full"			""		// Slot to activate the first time it's full
 			}
 		}
 		
@@ -49,12 +49,12 @@
 		{
 			"0"	// Sorted in number and ABC order
 			{
-				"name"		"RAGE"	// Name, can use "name_en", etc. If left blank, section name is used instead
+				"name"		"RAGE"	// Name. Can use "name_en", etc. Uses the section name if left blank
 				"delay"		"10.0"	// Initial cooldown
 				"cooldown"	"30.0"	// Cooldown on use
 				"global cooldown"	"30.0"	// Like 'cooldown', but applies to all spells
-				"low"		"8"		// Lowest ability slot to activate. If left blank, "high" is used
-				"high"		"8"		// Highest ability slot to activate. If left blank, "low" is used
+				"low"		"8"		// Lowest slot to activate. Uses "high" if left blank
+				"high"		"8"		// Highest slot to activate. Uses "low" if left blank
 				"flags"		"1"		// Casting flags
 				// 1: Magic (Sapper effect prevents casting)
 				// 2: Mind (Stun effects DOESN'T prevent casting)
@@ -64,8 +64,8 @@
 				// 32: Grounded (Requires being on the ground to cast)
 				// 64: Priority (Will always appear when "limit" is on)
 				
-				"button"	""		// Button that casts it right away (attack, jump, duck, alt-fire, reload, special, medic)
-				"mode"		"-1"	// Only there in this mode (-1=Always), see "rage_menu_mode". Can be a list such as "1 ; 2"
+				"button"	""		// Button to cast it (attack, jump, duck, alt-fire, reload, special, medic)
+				"mode"		"-1"	// Mode to show this spell in (-1=Always). See "rage_menu_mode". Can be a list, such as "1 ; 2"
 				
 				"cost"	// Contains two different methods
 				{
@@ -83,22 +83,22 @@
 		"plugin_name"	"ff2r_spellmenu_abilities"
 	}
 	
-	"rage_menu_mode"	// Changes which spells the menu has. A boss starts in mode 0
+	"rage_menu_mode"	// Changes the spells in the menu. Bosses start in mode 0
 	{
 		"slot"		"0"			// Ability slot
-		"mode"		"-1"		// Mode to go to (-1=The next one)
-		"modes"		"2"			// Number of modes, for going to the next one
-		"low"		"8"			// Slot to activate in mode 0, mode 1 activates the one after it, and so on. If left blank, none
+		"mode"		"-1"		// Mode to switch to (-1=The next one)
+		"modes"		"2"			// Amount of modes to cycle through
+		"low"		"8"			// Slot to activate in mode 0. Mode 1 uses the slot after it, and so on. None if left blank
 		
 		"plugin_name"	"ff2r_spellmenu_abilities"
 	}
 	
-	"rage_mana"	// Changes how much of a mana of the menu the boss has
+	"rage_mana"	// Changes the boss's mana
 	{
 		"slot"		"0"			// Ability slot
-		"mana"		"0"			// Which mana, as in "manas"
-		"multiply"	"1.0"		// What it is multiplied by. A range such as "0.0 ; 2.0" for a random number
-		"add"		"0.0"		// How much is added after that, or taken away when below 0. Can be a range too
+		"mana"		"0"			// Mana number from "manas"
+		"multiply"	"1.0"		// Mana multiplier. "0.0 ; 2.0" picks a random number in that range
+		"add"		"0.0"		// Mana to add after multiplying. Below 0 removes mana. Can be a range too
 		
 		"plugin_name"	"ff2r_spellmenu_abilities"
 	}
