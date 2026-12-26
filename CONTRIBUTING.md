@@ -141,23 +141,6 @@ Only pull requests in our own repositories may open before that. Until the revie
 
 > 🤖 Written by an agent. Not yet reviewed by a human.
 
-## Sending changes to the original project
-
-Work is merged into this fork's `main` first. An agent posts nothing on [Batfoxkid's repository](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite) without the project owner's approval of that exact text.
-
-For a bug report:
-
-1. Reproduce the bug on a server. Do not report a bug found only by reading the code.
-2. The agent writes the whole issue, using that repository's bug report template, and shows it to the owner.
-3. The owner reads it and approves it, or asks for changes. Each issue is approved separately.
-4. Only then is it posted, with this opening:
-
-> 🤖 Written by an agent, but I (human) reviewed it before posting.
-
-The owner answers any replies. Pull requests to that repository wait until its maintainer has said that agent-written code is welcome.
-
-To keep changes easy to send, keep each one small and do not reformat code you are not changing.
-
 ## Documenting an ability
 
 Every ability and every setting has a description in the comment at the top of its plugin. `tools/list_parts.py` turns those comments into [docs/parts.json](docs/parts.json), the list that the boss creator website reads.
