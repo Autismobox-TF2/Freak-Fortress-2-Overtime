@@ -67,7 +67,7 @@
 		"duration"		"6.0"								// Overlay duration
 		"blind"			"0"									// If to blind the player (1 = Last Only, 2 = All)
 		"muffle"		"1"									// If to confuse the player (1 = Last Only, 2 = All)
-		"distance"		"600.0"								// Max distance. No max range if left blank, but Batfoxkid's version reaches nobody then
+		"distance"		"600.0"								// Max distance. No max range if removed, but Batfoxkid's version reaches nobody then
 		
 		"count"			"12"		// Amount of phases
 		"delay"			"1.0 / n"	// Delay between phases (n is phase here)
@@ -145,7 +145,7 @@
 		"duration"		"6.0"								// Overlay duration
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
-		"distance"		"600.0"								// Max distance. No max range if left blank, but Batfoxkid's version reaches nobody then
+		"distance"		"600.0"								// Max distance. No max range if removed, but Batfoxkid's version reaches nobody then
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}

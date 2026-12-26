@@ -5360,7 +5360,7 @@
 				{
 					"name": "distance",
 					"example": "600.0",
-					"description": "Max distance. No max range if left blank, but Batfoxkid's version reaches nobody then",
+					"description": "Max distance. No max range if removed, but Batfoxkid's version reaches nobody then",
 					"type": "number"
 				},
 				{
@@ -5662,7 +5662,7 @@
 				{
 					"name": "distance",
 					"example": "600.0",
-					"description": "Max distance. No max range if left blank, but Batfoxkid's version reaches nobody then",
+					"description": "Max distance. No max range if removed, but Batfoxkid's version reaches nobody then",
 					"type": "number"
 				}
 			]
