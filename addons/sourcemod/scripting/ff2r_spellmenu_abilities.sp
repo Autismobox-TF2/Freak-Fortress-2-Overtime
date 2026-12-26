@@ -33,8 +33,8 @@
 				
 				"ontick"		"0.0"	// Gain every menu tick
 				"onkill"		"0.0"	// Gain on a kill
-				"ondeath"		"0.0"	// Gain when any player dies, whoever killed them
-				"onallydeath"	"0.0"	// Gain when a teammate of the boss dies
+				"ondeath"		"0.0"	// Gain when any player dies
+				"onallydeath"	"0.0"	// Gain when a teammate dies
 				"onbossdeath"	"0.0"	// Gain when a boss dies
 				"onhurt"		"0.0"	// Gain for every point of damage taken
 				"ondamage"		"0.0"	// Gain for every point of damage dealt
