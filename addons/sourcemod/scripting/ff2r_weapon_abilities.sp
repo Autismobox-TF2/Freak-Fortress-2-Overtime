@@ -8,6 +8,7 @@
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
+	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
 	
 	"rage_target_copy_weapons"	// Copies the target's weapons
 	{
@@ -95,6 +96,7 @@
 	{
 		"slot"			"0"								// Ability slot
 		"classname"		"tf_weapon_compound_bow"		// Weapon classname
+		// "name" is the old name of "classname" and still works
 		"attributes"	"2 ; 3.0 ; 6 ; 0.5 ; 37 ; 0.0"	// Weapon attributes (Values can be formulas)
 		"weapon slot"	"0"								// Weapon slot to replace. Based on the classname if left blank. -2 replaces all weapons
 		"index"			"1005"							// Weapon index
@@ -109,8 +111,8 @@
 		"worldmodel"	""								// Weapon model
 		"alpha"			"255"							// Weapon alpha
 		"red"			"255"							// Weapon color
-		"green"			"255"
-		"blue"			"255"
+		"green"			"255"							// Weapon green
+		"blue"			"255"							// Weapon blue
 		"class"			""								// Class to give the weapon as
 		"force switch"	"false"							// If to force a weapon switch
 		"lifetime"		""								// Weapon lifetime. Doesn't replace the current weapon if set

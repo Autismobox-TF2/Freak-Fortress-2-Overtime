@@ -8,6 +8,7 @@
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
+	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
 	
 	"rage_target_boss"	// Turns the target into a boss on the same team as this boss
 	{
@@ -15,7 +16,7 @@
 		"minion"		"false"	// If the new boss doesn't need to die for the round to end
 		"allow bosses"	"false"	// If it works on targets who are already a boss
 		
-		"character"
+		"character"	// Boss config of the new boss
 		{
 			// Boss Config
 		}
@@ -120,7 +121,7 @@
 		"high prio"			"false"		// If they count as real players instead of minions
 		"weapons only"		"false"		// If the character is only used for weapons and looks. They don't count as bosses
 		
-		"character"
+		"character"	// Boss config of the minions
 		{
 			// Boss Config
 		}

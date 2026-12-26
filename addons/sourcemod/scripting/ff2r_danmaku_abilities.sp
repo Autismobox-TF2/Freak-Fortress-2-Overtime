@@ -6,7 +6,7 @@
 		"duration"	"15.0"	// Damage multiplier duration
 		"scare"		"400.0"	// Victim reaction range
 
-		"conditions"
+		"conditions"	// Conditions for the boss
 		{
 			"28"	"15.0"	// Index and Duration
 		}
@@ -68,16 +68,13 @@
 		"rageonkill"	"5.0"		// RAGE gain on kill
 		"critmulti"		"0.5"		// Crit damage multiplier
 
-		// Class to randomly swap to and their model
-		// If model is blank, bonemerge is used instead
-		"classes"
+		"classes"	// Class to randomly swap to and their model. Uses bonemerge if the model is blank
 		{
 			"soldier"	""
 			"medic"		""
 		}
 
-		// Weapons to swap to, either randomly or based on class
-		"weapons"
+		"weapons"	// Weapons to swap to, either randomly or based on class
 		{
 			"0"
 			{
@@ -97,8 +94,7 @@
 			}
 		}
 
-		// Difficulty levels and modifiers to weapons
-		"difficulty"
+		"difficulty"	// Difficulty levels and modifiers to weapons
 		{
 			"basediff"	"1"		// Default starting difficulty
 			"tracker"	"1"		// Raise and decrease difficulty per map with wins/losses (2 for mapless)
@@ -145,13 +141,13 @@
 	{
 		// If a weapon is found, it will override the specific attribute (over FF2 weapon changes)
 		// If "strip" is on, it will remove ALL attributes including FF2 weapon changes
-		"CWX"
+		"CWX"	// Weapons from Custom Weapons X
 		{
 		}
-		"Indexes"
+		"Indexes"	// Weapons by item index
 		{
 		}
-		"Classnames"
+		"Classnames"	// Weapons by classname
 		{
 		}
 		

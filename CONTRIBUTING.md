@@ -67,6 +67,52 @@ The owner answers any replies. Pull requests to that repository wait until its m
 
 To keep changes easy to send, keep each one small and do not reformat code you are not changing.
 
+## Documenting an ability
+
+Every ability and every setting has a description in the comment at the top of its plugin. `tools/list_parts.py` turns those comments into [docs/parts.json](docs/parts.json), the list that the boss creator website reads.
+
+When you add or change an ability:
+
+1. Add it to the comment at the top of its plugin, with every setting the code reads. Give each setting an example value and a description:
+
+   ```
+   "rage_example"	// Heals players
+   {
+   	"slot"		"0"		// Ability slot
+   	"amount"	"100.0"	// Health to give
+   	"distance"	""		// Max distance of enemies and allies
+
+   	"plugin_name"	"ff2r_status_abilities"
+   }
+   ```
+2. Run `python3 tools/list_parts.py`, and commit `docs/parts.json` with your change.
+3. Run `python3 tools/check_parts.py`. Every pull request runs it too, and it fails when:
+   - an ability in the code isn't in the comment, or the other way around
+   - the code reads a setting that the ability doesn't list
+   - an ability or setting has no description, or one of more than 200 characters
+   - `docs/parts.json` is out of date
+
+The check reads the code as text, so it can miss a setting. When it can't tell which ability a setting belongs to, it accepts the setting if the comment has it anywhere. It also can't tell if a description is right or reads well. The reviewer looks at both.
+
+A setting that works for every ability of a plugin can be explained once, above the first ability. An old name that still works gets a line of its own that starts with `//`.
+
+### Writing a description
+
+Write what happens in the game, short and in the words players use, such as cooldown, radius and multiplier.
+
+| Instead of | Write | Why |
+| --- | --- | --- |
+| Sentry Guns lose control: they turn around and fire rockets | Sentry guns start spinning around and firing rockets | Say what happens. Don't announce it and then explain it after a colon |
+| Lightning that hits the closest enemy, then the closest one to them, and so on | Lightning that chains between enemies near each other | Name the effect instead of going through its steps |
+| Damage of every jump, compared to the one before | Damage multiplier of consecutive jumps | Use the usual gaming word |
+| The boss attacks by itself | The boss attacks automatically | Use the usual gaming word |
+| If every second attack uses the other fist, with fists | If every second attack uses the other fist | Leave out what is already clear |
+| Max distance from the boss. If left blank, there is no limit | Max distance from the boss. No max range if left blank | Put the result first, then the condition |
+| If the rockets count as the boss's and hurt the Engineer's team. If false, they hurt the boss and the Engineer | If the rockets count as the boss's and hurt the Engineer's team. Hurt the boss and the engineer if false | Put the result first, then the condition |
+| Most enemies it can hit, 0 for no limit | Most enemies it can hit. 0 means no limit | Give a special value its own short sentence |
+
+These are descriptions for people who make bosses. An agent may write them, but not the texts that players see in the game.
+
 ## Compiling
 
 Continuous integration compiles every pull request to `main` with SourceMod 1.12 and 1.13, first without the optional includes and then with them. Both must pass, so code that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.

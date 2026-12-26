@@ -4554,7 +4554,7 @@
 				},
 				{
 					"name": "conditions",
-					"description": "",
+					"description": "Conditions for the boss",
 					"settings": [
 						{
 							"name": "28",
@@ -4764,7 +4764,7 @@
 				},
 				{
 					"name": "classes",
-					"description": "",
+					"description": "Class to randomly swap to and their model. Uses bonemerge if the model is blank",
 					"settings": [
 						{
 							"name": "soldier",
@@ -4783,7 +4783,7 @@
 				},
 				{
 					"name": "weapons",
-					"description": "",
+					"description": "Weapons to swap to, either randomly or based on class",
 					"settings": [
 						{
 							"name": "0",
@@ -4842,7 +4842,7 @@
 				},
 				{
 					"name": "difficulty",
-					"description": "",
+					"description": "Difficulty levels and modifiers to weapons",
 					"settings": [
 						{
 							"name": "basediff",
@@ -4967,19 +4967,19 @@
 			"settings": [
 				{
 					"name": "CWX",
-					"description": "",
+					"description": "Weapons from Custom Weapons X",
 					"settings": [],
 					"type": "section"
 				},
 				{
 					"name": "Indexes",
-					"description": "",
+					"description": "Weapons by item index",
 					"settings": [],
 					"type": "section"
 				},
 				{
 					"name": "Classnames",
-					"description": "",
+					"description": "Weapons by classname",
 					"settings": [],
 					"type": "section"
 				}
@@ -5143,7 +5143,7 @@
 				},
 				{
 					"name": "character",
-					"description": "",
+					"description": "Boss config of the clones",
 					"settings": [],
 					"type": "section"
 				}
@@ -5462,6 +5462,12 @@
 					"example": "850.0",
 					"description": "Strike damage",
 					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "scout_dodge_blue",
+					"description": "Particle effect on the boss. Uses the dodge trail of the boss's team if removed",
+					"type": "text"
 				}
 			],
 			"sounds": [
@@ -6149,7 +6155,7 @@
 			"settings": [
 				{
 					"name": "tf_projectile_pipe",
-					"description": "",
+					"description": "Classname of a projectile",
 					"settings": [
 						{
 							"name": "model",
@@ -7032,13 +7038,13 @@
 				{
 					"name": "green",
 					"example": "255",
-					"description": "",
+					"description": "Text green",
 					"type": "number"
 				},
 				{
 					"name": "blue",
 					"example": "255",
-					"description": "",
+					"description": "Text blue",
 					"type": "number"
 				}
 			],
@@ -7444,7 +7450,7 @@
 				},
 				{
 					"name": "spells",
-					"description": "",
+					"description": "Spells to choose from",
 					"settings": [
 						{
 							"name": "0",
@@ -7584,6 +7590,12 @@
 					"example": "520.0",
 					"description": "Movement speed (Capped at 520 HU/s by default TF2)",
 					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "scout_dodge_blue",
+					"description": "Particle effect on the boss, who also turns invisible. Uses the dodge trail of the boss's team if removed",
+					"type": "text"
 				}
 			],
 			"sounds": [
@@ -7855,6 +7867,24 @@
 					"example": "true",
 					"description": "Spawn in thirdperson",
 					"type": "boolean"
+				},
+				{
+					"name": "magnitude",
+					"example": "750",
+					"description": "Explosion magnitude",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "300",
+					"description": "Explosion radius",
+					"type": "number"
+				},
+				{
+					"name": "force",
+					"example": "200.0",
+					"description": "Explosion push force",
+					"type": "number"
 				}
 			]
 		},
@@ -8038,7 +8068,7 @@
 				},
 				{
 					"name": "manas",
-					"description": "",
+					"description": "Types of mana",
 					"settings": [
 						{
 							"name": "0",
@@ -8120,7 +8150,7 @@
 				},
 				{
 					"name": "spells",
-					"description": "",
+					"description": "Spells in the menu",
 					"settings": [
 						{
 							"name": "0",
@@ -8267,7 +8297,7 @@
 				},
 				{
 					"name": "character",
-					"description": "",
+					"description": "Boss config of the new boss",
 					"settings": [],
 					"type": "section"
 				}
@@ -8658,7 +8688,7 @@
 				},
 				{
 					"name": "character",
-					"description": "",
+					"description": "Boss config of the minions",
 					"settings": [],
 					"type": "section"
 				}
@@ -9788,7 +9818,7 @@
 				},
 				{
 					"name": "manas",
-					"description": "",
+					"description": "Types of mana",
 					"settings": [
 						{
 							"name": "0",
@@ -9900,7 +9930,7 @@
 				},
 				{
 					"name": "spells",
-					"description": "",
+					"description": "Spells in the menu",
 					"settings": [
 						{
 							"name": "0",
@@ -10805,43 +10835,43 @@
 				{
 					"name": "pyro",
 					"example": "",
-					"description": "",
+					"description": "Same for Pyros",
 					"type": "text"
 				},
 				{
 					"name": "demoman",
 					"example": "",
-					"description": "",
+					"description": "Same for Demomen",
 					"type": "text"
 				},
 				{
 					"name": "heavy",
 					"example": "",
-					"description": "",
+					"description": "Same for Heavies",
 					"type": "text"
 				},
 				{
 					"name": "engineer",
 					"example": "1.0 ; 1.0 ; 1.0 ; 0.5",
-					"description": "",
+					"description": "Same for Engineers",
 					"type": "text"
 				},
 				{
 					"name": "medic",
 					"example": "",
-					"description": "",
+					"description": "Same for Medics",
 					"type": "text"
 				},
 				{
 					"name": "sniper",
 					"example": "",
-					"description": "",
+					"description": "Same for Snipers",
 					"type": "text"
 				},
 				{
 					"name": "spy",
 					"example": "",
-					"description": "",
+					"description": "Same for Spies",
 					"type": "text"
 				}
 			],
@@ -12812,7 +12842,8 @@
 				{
 					"name": "miss_high",
 					"example": "",
-					"description": "",
+					"description": "Highest slot to activate without a target. Uses \"miss_low\" if left blank",
+					"default": "\"miss_low\"",
 					"type": "slot to activate"
 				}
 			]
@@ -13239,13 +13270,13 @@
 				{
 					"name": "green",
 					"example": "255",
-					"description": "",
+					"description": "Weapon green",
 					"type": "number"
 				},
 				{
 					"name": "blue",
 					"example": "255",
-					"description": "",
+					"description": "Weapon blue",
 					"type": "number"
 				},
 				{

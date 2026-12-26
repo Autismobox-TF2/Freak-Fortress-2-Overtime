@@ -18,6 +18,9 @@
 		
 		"death"			"true"	// Use ability on death
 		"thirdperson"	"true"	// Spawn in thirdperson
+		"magnitude"		"750"	// Explosion magnitude
+		"radius"		"300"	// Explosion radius
+		"force"			"200.0"	// Explosion push force
 
 		"plugin_name"	"ff2r_gray_abilities"
 	}
