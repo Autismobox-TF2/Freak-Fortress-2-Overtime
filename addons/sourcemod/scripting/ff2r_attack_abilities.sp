@@ -4157,8 +4157,7 @@ void RunParasites()
 				GetClientAbsOrigin(host, pos2);
 				pos2[2] += cfg.GetFloat("height", 70.0);
 				TeleportEntity(entity, pos2);
-				SetVariantString("!activator");
-				AcceptEntityInput(entity, "SetParent", host);
+				FollowPlayer(entity, host, cfg.GetFloat("height", 70.0));
 				FF2R_EmitBossSoundToAll("sound_parasite", client, _, host, _, SNDLEVEL_TRAFFIC);
 			}
 		}
@@ -4219,7 +4218,7 @@ void DropParasite(Parasite parasite, ConfigData cfg)
 	
 	float pos[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
-	AcceptEntityInput(entity, "ClearParent");
+	StopFollowing(entity);
 	pos[2] += 40.0 - cfg.GetFloat("height", 70.0);
 	TeleportEntity(entity, pos);
 }

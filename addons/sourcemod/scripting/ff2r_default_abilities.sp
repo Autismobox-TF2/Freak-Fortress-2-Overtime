@@ -65,9 +65,9 @@
 		"slot"			"0"									// Ability slot
 		"path"			"freak_fortress_2/demopan/trade_"	// Filepath (Numbers are added to the end with the count)
 		"duration"		"6.0"								// Overlay duration
-		"distance"		"9999.0"							// Max distance. Reaches nobody on Batfoxkid's version if left blank
 		"blind"			"0"									// If to blind the player (1 = Last Only, 2 = All)
 		"muffle"		"1"									// If to confuse the player (1 = Last Only, 2 = All)
+		"distance"		"600.0"								// Max distance. No max range if removed, but Batfoxkid's version reaches nobody then
 		
 		"count"			"12"		// Amount of phases
 		"delay"			"1.0 / n"	// Delay between phases (n is phase here)
@@ -143,9 +143,9 @@
 		"slot"			"0"									// Ability slot
 		"path"			"freak_fortress_2/demopan/trade_12"	// Filepath
 		"duration"		"6.0"								// Overlay duration
-		"distance"		"9999.0"							// Max distance. Reaches nobody on Batfoxkid's version if left blank
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
+		"distance"		"600.0"								// Max distance. No max range if removed, but Batfoxkid's version reaches nobody then
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -462,7 +462,7 @@ public Plugin myinfo =
 	author		=	"Batfoxkid",
 	description	=	"Contains too much excitement!",
 	version		=	PLUGIN_VERSION,
-	url		=	"https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite"
+	url		=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
 }
 
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
@@ -964,7 +964,6 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 							
 							float distance;
 							float pos2[3];
-							float scale = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
 							bool arena = FF2R_GetGamemodeType() == 2;
 							int team1 = GetClientTeam(client);
 							
@@ -988,13 +987,10 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 								}
 
 								// Don't teleport into spawn rooms
-								if(team1 != team2 && !arena && TF2U_IsInRespawnRoom(target))
+								if(team1 != team2 && !arena && TF2U_IsInRespawnRoom(i))
 									continue;
 
 								if(team1 > TFTeam_Spectator && !SpecTeam && team2 <= TFTeam_Spectator)
-									continue;
-								
-								if(scale < GetEntPropFloat(i, Prop_Send, "m_flModelScale"))
 									continue;
 								
 								if(emergency)
@@ -1462,7 +1458,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		float duration = GetFormula(cfg, "duration", TotalPlayersAliveEnemy(team), 6.0);
 		bool blind = cfg.GetBool("blind");
 		bool muffle = cfg.GetBool("muffle");
-		float distance = cfg.GetFloat("distance");
+		float distance = cfg.GetFloat("distance", 99999.9);
 		distance = distance * distance;
 		
 		float pos1[3], pos2[3];
@@ -1917,6 +1913,9 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 
 Action Timer_RemoveCloneStatus(Handle timer, int client)
 {
+	// Cleared first, because changing teams can kill the player, and OnPlayerDeath deletes the timer
+	CloneTimer[client] = null;
+	
 	if(CloneOwner[client])
 	{
 		CloneOwner[client] = 0;
@@ -1926,7 +1925,6 @@ Action Timer_RemoveCloneStatus(Handle timer, int client)
 	
 	CloneIdle[client] = false;
 	CloneLowPrio[client] = false;
-	CloneTimer[client] = null;
 	return Plugin_Continue;
 }
 
@@ -2330,7 +2328,7 @@ void Rage_TradeSpam(int client, ConfigData cfg, const char[] ability, int phase)
 	bool more = cfg.GetInt("count", 12) > phase;
 	int blind = cfg.GetInt("blind");
 	int muffle = cfg.GetInt("muffle", 1);
-	float distance = cfg.GetFloat("distance");
+	float distance = cfg.GetFloat("distance", 99999.9);
 	distance = distance * distance;
 	
 	float pos1[3], pos2[3];
@@ -2465,14 +2463,10 @@ void Rage_NewWeapon(int client, ConfigData cfg, const char[] ability)
 			}
 		}
 
+		// Switch normally first, so the old weapon is put away and the new one is drawn
+		TF2U_SetPlayerActiveWeapon(client, entity);
 		if(cfg.GetBool("force switch"))
-		{
 			SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", entity);
-		}
-		else
-		{
-			TF2U_SetPlayerActiveWeapon(client, entity);
-		}
 	}
 
 	if(lifetime > 0.0)

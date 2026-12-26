@@ -2,6 +2,14 @@
 
 This repository is a fork of [Batfoxkid/Freak-Fortress-2-Rewrite](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite). It holds the core plugin and its bundled ability plugins. Ported bosses live in a separate archive repository.
 
+## A fork of its own
+
+The goal is that as many servers as possible use our work. So it must be as smooth as possible to switch to this fork, and just as smooth to use our bosses and ability plugins on the original.
+
+- **Code from the original may change** when that makes it cleaner or simply better. It doesn't have to stay easy to merge with the original.
+- **Old bosses must not break.** A boss that works today, on the original or on this fork, still works after your change. Only a fix may change how it plays, and then the pull request says so.
+- **Our bosses and ability plugins also work on the original**, without changes to it. So they don't need a native, forward or file that only this fork's core has.
+
 ## What belongs here
 
 - Fixes to the core plugin and the bundled ability plugins
@@ -14,11 +22,58 @@ A new boss does not belong here. Neither does an ability that does several thing
 ## Making a change
 
 1. Look in [docs/porting-todo.md](docs/porting-todo.md) for an existing item.
-2. Branch from `main` and keep the pull request to one change.
-3. Do not break existing bosses. New config keys need a default that keeps today's behavior. Do not rename or remove natives or forwards.
+2. Open an issue for the bug or the feature, unless there is one already. Then branch from `main` and make one small change that solves it. See "Issues and pull requests" below.
+3. Do not break existing bosses. New config keys need a default that keeps today's behavior. Do not rename or remove natives or forwards. Check this for every change, and say the outcome in the pull request. See "Old bosses" below.
 4. Update the documentation the change affects: the comments in `include/ff2r.inc` for the API, the comment at the top of the `.sp` file for ability arguments, and `docs/` for the compatibility layer.
-5. Compile, then test on a server.
-6. In the pull request, say what changed, which boss needed it, and what you tested. If you could not test on a server, say so.
+5. Compile, then check everything you changed on a server. See "Testing on a server" below.
+6. In the pull request, say what changed, which boss needed it, and how you checked each part.
+7. Wait for the code review, and solve what it finds. See "Code review" below.
+
+## Issues and pull requests
+
+Make pull requests as small as possible, and make them often.
+
+- **An issue comes first.** Every pull request solves an issue that was opened before it, and says so with `Fixes #number`. This includes documentation and tools.
+- **One pull request solves one issue.** Two bugs are two issues and two pull requests, even when they are in the same file.
+- **Keep changes together only when they can't work or be tested apart.** Say why in the pull request.
+- **Split a big feature into steps.** Each step gets its own issue and pull request, and `main` must work after each one.
+- **Start from `main`.** If a change needs another open pull request or touches the same lines, start from that branch instead. Say so in the text, with the order to merge them in.
+
+### Links to bosses
+
+When an issue or pull request names a boss that doesn't come with FF2 Rewrite, link the name to the forum thread of that boss the first time you name it, for example `[Bowser Jr.](https://forums.alliedmods.net/showthread.php?t=283948)`. Then everyone can see who the boss is and download it.
+
+- **Link the version you mean.** Some bosses have several versions with different abilities.
+- **No thread?** Link another public page where the boss can be found, such as its GitHub repository. If there is none, say so.
+- **Never link a private repository**, because most readers can't open it.
+- **Bosses that come with FF2 Rewrite** need no link. They are in `addons/sourcemod/configs/freak_fortress_2/`.
+
+### Proof
+
+When a change is about something players can see, such as text on the screen, a menu, a model, a color or an effect, the issue and the pull request both have a `## Proof` section.
+
+- **In the issue**, show the problem.
+- **In the pull request**, show the same moment without and with the change, and say which is which.
+- **Pick what fits.** Use a screenshot when one moment shows it, and a short video when it is about movement or timing.
+- **Record it in the game**, on a server that runs the code of that pull request. Do not use mock-ups or edited pictures. Cropping is fine.
+- **Keep private things out of view.** Everyone can see these files, so check for player names, Steam IDs, chat and server addresses first.
+- **Upload the files to GitHub.** Do not commit them. Drag them into the text on the website, or let the GitHub CLI do it: `gh pr edit 12 --body-file text.md --attach before.png --attach after.png`. Where the text says `![Without the change](before.png)`, the picture appears in that place. A video needs a line of its own.
+
+If you can't record it yet, keep the section and say what is still missing. If nothing can be seen, leave the section out and describe the test as usual.
+
+### Code review
+
+Someone other than the author reviews the code of every pull request before it is merged. That can be a person or another agent.
+
+- **First ask whether the problem can happen.** If a boss, a plugin, a script or somebody on the server can cause it, the fix is needed, even if nobody has run into it yet. Say in the comment who could.
+- **Judge the code**, not only the text of the pull request. Read the whole change against its base branch, and look up how the code it calls really works.
+- **Look for** faults players would notice, things that stay behind after a boss, a round or a map ends, old bosses that would change, and guides that don't match the code.
+- **Leave one comment with the result.** It says **Approved**, **Changes requested** or **Not needed**, and names the commit that was reviewed. An agent's comment starts with the 🤖 line from "Working with agents".
+- **When changes are needed**, say for each fault in which file it is, what goes wrong and how to fix it. Keep remarks that don't block the pull request apart from the faults.
+- **It is only "Not needed" when the problem can never happen.** Say why it can't, and advise to close the pull request and its issue.
+- **Say what you only suspect.** If the code can't show whether something goes wrong, ask for a test.
+- **Look again after new commits**, and leave a new comment. An approval counts only for the commit it names. The exception is a commit that only merges the base branch in: check that the pull request's own changes stayed the same, and leave the comment as it is.
+- **An agent's approval is not the owner's.** A pull request is merged only when the review says "Approved" and the owner agrees.
 
 ## Titles
 
@@ -32,6 +87,42 @@ Start every issue and pull request title with one tag in brackets, for example `
 | `[Compatibility]` | The compatibility layer, or keeping up with game and SourceMod updates |
 | `[Docs]` | Documentation only |
 | `[Extras]` | Anything else, such as tools and workflows |
+
+## Labels
+
+Give every issue and pull request exactly one of these labels when you open it, whatever tag its title has:
+
+| Label | Use it for |
+| --- | --- |
+| `bug` | Something in the game doesn't work as it should, or a fix for that |
+| `enhancement` | Something new, or something that can do more than before, such as an ability or a setting |
+| `documentation` | Only guides and other documents change |
+| `tools` | Things around the game, such as scripts, checks and builds |
+| `question` | Only a question, in an issue. It needs no severity |
+
+Add `compatibility` as a second label when it is about old FF2 bosses and plugins that run through the compatibility layer.
+
+- **A pull request gets the same labels as the issue it fixes**, except the severity.
+- **When two labels fit, choose what the change is for.** A bug fix that also updates a guide is `bug`, and a script that needed a fix is `tools`.
+- **If you can't add labels**, because you are not a member of the repository, a maintainer does it for you.
+- **Don't make a new label** without asking the owner first.
+
+With the GitHub CLI, add `--label bug` to `gh issue create` or `gh pr create`. An issue also needs its severity: `--label bug --label "severity: high"`.
+
+### Severity
+
+Every issue also gets one severity label. It says how much players or server owners notice. Pull requests don't get one.
+
+| Label | What a player or server owner notices |
+| --- | --- |
+| `severity: critical` | Nobody can play on: the server crashes, or rounds don't start or end |
+| `severity: high` | A boss or one of its abilities doesn't work, or a player gets stuck, with no way around it |
+| `severity: medium` | Something works only partly or only in some cases, something smaller doesn't work, or there is a way around it |
+| `severity: low` | The game plays as it should, but something looks, sounds or reads wrong, or there is an error in the log |
+
+- **Choose by what happens when it goes wrong**, not by how often it happens or how hard it is to fix.
+- **When an issue isn't a bug**, choose by what is missing until it is done. An ability that a boss can't do without is `high`, and one that a boss can be played without is `medium`. For documents and tools, it is `medium` when mistakes can get into the game because of it, and otherwise `low`.
+- **When you doubt between two levels**, choose the higher one. Whoever looks at the issue next can lower it.
 
 ## Working with agents
 
@@ -67,6 +158,19 @@ The owner answers any replies. Pull requests to that repository wait until its m
 
 To keep changes easy to send, keep each one small and do not reformat code you are not changing.
 
+## Texts that players read
+
+A person writes every text that players read. An agent never writes, rewords, shortens, translates or corrects one, not even a typo.
+
+This is about everything players see in the game: the phrases in `addons/sourcemod/translations/`, weapon changes, menus, chat, texts on the screen, and the names and descriptions of bosses and modifiers. It also covers texts in the code of a plugin, such as a default for when a config has none, and example texts in a guide, because people copy those into their boss.
+
+- **An unclear or wrong text** goes on the list of texts for a person to write, or in an issue. Say where it is, what it says now and what is wrong with it. Don't suggest new words.
+- **A change that needs a new text** says in the pull request which text is missing and what it has to tell the player. It is merged once a person has written the text.
+- **Put in the words a person gave exactly as they are**, and say in the pull request who wrote them.
+- **When code moves**, take its texts along unchanged.
+
+Documentation, code comments, error logs and texts on GitHub are not part of this.
+
 ## Compiling
 
 Continuous integration compiles every pull request to `main` with SourceMod 1.12 and 1.13, first without the optional includes and then with them. Both must pass, so code that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.
@@ -84,9 +188,35 @@ $SM/spcomp64 -E -O2 -v2 -i include -i $SM/include freak_fortress_2.sp
 
 Skip `optional.sh` to check the build without the optional includes.
 
-Merging to `main` runs the packaging workflow, which publishes a release. Put `[skip]` in the merge commit message when a change needs no release, such as a documentation change.
+Merging to `main` runs the packaging workflow, which publishes a release. Put `[skip]` in the merge commit message when a change needs no release, such as a documentation change. The text of a release lists the title of every pull request merged since the release before it, including the ones merged with `[skip]`.
+
+## Old bosses
+
+A server owner must be able to update without changing or compiling anything. So check for every pull request whether something that works on `main` today would stop working, or work differently:
+
+- old FF2 bosses and plugins that run through the compatibility layer
+- boss configs made for FF2 Rewrite, from this fork, the original project or anyone else
+- plugins compiled with an older `ff2r.inc`
+- server settings, saved player preferences and VScript files
+
+Look especially at changed defaults, at natives, forwards, settings and plugins that are renamed or removed, and at settings that start to do something they didn't do before.
+
+- **Say the outcome in the pull request**, in a part called `## Old bosses`. If nothing changes, one sentence is enough. If something does, say what changes, who notices it and what they have to do.
+- **Avoid a break when you can.** Keep the old name or behavior next to the new one, or make the new behavior a setting.
+- **A fix can change old bosses too.** Say when only the bug itself goes away, and when a boss could have relied on it.
+- **The reviewer checks this separately**, from the code and not from the text of the pull request. The review comment has its own line about old bosses. When something breaks, a clear warning comes first, right after the 🤖 line.
+- **Only the owner decides to merge a pull request that breaks something**, after reading that warning.
 
 ## Testing on a server
+
+**Check everything.** Every boss ability, and every addition or change to a plugin, is checked on a server before the pull request is ready. This includes each new setting, and each place where a fix was applied.
+
+- Check the code of the branch itself. A test of another build that contains the same change is not enough.
+- "Not tested" is not a result. Find a way to test it, or take that part out of the pull request.
+- If only a person can judge something, such as how it feels to play, ask that as a question to the reviewer.
+- Things around the change, such as downloading the files as a new player, don't have to be checked.
+
+For each change:
 
 - Turn on `ff2_debug 1` and check SourceMod's error log after each round.
 - Play at least one full round with a boss that uses the change, and one with a default boss.

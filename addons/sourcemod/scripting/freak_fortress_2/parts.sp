@@ -59,7 +59,7 @@ stock float GetMaxDistance(ConfigData cfg)
 }
 
 // The living players of a group. "distance" limits enemies and allies, and so does "angle": how far they can be from where the boss looks
-stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAYERS])
+stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAYERS], bool aimed = true)
 {
 	int count;
 	switch(group)
@@ -78,7 +78,7 @@ stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAY
 		{
 			float distance = cfg ? GetMaxDistance(cfg) : NO_LIMIT;
 			distance *= distance;
-			float angle = cfg ? cfg.GetFloat("angle") : 0.0;
+			float angle = cfg && aimed ? cfg.GetFloat("angle") : 0.0;
 			
 			float pos1[3], pos2[3];
 			GetClientAbsOrigin(client, pos1);
@@ -445,6 +445,27 @@ stock bool GetColor(ConfigData cfg, int color[4])
 		color[i] = i < count ? StringToInt(buffers[i]) : 255;
 	}
 	return true;
+}
+
+// Moves a model along with a player. TF2 doesn't draw a model that is attached to a player with "SetParent", unless it is an item
+stock void FollowPlayer(int entity, int client, float height)
+{
+	char script[1024];
+	FormatEx(script, sizeof(script), "follow <- activator; "
+	... "function FollowThink() { "
+	... "if(follow == null || !follow.IsValid()) return 1; "
+	... "local pos = follow.GetOrigin(); pos.z += %f; self.SetAbsOrigin(pos); "
+	... "self.SetAbsAngles(QAngle(0, follow.EyeAngles().y, 0)); "
+	... "return -1; } "
+	... "AddThinkToEnt(self, \"FollowThink\");", height);
+	SetVariantString(script);
+	AcceptEntityInput(entity, "RunScriptCode", client, entity);
+}
+
+stock void StopFollowing(int entity)
+{
+	SetVariantString("AddThinkToEnt(self, null);");
+	AcceptEntityInput(entity, "RunScriptCode");
 }
 
 // A particle that is removed together with the entity it follows

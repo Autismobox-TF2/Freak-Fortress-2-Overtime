@@ -289,7 +289,7 @@ void Bosses_BuildPacks(int &charset, const char[] mapname)
 					if(!cfgSub)
 						continue;
 					
-					cfg.Get("name", packname, sizeof(packname));
+					cfgSub.Get("name", packname, sizeof(packname));
 					if(StrEqual(packname, name, false))
 					{
 						charset = pack;
@@ -683,16 +683,19 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 						if(size > length)
 							continue;
 						
-						char[] mapname = new char[length];
-						snap.GetKey(i, mapname, length);
-						cfgsub.GetArray(mapname, val, sizeof(val));
+						char[] key = new char[length];
+						snap.GetKey(i, key, length);
+						cfgsub.GetArray(key, val, sizeof(val));
 						if(val.tag != KeyValType_Value)
 							continue;
+						
+						char[] mapname = new char[length];
+						strcopy(mapname, length, key);
 						
 						int amount = ReplaceString(mapname, length, "*", NULL_STRING);
 						if(StrEqual(map, mapname, false) || (amount == 1 && !StrContains(map, mapname, false)) || (amount > 1 && StrContains(map, mapname, false) != -1))
 						{
-							cfgsub.GetBool(val.data, precache, false);
+							cfgsub.GetBool(key, precache, false);
 							size = length;
 						}
 					}
@@ -2329,47 +2332,33 @@ void Bosses_PlayerRunCmd(int client, int buttons)
 					
 					SetGlobalTransTarget(client);
 					
+					// The first line stays empty, TF2's own item meters are drawn there
 					static char buffer[256];
-					int maxlives = Client(client).MaxLives;
-					if(maxlives > 1)
-					{
-						Format(buffer, sizeof(buffer), "%t", "Boss Lives Left", Client(client).Lives, maxlives);
-					}
-					else
-					{
-						buffer[0] = ' ';
-						buffer[1] = 0;
-					}
+					strcopy(buffer, sizeof(buffer), " ");
 					
+					bool ready, hasRage;
 					float ragedamage = Client(client).RageDamage;
 					if(ragedamage >= 0.0 && ragedamage < 99999.0)
 					{
+						hasRage = true;
+						
 						float rage = Client(client).GetCharge(0);
 						float ragemin = ragedamage <= 1.0 ? -FAR_FUTURE : Client(client).RageMin;
-						if(rage >= ragemin)
-						{
-							SetHudTextParams(-1.0, 0.78, 0.35, 255, 64, 64, 255, _, _, 0.01, 0.5);
-							Format(buffer, sizeof(buffer), "%s\n%t", buffer, "Boss Rage Ready", RoundToFloor(rage));
-						}
-						else
-						{
-							SetHudTextParams(-1.0, 0.78, 0.35, 255, 255, 255, 255, _, _, 0.01, 0.5);
-							Format(buffer, sizeof(buffer), "%s\n%t", buffer, "Boss Rage Charge", RoundToFloor(rage));
-						}
+						ready = rage >= ragemin;
+						Format(buffer, sizeof(buffer), "%s\n%t", buffer, ready ? "Boss Rage Ready" : "Boss Rage Charge", RoundToFloor(rage));
 						
-						if(rage < ragemin || Client(client).RageMode == 2)
-						{
-							ShowSyncHudText(client, PlayerHud, buffer);
-						}
-						else
-						{
-							ShowSyncHudText(client, PlayerHud, "%s%t", buffer, "Boss Rage Medic");
-						}
+						if(ready && Client(client).RageMode != 2)
+							Format(buffer, sizeof(buffer), "%s%t", buffer, "Boss Rage Medic");
 					}
-					else if(buffer[1])
+					
+					int maxlives = Client(client).MaxLives;
+					if(maxlives > 1)
+						Format(buffer, sizeof(buffer), "%s%s%t", buffer, hasRage ? " | " : "\n", "Boss Lives Left", Client(client).Lives, maxlives);
+					
+					if(buffer[1])
 					{
-						SetHudTextParams(-1.0, 0.78, 0.35, 255, 255, 255, 255, _, _, 0.01, 0.5);
-						ShowSyncHudText(client, PlayerHud, buffer);
+						SetHudTextParams(-1.0, 0.78, 0.35, 255, ready ? 64 : 255, ready ? 64 : 255, 255, _, _, 0.01, 0.5);
+						ShowSyncHudText(client, PlayerHud, "%s", buffer);
 					}
 				}
 			}
@@ -2708,7 +2697,7 @@ int Bosses_GetRandomSoundCfg(ConfigMap full, const char[] section, SoundEnum sou
 		int entries = snap.Length;
 		int[] list = new int[entries];
 		char buffer[PLATFORM_MAX_PATH];
-		bool number = IsCharNumeric(required[0]);
+		bool number = IsCharNumeric(required[0]) || (required[0] == '-' && IsCharNumeric(required[1]));	// Slot -1 is losing a life
 		int num = StringToInt(required);
 		for(int i; i < entries; i++)
 		{
@@ -3136,13 +3125,13 @@ bool Bosses_PlaySound(int boss, const int[] clients, int numClients, const char[
 	if(sound.Overlay[0])
 	{
 		sound.Duration += GetEngineTime();
-		SetVariantString(sound.Overlay);
 
 		for(int i; i < numClients; i++)
 		{
 			if(clients[i] != boss && FileNet_HasFile(clients[i], sound.OverlayFileNet))
 			{
 				Client(clients[i]).OverlayFor = sound.Duration;
+				SetVariantString(sound.Overlay);
 				AcceptEntityInput(clients[i], "SetScriptOverlayMaterial", clients[i], clients[i]);
 			}
 		}
@@ -3251,7 +3240,14 @@ static bool IsSubpluginLoaded(const char[] name)
 	{
 		Handle plugin = ReadPlugin(iter);
 		GetPluginFilename(plugin, filename, sizeof(filename));
-		if(StrContains(filename, name, false) != -1)
+		
+		// Compare without the folder, Windows uses backslashes, Linux uses forward slashes
+		int pos = FindCharInString(filename, '/', true);
+		int pos2 = FindCharInString(filename, '\\', true);
+		if(pos2 > pos)
+			pos = pos2;
+		
+		if(StrEqual(filename[pos + 1], name, false))
 		{
 			delete iter;
 			return true;
@@ -3318,7 +3314,7 @@ static void DisableSubplugins()
 
 static bool IsNotExtraArg(const char[] key)
 {
-	if(StrContains(key, "time") == 0 || StrContains(key, "name") != -1 || StrContains(key, "artist") != -1 || StrContains(key, "vo") == 0 || StrContains(key, "slot") == 0)
+	if(StrContains(key, "time") == 0 || StrContains(key, "name") != -1 || StrContains(key, "artist") != -1 || StrContains(key, "vo") == 0 || StrContains(key, "slot") == 0 || StrContains(key, "_overlay") != -1)
 	{
 		if(StrContains(key, "/") == -1 && StrContains(key, "\\") == -1 && StrContains(key, ".") == -1)
 			return false;
