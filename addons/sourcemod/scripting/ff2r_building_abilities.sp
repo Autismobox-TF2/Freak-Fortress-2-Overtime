@@ -9,59 +9,59 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	
-	"rage_sentry"	// Places or throws a Sentry Gun of the boss, which works at once
+	"rage_sentry"	// Places or throws a sentry gun
 	{
 		"slot"			"0"			// Ability slot
-		"level"			"1"			// Level of the Sentry Gun
-		"max"			"0"			// Most Sentry Guns the boss can have. The one furthest away moves here when there are more. 0 for no limit
-		"speed"			"0.0"		// Speed at which it is thrown where the boss looks. 0 to place it in front of the boss
-		"distance"		"80.0"		// How far in front of the boss it appears
-		"health"		"0"			// Health it costs the boss. It never kills the boss
-		"sound"			""			// Sound of the Sentry Gun when it appears
-		"particle"		""			// Particle effect on the Sentry Gun
-		"beam"			""			// Particle effect from the boss to the Sentry Gun, such as "dxhr_sniper_rail_blue"
+		"level"			"1"			// Sentry level
+		"max"			"0"			// Max sentry guns. Moves the furthest one here when at the limit. 0 means no limit
+		"speed"			"0.0"		// Throw speed. 0 places it in front of the boss
+		"distance"		"80.0"		// Distance in front of the boss
+		"health"		"0"			// Health cost. Never kills the boss
+		"sound"			""			// Sound when it appears
+		"particle"		""			// Particle effect on the sentry gun
+		"beam"			""			// Particle beam from the boss to the sentry gun, such as "dxhr_sniper_rail_blue"
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
 	
-	"rage_sentry_boost"	// Gives the boss's own Sentry Guns ammo and levels
+	"rage_sentry_boost"	// Refills and upgrades the boss's sentry guns
 	{
 		"slot"			"0"			// Ability slot
-		"ammo"			"true"		// If to fill up their ammo
-		"level"			"0"			// Level they get. Higher ones stay as they are. 0 to not change it
-		"particle"		""			// Particle effect on each
-		"duration"		"10.0"		// How long the particle effect lasts
+		"ammo"			"true"		// If to refill ammo
+		"level"			"0"			// Level to upgrade to. Never downgrades. 0 means no change
+		"particle"		""			// Particle effect on each sentry gun
+		"duration"		"10.0"		// Particle effect duration
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
 	
-	"rage_sentry_level"	// Brings Sentry Guns down to a lower level
+	"rage_sentry_level"	// Downgrades sentry guns
 	{
 		"slot"			"0"			// Ability slot
-		"level"			"1"			// Level they get. Lower ones stay as they are
-		"distance"		""			// Max distance from the boss. If left blank, there is no limit
-		"particle"		""			// Particle effect on each
+		"level"			"1"			// Level to downgrade to. Never upgrades
+		"distance"		""			// Max distance from the boss. No max range if left blank
+		"particle"		""			// Particle effect on each sentry gun
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
 	
-	"special_sentry"	// Activates slots when the boss builds or shoots, for use with "rage_sentry"
+	"special_sentry"	// Activates slots when the boss builds or shoots. For use with "rage_sentry"
 	{
-		"build low"		"-1"		// Lowest ability slot to activate when the boss takes out the construction PDA, which is put away again. -1 to not use it
-		"build high"	"-1"		// Highest ability slot to activate then. If left blank, the same as the lowest
-		"projectile"	""			// Kind of projectile that disappears and activates slots instead, such as "tf_projectile_pipe"
-		"shoot low"		"-1"		// Lowest ability slot to activate for a projectile
-		"shoot high"	"-1"		// Highest ability slot to activate then. If left blank, the same as the lowest
+		"build low"		"-1"		// Lowest slot to activate when the boss takes out the construction PDA. -1 to disable
+		"build high"	"-1"		// Highest slot to activate when the boss takes out the construction PDA. Same as the lowest if left blank
+		"projectile"	""			// Projectile to replace with the slots below, such as "tf_projectile_pipe"
+		"shoot low"		"-1"		// Lowest slot to activate when the projectile is fired
+		"shoot high"	"-1"		// Highest slot to activate when the projectile is fired. Same as the lowest if left blank
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
 	
-	"rage_sentry_hijack"	// Takes over Sentry Guns, which fight for the boss for a while
+	"rage_sentry_hijack"	// Takes control of enemy sentry guns
 	{
 		"slot"			"0"			// Ability slot
-		"distance"		"740.0"		// Max distance from the boss. If left blank, there is no limit
-		"delay"			"4.0"		// Time before they change sides. They are off and can't be hurt meanwhile
-		"duration"		"15.0"		// How long the boss has them. 0 for the rest of the round
+		"distance"		"740.0"		// Max distance from the boss. No max range if left blank
+		"delay"			"4.0"		// Delay before they switch sides. Disabled and invulnerable during this
+		"duration"		"15.0"		// Duration. 0 lasts the rest of the round
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
@@ -69,25 +69,25 @@
 	"rage_bad_dispensers"	// Dispensers hurt enemies instead of healing them
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"8.0"		// How long it lasts
-		"damage"		"6.0"		// Damage of every hit, for each Dispenser
+		"duration"		"8.0"		// Duration
+		"damage"		"6.0"		// Damage per hit for each Dispenser
 		"interval"		"0.1"		// Time between hits
-		"color"			"0 ; 0 ; 0 ; 255"	// Color of the Dispensers
+		"color"			"0 ; 0 ; 0 ; 255"	// Dispenser color
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
 	
-	"rage_totem"	// Puts a Dispenser where the boss looks, which gives conditions to everyone near it until it is destroyed
+	"rage_totem"	// Places a Dispenser that gives conditions to nearby players until destroyed
 	{
 		"slot"			"0"			// Ability slot
-		"health"		"450"		// Health of the Dispenser
-		"duration"		"0.0"		// Time until it goes away (0=Never)
-		"distance"		"1000.0"	// How far away the boss can put it
+		"health"		"450"		// Dispenser health
+		"duration"		"0.0"		// Lifetime (0=Unlimited)
+		"distance"		"1000.0"	// Max placement distance
 		"interval"		"0.5"		// Time between giving conditions
-		"enemies"		"30 ; 0.6"	// Condition ; Duration for enemies
-		"enemy distance"	"800.0"	// How near enemies have to be
-		"allies"		"16 ; 1.0"	// Condition ; Duration for the boss and allies
-		"ally distance"	"1200.0"	// How near they have to be
+		"enemies"		"30 ; 0.6"	// Conditions and durations for enemies
+		"enemy distance"	"800.0"	// Max distance of enemies
+		"allies"		"16 ; 1.0"	// Conditions and durations for the boss and allies
+		"ally distance"	"1200.0"	// Max distance of allies
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
