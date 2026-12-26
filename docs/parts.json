@@ -130,7 +130,7 @@
 				{
 					"name": "distance",
 					"example": "1000.0",
-					"description": "Max distance between two enemies",
+					"description": "Max distance of each jump, including the first",
 					"type": "number"
 				},
 				{
@@ -640,7 +640,7 @@
 				{
 					"name": "fuse",
 					"example": "0.0",
-					"description": "Time before a bomb explodes by itself. 0 for the game's own, about 2.15 seconds",
+					"description": "Time before a bomb explodes. 0 uses TF2's default of about 2.15 seconds",
 					"type": "number"
 				},
 				{
@@ -744,7 +744,7 @@
 				{
 					"name": "fuse",
 					"example": "0.0",
-					"description": "Time before pipes explode. 0 for the game's own, about 2.15 seconds",
+					"description": "Time before pipes explode. 0 uses TF2's default of about 2.15 seconds",
 					"type": "number"
 				},
 				{
@@ -2446,7 +2446,7 @@
 				{
 					"name": "crit",
 					"example": "0.05",
-					"description": "Chance of a critical hit (0.0 to 1.0). Not for \"tf_projectile_rocket\", use \"rage_projectiles\" for those",
+					"description": "Crit chance (0.0 to 1.0). Doesn't work with \"tf_projectile_rocket\", use \"rage_projectiles\" for that",
 					"type": "number"
 				},
 				{
@@ -3381,7 +3381,7 @@
 				{
 					"name": "distance",
 					"example": "",
-					"description": "Max distance of enemies and allies. If left blank, there is no limit",
+					"description": "Max distance of enemies and allies. No max range if left blank",
 					"type": "number"
 				}
 			]
@@ -3419,7 +3419,7 @@
 				{
 					"name": "alpha",
 					"example": "90",
-					"description": "Ice transparency (0 to 255)",
+					"description": "Ice alpha (0 to 255). 255 is solid",
 					"type": "number"
 				},
 				{
@@ -4441,7 +4441,7 @@
 				{
 					"name": "slowdown",
 					"example": "0.34",
-					"description": "Movement slowdown. 1.0 means no slowdown",
+					"description": "Movement slowdown. 0.0 means no slowdown, 1.0 means they can't move",
 					"type": "number"
 				},
 				{
@@ -7332,7 +7332,7 @@
 				{
 					"name": "muffle",
 					"example": "false",
-					"description": "If players can't see each other during this",
+					"description": "If affected players can't see other players during this",
 					"type": "boolean"
 				},
 				{
@@ -8488,7 +8488,7 @@
 				{
 					"name": "maximum speed",
 					"example": "600.0",
-					"description": "Fastest speed on the ground. The boss's own \"maxspeed\" is a limit too",
+					"description": "Maximum random speed on the ground. Capped by \"maxspeed\"",
 					"type": "number"
 				},
 				{
@@ -8593,7 +8593,7 @@
 				{
 					"name": "limit",
 					"example": "0",
-					"description": "Max minions alive on the boss's team. 0 means no limit (Can be a formula)",
+					"description": "Spawns nobody while this many minions are alive on the boss's team. 0 means no limit (Can be a formula)",
 					"type": "number"
 				},
 				{
@@ -9859,13 +9859,13 @@
 								{
 									"name": "ondeath",
 									"example": "0.0",
-									"description": "Gain when any player dies, whoever killed them",
+									"description": "Gain when any player dies",
 									"type": "number"
 								},
 								{
 									"name": "onallydeath",
 									"example": "0.0",
-									"description": "Gain when a teammate of the boss dies",
+									"description": "Gain when a teammate dies",
 									"type": "number"
 								},
 								{
@@ -10192,7 +10192,7 @@
 				{
 					"name": "always",
 					"example": "57 ; 64",
-					"description": "Conditions without durations. With \"button\", only while it is on. 17 is the charge of a shield, only Demomen get faster from it",
+					"description": "Conditions without durations. Only while toggled on if \"button\" is set. 17 is a shield charge, which only speeds up Demomen",
 					"type": "text"
 				},
 				{
@@ -10246,13 +10246,13 @@
 				{
 					"name": "drain from",
 					"example": "0.0",
-					"description": "With less rage than this, nothing is used up and it stays on",
+					"description": "Minimum rage to drain. Stays on for free below this",
 					"type": "number"
 				},
 				{
 					"name": "drain to",
 					"example": "0.0",
-					"description": "With more rage than this, nothing is used up and it stays on, 0 for no limit",
+					"description": "Maximum rage to drain. Stays on for free above this. 0 means no limit",
 					"type": "number"
 				},
 				{
@@ -10748,7 +10748,7 @@
 				{
 					"name": "health",
 					"example": "0.0",
-					"description": "Health fraction below which rage regenerates faster, such as 0.5 for half",
+					"description": "Health fraction below which \"delay\" is shorter, such as 0.5 for half",
 					"type": "number"
 				},
 				{
@@ -12629,7 +12629,7 @@
 				{
 					"name": "distance",
 					"example": "",
-					"description": "Max distance of enemies and allies. If left blank, there is no limit",
+					"description": "Max distance of enemies and allies. No max range if left blank",
 					"type": "number"
 				}
 			]
@@ -13158,7 +13158,7 @@
 				{
 					"name": "classname",
 					"example": "",
-					"description": "Only while holding this weapon. If left blank, for every weapon",
+					"description": "Weapon classname that uses these arms. All weapons if left blank",
 					"type": "text"
 				}
 			],
