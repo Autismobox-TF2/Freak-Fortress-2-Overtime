@@ -10192,7 +10192,7 @@
 				{
 					"name": "always",
 					"example": "57 ; 64",
-					"description": "Conditions without durations. Only while toggled on if \"button\" is set",
+					"description": "Conditions without durations. Only while toggled on if \"button\" is set. 17 is a shield charge, which only speeds up Demomen",
 					"type": "text"
 				},
 				{
@@ -10241,6 +10241,18 @@
 					"name": "drain",
 					"example": "2.5",
 					"description": "Rage cost per second",
+					"type": "number"
+				},
+				{
+					"name": "drain from",
+					"example": "0.0",
+					"description": "Minimum rage to drain. Stays on for free below this",
+					"type": "number"
+				},
+				{
+					"name": "drain to",
+					"example": "0.0",
+					"description": "Maximum rage to drain. Stays on for free above this. 0 means no limit",
 					"type": "number"
 				},
 				{
