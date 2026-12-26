@@ -94,11 +94,22 @@ When you add or change an ability:
 
 The check reads the code as text, so it can miss a setting. When it can't tell which ability a setting belongs to, it accepts the setting if the comment has it anywhere. It also can't tell if a description is right or reads well. The reviewer looks at both.
 
-A setting that works for every ability of a plugin can be explained once, above the first ability. An old name that still works gets a line of its own that starts with `//`.
+A setting that works for every ability of a plugin can be explained once, above the first ability. The check then accepts that name for all abilities of that plugin, so still list it at an ability where it matters. An old name that still works gets a line of its own that starts with `//`.
 
 ### Writing a description
 
-Write what happens in the game, short and in the words players use, such as cooldown, radius and multiplier.
+Say directly what happens in the game, as short as you can.
+
+- **Start an ability with what it does**, such as "Damages players" or "Pulls players to the boss". Don't go through its steps.
+- **Keep a simple setting to a few words**, such as "Duration", "Explosion radius" or "Amount of clones to summon".
+- **Use the words players use**, such as cooldown, multiplier, radius, crosshair and respawn.
+- **Start a setting that is true or false with "If"**, such as "If to pull allies". Say what false does only when it isn't clear.
+- **Put a limit, default or special value last, in its own short sentence.** The result comes before the condition: "No max range if left blank", "0 means no limit", "Below 0 pushes away".
+- **Write a default from another setting as** `Uses "high" if left blank`. `tools/list_parts.py` finds the default by those words.
+- **Don't explain after a colon**, and leave out what the names of the ability and the setting already say.
+- **Write "sentry gun"** in small letters.
+
+For more examples, read the descriptions in [docs/parts.json](docs/parts.json).
 
 | Instead of | Write | Why |
 | --- | --- | --- |

@@ -44,7 +44,7 @@
 		"duration"		"7.5"	// Duration (Timescale taken into account)
 		"timescale"		"0.5"	// Server timescale
 		"speed"			"520.0"	// Movement speed (Capped at 520 HU/s by default TF2)
-		"particle"		"scout_dodge_blue"	// Particle effect on the boss, who also turns invisible. Uses the dodge trail of the boss's team if removed
+		"particle"		"scout_dodge_blue"	// Particle effect on the boss. Also turns the boss invisible. Neither if left blank
 		
 		"plugin_name"	"ff2r_epic_abilities"
 	}

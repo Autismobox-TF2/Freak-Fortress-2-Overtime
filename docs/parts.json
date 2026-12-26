@@ -7594,7 +7594,7 @@
 				{
 					"name": "particle",
 					"example": "scout_dodge_blue",
-					"description": "Particle effect on the boss, who also turns invisible. Uses the dodge trail of the boss's team if removed",
+					"description": "Particle effect on the boss. Also turns the boss invisible. Neither if left blank",
 					"type": "text"
 				}
 			],
