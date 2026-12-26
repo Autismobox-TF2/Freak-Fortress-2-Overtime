@@ -11288,13 +11288,13 @@
 				{
 					"name": "target condition",
 					"example": "",
-					"description": "Condition the enemy needs. No requirement if left blank",
+					"description": "Condition the enemy needs before the hit. No requirement if left blank",
 					"type": "text"
 				},
 				{
 					"name": "target without",
 					"example": "",
-					"description": "Condition the enemy can't have. No requirement if left blank",
+					"description": "Condition the enemy can't have before the hit. No requirement if left blank",
 					"type": "text"
 				},
 				{
