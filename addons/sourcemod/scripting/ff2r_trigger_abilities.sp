@@ -59,8 +59,8 @@
 		"cooldown"		"0.0"		// Cooldown between hits that count
 		"chance"		"1.0"		// Chance per hit (0.0 to 1.0)
 		"condition"		""			// Condition the boss needs. No requirement if left blank
-		"target condition"	""		// If filled, only enemies who had this condition before the hit count
-		"target without"	""		// If filled, only enemies who did not have this condition before the hit count
+		"target condition"	""		// Condition the enemy needs before the hit. No requirement if left blank
+		"target without"	""		// Condition the enemy can't have before the hit. No requirement if left blank
 		"weapons"		""		// Item indexes of weapons that count, such as "5 ; 1105". All weapons count if left blank
 		"every"			"1"		// Hits needed to activate, such as 3 for every third hit
 		"within"		"0.0"	// Max time between hits with "every" before the count resets. 0 means no limit
@@ -385,7 +385,7 @@
 		"target"		"false"		// If to run it for the target
 		"enemies"		"false"		// If to run it for enemies
 		"allies"		"false"		// If to run it for allies
-		"distance"		""			// Max distance of enemies and allies. If left blank, there is no limit
+		"distance"		""			// Max distance of enemies and allies. No max range if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
