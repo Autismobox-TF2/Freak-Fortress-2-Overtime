@@ -19,7 +19,7 @@
 		"allies"		"false"	// If to hold allies
 		"distance"		""		// Max distance of enemies and allies
 		"attack"		"false"	// If they can still aim and attack
-		"color"			""		// Color of rings around them, such as "80 ; 255 ; 90 ; 255". No rings if left blank
+		"color"			""		// Color of rings around held players, such as "80 ; 255 ; 90 ; 255". No rings if left blank
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -33,9 +33,9 @@
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration
-		"sway"			"42.0"		// How far the view tilts from side to side
-		"tilt"			"0.0"		// How far the view stays tilted, 180 for upside down
-		"aim"			"true"		// If the sway also moves their aim, so they can't choose where to look
+		"sway"			"42.0"		// Sway strength
+		"tilt"			"0.0"		// View tilt in degrees. 180 is upside down
+		"aim"			"true"		// If the sway also moves their aim
 		"fov"			"160"		// Field of view (0=Don't change)
 		"flash"			"true"		// If the screen flashes in random colors
 		"boss"			"false"		// If to affect the boss
@@ -47,36 +47,36 @@
 		"plugin_name"	"ff2r_control_abilities"
 	}
 	
-	"rage_pull"	// Pulls players to the boss. Use "rage_target_aim" before it to pull who the boss looks at
+	"rage_pull"	// Pulls players to the boss. Use "rage_target_aim" first to pull the player the boss looks at
 	{
 		"slot"			"0"			// Ability slot
-		"multiply"		"1.5"		// Speed for every unit of distance. Below 0 to push away
-		"speed"			"0.0"		// Speed that is added at any distance
-		"upward"		"300.0"		// Speed upwards
-		"weightless"	"0.25"		// How long they have no gravity
-		"beam"			""			// Material of a beam between them and the boss, such as "materials/swamp/cable/rope_swamp.vmt"
+		"multiply"		"1.5"		// Pull speed per unit of distance. Below 0 pushes away
+		"speed"			"0.0"		// Extra pull speed at any distance
+		"upward"		"300.0"		// Upward speed
+		"weightless"	"0.25"		// Duration without gravity
+		"beam"			""			// Beam material between players and the boss, such as "materials/swamp/cable/rope_swamp.vmt"
 		"target"		"true"		// If to pull the target
 		"enemies"		"false"		// If to pull enemies
 		"allies"		"false"		// If to pull allies
 		"distance"		""			// Max distance of enemies and allies
-		"angle"			"0.0"		// If above 0, only those the boss sees and who are this many degrees from where the boss looks
+		"angle"			"0.0"		// Max angle from the boss's crosshair, in degrees. Needs line of sight. 0 pulls from all around the boss
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
 	
-	"rage_abduct"	// Beams around the boss that stun players and lift them up
+	"rage_abduct"	// Beams around the boss that stun and lift players
 	{
 		"slot"			"0"			// Ability slot
-		"count"			"15"		// How many beams
+		"count"			"15"		// Amount of beams
 		"interval"		"0.25"		// Time between new beams
-		"distance"		"600.0"		// How far from the boss they can be
-		"duration"		"8.0"		// How long a beam stays
-		"width"			"100.0"		// Width of a beam
-		"height"		"1000.0"	// Height of a beam
-		"speed"			"30.0"		// Speed at which it lifts players
-		"stun"			"2.0"		// How long players are stunned, again every second. 0 for no stun
-		"damage"		"12.0"		// Damage every second at the top, less when lower
-		"kill"			"0.95"		// Height at which players die, as a part of the beam. 0 to never kill
+		"distance"		"600.0"		// Max distance from the boss
+		"duration"		"8.0"		// Beam duration
+		"width"			"100.0"		// Beam width
+		"height"		"1000.0"	// Beam height
+		"speed"			"30.0"		// Lift speed
+		"stun"			"2.0"		// Stun duration, refreshed every second. 0 means no stun
+		"damage"		"12.0"		// Damage per second at the top. Lower further down
+		"kill"			"0.95"		// Height at which players die, as a fraction of the beam. 0 never kills
 		"particle"		"teleported_mvm_bot"	// Particle effect at the bottom
 		
 		"plugin_name"	"ff2r_control_abilities"
@@ -87,11 +87,11 @@
 		"npc/scanner/combat_scan5.wav"	""
 	}
 	
-	"rage_scramble"	// The controls of players stop working now and then
+	"rage_scramble"	// Randomly interrupts the controls of players
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"8.0"		// Duration
-		"chance"		"0.5"		// How often a moment is lost, from 0.0 to 1.0
+		"chance"		"0.5"		// Chance to lose control (0.0 to 1.0)
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
 		"allies"		"false"		// If to affect allies
@@ -100,12 +100,12 @@
 		"plugin_name"	"ff2r_control_abilities"
 	}
 	
-	"rage_charm"	// Players walk to the boss and can't look away or attack
+	"rage_charm"	// Forces players to look at and walk to the boss
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"5.0"		// Duration
-		"walk"			"true"		// If they walk to the boss, or only look
-		"free"			"false"		// With "walk" off, if they can still move and attack while they look
+		"walk"			"true"		// If they walk to the boss. Only look if false
+		"free"			"false"		// If they can still move and attack when "walk" is off
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
 		"distance"		"800.0"		// Max distance of enemies
@@ -113,19 +113,19 @@
 		"plugin_name"	"ff2r_control_abilities"
 	}
 	
-	"rage_grab"	// The boss can hold players in front of it and throw them
+	"rage_grab"	// The boss can grab and throw players
 	{
 		"slot"			"0"			// Ability slot
-		"holds"			"4"			// How often the boss can hold a player
-		"throws"		"4"			// How often the boss can throw one
-		"hold button"	"25"		// Button to keep down to hold a player (11=M2, 13=Reload, 25=M3)
-		"throw button"	"13"		// Button to throw the held player, or the one in front of the boss
-		"distance"		"300.0"		// How far in front of the boss they are held
-		"range"			"2000.0"	// How far away players can be
-		"width"			"40.0"		// How far off the crosshair can be
-		"speed"			"3000.0"	// Speed of a throw
-		"damage"		"125.0"		// Damage of a throw
-		"text"			"Hold: SPECIAL ATTACK (%d)\nThrow: RELOAD (%d)"	// Shown to the boss
+		"holds"			"4"			// Number of grabs
+		"throws"		"4"			// Number of throws
+		"hold button"	"25"		// Button to hold a player (11=M2, 13=Reload, 25=M3)
+		"throw button"	"13"		// Button to throw the held player or the one in front of the boss
+		"distance"		"300.0"		// Distance in front of the boss to hold players
+		"range"			"2000.0"	// Max grab distance
+		"width"			"40.0"		// Max distance from the crosshair
+		"speed"			"3000.0"	// Throw speed
+		"damage"		"125.0"		// Throw damage
+		"text"			"Hold: SPECIAL ATTACK (%d)\nThrow: RELOAD (%d)"	// Text shown to the boss
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -143,10 +143,10 @@
 	"rage_taunt"	// Makes players taunt
 	{
 		"slot"			"0"			// Ability slot
-		"through uber"	"false"		// If invulnerable players have to taunt too
-		"thriller"		"false"		// If they dance Thriller, whatever taunts they have
-		"repeat"		"0"			// How many more times to do it, to everyone who is in range by then
-		"interval"		"3.0"		// Time between those
+		"through uber"	"false"		// If invulnerable players also taunt
+		"thriller"		"false"		// If to force the Thriller taunt
+		"repeat"		"0"			// Extra times to repeat the taunt. Affects everyone in range at that moment
+		"interval"		"3.0"		// Time between repeats
 		"boss"			"false"		// If the boss taunts
 		"target"		"false"		// If the target taunts
 		"enemies"		"true"		// If enemies taunt
@@ -156,16 +156,16 @@
 		"plugin_name"	"ff2r_control_abilities"
 	}
 	
-	"rage_freeze"	// Locks players in a block of ice. In midair, once they land
+	"rage_freeze"	// Freezes players in a block of ice. Players in midair freeze after landing
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"7.5"		// How long they are frozen
-		"medic duration"	""		// How long Medics are frozen. If left blank, as long as the others
-		"model"			""			// Model of the ice. If left blank, no model
-		"alpha"			"90"		// How visible the ice is, from 0 to 255
-		"health"		"350"		// Health of the ice, players can shoot it to free someone. 0 if it can't break
-		"presses"		"0"			// How many times they have to press keys to break free. 0 if they can't
-		"breaks"		"0"			// What else frees them, add the numbers up
+		"duration"		"7.5"		// Freeze duration
+		"medic duration"	""		// Freeze duration for Medics. Same as "duration" if left blank
+		"model"			""			// Ice model. No model if left blank
+		"alpha"			"90"		// Ice transparency (0 to 255)
+		"health"		"350"		// Ice health. Players can shoot it to free someone. 0 means it can't break
+		"presses"		"0"			// Key presses needed to break free. 0 means they can't
+		"breaks"		"0"			// Other ways to break free, added together
 		// 1: A melee hit by the boss
 		// 2: Fire
 		// 4: Water
@@ -185,10 +185,10 @@
 		"physics/glass/glass_impact_bullet4.wav"	""
 	}
 	
-	"rage_reverse"	// Players walk the wrong way: forward and backward trade places, and so do left and right
+	"rage_reverse"	// Reverses the movement keys of players
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"5.0"		// How long it lasts
+		"duration"		"5.0"		// Duration
 		"boss"			"false"		// If to reverse the boss
 		"target"		"false"		// If to reverse the target
 		"enemies"		"true"		// If to reverse enemies
@@ -198,21 +198,21 @@
 		"plugin_name"	"ff2r_control_abilities"
 	}
 	
-	"rage_swallow"	// The boss breathes in enemies, holds who it touches inside, and spits them out in the end
+	"rage_swallow"	// The boss inhales enemies, swallows them, and spits them out
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"5.0"		// How long it lasts. 0 until the same part with "end" is activated
-		"end"			"false"		// If this ends it instead
-		"radius"		"1000.0"	// How far away it pulls enemies
-		"pull"			"750.0"		// Speed that enemies next to the boss gain ten times a second, less when further away
-		"speed"			"1500.0"	// It doesn't make enemies faster than this
-		"reach"			"48.0"		// How close they have to be to get swallowed
-		"damage"		"7.0"		// Damage for every second inside, all at once in the end
-		"max damage"	"120.0"		// The most damage it does
-		"throw"			"900.0"		// Speed at which they come out, where they look
-		"safe"			"5.0"		// Time after that in which the map can't hurt them. A pit brings them back to where they came out
-		"overlay"		""			// Picture on their screens while inside
-		"sound interval"	"5.0"	// Time between the sounds
+		"duration"		"5.0"		// Duration. 0 lasts until "end" is used
+		"end"			"false"		// If this only ends the current swallow
+		"radius"		"1000.0"	// Pull radius
+		"pull"			"750.0"		// Pull speed next to the boss, added ten times per second. Lower further away
+		"speed"			"1500.0"	// Max pull speed
+		"reach"			"48.0"		// Distance to swallow enemies
+		"damage"		"7.0"		// Damage per second inside, dealt when spat out
+		"max damage"	"120.0"		// Max damage
+		"throw"			"900.0"		// Spit speed in the direction they look
+		"safe"			"5.0"		// Duration of map damage protection after being spat out. Pits teleport them back
+		"overlay"		""			// Overlay while inside
+		"sound interval"	"5.0"	// Time between sounds
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -222,22 +222,22 @@
 		"ambient/wind/wind_hit2.wav"	""
 	}
 	
-	"rage_lock_up"	// Something that swims after enemies through the air, and locks up the first one it touches
+	"rage_lock_up"	// A homing trap that flies after enemies and locks up the first one it touches
 	{
 		"slot"			"0"			// Ability slot
-		"speed"			"600.0"		// How fast it is
-		"turn"			"150.0"		// How many degrees it can turn in a second
-		"duration"		"20.0"		// When it is gone, with someone inside or not
-		"reach"			"40.0"		// How close it has to be
-		"damage"		"3.0"		// Damage of every hit inside
+		"speed"			"600.0"		// Flying speed
+		"turn"			"150.0"		// Turn speed in degrees per second
+		"duration"		"20.0"		// Total duration
+		"reach"			"40.0"		// Distance to catch enemies
+		"damage"		"3.0"		// Damage per hit inside
 		"interval"		"0.5"		// Time between hits
-		"heal"			"false"		// If players inside can be healed
-		"hurt"			"false"		// If players inside can be hurt by something else
+		"heal"			"false"		// If trapped players can be healed
+		"hurt"			"false"		// If trapped players can take other damage
 		"uber"			"true"		// If an ÜberCharge ends it
-		"hide"			"true"		// If players inside can't be seen
-		"model"			"models/props_halloween/halloween_gift.mdl"	// Model while it looks for someone
-		"trap model"	""			// Model with someone inside. If left blank, the same
-		"sound interval"	"1.0"	// Time between the sounds with someone inside
+		"hide"			"true"		// If trapped players are invisible
+		"model"			"models/props_halloween/halloween_gift.mdl"	// Model while chasing
+		"trap model"	""			// Model with someone inside. Same as "model" if left blank
+		"sound interval"	"1.0"	// Time between sounds with someone inside
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -252,15 +252,15 @@
 		"player/pl_fleshbreak.wav"	""
 	}
 	
-	"special_late_kill"	// Enemies don't die right away from the boss: they stand still for a while first
+	"special_late_kill"	// Enemies the boss kills freeze for a moment before dying
 	{
-		"delay"			"3.0"		// Time until they die
+		"delay"			"3.0"		// Delay before they die
 		"particle"		""			// Particle effect on them
-		"hit duration"	"0.0"		// How long the particle effect shows on enemies who survive a hit
-		"gib"			"true"		// If they fall apart
-		"minimum"		"1.0"		// Every hit of the boss does its damage times a random number, from this
-		"maximum"		"1.0"		// to this
-		"crit chance"	"0.0"		// Chance of a crit with every hit, in percent
+		"hit duration"	"0.0"		// Particle effect duration on enemies who survive
+		"gib"			"true"		// If they gib
+		"minimum"		"1.0"		// Minimum random damage multiplier of each hit
+		"maximum"		"1.0"		// Maximum random damage multiplier of each hit
+		"crit chance"	"0.0"		// Crit chance in percent
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -270,39 +270,39 @@
 		"vo/scout_apexofjump01.mp3"	"1"
 	}
 	
-	"rage_bad_pickups"	// Random health and ammo packs hurt the next enemy who takes them, once
+	"rage_bad_pickups"	// Turns random health and ammo packs into traps that hurt the next enemy
 	{
 		"slot"			"0"			// Ability slot
-		"count"			"8"			// How many packs
-		"duration"		"8.0"		// How long they stay bad. 0 until someone takes them
-		"health"		"1.0"		// Damage of a health pack, as a part of what it would heal
-		"ammo"			"1.0"		// Part of the ammo that a small ammo pack takes
-		"color"			"0 ; 0 ; 0 ; 255"	// Color of these packs
+		"count"			"8"			// Amount of packs
+		"duration"		"8.0"		// Duration. 0 lasts until picked up
+		"health"		"1.0"		// Damage of health packs, as a fraction of their healing
+		"ammo"			"1.0"		// Fraction of ammo a small pack takes
+		"color"			"0 ; 0 ; 0 ; 255"	// Pack color
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
 	
-	"rage_sky_dive"	// The boss falls from high above the map as a bomb it can steer, and comes back after the hit
+	"rage_sky_dive"	// The boss drops from the sky as a steerable bomb, then returns
 	{
 		"slot"			"0"			// Ability slot
-		"height"		"5000.0"	// How high it starts, through ceilings
-		"duration"		"10.0"		// Longest time until it hits
-		"speed"			"600.0"		// Speed at the start
-		"end speed"		"950.0"		// Speed at the end
-		"angle"			"60.0"		// How far it can turn from straight down (0-90)
-		"button"		"11"		// Button to hit (11=M2, 13=Reload, 25=M3)
-		"arm"			"1.0"		// Time from the button to the hit
-		"airblast"		"true"		// If an airblast makes it hit right away
-		"safe"			"1.0"		// Time the boss can't be hurt after it is back
+		"height"		"5000.0"	// Starting height. Ignores ceilings
+		"duration"		"10.0"		// Max duration
+		"speed"			"600.0"		// Starting speed
+		"end speed"		"950.0"		// Final speed
+		"angle"			"60.0"		// Max steering angle from straight down (0-90)
+		"button"		"11"		// Detonate button (11=M2, 13=Reload, 25=M3)
+		"arm"			"1.0"		// Delay between the button and the explosion
+		"airblast"		"true"		// If an airblast detonates it
+		"safe"			"1.0"		// Invulnerability duration after returning
 		"outline"		"true"		// If the boss sees enemies through walls
-		"decoy"			""			// Model that stands where the boss was
-		"decoy push"	"100.0"		// Speed at which it pushes enemies away
-		"decoy radius"	"100.0"		// How close enemies have to be for that
+		"decoy"			""			// Decoy model left where the boss was
+		"decoy push"	"100.0"		// Decoy knockback
+		"decoy radius"	"100.0"		// Decoy knockback radius
 		"text"			"Look to steer, ALT-FIRE to hit"	// Text shown to the boss. Can use "text_en", etc.
-		"low"			"10"		// Lowest slot to activate at the hit, such as with "rage_strike". If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate at the hit. If left blank, "low" is used
-		"end_low"		""			// Lowest slot to activate when the boss is back. If left blank, "end_high" is used
-		"end_high"		""			// Highest slot to activate when the boss is back. If left blank, "end_low" is used
+		"low"			"10"		// Lowest slot to activate on impact, such as with "rage_strike". Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate on impact. Uses "low" if left blank
+		"end_low"		""			// Lowest slot to activate when the boss returns. Uses "end_high" if left blank
+		"end_high"		""			// Highest slot to activate when the boss returns. Uses "end_low" if left blank
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -312,21 +312,21 @@
 		"weapons/sentry_spot.wav"	""
 	}
 	
-	"rage_time_stop"	// Time stands still for enemies, projectiles and buildings. Use "rage_overlay" for a look
+	"rage_time_stop"	// Freezes enemies, projectiles and buildings in time. Use "rage_overlay" for a visual effect
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"4.0"		// Duration
-		"distance"		"0.0"		// How near they have to be (0=Everywhere)
+		"distance"		"0.0"		// Max distance (0=Everywhere)
 		"enemies"		"true"		// If to stop enemies
 		"allies"		"false"		// If to stop allies
-		"projectiles"	"true"		// If to stop projectiles, also those that are fired in the meantime
+		"projectiles"	"true"		// If to stop projectiles, including new ones
 		"buildings"		"true"		// If to stop buildings
-		"conditions"	""			// Players with any of these conditions aren't stopped
-		"damage"		"later"		// What happens to damage on stopped players: "later" (all of it at the end), "none" or "normal"
-		"max damage"	"0.0"		// Most damage a player can get at the end (0=No limit)
-		"turn"			"false"		// If projectiles fly to where the boss looks at the end, and are on the boss's side
-		"low"			"10"		// Lowest slot to activate at the end. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate at the end. If left blank, "low" is used
+		"conditions"	""			// Players with any of these conditions are immune
+		"damage"		"later"		// Damage to stopped players. "later" deals it all at the end, "none" blocks it, "normal" changes nothing
+		"max damage"	"0.0"		// Max damage dealt at the end (0=No limit)
+		"turn"			"false"		// If projectiles turn to where the boss looks at the end and switch to the boss's side
+		"low"			"10"		// Lowest slot to activate at the end. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate at the end. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -341,7 +341,7 @@
 		"misc/halloween/clock_tick.wav"	""
 	}
 	
-	"rage_drown"	// Enemies can't breathe, as if they are under water
+	"rage_drown"	// Enemies drown as if they are underwater
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"15.0"		// Duration
@@ -354,7 +354,7 @@
 		"plugin_name"	"ff2r_control_abilities"
 	}
 	
-	"rage_friendly_fire"	// Everyone can hurt their own teammates for a while
+	"rage_friendly_fire"	// Enables friendly fire
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration
@@ -362,20 +362,20 @@
 		"plugin_name"	"ff2r_control_abilities"
 	}
 	
-	"rage_prop"	// Puts a prop where players are. With "rage_hold" and "hide", it looks as if they turned into it
+	"rage_prop"	// Puts a prop on players. Use "rage_hold" and "hide" to turn them into it
 	{
 		"slot"			"0"											// Ability slot
-		"model"			"models/props_gameplay/resupply_locker.mdl"	// Model. With "player", it is an image of the player, in the same pose
+		"model"			"models/props_gameplay/resupply_locker.mdl"	// Model. "player" copies the player's model and pose
 		"duration"		"5.0"										// Duration
 		"scale"			"1.0"										// Size
-		"skin"			"0"											// Number of the skin
-		"animation"		""											// Animation it plays
-		"animation air"	""											// Animation when the player is in midair. If left blank, "animation" is used
-		"height"		"0.0"										// How far above their feet
+		"skin"			"0"											// Skin number
+		"animation"		""											// Animation
+		"animation air"	""											// Animation in midair. Uses "animation" if left blank
+		"height"		"0.0"										// Height above their feet
 		"color"			"255 ; 255 ; 255 ; 255"						// Red ; Green ; Blue ; Alpha
-		"particle"		""											// Particle effect at the prop
-		"follow"		"false"										// If the prop moves along
-		"hide"			"false"										// If the players can't be seen meanwhile
+		"particle"		""											// Particle effect on the prop
+		"follow"		"false"										// If the prop follows the player
+		"hide"			"false"										// If the players are invisible during this
 		"boss"			"false"										// If to affect the boss
 		"target"		"false"										// If to affect the target
 		"enemies"		"true"										// If to affect enemies
@@ -390,27 +390,27 @@
 		"ui/item_mtp_drop.wav"	""
 	}
 	
-	"special_water_arena"	// The whole map is under water, and everyone swims
+	"special_water_arena"	// The whole map is underwater
 	{
-		"overlay"		"effects/water_warp"	// Picture over everyone's screen
-		"sound"			""			// Sound loop for the boss's team, who don't hear the game's own
-		"sound interval"	"4.75"	// Time between the loops
-		"pyro secondary"	"1.75"	// Damage of Pyros with their secondary weapon, multiplies it. Fire doesn't work in water
-		"pyro melee"	"1.5"		// Damage of Pyros with their melee weapon, multiplies it
-		"minicrits"		"true"		// If the rocket launchers of Soldiers do mini-crits
-		"no minicrits"	"237 ; 441"	// Item definition indexes of launchers that don't
-		"replace"		"true"		// If flare guns, jet packs and bows, which don't work in water, become shotguns and sniper rifles
-		"sandvich"		"300"		// Health from a Sandvich
-		"chocolate"		"100"		// Health from a Dalokohs Bar, up to 50 more than the full health
+		"overlay"		"effects/water_warp"	// Overlay for everyone
+		"sound"			""			// Sound loop for the boss's team. Replaces the default underwater sound
+		"sound interval"	"4.75"	// Time between loops
+		"pyro secondary"	"1.75"	// Damage multiplier of Pyro secondaries. Fire doesn't work underwater
+		"pyro melee"	"1.5"		// Damage multiplier of Pyro melee weapons
+		"minicrits"		"true"		// If Soldier rocket launchers mini-crit
+		"no minicrits"	"237 ; 441"	// Item indexes of launchers that don't mini-crit
+		"replace"		"true"		// If to replace flare guns, jetpacks and bows with shotguns and sniper rifles
+		"sandvich"		"300"		// Sandvich healing
+		"chocolate"		"100"		// Dalokohs Bar healing. Can overheal by 50
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
 	
-	"rage_daze"	// Stuns players for exactly this long
+	"rage_daze"	// Stuns players for an exact duration
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"3.0"		// Duration
-		"slowdown"		"0.34"		// How much slower they walk, 1.0 for not at all
+		"slowdown"		"0.34"		// Movement slowdown. 1.0 means no slowdown
 		"flags"			"98"		// Stun flags
 		// 1: Slows movement
 		// 2: Bonk stun, with stars
@@ -420,8 +420,8 @@
 		// 64: Third person view and no weapon
 		// 128: Ghost effect
 		// 256: Stun sound
-		"uber"			"false"		// If it works on players with ÜberCharge
-		"particle"		"yikes_fx"	// Particle effect over their heads
+		"uber"			"false"		// If it works on ÜberCharged players
+		"particle"		"yikes_fx"	// Particle effect above their heads
 		"target"		"true"		// If to stun the target
 		"enemies"		"false"		// If to stun enemies
 		"allies"		"false"		// If to stun allies
