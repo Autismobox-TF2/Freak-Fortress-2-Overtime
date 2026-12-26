@@ -1,5 +1,5 @@
 /*
-	"special_menu_manager"
+	"special_menu_manager"	// Gives a spell menu with multiple types of mana
 	{
 		"slot"		"0"			// Ability slot to count for refresh rage flag
 		"tickrate"	"0.1"		// Menu tick rate
@@ -12,13 +12,13 @@
 		
 		"manas"
 		{
-			"0"	// Ability Slot, eg. 0 syncs with RAGE meter. Don't use slots 1, 2, 3 or your going to have a bad time.
+			"0"	// Ability slot, e.g. 0 syncs with the RAGE meter. Don't use slots 1, 2, 3 or you're going to have a bad time.
 			{
-				"name"		"MP"	// Name, can use "name_en", etc. If left blank, section name is used instead
+				"name"		"MP"	// Name. Can use "name_en", etc. Uses the section name if left blank
 				"start"		"0.0"	// Starting amount
 				"maximum"	"100.0"	// Maximum amount
 				
-				"display"	"0.0"	// Starting display amount. If left blank, "start" is used
+				"display"	"0.0"	// Starting display amount. Uses "start" if left blank
 				"rolling"	"0.0"	// Rolling animation speed
 				
 				"ontick"		"0.0"	// Gain every menu tick
@@ -34,12 +34,12 @@
 		{
 			"0"	// Sorted in number and ABC order
 			{
-				"name"		"RAGE"	// Name, can use "name_en", etc. If left blank, section name is used instead
+				"name"		"RAGE"	// Name. Can use "name_en", etc. Uses the section name if left blank
 				"delay"		"10.0"	// Initial cooldown
 				"cooldown"	"30.0"	// Cooldown on use
 				"global cooldown"	"30.0"	// Like 'cooldown', but applies to all spells
-				"low"		"8"		// Lowest ability slot to activate. If left blank, "high" is used
-				"high"		"8"		// Highest ability slot to activate. If left blank, "low" is used
+				"low"		"8"		// Lowest slot to activate. Uses "high" if left blank
+				"high"		"8"		// Highest slot to activate. Uses "low" if left blank
 				"flags"		"1"		// Casting flags
 				// 1: Magic (Sapper effect prevents casting)
 				// 2: Mind (Stun effects DOESN'T prevent casting)
