@@ -733,8 +733,13 @@ static void Events_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 									}
 								}
 								
-								if(!played && !Bosses_PlaySoundToAll(attacker, "sound_kill", _, attacker, SNDCHAN_AUTO, SNDLEVEL_AIRCRAFT, _, SNDVOL_BOSS))
-									Bosses_PlaySoundToAll(attacker, "sound_hit", _, attacker, SNDCHAN_AUTO, SNDLEVEL_AIRCRAFT, _, SNDVOL_BOSS);
+								if(!played)
+								{
+									// "sound_hit" is from older versions, bosses can have both
+									bool hit = view_as<bool>(GetURandomInt() % 2);
+									if(!Bosses_PlaySoundToAll(attacker, hit ? "sound_hit" : "sound_kill", _, attacker, SNDCHAN_AUTO, SNDLEVEL_AIRCRAFT, _, SNDVOL_BOSS))
+										Bosses_PlaySoundToAll(attacker, hit ? "sound_kill" : "sound_hit", _, attacker, SNDCHAN_AUTO, SNDLEVEL_AIRCRAFT, _, SNDVOL_BOSS);
+								}
 							}
 						}
 					}
