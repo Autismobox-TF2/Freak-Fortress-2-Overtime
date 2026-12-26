@@ -27,7 +27,15 @@ static const MovedAbility Moved[] =
 	{ "ff2r_epic_abilities", "rage_weapon_steal", "ff2r_weapon_abilities" },
 	{ "ff2r_epic_abilities", "special_damage_multi", "ff2r_attack_abilities" },
 	{ "ff2r_epic_abilities", "special_razorback_shield", "ff2r_weapon_abilities" },
-	{ "ff2r_epic_abilities", "special_wall_jump", "ff2r_movement_abilities" }
+	{ "ff2r_epic_abilities", "special_wall_jump", "ff2r_movement_abilities" },
+	{ "ff2r_gray_abilities", "rage_random_slot", "ff2r_trigger_abilities" },
+	{ "ff2r_gray_abilities", "rage_sentry_buster", "ff2r_attack_abilities" },
+	{ "ff2r_gray_abilities", "special_announcer", "ff2r_minion_abilities" },
+	{ "ff2r_gray_abilities", "special_bomb_point", "ff2r_minion_abilities" },
+	{ "ff2r_gray_abilities", "special_interval", "ff2r_trigger_abilities" },
+	{ "ff2r_gray_abilities", "special_minion_master", "ff2r_minion_abilities" },
+	{ "ff2r_gray_abilities", "special_mvm_teleporter", "ff2r_minion_abilities" },
+	{ "ff2r_gray_abilities", "special_robot", "ff2r_minion_abilities" }
 };
 
 // Goes through every section, because the bosses that minions become are inside other abilities

@@ -2496,6 +2496,50 @@
 			]
 		},
 		{
+			"name": "rage_sentry_buster",
+			"plugin": "ff2r_attack_abilities",
+			"kind": "action",
+			"description": "Explodes like a Sentry Buster",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "death",
+					"example": "true",
+					"description": "Use ability on death",
+					"type": "boolean"
+				},
+				{
+					"name": "thirdperson",
+					"example": "true",
+					"description": "Spawn in thirdperson",
+					"type": "boolean"
+				},
+				{
+					"name": "magnitude",
+					"example": "750",
+					"description": "Explosion magnitude",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "300",
+					"description": "Explosion radius",
+					"type": "number"
+				},
+				{
+					"name": "force",
+					"example": "200.0",
+					"description": "Explosion push force",
+					"type": "number"
+				}
+			]
+		},
+		{
 			"name": "rage_sentry",
 			"plugin": "ff2r_building_abilities",
 			"kind": "action",
@@ -7495,199 +7539,6 @@
 			]
 		},
 		{
-			"name": "rage_random_slot",
-			"plugin": "ff2r_gray_abilities",
-			"kind": "action",
-			"description": "Activates random slots",
-			"settings": [
-				{
-					"name": "slot",
-					"example": "0",
-					"description": "Ability slot",
-					"type": "slot"
-				},
-				{
-					"name": "low",
-					"example": "10",
-					"description": "Lowest slot to activate",
-					"type": "slot to activate"
-				},
-				{
-					"name": "high",
-					"example": "14",
-					"description": "Highest slot to activate",
-					"type": "slot to activate"
-				},
-				{
-					"name": "count",
-					"example": "1",
-					"description": "Amount of unique slots to activate",
-					"type": "number"
-				},
-				{
-					"name": "repeat",
-					"example": "false",
-					"description": "If can cast the same slot when count is enabled",
-					"type": "boolean"
-				}
-			],
-			"pick": "count"
-		},
-		{
-			"name": "rage_sentry_buster",
-			"plugin": "ff2r_gray_abilities",
-			"kind": "action",
-			"description": "Explodes like a Sentry Buster",
-			"settings": [
-				{
-					"name": "slot",
-					"example": "0",
-					"description": "Ability slot",
-					"type": "slot"
-				},
-				{
-					"name": "death",
-					"example": "true",
-					"description": "Use ability on death",
-					"type": "boolean"
-				},
-				{
-					"name": "thirdperson",
-					"example": "true",
-					"description": "Spawn in thirdperson",
-					"type": "boolean"
-				}
-			]
-		},
-		{
-			"name": "special_announcer",
-			"plugin": "ff2r_gray_abilities",
-			"kind": "passive",
-			"description": "Plays the Mann vs. Machine announcer's lines",
-			"settings": [],
-			"single": true
-		},
-		{
-			"name": "special_bomb_point",
-			"plugin": "ff2r_gray_abilities",
-			"kind": "passive",
-			"description": "A bomb that can be carried to the control point",
-			"settings": [
-				{
-					"name": "minions",
-					"example": "true",
-					"description": "If only minions can pick up the bomb",
-					"type": "boolean"
-				}
-			],
-			"single": true,
-			"sounds": [
-				{
-					"name": "sound_bomb_spawn",
-					"example": []
-				}
-			]
-		},
-		{
-			"name": "special_interval",
-			"plugin": "ff2r_gray_abilities",
-			"kind": "passive",
-			"description": "Repeatedly activates slots",
-			"settings": [
-				{
-					"name": "mintime",
-					"example": "20.0",
-					"description": "Minimum time between activations. Uses \"maxtime\" if left blank. Formulas supported",
-					"default": "\"maxtime\"",
-					"type": "number"
-				},
-				{
-					"name": "maxtime",
-					"example": "20.0",
-					"description": "Maximum time between activations. Uses \"mintime\" if left blank. Formulas supported",
-					"default": "\"mintime\"",
-					"type": "number"
-				},
-				{
-					"name": "low",
-					"example": "6",
-					"description": "Lowest slot to activate. Uses \"high\" if left blank",
-					"default": "\"high\"",
-					"type": "slot to activate"
-				},
-				{
-					"name": "high",
-					"example": "6",
-					"description": "Highest slot to activate. Uses \"low\" if left blank",
-					"default": "\"low\"",
-					"type": "slot to activate"
-				},
-				{
-					"name": "rand",
-					"example": "false",
-					"description": "If to randomly pick one ability slot instead of all",
-					"type": "boolean"
-				}
-			],
-			"single": true
-		},
-		{
-			"name": "special_minion_master",
-			"plugin": "ff2r_gray_abilities",
-			"kind": "passive",
-			"description": "Stuns minions when the boss dies",
-			"settings": [
-				{
-					"name": "stun on death",
-					"example": "20.0",
-					"description": "Time to stun team's minions on death",
-					"type": "number"
-				},
-				{
-					"name": "boss refund",
-					"example": "40.0",
-					"description": "RAGE refund for killing a boss minion",
-					"type": "number"
-				}
-			],
-			"single": true
-		},
-		{
-			"name": "special_mvm_teleporter",
-			"plugin": "ff2r_gray_abilities",
-			"kind": "passive",
-			"description": "Minions spawn at the Engineer minion's teleporter",
-			"settings": [],
-			"single": true
-		},
-		{
-			"name": "special_robot",
-			"plugin": "ff2r_gray_abilities",
-			"kind": "passive",
-			"description": "Gives the boss robot sounds",
-			"settings": [
-				{
-					"name": "giant",
-					"example": "0",
-					"description": "If to use giant sound variants (2 for Sentry Buster)",
-					"type": "number"
-				},
-				{
-					"name": "vip",
-					"example": "0",
-					"description": "Announce their arrival (1 is Engineer, 2 is Spy, 3 is Sentry Buster, 4 is Boss Bot)",
-					"type": "number"
-				}
-			],
-			"single": true,
-			"sounds": [
-				{
-					"name": "sound_mega_spawn",
-					"example": []
-				}
-			]
-		},
-		{
 			"name": "special_menu_manager",
 			"plugin": "ff2r_menu_abilities",
 			"kind": "passive",
@@ -8364,6 +8215,86 @@
 					"type": "section"
 				}
 			]
+		},
+		{
+			"name": "special_robot",
+			"plugin": "ff2r_minion_abilities",
+			"kind": "passive",
+			"description": "Gives the boss robot sounds",
+			"settings": [
+				{
+					"name": "giant",
+					"example": "0",
+					"description": "If to use giant sound variants (2 for Sentry Buster)",
+					"type": "number"
+				},
+				{
+					"name": "vip",
+					"example": "0",
+					"description": "Announce their arrival (1 is Engineer, 2 is Spy, 3 is Sentry Buster, 4 is Boss Bot)",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_mega_spawn",
+					"example": []
+				}
+			]
+		},
+		{
+			"name": "special_announcer",
+			"plugin": "ff2r_minion_abilities",
+			"kind": "passive",
+			"description": "Plays the Mann vs. Machine announcer's lines",
+			"settings": []
+		},
+		{
+			"name": "special_bomb_point",
+			"plugin": "ff2r_minion_abilities",
+			"kind": "passive",
+			"description": "A bomb that can be carried to the control point",
+			"settings": [
+				{
+					"name": "minions",
+					"example": "true",
+					"description": "If only minions can pick up the bomb",
+					"type": "boolean"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_bomb_spawn",
+					"example": []
+				}
+			]
+		},
+		{
+			"name": "special_minion_master",
+			"plugin": "ff2r_minion_abilities",
+			"kind": "passive",
+			"description": "Stuns minions when the boss dies",
+			"settings": [
+				{
+					"name": "stun on death",
+					"example": "20.0",
+					"description": "Time to stun team's minions on death",
+					"type": "number"
+				},
+				{
+					"name": "boss refund",
+					"example": "40.0",
+					"description": "RAGE refund for killing a boss minion",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_mvm_teleporter",
+			"plugin": "ff2r_minion_abilities",
+			"kind": "passive",
+			"description": "Minions spawn at the Engineer minion's teleporter",
+			"settings": []
 		},
 		{
 			"name": "rage_lunge",
@@ -12797,6 +12728,48 @@
 				}
 			],
 			"pick": "count"
+		},
+		{
+			"name": "special_interval",
+			"plugin": "ff2r_trigger_abilities",
+			"kind": "passive",
+			"description": "Repeatedly activates slots",
+			"settings": [
+				{
+					"name": "mintime",
+					"example": "20.0",
+					"description": "Minimum time between activations. Uses \"maxtime\" if left blank. Formulas supported",
+					"default": "\"maxtime\"",
+					"type": "number"
+				},
+				{
+					"name": "maxtime",
+					"example": "20.0",
+					"description": "Maximum time between activations. Uses \"mintime\" if left blank. Formulas supported",
+					"default": "\"mintime\"",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "6",
+					"description": "Lowest slot to activate. Uses \"high\" if left blank",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "6",
+					"description": "Highest slot to activate. Uses \"low\" if left blank",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "rand",
+					"example": "false",
+					"description": "If to randomly pick one ability slot instead of all",
+					"type": "boolean"
+				}
+			]
 		},
 		{
 			"name": "rage_target_copy_weapons",

@@ -66,6 +66,14 @@ Batfoxkid's version has plugins that were made for one boss. Their abilities are
 | `ff2r_epic_abilities` | Epic Scout | `special_damage_multi` | `ff2r_attack_abilities` |
 | `ff2r_epic_abilities` | Epic Scout | `special_razorback_shield` | `ff2r_weapon_abilities` |
 | `ff2r_epic_abilities` | Epic Scout | `special_wall_jump` | `ff2r_movement_abilities` |
+| `ff2r_gray_abilities` | Gray Mann | `rage_random_slot` | `ff2r_trigger_abilities` |
+| `ff2r_gray_abilities` | Gray Mann | `rage_sentry_buster` | `ff2r_attack_abilities` |
+| `ff2r_gray_abilities` | Gray Mann | `special_announcer` | `ff2r_minion_abilities` |
+| `ff2r_gray_abilities` | Gray Mann | `special_bomb_point` | `ff2r_minion_abilities` |
+| `ff2r_gray_abilities` | Gray Mann | `special_interval` | `ff2r_trigger_abilities` |
+| `ff2r_gray_abilities` | Gray Mann | `special_minion_master` | `ff2r_minion_abilities` |
+| `ff2r_gray_abilities` | Gray Mann | `special_mvm_teleporter` | `ff2r_minion_abilities` |
+| `ff2r_gray_abilities` | Gray Mann | `special_robot` | `ff2r_minion_abilities` |
 
 Nobody has to change a boss for this:
 

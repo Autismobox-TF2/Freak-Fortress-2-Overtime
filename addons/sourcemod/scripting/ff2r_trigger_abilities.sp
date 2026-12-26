@@ -451,6 +451,25 @@
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
+
+	"special_interval"	// Repeatedly activates slots
+	{
+		"mintime"	"20.0"	// Minimum time between activations. Uses "maxtime" if left blank. Formulas supported
+		"maxtime"	"20.0"	// Maximum time between activations. Uses "mintime" if left blank. Formulas supported
+
+		"low"		"6"		// Lowest slot to activate. Uses "high" if left blank
+		"high"		"6"		// Highest slot to activate. Uses "low" if left blank
+		
+		"rand"		"false"	// If to randomly pick one ability slot instead of all
+
+		"plugin_name"	"ff2r_trigger_abilities"
+	}
+
+
+	"ff2r_trigger_abilities"
+	{
+		"nopassive"	"0"
+	}
 */
 
 #include <sourcemod>
@@ -470,9 +489,11 @@
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
 #include "freak_fortress_2/aim.sp"
+#include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
+#include "freak_fortress_2/abilities/interval.sp"
 
 Handle SyncDelay;
 Handle SyncButtons;
@@ -660,6 +681,7 @@ void FF2R_PluginLoaded()
 
 public void OnMapEnd()
 {
+	Interval_RoundEnd();
 	JarList.Clear();
 
 	CountdownBoss = 0;
@@ -698,6 +720,8 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	Interval_BossCreated(client, cfg, setup);
+	
 	if(setup)
 		PlayersLeftDone[client] = false;
 	
@@ -776,6 +800,8 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 
 public void FF2R_OnBossRemoved(int client)
 {
+	Interval_BossRemoved(client);
+	
 	ButtonCount[client] = 0;
 	TimerCount[client] = 0;
 	
@@ -797,6 +823,11 @@ public void FF2R_OnBossRemoved(int client)
 	HasPower[client] = false;
 	HoldSince[client] = 0.0;
 	ForgetNoticed(client);
+}
+
+public void FF2R_OnBossModifier(int client, ConfigData cfg)
+{
+	Interval_BossModifier(FF2R_GetBossData(client));
 }
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
@@ -975,6 +1006,8 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 
 public void FF2R_OnAliveChanged2(const int[] alive, const int[] total, int teams)
 {
+	Interval_AliveChanged(alive, teams);
+	
 	RoundState state = GameRules_GetRoundState();
 	if(state != RoundState_RoundRunning && state != RoundState_Stalemate)
 		return;
@@ -2272,6 +2305,8 @@ void WinRound(int team)
 
 void OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
+	Interval_RoundEnd();
+	
 	int team = event.GetInt("team");
 	CountdownBoss = 0;
 	for(int client = 1; client <= MaxClients; client++)

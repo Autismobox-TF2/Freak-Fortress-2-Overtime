@@ -592,6 +592,19 @@
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
+
+	"rage_sentry_buster"	// Explodes like a Sentry Buster
+	{
+		"slot"			"0"	// Ability slot
+		
+		"death"			"true"	// Use ability on death
+		"thirdperson"	"true"	// Spawn in thirdperson
+		"magnitude"		"750"	// Explosion magnitude
+		"radius"		"300"	// Explosion radius
+		"force"			"200.0"	// Explosion push force
+
+		"plugin_name"	"ff2r_attack_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -613,8 +626,10 @@
 #include "freak_fortress_2/aim.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
+#include "freak_fortress_2/te_particle.sp"
 #include "freak_fortress_2/tf2tools.sp"
 #include "freak_fortress_2/abilities/damage_multi.sp"
+#include "freak_fortress_2/abilities/sentry_buster.sp"
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 Handle HoldTimer[MAXTF2PLAYERS];
@@ -921,6 +936,8 @@ public void OnPluginEnd()
 
 public void OnMapStart()
 {
+	SentryBuster_MapStart();
+	
 	BeamSprite = PrecacheModel("materials/sprites/laserbeam.vmt");
 	LightningSprite = PrecacheModel("materials/sprites/lgtning.vmt");
 
@@ -1037,8 +1054,24 @@ public void FF2R_OnBossRemoved(int client)
 	RemoveBall(client);
 }
 
+public void FF2R_OnBossEquipped(int client, bool weapons)
+{
+	SentryBuster_BossEquipped(client, FF2R_GetBossData(client));
+}
+
+public void TF2_OnConditionRemoved(int client, TFCond condition)
+{
+	SentryBuster_ConditionRemoved(client, condition);
+}
+
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
+	if(!StrContains(ability, "rage_sentry_buster", false))
+	{
+		SentryBuster_Rage(client);
+		return;
+	}
+	
 	if(!StrContains(ability, "rage_chain", false))
 		Rage_Chain(client, cfg);
 	else if(!StrContains(ability, "rage_damage", false))

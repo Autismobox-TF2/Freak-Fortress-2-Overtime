@@ -129,12 +129,60 @@
 		
 		"plugin_name"		"ff2r_minion_abilities"
 	}
+
+	"special_robot"	// Gives the boss robot sounds
+	{
+		"giant"	"0"	// If to use giant sound variants (2 for Sentry Buster)
+		"vip"	"0"	// Announce their arrival (1 is Engineer, 2 is Spy, 3 is Sentry Buster, 4 is Boss Bot)
+
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+
+	"sound_mega_spawn"
+	{
+	}
+
+
+	"special_announcer"	// Plays the Mann vs. Machine announcer's lines
+	{
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+
+	"special_bomb_point"	// A bomb that can be carried to the control point
+	{
+		"minions"	"true"	// If only minions can pick up the bomb
+
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+
+	"sound_bomb_spawn"
+	{
+	}
+
+
+	"special_minion_master"	// Stuns minions when the boss dies
+	{
+		"stun on death"	"20.0"	// Time to stun team's minions on death
+		"boss refund"	"40.0"	// RAGE refund for killing a boss minion
+
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+
+	"special_mvm_teleporter"	// Minions spawn at the Engineer minion's teleporter
+	{
+		"plugin_name"	"ff2r_minion_abilities"
+	}
 */
 
 #include <sourcemod>
 #include <sdkhooks>
 #include <sdktools>
 #include <tf2_stocks>
+#include <morecolors>
 #include <cfgmap>
 #undef REQUIRE_EXTENSIONS
 #undef REQUIRE_PLUGIN
@@ -153,9 +201,14 @@
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/player_count.sp"
 #include "freak_fortress_2/subplugin.sp"
+#include "freak_fortress_2/te_particle.sp"
 #include "freak_fortress_2/tf2attributes.sp"
 #include "freak_fortress_2/tf2utils.sp"
 #include "freak_fortress_2/vscript.sp"
+
+native void FF2_SetClientGlow(int client, float add, float set=-1.0);
+
+#include "freak_fortress_2/abilities/robots.sp"
 
 bool PlayerSuicide[MAXTF2PLAYERS];
 
@@ -200,11 +253,14 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	TF2U_PluginLoad();
+	MarkNativeAsOptional("FF2_SetClientGlow");
 	return APLRes_Success;
 }
 
 public void OnPluginStart()
 {
+	LoadTranslations("ff2_rewrite.phrases");
+	
 	HookEvent("player_death", OnPlayerKilled, EventHookMode_Pre);
 	HookEvent("player_upgradedobject", OnObjectUpgraded);
 	HookEvent("teamplay_round_win", OnRoundEnd, EventHookMode_PostNoCopy);
@@ -222,6 +278,7 @@ public void OnPluginStart()
 	Attrib_PluginStart();
 	TF2U_PluginStart();
 	VScript_PluginStart();
+	Robots_PluginStart();
 
 	for(int client = 1; client <= MaxClients; client++)
 	{
@@ -260,8 +317,15 @@ public void OnPluginEnd()
 	}
 }
 
+public void OnMapStart()
+{
+	Robots_MapStart();
+}
+
 public void OnMapEnd()
 {
+	Robots_MapEnd();
+	
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		SwitchedBy[client] = 0;
@@ -294,6 +358,8 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	Robots_BossCreated(client, cfg);
+	
 	AbilityData ability;
 
 	ability = cfg.GetAbility("special_rolling");
@@ -304,6 +370,8 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 
 public void FF2R_OnBossRemoved(int client)
 {
+	Robots_BossRemoved(client);
+	
 	CloneRemoveCfg[client] = false;
 	KillClones(client);
 	
@@ -947,6 +1015,8 @@ Action OnSuicide(int client, const char[] command, int argc)
 
 public void FF2R_OnBossEquipped(int client, bool weapons)
 {
+	Robots_BossEquipped(client, FF2R_GetBossData(client), weapons);
+	
 	if(weapons && CloneRemoveCfg[client])
 		RequestFrame(RemoveCloneCfg, GetClientUserId(client));
 }
@@ -962,8 +1032,15 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 	}
 }
 
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	Robots_EntityCreated(entity, classname);
+}
+
 public void TF2_OnConditionRemoved(int client, TFCond cond)
 {
+	Robots_ConditionRemoved(client, cond);
+	
 	if(cond == TFCond_DisguisedAsDispenser)
 		CloneIdle[client] = false;
 }
