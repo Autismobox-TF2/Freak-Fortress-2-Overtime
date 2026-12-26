@@ -209,7 +209,7 @@
 	
 	"special_black_hole"	// The boss's rockets leave a black hole that pulls enemies in
 	{
-		"classname"		"tf_projectile_rocket"	// Projectile classname
+		"classname"		"tf_projectile_rocket"	// Projectile classname, such as "tf_projectile_pipe" for grenades
 		"duration"		"4.0"					// Duration
 		"radius"		"300.0"					// Pull radius
 		"force"			"200.0"					// Pull strength. Below 0 pushes away
@@ -2588,7 +2588,10 @@ public void OnEntityDestroyed(int entity)
 		return;
 	
 	int client = GetProjectileOwner(entity);
-	if(!client || !IsPlayerAlive(client))
+	if(!client && HasEntProp(entity, Prop_Send, "m_hThrower"))	// Grenades have no owner
+		client = GetEntPropEnt(entity, Prop_Send, "m_hThrower");
+	
+	if(client < 1 || client > MaxClients || !IsClientInGame(client) || !IsPlayerAlive(client))
 		return;
 	
 	BossData boss = FF2R_GetBossData(client);
