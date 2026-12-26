@@ -133,8 +133,8 @@
 	
 	"special_glide"	// Jump in midair to glide
 	{
-		"speed"			"50.0"		// Falling speed. 0.0 to disable
-		"decay"			"0.0"		// Falling speed added per second
+		"speed"			"50.0"		// Falling speed. 0.0 to disable, unless "decay" is below 0
+		"decay"			"0.0"		// Falling speed added per second. Below 0.0 makes the boss rise
 		"duration"		"5.0"		// Max duration. 0 means no limit
 		"cooldown"		"2.0"		// Cooldown after gliding
 		"hold"			"false"		// If jump has to be held. Jumping again stops the glide if false
@@ -1497,7 +1497,8 @@ void Glide(int client, int buttons)
 	float time = GetGameTime();
 	if(!GlideSince[client])
 	{
-		if(GlideReadyAt[client] > time || cfg.GetFloat("speed", 50.0) <= 0.0)
+		// Without a speed the glide is off, unless it rises
+		if(GlideReadyAt[client] > time || (cfg.GetFloat("speed", 50.0) <= 0.0 && cfg.GetFloat("decay") >= 0.0))
 			return;
 		
 		GlideSince[client] = time;

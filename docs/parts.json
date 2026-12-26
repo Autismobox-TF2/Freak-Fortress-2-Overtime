@@ -9147,13 +9147,13 @@
 				{
 					"name": "speed",
 					"example": "50.0",
-					"description": "Falling speed. 0.0 to disable",
+					"description": "Falling speed. 0.0 to disable, unless \"decay\" is below 0",
 					"type": "number"
 				},
 				{
 					"name": "decay",
 					"example": "0.0",
-					"description": "Falling speed added per second",
+					"description": "Falling speed added per second. Below 0.0 makes the boss rise",
 					"type": "number"
 				},
 				{
