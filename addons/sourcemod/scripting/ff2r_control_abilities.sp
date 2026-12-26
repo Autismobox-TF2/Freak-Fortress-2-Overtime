@@ -152,7 +152,7 @@
 		"target"		"false"		// If the target taunts
 		"enemies"		"true"		// If enemies taunt
 		"allies"		"false"		// If allies taunt
-		"distance"		"800.0"		// Max distance of enemies and allies
+		"distance"		""			// Max distance of enemies and allies. No max range if left blank
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -369,7 +369,7 @@
 		"model"			"models/props_gameplay/resupply_locker.mdl"	// Model. "player" copies the player's model and pose
 		"duration"		"5.0"										// Duration
 		"scale"			"1.0"										// Size
-		"skin"			"0"											// Skin number
+		"skin"			"0"											// Skin number. "team" uses 0 on RED and 1 on BLU
 		"animation"		""											// Animation
 		"animation air"	""											// Animation in midair. Uses "animation" if left blank
 		"height"		"0.0"										// Height above their feet
@@ -445,6 +445,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+#define WEIGHTLESS	0.0011	// The game takes zero for normal, and "rage_gravity" uses 0.001
 #define PLUGIN_VERSION	"Custom"
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
@@ -473,6 +474,7 @@ int GrabButtons[MAXTF2PLAYERS];
 float GrabTextAt[MAXTF2PLAYERS];
 
 Handle WeightlessTimer[MAXTF2PLAYERS];
+float GravityBefore[MAXTF2PLAYERS];	// Before "rage_pull" or "rage_abduct" took it away
 
 int PropRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 Handle PropTimer[MAXTF2PLAYERS];
@@ -1425,7 +1427,7 @@ void Rage_Pull(int client, ConfigData cfg)
 			
 			if(weightless > 0.0)
 			{
-				SetEntityGravity(target, 0.001);
+				TakeGravity(target);
 				delete WeightlessTimer[target];
 				WeightlessTimer[target] = CreateTimer(weightless, Timer_NormalGravity, target);
 			}
@@ -1446,7 +1448,9 @@ void Rage_Pull(int client, ConfigData cfg)
 Action Timer_NormalGravity(Handle timer, int client)
 {
 	WeightlessTimer[client] = null;
-	SetEntityGravity(client, GetSpecialGravity(client));
+	if(!Abducted[client])
+		ReturnGravity(client);
+	
 	return Plugin_Continue;
 }
 
@@ -1456,8 +1460,25 @@ void NormalGravity(int client)
 	{
 		delete WeightlessTimer[client];
 		Abducted[client] = false;
-		SetEntityGravity(client, GetSpecialGravity(client));
+		ReturnGravity(client);
 	}
+}
+
+void TakeGravity(int client)
+{
+	float gravity = GetEntityGravity(client);
+	if(gravity == WEIGHTLESS)
+		return;
+	
+	GravityBefore[client] = gravity;
+	SetEntityGravity(client, WEIGHTLESS);
+}
+
+// Leaves it alone when something else changed the gravity in the meantime, such as "rage_gravity"
+void ReturnGravity(int client)
+{
+	if(GetEntityGravity(client) == WEIGHTLESS)
+		SetEntityGravity(client, GravityBefore[client] > 0.0 ? GravityBefore[client] : GetSpecialGravity(client));
 }
 
 void Rage_Abduct(int client, const char[] ability, ConfigData cfg)
@@ -1570,7 +1591,7 @@ Action Timer_Abduct(Handle timer)
 			
 			lifted[client] = true;
 			Abducted[client] = true;
-			SetEntityGravity(client, 0.001);
+			TakeGravity(client);
 			
 			// Players stick to the ground below 250
 			float vel[3];
@@ -1599,7 +1620,7 @@ Action Timer_Abduct(Handle timer)
 		{
 			Abducted[client] = false;
 			if(IsClientInGame(client) && !WeightlessTimer[client])
-				SetEntityGravity(client, 1.0);
+				ReturnGravity(client);
 		}
 	}
 	
@@ -1733,7 +1754,9 @@ void Rage_Prop(int client, const char[] ability, ConfigData cfg)
 			ang[2] = 0.0;
 			pos[2] += cfg.GetFloat("height");
 			
-			int skin = cfg.GetInt("skin");
+			char buffer[8];
+			cfg.GetString("skin", buffer, sizeof(buffer));
+			int skin = StrEqual(buffer, "team", false) ? GetClientTeam(target) - 2 : StringToInt(buffer);
 			float scale = cfg.GetFloat("scale", 1.0);
 			if(image)
 			{
@@ -1771,10 +1794,7 @@ void Rage_Prop(int client, const char[] ability, ConfigData cfg)
 			}
 			
 			if(cfg.GetBool("follow", false))
-			{
-				SetVariantString("!activator");
-				AcceptEntityInput(prop, "SetParent", target);
-			}
+				FollowPlayer(prop, target, cfg.GetFloat("height"));
 			
 			if(hide)
 			{
@@ -2811,7 +2831,8 @@ void RunSwallow(int client, float time)
 		
 		GetClientAbsOrigin(target, other);
 		SubtractVectors(pos, other, vec);
-		if(FloatAbs(vec[2]) < 83.0 && SquareRoot(vec[0] * vec[0] + vec[1] * vec[1]) <= reach)
+		// Players who touch each other are just over 48 apart on one side
+		if(FloatAbs(vec[2]) < 83.0 && FloatAbs(vec[0]) <= reach + 1.0 && FloatAbs(vec[1]) <= reach + 1.0)
 		{
 			Swallow(client, target, cfg);
 			continue;
@@ -2882,6 +2903,14 @@ void SpitOut(int target)
 	SetEntityMoveType(target, MOVETYPE_WALK);
 	delete CollideTimer[target];
 	CollideTimer[target] = CreateTimer(1.0, Timer_Collide, target);
+	
+	// They would be stuck in a boss who stands still
+	if(IsClientInGame(client) && IsPlayerAlive(client))
+	{
+		SetEntProp(client, Prop_Send, "m_CollisionGroup", 2);
+		delete CollideTimer[client];
+		CollideTimer[client] = CreateTimer(1.0, Timer_Collide, client);
+	}
 	
 	AbilityData cfg = IsClientInGame(client) ? GetSettings(client, SwallowAbility[client]) : null;
 	float ang[3], vel[3];

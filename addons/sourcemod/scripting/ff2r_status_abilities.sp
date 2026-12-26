@@ -27,12 +27,14 @@
 	"special_condition"	// Permanent conditions, or conditions toggled with a button for rage. Use other names for up to four, such as "special_condition_fast"
 	{
 		"start"			"5 ; 3.0"	// Conditions and durations on spawn
-		"always"		"57 ; 64"	// Conditions without durations. Only while toggled on if "button" is set
+		"always"		"57 ; 64"	// Conditions without durations. Only while toggled on if "button" is set. 17 is a shield charge, which only speeds up Demomen
 		"button"		"0"			// Toggle button (0=None, 11=M2, 13=Reload, 25=M3)
 		"hold"			"true"		// If the button has to be held. Pressing again turns it off if false
 		"minimum"		"20.0"		// Minimum rage to turn it on
 		"cost"			"0.0"		// Rage cost to turn it on
 		"drain"			"2.5"		// Rage cost per second
+		"drain from"	"0.0"		// Minimum rage to drain. Stays on for free below this
+		"drain to"		"0.0"		// Maximum rage to drain. Stays on for free above this. 0 means no limit
 		"cooldown"		"0.0"		// Cooldown after turning it on
 		"low"			""			// Lowest slot to activate when turned on. Uses "high" if left blank
 		"high"			""			// Highest slot to activate when turned on. Uses "low" if left blank
@@ -79,6 +81,7 @@
 		"heal"			"0.0"		// Fraction of the blocked damage that heals
 		"reflect"		"0.0"		// Fraction of the damage reflected to attackers
 		"chance"		"1.0"		// Block chance per hit (0.0 to 1.0)
+		"layer"			"0"			// Shield layer (0 to 3). Replaces an active shield on the same layer. Lower layers block first
 		"boss"			"true"		// If the boss gets it
 		"target"		"false"		// If the target gets it
 		"allies"		"false"		// If allies get it
@@ -266,6 +269,7 @@ StringMap AttributeBefore;
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 
 #define MAX_CONDITIONS	4
+#define SHIELD_LAYERS	4
 int ConditionsCount[MAXTF2PLAYERS];
 char ConditionsAbility[MAXTF2PLAYERS][MAX_CONDITIONS][64];
 bool ConditionsOn[MAXTF2PLAYERS][MAX_CONDITIONS];
@@ -279,16 +283,19 @@ int ImmuneWhile[MAXTF2PLAYERS];	// Condition the boss needs for it, -1 for alway
 TFCond Immune[MAXTF2PLAYERS][16];
 bool HidesOutline[MAXTF2PLAYERS];
 
+bool WasGiant[MAXTF2PLAYERS];
+int GiantHealth[MAXTF2PLAYERS];	// Health one moment ago, 0 when not known
+
 int LivesDelays[MAXTF2PLAYERS];	// How often "rage_lives" was used
 
 float RageBlockedUntil[MAXTF2PLAYERS];	// Until then, the boss can't have more rage than this
 float RageBlockedAt[MAXTF2PLAYERS];
 
-int ShieldBy[MAXTF2PLAYERS];	// Boss who gave the shield
-float ShieldUntil[MAXTF2PLAYERS];	// 0.0 when this boss has no shield
-float ShieldHealth[MAXTF2PLAYERS];
+int ShieldBy[MAXTF2PLAYERS][SHIELD_LAYERS];	// Boss who gave the shield
+float ShieldUntil[MAXTF2PLAYERS][SHIELD_LAYERS];	// 0.0 when there is no shield
+float ShieldHealth[MAXTF2PLAYERS][SHIELD_LAYERS];
 float ShieldSoundAt[MAXTF2PLAYERS];
-char ShieldAbility[MAXTF2PLAYERS][64];
+char ShieldAbility[MAXTF2PLAYERS][SHIELD_LAYERS][64];
 int RepeatStop[MAXTF2PLAYERS];	// Goes up when the repeated parts of a boss have to end
 bool Reflecting;	// While a shield gives damage back
 
@@ -370,7 +377,7 @@ public void OnMapEnd()
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		ForgetConditions(client);
-		ShieldUntil[client] = 0.0;
+		ForgetShields(client);
 		ShieldSoundAt[client] = 0.0;	// The clock starts over on the next map
 		RegenAt[client] = 0.0;
 	}
@@ -381,16 +388,62 @@ public void OnClientPutInServer(int client)
 	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeDamage);
 
 	SDKHook(client, SDKHook_OnTakeDamageAlive, FeignTakeDamage);
+	SDKHook(client, SDKHook_GetMaxHealth, GiantMaxHealth);
+	SDKHook(client, SDKHook_OnTakeDamageAlivePost, GiantTakeDamagePost);
+	WasGiant[client] = false;
+	GiantHealth[client] = 0;
+}
+
+// The game gives giants ten times the max health, which leaves a boss with a health bar that starts at a tenth
+Action GiantMaxHealth(int client, int &maxhealth)
+{
+	if(!TF2_IsPlayerInCondition(client, TFCond_HalloweenGiant))
+		return Plugin_Continue;
+	
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss || boss.MaxHealth < 1 || boss.MaxHealth >= maxhealth)
+		return Plugin_Continue;
+	
+	maxhealth = boss.MaxHealth;
+	return Plugin_Changed;
+}
+
+void GiantTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
+{
+	KeepGiantHealth(victim);
+}
+
+// The game replaces the health of a player who becomes a giant or stops being one, so a boss gets the health from before back
+void KeepGiantHealth(int client)
+{
+	if(!IsPlayerAlive(client))
+	{
+		WasGiant[client] = false;
+		GiantHealth[client] = 0;
+		return;
+	}
+	
+	bool giant = TF2_IsPlayerInCondition(client, TFCond_HalloweenGiant);
+	if(giant != WasGiant[client])
+	{
+		WasGiant[client] = giant;
+		if(GiantHealth[client] > 0 && FF2R_GetBossData(client))
+			SetEntityHealth(client, GiantHealth[client]);
+	}
+	
+	GiantHealth[client] = GetClientHealth(client);
 }
 
 public void OnClientDisconnect(int client)
 {
 	ForgetConditions(client);
-	ShieldUntil[client] = 0.0;
+	ForgetShields(client);
 }
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	GiantHealth[client] = 0;
+	
 	StopConditions(client);
 	FindConditions(client, cfg);
 	
@@ -430,7 +483,7 @@ public void FF2R_OnBossEquipped(int client, bool weapons)
 public void FF2R_OnBossRemoved(int client)
 {
 	StopConditions(client);
-	EndShield(client);
+	EndShields(client);
 	ConditionsCount[client] = 0;
 	
 	BossLife[client]++;
@@ -513,6 +566,8 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
+	KeepGiantHealth(client);
+	
 	// One frame late, so an ability of another plugin on the same button takes its rage first
 	for(int i; i < ConditionsCount[client]; i++)
 	{
@@ -529,8 +584,11 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	if(HidesOutline[client] && GetEntProp(client, Prop_Send, "m_bGlowEnabled"))
 		SetEntProp(client, Prop_Send, "m_bGlowEnabled", false);
 
-	if(ShieldUntil[client] && GetGameTime() > ShieldUntil[client])
-		FinishShield(client);
+	for(int layer; layer < SHIELD_LAYERS; layer++)
+	{
+		if(ShieldUntil[client][layer] && GetGameTime() > ShieldUntil[client][layer])
+			FinishShield(client, layer);
+	}
 	
 	if(RageBlockedUntil[client])
 	{
@@ -561,7 +619,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if(client && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 	{
-		EndShield(client);
+		EndShields(client);
 	}
 }
 
@@ -675,6 +733,8 @@ void Rage_Condition(int client, ConfigData cfg)
 // Reads "condition ; duration ; condition ; duration"
 void AddConditions(int client, const char[] list, int inflictor, float chance = 1.0, bool remove = false)
 {
+	KeepGiantHealth(client);
+	
 	char buffers[32][16];
 	int count = ExplodeString(list, ";", buffers, sizeof(buffers), sizeof(buffers[]));
 	for(int i; i + 1 < count; i += 2)
@@ -707,6 +767,8 @@ void AddConditions(int client, const char[] list, int inflictor, float chance = 
 				TF2Tools_AddCondition(client, condition, duration, inflictor);
 		}
 	}
+	
+	KeepGiantHealth(client);
 }
 
 // Keeps the conditions of special_condition on the boss, and takes the rage they cost
@@ -743,10 +805,16 @@ void HoldConditions(int client, int index, int buttons)
 	{
 		if(on && wanted)
 		{
-			// Not too much after a freeze
-			float rage = boss.GetFloat("charge0") - cfg.GetFloat("drain") * (passed < 0.0 || passed > 0.5 ? 0.1 : passed);
-			boss.SetFloat("charge0", rage > 0.0 ? rage : 0.0);
-			wanted = rage > 0.0 || cfg.GetFloat("drain") <= 0.0;
+			float rage = boss.GetFloat("charge0");
+			float from = cfg.GetFloat("drain from");
+			float to = cfg.GetFloat("drain to");
+			if((from <= 0.0 || rage > from) && (to <= 0.0 || rage < to))
+			{
+				// Not too much after a freeze
+				rage -= cfg.GetFloat("drain") * (passed < 0.0 || passed > 0.5 ? 0.1 : passed);
+				boss.SetFloat("charge0", rage > 0.0 ? rage : 0.0);
+				wanted = rage > 0.0 || cfg.GetFloat("drain") <= 0.0;
+			}
 		}
 		else if(wanted)
 		{
@@ -837,6 +905,11 @@ void SetConditions(int client, ConfigData cfg, bool on, const char[] key = "alwa
 	for(int i; i < count; i++)
 	{
 		TFCond condition = view_as<TFCond>(StringToInt(buffers[i]));
+		
+		// A Demoman's charge ends when the meter is empty
+		if(on && condition == TFCond_Charging)
+			SetEntPropFloat(client, Prop_Send, "m_flChargeMeter", 100.0);
+		
 		if(condition <= view_as<TFCond>(0) || TF2_IsPlayerInCondition(client, condition) == on)
 			continue;
 		
@@ -906,46 +979,77 @@ Action Timer_Repeat(Handle timer, DataPack pack)
 void Rage_Shield(int client, const char[] ability, ConfigData cfg)
 {
 	float duration = cfg.GetFloat("duration", 10.0);
+	int layer = cfg.GetInt("layer");
+	if(layer < 0 || layer >= SHIELD_LAYERS)
+		layer = 0;
+	
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
 		if(!IsChosen(cfg, group, Group_Boss))
 			continue;
 		
-		int count = GetGroup(client, group, cfg, players);
+		int count = GetGroup(client, group, cfg, players, false);	// "angle" is that of the shield here
 		for(int i; i < count; i++)
 		{
 			int target = players[i];
-			EndShield(target);
-			SDKHook(target, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
+			if(!HasShield(target))
+				SDKHook(target, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
 			
-			ShieldBy[target] = client;
-			strcopy(ShieldAbility[target], sizeof(ShieldAbility[]), ability);
-			ShieldHealth[target] = cfg.GetFloat("health");
-			ShieldUntil[target] = GetGameTime() + (duration > 0.0 ? duration : 99999.0);
+			ShieldBy[target][layer] = client;
+			strcopy(ShieldAbility[target][layer], sizeof(ShieldAbility[][]), ability);
+			ShieldHealth[target][layer] = cfg.GetFloat("health");
+			ShieldUntil[target][layer] = GetGameTime() + (duration > 0.0 ? duration : 99999.0);
 		}
 	}
 }
 
-void EndShield(int client)
+bool HasShield(int client)
 {
-	if(ShieldUntil[client])
+	for(int layer; layer < SHIELD_LAYERS; layer++)
 	{
-		ShieldUntil[client] = 0.0;
-		SDKUnhook(client, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
+		if(ShieldUntil[client][layer])
+			return true;
+	}
+	return false;
+}
+
+void ForgetShields(int client)
+{
+	for(int layer; layer < SHIELD_LAYERS; layer++)
+	{
+		ShieldUntil[client][layer] = 0.0;
+	}
+}
+
+void EndShield(int client, int layer)
+{
+	if(ShieldUntil[client][layer])
+	{
+		ShieldUntil[client][layer] = 0.0;
+		if(!HasShield(client))
+			SDKUnhook(client, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
+	}
+}
+
+void EndShields(int client)
+{
+	for(int layer; layer < SHIELD_LAYERS; layer++)
+	{
+		EndShield(client, layer);
 	}
 }
 
 // Ends it and activates the slots for that
-void FinishShield(int client)
+void FinishShield(int client, int layer)
 {
-	EndShield(client);
+	EndShield(client, layer);
 	
 	BossData boss = FF2R_GetBossData(client);
-	if(!boss || ShieldBy[client] != client)
+	if(!boss || ShieldBy[client][layer] != client)
 		return;
 	
-	AbilityData cfg = boss.GetAbility(ShieldAbility[client]);
+	AbilityData cfg = boss.GetAbility(ShieldAbility[client][layer]);
 	if(cfg)
 		DoSlots(client, cfg, "low", "high");
 }
@@ -955,10 +1059,26 @@ Action ShieldTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 	if(damage <= 0.0 || attacker < 1 || attacker > MaxClients || attacker == victim)
 		return Plugin_Continue;
 	
-	BossData boss = FF2R_GetBossData(ShieldBy[victim]);
+	Action result = Plugin_Continue;
+	for(int layer; layer < SHIELD_LAYERS && damage > 0.0; layer++)
+	{
+		if(!ShieldUntil[victim][layer])
+			continue;
+		
+		Action action = ShieldBlock(victim, layer, attacker, inflictor, damage, damagetype, damagecustom);
+		if(action > result)
+			result = action;
+	}
+	return result;
+}
+
+Action ShieldBlock(int victim, int layer, int attacker, int inflictor, float &damage, int damagetype, int damagecustom)
+{
+	int by = ShieldBy[victim][layer];
+	BossData boss = FF2R_GetBossData(by);
 	AbilityData cfg;
 	if(boss)
-		cfg = boss.GetAbility(ShieldAbility[victim]);
+		cfg = boss.GetAbility(ShieldAbility[victim][layer]);
 	
 	if(!cfg || !IsShieldedFrom(cfg, damagetype, damagecustom))
 		return Plugin_Continue;
@@ -995,21 +1115,21 @@ Action ShieldTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 			SetEntityHealth(victim, health);
 	}
 	
-	if(ShieldHealth[victim] > 0.0)
+	if(ShieldHealth[victim][layer] > 0.0)
 	{
-		ShieldHealth[victim] -= damage * (1.0 - through);
-		if(ShieldHealth[victim] <= 0.0)
+		ShieldHealth[victim][layer] -= damage * (1.0 - through);
+		if(ShieldHealth[victim][layer] <= 0.0)
 		{
-			FF2R_EmitBossSoundToAll("sound_shield_break", ShieldBy[victim], _, victim, _, SNDLEVEL_TRAFFIC);
+			FF2R_EmitBossSoundToAll("sound_shield_break", by, _, victim, _, SNDLEVEL_TRAFFIC);
 			ShieldSoundAt[victim] = GetGameTime() + 0.1;
-			FinishShield(victim);
+			FinishShield(victim, layer);
 		}
 	}
 	
 	if(ShieldSoundAt[victim] < GetGameTime())
 	{
 		ShieldSoundAt[victim] = GetGameTime() + 0.1;
-		FF2R_EmitBossSoundToAll("sound_shield_block", ShieldBy[victim], _, victim, _, SNDLEVEL_TRAFFIC);
+		FF2R_EmitBossSoundToAll("sound_shield_block", by, _, victim, _, SNDLEVEL_TRAFFIC);
 	}
 	
 	damage *= through;
@@ -1111,9 +1231,25 @@ void Rage_Attributes(int client, ConfigData cfg)
 				pack.WriteCell(uses);
 			}
 			
+			ForgetAttributeValues(players[i]);
+			
 			// Speed only changes when the game looks at it again
 			TF2Tools_AddCondition(players[i], TFCond_SpeedBuffAlly, 0.001);
 		}
+	}
+}
+
+// A weapon that was used before keeps the values that the game worked out then, also those that come from the player
+void ForgetAttributeValues(int client)
+{
+	TF2Attrib_ClearCache(client);
+	
+	int length = GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons");
+	for(int i; i < length; i++)
+	{
+		int weapon = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
+		if(weapon != -1)
+			TF2Attrib_ClearCache(weapon);
 	}
 }
 
@@ -1145,6 +1281,8 @@ Action Timer_Attribute(Handle timer, DataPack pack)
 		{
 			TF2Attrib_SetByDefIndex(client, index, before);
 		}
+		
+		ForgetAttributeValues(client);
 		
 		if(IsPlayerAlive(client))
 			TF2Tools_AddCondition(client, TFCond_SpeedBuffAlly, 0.001);
@@ -1405,6 +1543,8 @@ int CountEnemies(int client)
 
 Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
+	KeepGiantHealth(victim);	// Before the damage, or it can kill a boss whose health was just replaced
+	
 	bool player = attacker > 0 && attacker <= MaxClients;
 	if(!player)
 		return Plugin_Continue;
@@ -1481,8 +1621,11 @@ void ForgetBoss(int client)
 	BossLife[client]++;
 	for(int target = 1; target <= MaxClients; target++)
 	{
-		if(ShieldBy[target] == client)
-			EndShield(target);	// Also of others
+		for(int layer; layer < SHIELD_LAYERS; layer++)
+		{
+			if(ShieldBy[target][layer] == client)
+				EndShield(target, layer);	// Also of others
+		}
 	}
 	FeignReady[client] = false;
 	FeignUntil[client] = 0.0;

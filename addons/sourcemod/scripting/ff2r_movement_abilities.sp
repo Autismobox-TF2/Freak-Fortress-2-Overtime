@@ -134,8 +134,8 @@
 	
 	"special_glide"	// Jump in midair to glide
 	{
-		"speed"			"50.0"		// Falling speed. 0.0 to disable
-		"decay"			"0.0"		// Falling speed added per second
+		"speed"			"50.0"		// Falling speed. 0.0 to disable, unless "decay" is below 0
+		"decay"			"0.0"		// Falling speed added per second. Below 0.0 makes the boss rise
 		"duration"		"5.0"		// Max duration. 0 means no limit
 		"cooldown"		"2.0"		// Cooldown after gliding
 		"hold"			"false"		// If jump has to be held. Jumping again stops the glide if false
@@ -836,7 +836,8 @@ void SpeedThink(int client)
 		return;
 	}
 	
-	if(TF2_IsPlayerInCondition(client, TFCond_Dazed) || GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") <= 5.0)
+	// A stun slows down or holds the player. The condition alone, such as from rage_condition, does neither and has no flags
+	if((TF2_IsPlayerInCondition(client, TFCond_Dazed) && GetEntProp(client, Prop_Send, "m_iStunFlags")) || GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") <= 5.0)
 		return;
 	
 	float speed = SpeedValue[client];
@@ -1498,7 +1499,8 @@ void Glide(int client, int buttons)
 	float time = GetGameTime();
 	if(!GlideSince[client])
 	{
-		if(GlideReadyAt[client] > time || cfg.GetFloat("speed", 50.0) <= 0.0)
+		// Without a speed the glide is off, unless it rises
+		if(GlideReadyAt[client] > time || (cfg.GetFloat("speed", 50.0) <= 0.0 && cfg.GetFloat("decay") >= 0.0))
 			return;
 		
 		GlideSince[client] = time;
@@ -1538,8 +1540,8 @@ void Rage_Noclip(int client, ConfigData cfg)
 			NoclipOldAccelerate = accelerate.FloatValue;
 		}
 		
-		speed.FloatValue = cfg.GetFloat("speed", 2.0);
-		accelerate.FloatValue = cfg.GetFloat("acceleration", 10.0);
+		SetQuietly(speed, cfg.GetFloat("speed", 2.0));
+		SetQuietly(accelerate, cfg.GetFloat("acceleration", 10.0));
 	}
 	
 	if(!NoclipUntil[client])
@@ -1584,9 +1586,18 @@ void RestoreNoclipSpeed()
 	if(!NoclipOldSpeed)
 		return;
 	
-	FindConVar("sv_noclipspeed").FloatValue = NoclipOldSpeed;
-	FindConVar("sv_noclipaccelerate").FloatValue = NoclipOldAccelerate;
+	SetQuietly(FindConVar("sv_noclipspeed"), NoclipOldSpeed);
+	SetQuietly(FindConVar("sv_noclipaccelerate"), NoclipOldAccelerate);
 	NoclipOldSpeed = 0.0;
+}
+
+// Without "Server cvar 'sv_noclipspeed' changed to 2" in the chat of everyone
+void SetQuietly(ConVar cvar, float value)
+{
+	int flags = cvar.Flags;
+	cvar.Flags = flags & ~FCVAR_NOTIFY;
+	cvar.FloatValue = value;
+	cvar.Flags = flags;
 }
 
 bool IsStuck(int client)

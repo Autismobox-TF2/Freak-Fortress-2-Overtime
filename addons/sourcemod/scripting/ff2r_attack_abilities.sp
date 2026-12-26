@@ -149,7 +149,7 @@
 		"minimum"		"3"			// Minimum bombs per throw
 		"maximum"		"5"			// Maximum bombs per throw
 		"damage"		"55.0"		// Bomb damage
-		"fuse"			"3.0"		// Time before a bomb explodes
+		"fuse"			"0.0"		// Time before a bomb explodes. 0 uses TF2's default of about 2.15 seconds
 		"speed"			"500.0"		// Max horizontal speed
 		"model"			""			// Bomb model, such as "models/props_lakeside_event/bomb_temp.mdl"
 		
@@ -170,8 +170,9 @@
 		"height"		"800.0"						// Height above the boss with "sky"
 		"spread"		"0.0"						// Spread in degrees with "eyes"
 		"speed"			"1100.0"					// Speed
-		"damage"		"60.0"						// Damage. Doesn't change spells
-		"fuse"			"2.0"						// Time before pipes explode
+		"damage"		"60.0"						// Damage. Doesn't change spells. If left blank, rockets and pipes deal 60, energy balls deal none and others use their default
+		"fuse"			"0.0"						// Time before pipes explode. 0 uses TF2's default of about 2.15 seconds
+		"cannonball"	"false"						// If pipes act like Loose Cannon cannonballs. They push players and only explode after "fuse"
 		"crit"			"false"						// If they crit, or the crit chance (0.0 to 1.0)
 		"stun"			"0.0"						// Stun duration on hit
 		"blast"			"0.0"						// Damage to enemies near the impact
@@ -577,7 +578,7 @@
 		"slot"			"0"			// Ability slot
 		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), "random", or a projectile classname. Picks one at random from a list, such as "fireball ; bats"
 		"speed"			"1100.0"	// Speed
-		"crit"			"0.05"		// Crit chance (0.0 to 1.0)
+		"crit"			"0.05"		// Crit chance (0.0 to 1.0). Doesn't work with "tf_projectile_rocket", use "rage_projectiles" for that
 		"count"			"1"			// Number of spells
 		"interval"		"0.2"		// Time between spells
 		"spread"		"0.0"		// Spread in degrees
@@ -650,7 +651,10 @@ bool AnyBlackHole;	// If any boss had them since the map started
 
 // What to do when a projectile of "rage_projectiles" hits or ends
 int ShotRef[2049];
+float ShotDamage[2049];	// 0.0 when the projectile knows its damage by itself
 float ShotStun[2049];
+int TouchingShot;	// The shot that touches a player right now, and that player
+int TouchedPlayer;
 float ShotBlast[2049];
 float ShotRadius[2049];
 float ShotBuildings[2049];
@@ -777,6 +781,7 @@ enum struct Haywire
 }
 
 ArrayList BarrageList;
+ArrayList BlastList;	// Refs of projectiles that blow up near enemies
 ArrayList MeteorList;
 ArrayList ParasiteList;
 ArrayList MachineList;
@@ -855,6 +860,7 @@ public void OnPluginStart()
 {
 	RocketList = new ArrayList(sizeof(Rocket));
 	BarrageList = new ArrayList(sizeof(Barrage));
+	BlastList = new ArrayList();
 	MeteorList = new ArrayList(sizeof(Meteors));
 	ParasiteList = new ArrayList(sizeof(Parasite));
 	MachineList = new ArrayList(sizeof(Machine));
@@ -1379,7 +1385,7 @@ void DoDamage(int client, ConfigData cfg)
 	float share = cfg.GetFloat("max health");
 	float falloff = cfg.GetFloat("falloff");
 	float minimum = cfg.GetFloat("minimum");
-	float distance = cfg.GetFloat("distance", NO_LIMIT);
+	float distance = GetMaxDistance(cfg);
 	
 	// Hits in a row do more and more damage
 	float combo = cfg.GetFloat("combo");
@@ -1994,8 +2000,9 @@ bool CanSeeFrom(int client, int target)
 
 void PlayerTookDamage(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
-	if(IsShot(inflictor) && ShotStun[inflictor] > 0.0 && IsPlayerAlive(victim))
-		TF2Tools_StunPlayer(victim, ShotStun[inflictor], 0.0, TF_STUNFLAGS_NORMALBONK, attacker);
+	int shot = GetShot(victim, attacker, inflictor);
+	if(shot && ShotStun[shot] > 0.0 && IsPlayerAlive(victim))
+		TF2Tools_StunPlayer(victim, ShotStun[shot], 0.0, TF_STUNFLAGS_NORMALBONK, attacker);
 }
 
 // For players who are leaving
@@ -2076,7 +2083,7 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 		SetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity", client);
 		SetEntPropEnt(entity, Prop_Send, "m_hThrower", client);
 		DispatchSpawn(entity);
-		SetEntPropFloat(entity, Prop_Data, "m_flDetonateTime", GetGameTime() + cfg.GetFloat("fuse", 3.0));
+		SetFuse(entity, cfg.GetFloat("fuse"));
 		if(model[0])
 			SetEntityModel(entity, model);
 		
@@ -2084,6 +2091,20 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 	}
 	
 	return Plugin_Continue;
+}
+
+// The property called "m_flDetonateTime" belongs to grenades of other games. TF2 keeps its own time without a name, behind this one
+// A game update can move it. When bombs and pipes ignore "fuse" after one, look here first
+void SetFuse(int entity, float time)
+{
+	if(time <= 0.0)
+		return;
+	
+	static int offset;
+	if(!offset)
+		offset = FindSendPropInfo("CTFGrenadePipebombProjectile", "m_hDeflectOwner") + 20;
+	
+	SetEntDataFloat(entity, offset, GetGameTime() + time, true);
 }
 
 public void OnEntityCreated(int entity, const char[] classname)
@@ -2127,7 +2148,7 @@ void Frame_ProjectileSpawned(int ref)
 			char kind[64], classname[64];
 			GetEntityClassname(entity, classname, sizeof(classname));
 			if(!cfg.GetString("projectile", kind, sizeof(kind)) || StrEqual(kind, classname, false))
-				SDKHook(entity, SDKHook_Think, ProjectileThink);
+				BlastList.Push(EntIndexToEntRef(entity));	// Rockets have no Think to hook
 		}
 		
 		cfg = boss.GetAbility("special_projectile_effect");
@@ -2141,6 +2162,22 @@ void Frame_ProjectileSpawned(int ref)
 	for(int i; i < count; i++)
 	{
 		AttachParticle(entity, particle, 30.0, 0.0);
+	}
+}
+
+void RunBlasts()
+{
+	for(int i = BlastList.Length - 1; i >= 0; i--)
+	{
+		int entity = EntRefToEntIndex(BlastList.Get(i));
+		if(entity == INVALID_ENT_REFERENCE)
+		{
+			BlastList.Erase(i);
+		}
+		else
+		{
+			ProjectileThink(entity);
+		}
 	}
 }
 
@@ -2179,8 +2216,6 @@ void ProjectileThink(int entity)
 	
 	if(closest > cfg.GetFloat("distance", 80.0))
 		return;
-	
-	SDKUnhook(entity, SDKHook_Think, ProjectileThink);
 	
 	char buffer[PLATFORM_MAX_PATH];
 	if(cfg.GetString("particle", buffer, sizeof(buffer), "ExplosionCore_MidAir"))
@@ -2381,7 +2416,22 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		SetEntProp(entity, Prop_Send, "m_bCritical", crit);
 	
 	if(pipe)
+	{
 		SetEntPropFloat(entity, Prop_Data, "m_flDamage", damage);
+		if(cfg.GetBool("cannonball"))
+		{
+			SetEntProp(entity, Prop_Send, "m_iType", 3);
+		}
+		else
+		{
+			// The game has another damage for a direct hit, which has no name
+			static int directOffset;
+			if(!directOffset)
+				directOffset = FindSendPropInfo("CTFGrenadePipebombProjectile", "m_hDeflectOwner") + 56;
+			
+			SetEntDataFloat(entity, directOffset, damage, true);
+		}
+	}
 	
 	TeleportEntity(entity, pos, ang, NULL_VECTOR);
 	DispatchSpawn(entity);
@@ -2390,14 +2440,22 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		SetEntProp(entity, Prop_Send, "m_CollisionGroup", 27);	// Rockets that start in the same place don't hit each other
 	
 	// Rockets and the likes keep their damage behind this one
-	static int offset;
+	static int offset, ballOffset;
 	if(!offset)
+	{
 		offset = FindSendPropInfo("CTFProjectile_Rocket", "m_iDeflected") + 4;
+		ballOffset = FindSendPropInfo("CTFProjectile_EnergyBall", "m_iDeflected") + 4;
+	}
 	
+	float hit;
 	if(pipe)
-		SetEntPropFloat(entity, Prop_Data, "m_flDetonateTime", GetGameTime() + cfg.GetFloat("fuse", 2.0));
+		SetFuse(entity, cfg.GetFloat("fuse"));
 	else if(StrEqual(classname, "tf_projectile_rocket") || StrEqual(classname, "tf_projectile_sentryrocket"))
 		SetEntDataFloat(entity, offset, damage, true);
+	else if(StrEqual(classname, "tf_projectile_energy_ball"))
+		SetEntDataFloat(entity, ballOffset, cfg.GetFloat("damage"), true);
+	else if(StrContains(classname, "tf_projectile_spell") != 0)
+		hit = cfg.GetFloat("damage");	// Other kinds always do their own damage, so it changes when they hit
 	
 	if(cfg.GetString("model", buffer, sizeof(buffer)) && PrecacheModel(buffer))
 		SetEntityModel(entity, buffer);
@@ -2410,12 +2468,19 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 	if(entity < sizeof(ShotRef))
 	{
 		ShotRef[entity] = EntIndexToEntRef(entity);
+		ShotDamage[entity] = hit;
 		ShotStun[entity] = cfg.GetFloat("stun");
 		ShotBlast[entity] = cfg.GetFloat("blast");
 		ShotRadius[entity] = cfg.GetFloat("blast radius", 150.0);
 		ShotBuildings[entity] = cfg.GetFloat("blast buildings");
 		ShotLow[entity] = cfg.GetInt("blast low", cfg.GetInt("blast high"));
 		ShotHigh[entity] = cfg.GetInt("blast high", ShotLow[entity]);
+		
+		if(hit > 0.0 || ShotStun[entity] > 0.0)
+		{
+			SDKHook(entity, SDKHook_Touch, ShotTouch);
+			SDKHook(entity, SDKHook_TouchPost, ShotTouchPost);
+		}
 	}
 	
 	if(cfg.GetString("sound", buffer, sizeof(buffer)))
@@ -2429,6 +2494,33 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 bool IsShot(int entity)
 {
 	return entity > MaxClients && entity < sizeof(ShotRef) && ShotRef[entity] && ShotRef[entity] == EntIndexToEntRef(entity);
+}
+
+// The shot of "rage_projectiles" that does this damage, or 0
+int GetShot(int victim, int attacker, int inflictor)
+{
+	// The game doesn't tell what did the damage of syringes and cleavers, but they do it while they touch
+	// It gives -1 before the damage and 0 after it
+	if(inflictor < 1 && IsShot(TouchingShot) && TouchedPlayer == victim && GetProjectileOwner(TouchingShot) == attacker)
+		return TouchingShot;
+	
+	return IsShot(inflictor) ? inflictor : 0;
+}
+
+Action ShotTouch(int entity, int other)
+{
+	TouchingShot = 0;
+	if(other > 0 && other <= MaxClients)
+	{
+		TouchingShot = entity;
+		TouchedPlayer = other;
+	}
+	return Plugin_Continue;
+}
+
+void ShotTouchPost(int entity, int other)
+{
+	TouchingShot = 0;
 }
 
 void BlastShot(int entity)
@@ -3156,6 +3248,9 @@ AbilityData GetRunning(int userid, int life, const char[] ability, int &client)
 
 public void OnGameFrame()
 {
+	if(BlastList.Length)
+		RunBlasts();
+	
 	if(BarrageList.Length)
 		RunBarrages();
 	
@@ -3861,6 +3956,13 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 		}
 	}
 	
+	int shot = GetShot(victim, attacker, inflictor);
+	if(shot && ShotDamage[shot] > 0.0 && attacker > 0 && attacker <= MaxClients)
+	{
+		damage = ShotDamage[shot];
+		action = Plugin_Changed;
+	}
+	
 	return action;
 }
 
@@ -4056,8 +4158,7 @@ void RunParasites()
 				GetClientAbsOrigin(host, pos2);
 				pos2[2] += cfg.GetFloat("height", 70.0);
 				TeleportEntity(entity, pos2);
-				SetVariantString("!activator");
-				AcceptEntityInput(entity, "SetParent", host);
+				FollowPlayer(entity, host, cfg.GetFloat("height", 70.0));
 				FF2R_EmitBossSoundToAll("sound_parasite", client, _, host, _, SNDLEVEL_TRAFFIC);
 			}
 		}
@@ -4118,7 +4219,7 @@ void DropParasite(Parasite parasite, ConfigData cfg)
 	
 	float pos[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
-	AcceptEntityInput(entity, "ClearParent");
+	StopFollowing(entity);
 	pos[2] += 40.0 - cfg.GetFloat("height", 70.0);
 	TeleportEntity(entity, pos);
 }
@@ -4584,7 +4685,7 @@ void Rage_Haywire(int client, const char[] ability, ConfigData cfg)
 {
 	float pos1[3], pos2[3];
 	GetClientAbsOrigin(client, pos1);
-	float distance = cfg.GetFloat("distance", NO_LIMIT);
+	float distance = GetMaxDistance(cfg);
 	int team = GetClientTeam(client);
 	
 	char particle[64];

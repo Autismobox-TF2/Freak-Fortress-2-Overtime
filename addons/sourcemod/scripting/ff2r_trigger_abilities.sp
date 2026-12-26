@@ -60,8 +60,8 @@
 		"cooldown"		"0.0"		// Cooldown between hits that count
 		"chance"		"1.0"		// Chance per hit (0.0 to 1.0)
 		"condition"		""			// Condition the boss needs. No requirement if left blank
-		"target condition"	""		// Condition the enemy needs. No requirement if left blank
-		"target without"	""		// Condition the enemy can't have. No requirement if left blank
+		"target condition"	""		// Condition the enemy needs before the hit. No requirement if left blank
+		"target without"	""		// Condition the enemy can't have before the hit. No requirement if left blank
 		"weapons"		""		// Item indexes of weapons that count, such as "5 ; 1105". All weapons count if left blank
 		"every"			"1"		// Hits needed to activate, such as 3 for every third hit
 		"within"		"0.0"	// Max time between hits with "every" before the count resets. 0 means no limit
@@ -384,9 +384,9 @@
 		"as player"		"false"		// If the player runs the command. The server runs it if false
 		"boss"			"false"		// If to run it for the boss. Runs once if no group is on
 		"target"		"false"		// If to run it for the target
-		"enemies"		"true"		// If to run it for enemies
+		"enemies"		"false"		// If to run it for enemies
 		"allies"		"false"		// If to run it for allies
-		"distance"		"800.0"		// Max distance of enemies and allies
+		"distance"		""			// Max distance of enemies and allies. No max range if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
@@ -496,6 +496,7 @@ float HazardReadyAt[MAXTF2PLAYERS];
 int HitCount[MAXTF2PLAYERS];
 char HitAbility[MAXTF2PLAYERS][MAX_HITS][64];
 float HitReadyAt[MAXTF2PLAYERS][MAX_HITS];
+bool HitTargetFits[MAXTF2PLAYERS][MAX_HITS];	// By victim, before the hit that they are taking
 int HitStreak[MAXTF2PLAYERS][MAX_HITS];	// Hits for "every"
 float HitStreakAt[MAXTF2PLAYERS][MAX_HITS];
 
@@ -662,6 +663,7 @@ public void OnClientPutInServer(int client)
 {
 	SDKHook(client, SDKHook_OnTakeDamage, HazardTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamageAlivePost, PlayerTookDamage);
+	SDKHook(client, SDKHook_OnTakeDamage, HitTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamagePost, PlayerTakeDamagePost);
 
 	SDKHook(client, SDKHook_OnTakeDamagePost, StabbedTakeDamagePost);
@@ -690,7 +692,7 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	
 	RoundState state = GameRules_GetRoundState();
 	if(!setup && StartedLife[client] != BossLife[client] && (state == RoundState_RoundRunning || state == RoundState_Stalemate))
-		StartSlots(client, cfg);
+		StartSlots(client, cfg, 0.3);	// They get their normal weapons 0.1 seconds after this, and lose all others
 
 	FindButtons(client, cfg);
 	
@@ -783,6 +785,7 @@ public void FF2R_OnBossRemoved(int client)
 	HasAirblast[client] = false;
 	HasPower[client] = false;
 	HoldSince[client] = 0.0;
+	ForgetNoticed(client);
 }
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
@@ -1252,7 +1255,7 @@ void OnArenaStart(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
-void StartSlots(int client, BossData boss)
+void StartSlots(int client, BossData boss, float least = 0.1)
 {
 	StringMapSnapshot snap = boss.Snapshot();
 	int length = snap.Length;
@@ -1272,7 +1275,7 @@ void StartSlots(int client, BossData boss)
 		// Never at once, the other plugins may not know this boss yet
 		float delay = cfg.GetFloat("delay");
 		DataPack pack;
-		CreateDataTimer(delay > 0.1 ? delay : 0.1, Timer_StartSlots, pack, TIMER_FLAG_NO_MAPCHANGE);
+		CreateDataTimer(delay > least ? delay : least, Timer_StartSlots, pack, TIMER_FLAG_NO_MAPCHANGE);
 		pack.WriteCell(GetClientUserId(client));
 		pack.WriteCell(BossLife[client]);
 		pack.WriteString(key);
@@ -1698,7 +1701,7 @@ bool ListHas(const char[] list, int number)
 	return false;
 }
 
-bool HitCounts(int attacker, int victim, int damagetype, ConfigData cfg)
+bool HitCounts(int attacker, int damagetype, ConfigData cfg)
 {
 	bool ranged = cfg.GetBool("ranged", false);
 	if((damagetype & DMG_CLUB) ? ranged : (!ranged && cfg.GetBool("melee", true)))
@@ -1716,15 +1719,36 @@ bool HitCounts(int attacker, int victim, int damagetype, ConfigData cfg)
 	}
 	
 	int condition = cfg.GetInt("condition", -1);
-	if(condition != -1 && !TF2_IsPlayerInCondition(attacker, view_as<TFCond>(condition)))
-		return false;
-	
-	condition = cfg.GetInt("target condition", -1);
+	return condition == -1 || TF2_IsPlayerInCondition(attacker, view_as<TFCond>(condition));
+}
+
+bool TargetFits(int victim, ConfigData cfg)
+{
+	int condition = cfg.GetInt("target condition", -1);
 	if(condition != -1 && !TF2_IsPlayerInCondition(victim, view_as<TFCond>(condition)))
 		return false;
 	
 	condition = cfg.GetInt("target without", -1);
 	return condition == -1 || !TF2_IsPlayerInCondition(victim, view_as<TFCond>(condition));
+}
+
+// The hit itself can give a condition, such as with a weapon that marks for death
+Action HitTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+{
+	if(attacker < 1 || attacker > MaxClients || attacker == victim || !HitCount[attacker])
+		return Plugin_Continue;
+	
+	BossData boss = FF2R_GetBossData(attacker);
+	if(!boss)
+		return Plugin_Continue;
+	
+	int hits = HitCount[attacker];
+	for(int i; i < hits; i++)
+	{
+		AbilityData cfg = boss.GetAbility(HitAbility[attacker][i]);
+		HitTargetFits[victim][i] = cfg && TargetFits(victim, cfg);
+	}
+	return Plugin_Continue;
 }
 
 void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype)
@@ -1746,7 +1770,7 @@ void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage,
 	for(int i; i < hits; i++)
 	{
 		AbilityData cfg = boss.GetAbility(HitAbility[attacker][i]);
-		counts[i] = cfg && HitReadyAt[attacker][i] <= GetGameTime() && HitCounts(attacker, victim, damagetype, cfg);
+		counts[i] = cfg && HitTargetFits[victim][i] && HitReadyAt[attacker][i] <= GetGameTime() && HitCounts(attacker, damagetype, cfg);
 		
 		int every = counts[i] ? cfg.GetInt("every", 1) : 1;
 		if(every > 1)
@@ -2360,10 +2384,16 @@ void ForgetBoss(int client)
 	BossLife[client]++;
 	HasWater[client] = false;
 	HasSense[client] = false;
-	GazeUntil[client] = 0.0;
 	HasRerolls[client] = false;
 	DiceAbility[client][0] = 0;
 	EndMarksOf(client);
+	ForgetNoticed(client);
+}
+
+// The next boss of this player starts without the cooldowns of this one
+void ForgetNoticed(int client)
+{
+	GazeUntil[client] = 0.0;
 	for(int target; target < sizeof(SensedUntil[]); target++)
 	{
 		GazedUntil[client][target] = 0.0;
