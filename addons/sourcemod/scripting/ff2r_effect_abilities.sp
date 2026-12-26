@@ -310,6 +310,7 @@
 
 Handle PictureTimer[MAXTF2PLAYERS];
 int PictureBy[MAXTF2PLAYERS];	// The boss whose picture this player sees
+char PictureFile[MAXTF2PLAYERS][PLATFORM_MAX_PATH];	// The picture that was put there
 int PictureKillTick[MAXTF2PLAYERS];	// When a picture was given for dying, 0 for other pictures
 bool PictureMuffled[MAXTF2PLAYERS];
 int JustKilled[MAXTF2PLAYERS];	// Who this player killed last
@@ -1705,6 +1706,7 @@ void ShowPicture(int client, ConfigData cfg, const int[] players, int count)
 		delete PictureTimer[target];
 		PictureTimer[target] = CreateTimer(duration, Timer_EndPicture, target);
 		PictureBy[target] = client;
+		strcopy(PictureFile[target], sizeof(PictureFile[]), file);
 		PictureMuffled[target] = cfg.GetBool("muffle", false);
 		PictureKillTick[target] = GetClientHealth(target) < 1 ? GetGameTickCount() : 0;
 		
@@ -1743,6 +1745,12 @@ Action Timer_EndPicture(Handle timer, int client)
 	
 	if(IsClientInGame(client))
 	{
+		// A newer picture of another plugin stays
+		char current[PLATFORM_MAX_PATH];
+		GetEntPropString(client, Prop_Send, "m_szScriptOverlayMaterial", current, sizeof(current));
+		if(!StrEqual(current, PictureFile[client], false))
+			return Plugin_Continue;
+		
 		SetVariantString("");
 		AcceptEntityInput(client, "SetScriptOverlayMaterial", client, client);
 	}
