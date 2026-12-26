@@ -9,269 +9,269 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	
-	"special_start"	// Activates slots when the round starts, or when the boss joins later. Use more than one with other names, such as "special_start_late"
+	"special_start"	// Activates slots when the round starts or the boss joins later. Use other names for more than one, such as "special_start_late"
 	{
-		"delay"			"0.0"		// Time to wait after the start
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"delay"			"0.0"		// Delay after the start
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_button"	// A button activates slots. Use up to four with other names, such as "special_button_slam"
+	"special_button"	// Activates slots with a button. Use other names for up to four, such as "special_button_slam"
 	{
 		"button"		"13"		// Button (11=M2, 13=Reload, 25=M3)
-		"cost"			"20.0"		// Rage used up
-		"cooldown"		"10.0"		// Time before the button can be used again
-		"charges"		"0"			// How many uses can be saved up, 0 if there is no such limit. "cooldown" is then the time between two uses
-		"recharge"		"5.0"		// With "charges": how long it takes to get one back
-		"hold"			"0.0"		// How long to hold the button. It activates when the boss lets go after that
-		"repeat"		"false"		// If it keeps activating while the button is held down, as often as "cooldown" allows
-		"look"			"0.0"		// With "hold": how far the boss has to look up when letting go, in degrees. 45 is like a Super Jump
-		"ground"		"true"		// If it works while standing on the ground
+		"cost"			"20.0"		// Rage cost
+		"cooldown"		"10.0"		// Cooldown
+		"charges"		"0"			// Max stored uses. "cooldown" becomes the time between two uses. 0 disables charges
+		"recharge"		"5.0"		// Time to regain a use with "charges"
+		"hold"			"0.0"		// Time to hold the button. Activates on release
+		"repeat"		"false"		// If it repeats while the button is held. Limited by "cooldown"
+		"look"			"0.0"		// Minimum upward angle on release with "hold", in degrees. Super Jump uses 45
+		"ground"		"true"		// If it works on the ground
 		"air"			"true"		// If it works in midair
 		"water"			"false"		// If it works in water
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
-		"text"			"Lunge: RELOAD"	// Text shown to the boss, red when it can't be used. Can use "text_en", etc.
-		"y"				"0.62"		// Vertical position of all button texts, taken from the first button
-		"limited"		"false"		// If it only works as often as "rage_button_uses" allows. The text hides when there are no uses left
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
+		"text"			"Lunge: RELOAD"	// Text shown to the boss. Red when unavailable. Can use "text_en", etc.
+		"y"				"0.62"		// Vertical position of all button texts. Only read from the first button
+		"limited"		"false"		// If it needs uses from "rage_button_uses". Hides the text when out of uses
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_button_uses"	// Lets the boss use a "special_button" with "limited" a few times
+	"rage_button_uses"	// Gives uses for a "special_button" with "limited"
 	{
 		"slot"			"0"						// Ability slot
-		"ability"		"special_button_chain"	// Name of the button's ability
-		"uses"			"3"						// How many times
-		"add"			"false"					// If to add to the uses that are left
+		"ability"		"special_button_chain"	// Ability name of the button
+		"uses"			"3"						// Amount of uses
+		"add"			"false"					// If to add to the uses left. Replaces them if false
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_hit"	// Activates slots when the boss hurts an enemy, who becomes the target. Use up to four with other names, such as "special_hit_freeze"
+	"special_hit"	// Activates slots when the boss hurts an enemy, who becomes the target. Use other names for up to four, such as "special_hit_freeze"
 	{
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		"melee"			"true"		// If only melee hits count
-		"ranged"		"false"		// If only hits that are not melee count
-		"cooldown"		"0.0"		// Time before another hit counts
-		"chance"		"1.0"		// Chance for a hit to count, from 0.0 to 1.0
-		"condition"		""			// If filled, hits only count while the boss has this condition
+		"ranged"		"false"		// If only non-melee hits count
+		"cooldown"		"0.0"		// Cooldown between hits that count
+		"chance"		"1.0"		// Chance per hit (0.0 to 1.0)
+		"condition"		""			// Condition the boss needs. No requirement if left blank
 		"target condition"	""		// If filled, only enemies who had this condition before the hit count
 		"target without"	""		// If filled, only enemies who did not have this condition before the hit count
-		"weapons"		""		// If filled, only hits while holding one of these weapons count, by index. For example "5 ; 1105"
-		"every"			"1"		// How many hits it takes, such as 3 for every third hit
-		"within"		"0.0"	// With "every": the count starts over when the next hit takes longer than this, 0 for no limit
+		"weapons"		""		// Item indexes of weapons that count, such as "5 ; 1105". All weapons count if left blank
+		"every"			"1"		// Hits needed to activate, such as 3 for every third hit
+		"within"		"0.0"	// Max time between hits with "every" before the count resets. 0 means no limit
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_swing"	// Attacks of the boss activate slots, and can cost rage
+	"special_swing"	// Activates slots when the boss attacks. Can cost rage
 	{
-		"weapon slot"	"2"			// Which weapon (0=Primary, 1=Secondary, 2=Melee, -1=All)
-		"cost"			"0.0"		// Rage used up by an attack. Without that much rage the weapon doesn't work
-		"cooldown"		"0.0"		// Time before an attack activates the slots again. The rage is still used up
+		"weapon slot"	"2"			// Weapon slot (0=Primary, 1=Secondary, 2=Melee, -1=All)
+		"cost"			"0.0"		// Rage cost per attack. The weapon doesn't work without enough rage
+		"cooldown"		"0.0"		// Cooldown for the slots. Attacks still cost rage during this
 		
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_jar"	// Activates slots when a jar that the boss throws hits players, who become the target one by one. Give the boss a "tf_weapon_jar"
+	"special_jar"	// Activates slots for each player hit by the boss's thrown jar, who becomes the target. Needs a "tf_weapon_jar"
 	{
-		"low"			"10"		// Lowest slot to activate for every enemy it hits. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate for every enemy it hits. If left blank, "low" is used
-		"ally_low"		""			// Lowest slot to activate for every ally it hits, and the boss. If left blank, "ally_high" is used
-		"ally_high"		""			// Highest slot to activate for every ally it hits, and the boss. If left blank, "ally_low" is used
-		"radius"		"200.0"		// How far it splashes
-		"usual"			"false"		// If enemies also get the usual effect of the jar
-		"model"			""			// Model of the jar in the air. If left blank, the usual one
+		"low"			"10"		// Lowest slot to activate per enemy hit. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate per enemy hit. Uses "low" if left blank
+		"ally_low"		""			// Lowest slot to activate per ally hit, including the boss. Uses "ally_high" if left blank
+		"ally_high"		""			// Highest slot to activate per ally hit, including the boss. Uses "ally_low" if left blank
+		"radius"		"200.0"		// Splash radius
+		"usual"			"false"		// If enemies also get the jar's normal effect
+		"model"			""			// Model of the thrown jar. Uses the default model if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
 	"special_airblast"	// Activates slots when the boss airblasts an enemy, who becomes the target
 	{
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_stabbed"	// Activates slots when a Spy stabs the boss in the back, who becomes the target
+	"special_stabbed"	// Activates slots when a Spy backstabs the boss. The Spy becomes the target
 	{
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_kill_streak"	// Activates slots when the boss kills enemies quickly after each other
+	"special_kill_streak"	// Activates slots on a killstreak
 	{
-		"kills"			"3"			// How many kills
-		"time"			"8.0"		// Longest time between two of them
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"kills"			"3"			// Kills needed
+		"time"			"8.0"		// Max time between kills
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_round_end"	// Activates slots at the end of the round, also when the boss is dead
+	"special_round_end"	// Activates slots when the round ends, even if the boss is dead
 	{
-		"win_low"		""			// Lowest slot to activate when the boss wins. If left blank, "win_high" is used
-		"win_high"		""			// Highest slot to activate when the boss wins. If left blank, "win_low" is used
-		"lose_low"		""			// Lowest slot to activate when the boss loses. If left blank, "lose_high" is used
-		"lose_high"		""			// Highest slot to activate when the boss loses. If left blank, "lose_low" is used
+		"win_low"		""			// Lowest slot to activate when the boss wins. Uses "win_high" if left blank
+		"win_high"		""			// Highest slot to activate when the boss wins. Uses "win_low" if left blank
+		"lose_low"		""			// Lowest slot to activate when the boss loses. Uses "lose_high" if left blank
+		"lose_high"		""			// Highest slot to activate when the boss loses. Uses "lose_low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_countdown"	// A clock on everyone's screen, that activates slots in the end
+	"special_countdown"	// A countdown for everyone that activates slots at the end
 	{
 		"time"			"180"		// Time in seconds
-		"text"			"%s"		// Text with the time. Can use "text_en", etc.
-		"y"				"0.25"		// Height on the screen (0.0-1.0)
-		"win"			""			// Who wins the round in the end: "boss", "enemies" or "draw". Nobody if left blank
-		"low"			""			// Lowest slot to activate in the end. If left blank, "high" is used
-		"high"			""			// Highest slot to activate in the end. If left blank, "low" is used
+		"text"			"%s"		// Text with the timer. Can use "text_en", etc.
+		"y"				"0.25"		// Vertical position (0.0-1.0)
+		"win"			""			// Who wins at the end. "boss", "enemies" or "draw". Nobody if left blank
+		"low"			""			// Lowest slot to activate at the end. Uses "high" if left blank
+		"high"			""			// Highest slot to activate at the end. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_players_left"	// Activates slots once when only a few enemies are left
+	"special_players_left"	// Activates slots when only a few enemies are left
 	{
-		"players"		"3"			// How many enemies are left
-		"repeat"		"false"		// If it happens again every time another one dies after that
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"players"		"3"			// Enemies left
+		"repeat"		"false"		// If it activates again for each death after that
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_hazard"	// Activates slots when the map hurts the boss, such as in a pit
+	"special_hazard"	// Activates slots when the map hurts the boss, such as falling in a pit
 	{
-		"damage"		"50.0"		// Damage a hit has to do
-		"cooldown"		"1.0"		// Time before it works again
-		"block"			"false"		// If the boss takes no damage from that hit
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"damage"		"50.0"		// Minimum damage
+		"cooldown"		"1.0"		// Cooldown
+		"block"			"false"		// If to block the damage
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_sense"	// Activates slots when an enemy nearby does something dangerous. That enemy becomes the target
+	"special_sense"	// Activates slots when a nearby enemy does something dangerous. That enemy becomes the target
 	{
-		"decloak"		"800.0"		// How near a Spy who becomes visible has to be. 0 to leave it out, also below
-		"sentry"		"800.0"		// How near an Engineer who builds a sentry gun has to be
-		"uber"			"800.0"		// How near a player who becomes invulnerable has to be
-		"banner"		"800.0"		// How near a Soldier who uses a banner or a charging Demoman has to be
-		"aim"			"2000.0"	// How near a Sniper who aims at the boss through a scope has to be
-		"cooldown"		"10.0"		// Time before the same player counts again
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"decloak"		"800.0"		// Max distance of a decloaking Spy. 0 to disable
+		"sentry"		"800.0"		// Max distance of an Engineer building a sentry gun. 0 to disable
+		"uber"			"800.0"		// Max distance of a player who becomes invulnerable. 0 to disable
+		"banner"		"800.0"		// Max distance of a Soldier using a banner or a charging Demoman. 0 to disable
+		"aim"			"2000.0"	// Max distance of a scoped Sniper aiming at the boss. 0 to disable
+		"cooldown"		"10.0"		// Cooldown per player
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_next_hit"	// The next hits of the boss activate slots. Whoever is hit becomes the target
+	"rage_next_hit"	// The boss's next hits activate slots. The hurt enemy becomes the target
 	{
 		"slot"			"0"			// Ability slot
-		"hits"			"1"			// How many hits
-		"add"			"false"		// If they are added to the hits that are left from the last use
-		"duration"		"10.0"		// Time to hit someone. 0 for no limit
+		"hits"			"1"			// Amount of hits
+		"add"			"false"		// If to add to the hits left
+		"duration"		"10.0"		// Time limit. 0 means no limit
 		"melee"			"true"		// If only melee hits count
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_target_class"	// Activates another slot for each class of the target
+	"rage_target_class"	// Activates a slot based on the target's class
 	{
 		"slot"			"10"		// Ability slot
-		"closest"		"false"		// If the closest enemy becomes the target first
-		"scout"			"11"		// Slot to activate when the target is a Scout. Nothing happens if left blank
-		"soldier"		"12"		// Same for a Soldier
-		"pyro"			"13"		// Same for a Pyro
-		"demoman"		"14"		// Same for a Demoman
-		"heavy"			"15"		// Same for a Heavy
-		"engineer"		"16"		// Same for an Engineer
-		"medic"			"17"		// Same for a Medic
-		"sniper"		"18"		// Same for a Sniper
-		"spy"			"19"		// Same for a Spy
-		"cooldown"		"0.0"		// Time before it works again
+		"closest"		"false"		// If to target the closest enemy first
+		"scout"			"11"		// Slot for Scouts. None if left blank
+		"soldier"		"12"		// Slot for Soldiers
+		"pyro"			"13"		// Slot for Pyros
+		"demoman"		"14"		// Slot for Demomen
+		"heavy"			"15"		// Slot for Heavies
+		"engineer"		"16"		// Slot for Engineers
+		"medic"			"17"		// Slot for Medics
+		"sniper"		"18"		// Slot for Snipers
+		"spy"			"19"		// Slot for Spies
+		"cooldown"		"0.0"		// Cooldown
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_check"	// Activates other slots only when everything below is right
+	"rage_check"	// Activates slots if all requirements are met
 	{
 		"slot"			"0"			// Ability slot
-		"condition"		""			// If filled, only while the boss has this condition
-		"without"		""			// If filled, only while the boss doesn't have this condition
-		"target condition"	""		// If filled, only while the target has this condition
-		"lives"			"0"			// If above 0, only with this many lives left
-		"ground"		"false"		// If only while standing on the ground
-		"low"			"11"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"11"		// Highest slot to activate. If left blank, "low" is used
-		"else low"		""			// Lowest slot to activate when something isn't right. If left blank, "else high" is used
-		"else high"		""			// Highest slot to activate when something isn't right. If left blank, "else low" is used
+		"condition"		""			// Condition the boss needs. No requirement if left blank
+		"without"		""			// Condition the boss can't have. No requirement if left blank
+		"target condition"	""		// Condition the target needs. No requirement if left blank
+		"lives"			"0"			// Exact amount of lives left. 0 means any
+		"ground"		"false"		// If the boss has to be on the ground
+		"low"			"11"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"11"		// Highest slot to activate. Uses "low" if left blank
+		"else low"		""			// Lowest slot to activate if a requirement isn't met. Uses "else high" if left blank
+		"else high"		""			// Highest slot to activate if a requirement isn't met. Uses "else low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_sequence"	// Activates another slot every time it is used, in order
+	"rage_sequence"	// Activates the next slot in a list each use
 	{
 		"slot"			"0"			// Ability slot
 		"slots"			"10 ; 11 ; 12"	// Slots to activate
-		"repeat"		"true"		// If it starts over after the last one. If false, the last one is used again and again
+		"repeat"		"true"		// If the list starts over after the last slot. Keeps using the last slot if false
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_delay"	// Activates other slots later
+	"rage_delay"	// Activates slots after a delay
 	{
 		"slot"			"0"		// Ability slot
 		"delay"			"2.0"	// Time to wait
-		"restart"		"true"	// If using this again while waiting starts the wait over. If false, both waits finish
-		"add"			"0.0"	// Extra time for every use before this one
-		"low"			"11"	// Lowest slot to activate. If left blank, "high" is used
-		"high"			"11"	// Highest slot to activate. If left blank, "low" is used
-		"text"			""		// Text while waiting. %d are the seconds left, %t is the time left such as 2:05
-		"everyone"		"false"	// If everyone sees the text, not only the boss
+		"restart"		"true"	// If using it again restarts the delay. Both delays run if false
+		"add"			"0.0"	// Delay added per previous use
+		"low"			"11"	// Lowest slot to activate. Uses "high" if left blank
+		"high"			"11"	// Highest slot to activate. Uses "low" if left blank
+		"text"			""		// Text during the delay. %d is the seconds left, %t is a timer such as 2:05
+		"everyone"		"false"	// If everyone sees the text. Only the boss if false
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_choice"	// A button goes through a list, and the rage activates the slot of the chosen line. Use up to four with other names
+	"rage_choice"	// Cycle through a list with a button. Rage activates the selected slot. Use other names for up to four
 	{
 		"slot"			"0"			// Ability slot
-		"button"		"13"		// Button to choose the next one (11=M2, 13=Reload, 25=M3)
-		"names"			"First ; Second"	// The names to choose from
-		"low"			"10"		// Slot of the first one. The next one has the slot after that, and so on
-		"costs"			""			// Rage used up by each, such as "0 ; 25". Without enough rage, nothing happens
-		"text"			"RELOAD: %s"	// Shows the chosen one. Can use "text_en", etc.
-		"y"				"0.68"		// Height on the screen (0.0-1.0)
+		"button"		"13"		// Button to select the next one (11=M2, 13=Reload, 25=M3)
+		"names"			"First ; Second"	// Names in the list
+		"low"			"10"		// Slot of the first name. Each next name uses the next slot
+		"costs"			""			// Rage cost for each, such as "0 ; 25". Does nothing without enough rage
+		"text"			"RELOAD: %s"	// Text with the selected name. Can use "text_en", etc.
+		"y"				"0.68"		// Vertical position (0.0-1.0)
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_hold_button"	// Waits until a button is let go, and activates slots by how long that took. Start it with a "special_button" on the same button
+	"rage_hold_button"	// Activates slots based on how long a button is held. Start it with a "special_button" on the same button
 	{
 		"slot"			"0"			// Ability slot
 		"button"		"0"			// Button (0=Attack, 11=Alt-fire, 13=Reload, 25=Special attack)
-		"low"			"10"		// Slot when it was short
-		"half"			"0.75"		// Time for the second one
-		"half low"		""			// Slot when it was at least that long. If left blank, the same as "low"
-		"full"			"2.0"		// Time for the third one
-		"full low"		""			// Slot when it was at least that long. If left blank, the same as "half low"
-		"maximum"		"0.0"		// After this time it counts as let go, 0.0 for no limit
-		"sound delay"	"1.0"		// Time until "sound_hold_button"
-		"loop delay"	"3.9"		// Time until "sound_hold_button_loop"
-		"loop interval"	"1.35"		// Time between those
+		"low"			"10"		// Slot for a short hold
+		"half"			"0.75"		// Hold time for "half low"
+		"half low"		""			// Slot for a medium hold. Same as "low" if left blank
+		"full"			"2.0"		// Hold time for "full low"
+		"full low"		""			// Slot for a long hold. Same as "half low" if left blank
+		"maximum"		"0.0"		// Max hold time. Counts as a release after this. 0.0 means no limit
+		"sound delay"	"1.0"		// Delay before "sound_hold_button"
+		"loop delay"	"3.9"		// Delay before "sound_hold_button_loop"
+		"loop interval"	"1.35"		// Time between loops
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
@@ -286,102 +286,102 @@
 		"weapons/cow_mangler_idle.wav"	""
 	}
 	
-	"special_power"	// The boss gets power from every enemy who dies, from 0.0 to 1.0. Each level of power activates its own slot
+	"special_power"	// Dead enemies raise the boss's power from 0.0 to 1.0. Each power level activates a slot
 	{
-		"half"			"0.5"		// Part of the enemies that has to be dead for a power of 0.5
-		"full"			"0.85"		// Part of the enemies that has to be dead for a power of 1.0
-		"levels"		"0.0 ; 0.5 ; 1.0"	// Power of each level, up to 16 levels
-		"low"			"10"		// Slot of the first level, also used at the start. The next one has the slot after that, and so on
-		"text"			"Power: %d%"	// Text with the power. Also "text_en" and so on
-		"y"				"0.02"		// Height on the screen (0.0-1.0)
+		"half"			"0.5"		// Fraction of dead enemies needed for 0.5 power
+		"full"			"0.85"		// Fraction of dead enemies needed for 1.0 power
+		"levels"		"0.0 ; 0.5 ; 1.0"	// Power needed for each level (Max 16 levels)
+		"low"			"10"		// Slot of the first level, also used at the start. Each next level uses the next slot
+		"text"			"Power: %d%"	// Text with the power. Can use "text_en", etc.
+		"y"				"0.02"		// Vertical position (0.0-1.0)
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_power"	// Activates a slot by the power of "special_power", and uses power up
-	{
-		"slot"			"0"			// Ability slot
-		"levels"		"0.0 ; 0.5 ; 1.0"	// Power of each level
-		"low"			"20"		// Slot of the first level. The next one has the slot after that, and so on
-		"use"			"0.0"		// Part of the power that is used up (1.0=All)
-		
-		"plugin_name"	"ff2r_trigger_abilities"
-	}
-	
-	"rage_dice"	// Picks one of some slots at random. With "special_rerolls", the boss can roll again before it counts
+	"rage_power"	// Activates a slot based on "special_power" and uses up power
 	{
 		"slot"			"0"			// Ability slot
-		"low"			"10"		// Lowest slot to pick from
-		"high"			"15"		// Highest slot to pick from
-		"names"			"Snake eyes ; Nothing ; Full house"	// Name of each slot, from the lowest to the highest. Shown to the boss
-		"enemies"		"false"		// If every enemy gets a roll of their own, with that enemy as the target. The boss can't roll those again
-		"allies"		"false"		// Same for allies of the boss. For the boss too, use a second "rage_dice"
+		"levels"		"0.0 ; 0.5 ; 1.0"	// Power needed for each level
+		"low"			"20"		// Slot of the first level. Each next level uses the next slot
+		"use"			"0.0"		// Fraction of the power to use up (1.0=All)
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_rerolls"	// The boss sees what a "rage_dice" rolled, and can roll again
+	"rage_dice"	// Activates a random slot. "special_rerolls" allows rerolls
 	{
-		"start"			"2"			// Rerolls at the start
-		"maximum"		"5"			// Most rerolls to have
-		"damage"		"1000.0"	// Damage to deal for another one (0=None)
-		"button"		"13"		// Button to roll again (11=M2, 13=Reload, 25=M3)
-		"time"			"4.0"		// Time to decide. After that, the roll counts
-		"cooldown"		"10.0"		// Time between two rerolls
-		"text"			"{result}. Press RELOAD to roll again ({left} left)"	// Shown to the boss. Can use "text_en", etc.
-		"sound"			""			// Sound of rolling again
+		"slot"			"0"			// Ability slot
+		"low"			"10"		// Lowest slot
+		"high"			"15"		// Highest slot
+		"names"			"Snake eyes ; Nothing ; Full house"	// Name of each slot, from lowest to highest. Shown to the boss
+		"enemies"		"false"		// If every enemy gets their own roll and becomes the target. Can't be rerolled
+		"allies"		"false"		// If every ally gets their own roll. Use a second "rage_dice" for the boss
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_gaze"	// Activates slots for every enemy who looks at the boss, with that enemy as the target
+	"special_rerolls"	// Shows "rage_dice" rolls to the boss and allows rerolls
+	{
+		"start"			"2"			// Starting rerolls
+		"maximum"		"5"			// Max rerolls
+		"damage"		"1000.0"	// Damage to earn a reroll (0=None)
+		"button"		"13"		// Reroll button (11=M2, 13=Reload, 25=M3)
+		"time"			"4.0"		// Time to reroll before the roll counts
+		"cooldown"		"10.0"		// Cooldown between rerolls
+		"text"			"{result}. Press RELOAD to roll again ({left} left)"	// Text shown to the boss. Can use "text_en", etc.
+		"sound"			""			// Reroll sound
+		
+		"plugin_name"	"ff2r_trigger_abilities"
+	}
+	
+	"rage_gaze"	// Activates slots for every enemy who looks at the boss. That enemy becomes the target
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"15.0"		// Duration
-		"angle"			"45.0"		// How far from the boss they can look, in degrees
-		"distance"		"0.0"		// How near they have to be (0=No limit)
-		"reverse"		"false"		// If it's about the enemies who the boss looks at instead
-		"cooldown"		"6.0"		// Time before the same enemy counts again
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"angle"			"45.0"		// Max angle from the enemy's crosshair, in degrees
+		"distance"		"0.0"		// Max distance (0=No limit)
+		"reverse"		"false"		// If it checks which enemies the boss looks at instead
+		"cooldown"		"6.0"		// Cooldown per enemy
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_mark"	// Marks enemies at random, such as with a card suit. What happens to them depends on their mark
+	"rage_mark"	// Gives enemies random marks with different effects, such as card suits
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"20.0"		// How long the marks stay, 0 for the rest of the round
-		"marks"			"2"			// Number of different marks, up to 8
-		"particles"		"superrare_burning1 ; superrare_burning2"	// Particle effect of each mark
-		"texts"			"You're worth a lot ; You take more damage"	// Text for the marked player, one for each mark
-		"damage"		"1.0 ; 2.0"	// Damage they take from the boss's team, multiplied, one for each mark
-		"blasts"		"100.0 ; 0.0"	// Damage of an explosion when they die, one for each mark. It hurts other enemies
-		"blast radius"	"300.0"		// Size of that explosion
-		"low"			"10"		// Slot to activate when a player with the first mark dies. The next mark has the slot after that, and so on
-		"alive"			""			// Same, but activated every second for each player who is alive with that mark, as the target
+		"duration"		"20.0"		// Duration. 0 lasts the rest of the round
+		"marks"			"2"			// Amount of different marks (Max 8)
+		"particles"		"superrare_burning1 ; superrare_burning2"	// Particle effect for each mark
+		"texts"			"You're worth a lot ; You take more damage"	// Text shown to the marked player for each mark
+		"damage"		"1.0 ; 2.0"	// Damage multiplier from the boss's team for each mark
+		"blasts"		"100.0 ; 0.0"	// Explosion damage to other enemies on death for each mark
+		"blast radius"	"300.0"		// Explosion radius
+		"low"			"10"		// Slot to activate when a player with the first mark dies. Each next mark uses the next slot
+		"alive"			""			// Slot to activate every second for each living player with the first mark, who becomes the target. Each next mark uses the next slot
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_change_setting"	// Changes a setting of another ability of the boss, for the rest of the round. Use more than one with other names
+	"rage_change_setting"	// Changes a setting of another ability for the rest of the round. Use other names for more than one
 	{
 		"slot"			"0"			// Ability slot
-		"ability"		"special_mobility"	// Name of the ability
-		"setting"		"options"	// Name of the setting. Only settings that are used while the round goes on make a difference
+		"ability"		"special_mobility"	// Ability name
+		"setting"		"options"	// Setting name. Only works for settings that are read during the round
 		"value"			"2"			// New value
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_command"	// Runs a console command, for effects of other plugins. Better use a part where there is one
+	"rage_command"	// Runs a console command, for effects from other plugins. Use a normal ability instead if there is one
 	{
 		"slot"			"0"			// Ability slot
-		"command"		"sm_freeze {player} 5"	// Command, {player} becomes each chosen player
-		"end"			""			// Command to run after the duration
-		"duration"		"0.0"		// Time before the end command
-		"as player"		"false"		// If the player runs it. If false, the server does
-		"boss"			"false"		// If to run it for the boss. With nobody chosen it runs once
+		"command"		"sm_freeze {player} 5"	// Command. {player} is replaced with each affected player
+		"end"			""			// Command to run when the duration ends
+		"duration"		"0.0"		// Duration
+		"as player"		"false"		// If the player runs the command. The server runs it if false
+		"boss"			"false"		// If to run it for the boss. Runs once if no group is on
 		"target"		"false"		// If to run it for the target
 		"enemies"		"false"		// If to run it for enemies
 		"allies"		"false"		// If to run it for allies
@@ -390,51 +390,51 @@
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_timer"	// Activates slots again and again during the round. Use up to four with other names, such as "special_timer_slow"
+	"special_timer"	// Repeatedly activates slots during the round. Use other names for up to four, such as "special_timer_slow"
 	{
-		"interval"		"10.0"		// Time between them
-		"max interval"	""			// If filled, every time is random between "interval" and this
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"interval"		"10.0"		// Time between activations
+		"max interval"	""			// Max time with random intervals. "interval" is the minimum. Not random if left blank
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_water"	// Activates slots again and again while the boss is in water
+	"special_water"	// Repeatedly activates slots while the boss is in water
 	{
-		"interval"		"1.0"		// Time between them
-		"depth"			"1"			// How deep the boss has to be (1=Feet, 2=Half, 3=Under water)
-		"damage"		"0.0"		// Damage the boss takes every time
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"interval"		"1.0"		// Time between activations
+		"depth"			"1"			// Minimum depth (1=Feet, 2=Half, 3=Under water)
+		"damage"		"0.0"		// Damage to the boss each time
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_target_aim"	// Picks the enemy under the crosshair as the boss's target
+	"rage_target_aim"	// Targets the enemy under the crosshair
 	{
 		"slot"			"0"			// Ability slot
 		"distance"		"10000.0"	// Max distance
-		"width"			"20.0"		// How far off the crosshair can be
-		"friendly"		"false"		// If teammates can be picked
+		"width"			"20.0"		// Max distance from the crosshair
+		"friendly"		"false"		// If teammates can be targeted
 		
-		"low"			"10"		// Lowest slot to activate when a target was found. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate when a target was found. If left blank, "low" is used
-		"miss_low"		""			// Lowest slot to activate when there was no target. If left blank, "miss_high" is used
-		"miss_high"		""			// Highest slot to activate when there was no target. If left blank, "miss_low" is used
+		"low"			"10"		// Lowest slot to activate if a target was found. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate if a target was found. Uses "low" if left blank
+		"miss_low"		""			// Lowest slot to activate without a target. Uses "miss_high" if left blank
+		"miss_high"		""			// Highest slot to activate without a target. Uses "miss_low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_target_near"	// Picks the enemy who is nearest as the boss's target
+	"rage_target_near"	// Targets the nearest enemy
 	{
 		"slot"			"0"			// Ability slot
-		"distance"		"800.0"		// Max distance. If left blank, there is no limit
-		"random"		"false"		// If to pick a random one in that distance instead
-		"count"			"1"			// Number of enemies. The slots are activated for each, one after the other
-		"low"			"10"		// Lowest slot to activate when a target was found. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate when a target was found. If left blank, "low" is used
-		"miss_low"		""			// Same for when no target was found
+		"distance"		"800.0"		// Max distance. No max range if left blank
+		"random"		"false"		// If to target a random enemy in range instead
+		"count"			"1"			// Amount of enemies. Activates the slots for each one
+		"low"			"10"		// Lowest slot to activate if a target was found. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate if a target was found. Uses "low" if left blank
+		"miss_low"		""			// Lowest slot to activate without a target
 		"miss_high"		""
 		
 		"plugin_name"	"ff2r_trigger_abilities"
