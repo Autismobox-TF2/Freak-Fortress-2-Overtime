@@ -13,8 +13,8 @@
 	{
 		"slot"			"0"			// Ability slot
 		"model"			"models/player/saxton_hale/w_easteregg.mdl"	// Filepath
-		"animations"	"true"		// If the model plays the class's animations
-		"duration"		"10.0"		// Duration, the old model comes back after. 0 to keep it
+		"animations"	"true"		// If the model uses the class animations
+		"duration"		"10.0"		// Duration. 0 keeps the model
 		"boss"			"true"		// If to change the boss
 		"target"		"false"		// If to change the target
 		"enemies"		"false"		// If to change enemies
@@ -27,14 +27,14 @@
 	"rage_skin"	// Changes the skin of the model
 	{
 		"slot"			"0"			// Ability slot
-		"skin"			"1"			// Number of the skin, "random" for one of the first "count"
-		"count"			"2"			// With "random", how many the model has
-		"duration"		"0.0"		// Duration, 0 until it changes again
+		"skin"			"1"			// Skin number. "random" picks one of the first "count"
+		"count"			"2"			// Amount of skins to pick from with "random"
+		"duration"		"0.0"		// Duration. 0 lasts until changed again
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"rage_scale"	// Changes the size. Growing in a tight space can get a player stuck
+	"rage_scale"	// Changes the size. Players can get stuck when growing in a tight space
 	{
 		"slot"			"0"			// Ability slot
 		"boss"			"1.5"		// Size of the boss
@@ -47,14 +47,14 @@
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"special_scale"	// Size of the boss when "rage_scale" is not changing it
+	"special_scale"	// Default size of the boss. Overridden by "rage_scale"
 	{
 		"scale"			"0.7"		// Size
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"rage_outline"	// Shows players through walls, to everyone
+	"rage_outline"	// Shows players through walls to everyone
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"8.0"		// Duration
@@ -72,8 +72,8 @@
 		"slot"			"0"			// Ability slot
 		"particle"		"ghost_appearation"	// Particle effect
 		"duration"		"3.0"		// Duration
-		"height"		"40.0"		// How far above the feet
-		"attachment"	""			// Attachment point of the model, such as "head". If filled, "height" isn't used
+		"height"		"40.0"		// Height above the feet
+		"attachment"	""			// Attachment point of the model, such as "head". Overrides "height"
 		"boss"			"true"		// If to show it on the boss
 		"target"		"false"		// If to show it on the target
 		"enemies"		"false"		// If to show it on enemies
@@ -83,11 +83,11 @@
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"rage_color"	// Colors players, or makes them see-through. Weapons and cosmetics too
+	"rage_color"	// Colors players or makes them transparent, including weapons and cosmetics
 	{
 		"slot"			"0"			// Ability slot
-		"color"			"255 ; 255 ; 255 ; 128"	// Red, green, blue and alpha. Alpha 0 is invisible
-		"duration"		"10.0"		// Duration, 0 to keep it
+		"color"			"255 ; 255 ; 255 ; 128"	// Red, green, blue and alpha. 0 alpha is invisible
+		"duration"		"10.0"		// Duration. 0 keeps the color
 		"boss"			"true"		// If to color the boss
 		"target"		"false"		// If to color the target
 		"enemies"		"false"		// If to color enemies
@@ -97,7 +97,7 @@
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"special_color"	// Color of the boss when "rage_color" is not changing it
+	"special_color"	// Default color of the boss. Overridden by "rage_color"
 	{
 		"color"			"255 ; 0 ; 0 ; 255"	// Red, green, blue and alpha
 		
@@ -108,25 +108,25 @@
 	{
 		"slot"			"0"			// Ability slot
 		"color"			"255 ; 255 ; 255"	// Red, green and blue
-		"start"			"64.0"		// Distance where the fog begins
-		"end"			"384.0"		// Distance where it is thickest
-		"density"		"1.0"		// Thickness at the end, from 0.0 to 1.0
+		"start"			"64.0"		// Distance where the fog starts
+		"end"			"384.0"		// Distance where the fog is thickest
+		"density"		"1.0"		// Max thickness (0.0 to 1.0)
 		"duration"		"8.0"		// Duration (0=Until the round ends)
-		"boss"			"true"		// If the boss sees it
-		"enemies"		"true"		// If enemies see it
-		"allies"		"true"		// If allies see it
+		"boss"			"true"		// If the boss sees the fog
+		"enemies"		"true"		// If enemies see the fog
+		"allies"		"true"		// If allies see the fog
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"rage_music"	// Plays other music for everyone
+	"rage_music"	// Changes the music for everyone
 	{
 		"slot"			"0"			// Ability slot
-		"path"			"ui/gamestartup1.mp3"	// Filepath, without "sound"
-		"time"			"60.0"		// Length of the music. It starts again after
-		"name"			""			// Name of the music, shown in chat
-		"artist"		""			// Artist, shown in chat
-		"duration"		"0.0"		// Time before the boss's own music comes back (0=Not until the round ends)
+		"path"			"ui/gamestartup1.mp3"	// File path without "sound"
+		"time"			"60.0"		// Music length. Loops after this
+		"name"			""			// Music name shown in chat
+		"artist"		""			// Artist shown in chat
+		"duration"		"0.0"		// Time before the boss's own music returns (0=Not until the round ends)
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -134,17 +134,17 @@
 	"rage_text"	// Shows a text
 	{
 		"slot"			"0"			// Ability slot
-		"text"			"HELLO"		// Text, can use "text_en", etc. {boss} is the name of the player who is the boss, {target} that of the target
-		"type"			"hud"		// Where it is: "hud", "center", "hint" or "chat". Chat can have colors such as {olive}
-		"duration"		"5.0"		// How long a "hud" text stays
-		"x"				"-1.0"		// Horizontal position of a "hud" text (-1.0=Center)
-		"y"				"0.3"		// Vertical position of it
-		"color"			"255 ; 255 ; 255 ; 255"	// Red ; Green ; Blue ; Alpha of it
-		"boss"			"true"		// If the boss sees it
-		"target"		"false"		// If the target sees it
-		"enemies"		"true"		// If enemies see it
-		"allies"		"true"		// If allies see it
-		"dead"			"true"		// If dead players and spectators see it
+		"text"			"HELLO"		// Text. Can use "text_en", etc. {boss} is the boss's player name, {target} is the target's
+		"type"			"hud"		// Text type. "hud", "center", "hint" or "chat". Chat supports colors such as {olive}
+		"duration"		"5.0"		// Duration of "hud" text
+		"x"				"-1.0"		// Horizontal position of "hud" text (-1.0=Center)
+		"y"				"0.3"		// Vertical position of "hud" text
+		"color"			"255 ; 255 ; 255 ; 255"	// Red ; Green ; Blue ; Alpha of "hud" text
+		"boss"			"true"		// If the boss sees the text
+		"target"		"false"		// If the target sees the text
+		"enemies"		"true"		// If enemies see the text
+		"allies"		"true"		// If allies see the text
+		"dead"			"true"		// If dead players and spectators see the text
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_effect_abilities"
@@ -152,9 +152,9 @@
 	
 	"special_hud_text"	// Always shows a text to the boss
 	{
-		"text"			"HELLO"	// Text, can use "text_en", etc.
-		"x"				"-1.0"	// Horizontal position, from 0.0 to 1.0. -1.0 for the center
-		"y"				"0.78"	// Vertical position, from 0.0 to 1.0. -1.0 for the center
+		"text"			"HELLO"	// Text. Can use "text_en", etc.
+		"x"				"-1.0"	// Horizontal position (0.0 to 1.0). -1.0 is the center
+		"y"				"0.78"	// Vertical position (0.0 to 1.0). -1.0 is the center
 		"red"			"255"	// Text color
 		"green"			"255"
 		"blue"			"255"
@@ -162,21 +162,21 @@
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"special_kill_icon"	// Changes the icon in the kill feed
+	"special_kill_icon"	// Changes the kill feed icon
 	{
-		"icons"	// Item index or weapon name, "*" for any
+		"icons"	// Item index or weapon name. "*" means any
 		{
 			"5"				"fists"			// Icon for item index 5
-			"tribalkukri"	"sandman"		// Icon in place of the Tribalman's Shiv
+			"tribalkukri"	"sandman"		// Icon for the Tribalman's Shiv
 			"*"				"saw_kill"		// Icon for everything else
 		}
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"special_ragdoll"	// Changes the bodies of players the boss kills
+	"special_ragdoll"	// Changes the ragdolls of players the boss kills
 	{
-		"type"			"ice"		// "ice", "gold", "ash", "fire", "electro", "gibs", "cloak" or "none"
+		"type"			"ice"		// Ragdoll type. "ice", "gold", "ash", "fire", "electro", "gibs", "cloak" or "none"
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -184,24 +184,24 @@
 	"rage_disguise"	// Disguises the boss as an enemy
 	{
 		"slot"			"0"			// Ability slot
-		"delay"			"0.0"		// Time it takes
-		"duration"		"10.0"		// Duration, 0 until it is lost
-		"class"			"random"	// Class name, "random" for that of a random enemy, "target" to look like the target
+		"delay"			"0.0"		// Time to disguise
+		"duration"		"10.0"		// Duration. 0 lasts until the disguise is lost
+		"class"			"random"	// Class name. "random" copies the class of a random enemy, "target" copies the target
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"special_action_sounds"	// The boss makes the sounds below when jumping, attacking and killing
+	"special_action_sounds"	// Plays the sounds below when the boss jumps, attacks and kills
 	{
-		"start"			"true"		// If it works from the start. If false, only with "rage_action_sounds"
+		"start"			"true"		// If it's on from the start. Needs "rage_action_sounds" if false
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"rage_action_sounds"	// The sounds of "special_action_sounds" for a while
+	"rage_action_sounds"	// Turns on "special_action_sounds" for a while
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"8.0"		// How long
+		"duration"		"8.0"		// Duration
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -223,8 +223,8 @@
 	
 	"rage_target_sound"	// Plays a sound from the target
 	{
-		"slot"			"0"		// Ability slot, also the value of the sound to play in "sound_target"
-		"count"			"1"		// Times to play at once, for quiet sounds
+		"slot"			"0"		// Ability slot. Also the value of the sound in "sound_target"
+		"count"			"1"		// Times to play the sound at once. Raise it for quiet sounds
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -234,28 +234,28 @@
 		"vo/null.mp3"	"0"
 	}
 	
-	"special_footsteps"	// The ground shakes when the boss walks. It can also sound different: list the sounds in "sound_footstep"
+	"special_footsteps"	// The boss's footsteps shake the ground. Custom footstep sounds go in "sound_footstep"
 	{
-		"distance"		"500.0"		// How far others feel it
-		"strength"		"15.0"		// How much, next to the boss. 0 for no shaking
-		"level"			"75"		// How far away the sounds can be heard (75=Normal, 90=Far, 150=Everywhere)
+		"distance"		"500.0"		// Shake radius
+		"strength"		"15.0"		// Shake strength near the boss. 0 means no shake
+		"level"			"75"		// Sound range (75=Normal, 90=Far, 150=Everywhere)
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"rage_picture"	// Shows a picture over the screens of players
+	"rage_picture"	// Shows an overlay to players
 	{
 		"slot"			"0"									// Ability slot
-		"path"			"freak_fortress_2/demopan/trade_12"	// Path of the material
-		"duration"		"6.0"								// How long it stays (Can be a formula)
-		"boss"			"false"								// If the boss sees it
-		"target"		"false"								// If the target sees it, at any distance. In slot 4 that is who the boss just killed
-		"enemies"		"true"								// If enemies see it
-		"allies"		"false"								// If allies see it
+		"path"			"freak_fortress_2/demopan/trade_12"	// Material path
+		"duration"		"6.0"								// Duration (Can be a formula)
+		"boss"			"false"								// If the boss sees the overlay
+		"target"		"false"								// If the target sees it at any distance. The target is the killed player in slot 4
+		"enemies"		"true"								// If enemies see the overlay
+		"allies"		"false"								// If allies see the overlay
 		"distance"		""									// Max distance of enemies and allies
-		"blind"			"false"								// If their screens go black behind it, for pictures with see-through parts
-		"muffle"		"false"								// If they can't see other players for as long
-		"killed"		"false"								// If to only show it to each player the boss kills, when they die. "slot" and the groups aren't used. The path can be blank to only play the sound
+		"blind"			"false"								// If the rest of the screen goes black. For overlays with transparent parts
+		"muffle"		"false"								// If players can't see each other during this
+		"killed"		"false"								// If to only show it to players the boss kills. Ignores "slot" and the groups. Only plays the sound if the path is blank
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -268,7 +268,7 @@
 	"rage_slow_time"	// Slows down the whole game
 	{
 		"slot"			"0"		// Ability slot
-		"timescale"		"0.5"	// Speed of the game
+		"timescale"		"0.5"	// Game speed
 		"duration"		"1.5"	// Duration in real time
 		
 		"plugin_name"	"ff2r_effect_abilities"

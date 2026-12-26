@@ -9,23 +9,23 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	
-	"rage_target_copy_weapons"	// Replaces the boss's weapons with copies of the target's
+	"rage_target_copy_weapons"	// Copies the target's weapons
 	{
 		"slot"			"0"		// Ability slot
 		"melee"			"false"	// If to also copy the melee weapon
 		"tools"			"false"	// If to also copy an Engineer's PDAs and toolbox
-		"class"			"true"	// If the boss also changes to the target's class. The model stays the same
-		"delay"			"1.0"	// Time before the boss can attack again
+		"class"			"true"	// If to copy the target's class. Keeps the boss's model
+		"delay"			"1.0"	// Attack delay
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
 	
-	"rage_disarm"	// Takes weapons away
+	"rage_disarm"	// Removes weapons
 	{
 		"slot"			"0"			// Ability slot
-		"slots"			"0 ; 1"		// Weapon slots to empty. 0 is primary, 1 is secondary, 2 is melee
-		"random"		"0"			// How many of those slots, picked at random. 0 for all
-		"duration"		"0.0"		// Time before they get them back, 0 for never
+		"slots"			"0 ; 1"		// Weapon slots to remove. 0 is primary, 1 is secondary, 2 is melee
+		"random"		"0"			// Amount of random slots to remove. 0 removes all of them
+		"duration"		"0.0"		// Time before they get their weapons back. 0 means never
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
 		"distance"		"500.0"		// Max distance of enemies
@@ -33,10 +33,10 @@
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
 	
-	"rage_block_weapon"	// Players can't use one of their weapons for a while
+	"rage_block_weapon"	// Blocks a weapon slot for a while
 	{
 		"slot"			"0"			// Ability slot
-		"weapon"		"0"			// Weapon slot they can't use (0=Primary, 1=Secondary, 2=Melee)
+		"weapon"		"0"			// Weapon slot to block (0=Primary, 1=Secondary, 2=Melee)
 		"duration"		"10.0"		// Duration
 		"boss"			"false"		// If to block it for the boss
 		"target"		"true"		// If to block it for the target
@@ -47,13 +47,13 @@
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
 	
-	"rage_ammo"	// Sets how much ammo or metal players carry
+	"rage_ammo"	// Sets the ammo and metal of players
 	{
 		"slot"			"0"			// Ability slot
-		"primary"		""			// Ammo for the primary weapon. If left blank, it stays the same
-		"secondary"		""			// Ammo for the secondary weapon. If left blank, it stays the same
-		"metal"			"200"		// Metal for building. If left blank, it stays the same
-		"add"			"false"		// If to add these amounts to what players have, instead of setting them
+		"primary"		""			// Primary ammo. No change if left blank
+		"secondary"		""			// Secondary ammo. No change if left blank
+		"metal"			"200"		// Metal. No change if left blank
+		"add"			"false"		// If to add to the current amounts. Replaces them if false
 		"boss"			"true"		// If to change the boss
 		"target"		"false"		// If to change the target
 		"enemies"		"false"		// If to change enemies
@@ -63,11 +63,11 @@
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
 	
-	"rage_class"	// Changes the class of players. Health stays the same
+	"rage_class"	// Changes the class of players. Keeps their health
 	{
 		"slot"			"0"			// Ability slot
 		"class"			"heavy"		// Class name
-		"duration"		"0.0"		// Time until they get their class back, and their weapons if they aren't bosses (0=Never)
+		"duration"		"0.0"		// Duration. Restores their class, and weapons if they aren't bosses (0=Never)
 		"boss"			"true"		// If to change the boss
 		"target"		"false"		// If to change the target
 		"enemies"		"false"		// If to change enemies
@@ -77,16 +77,16 @@
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
 	
-	"rage_restore_loadout"	// Gives the boss the class, model and weapons from its config again. Health and lives stay the same
+	"rage_restore_loadout"	// Resets the boss's class, model and weapons to the config. Keeps health and lives
 	{
 		"slot"			"0"		// Ability slot
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
 	
-	"special_arms"	// Other arms in the boss's own view
+	"special_arms"	// Changes the boss's viewmodel arms
 	{
-		"model"			"models/weapons/c_models/c_scout_arms.mdl"	// Model of the arms
+		"model"			"models/weapons/c_models/c_scout_arms.mdl"	// Arms model
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
@@ -96,27 +96,27 @@
 		"slot"			"0"								// Ability slot
 		"classname"		"tf_weapon_compound_bow"		// Weapon classname
 		"attributes"	"2 ; 3.0 ; 6 ; 0.5 ; 37 ; 0.0"	// Weapon attributes (Values can be formulas)
-		"weapon slot"	"0"								// Which weapon it replaces. Goes by the classname if left out, -2 replaces every weapon
+		"weapon slot"	"0"								// Weapon slot to replace. Based on the classname if left blank. -2 replaces all weapons
 		"index"			"1005"							// Weapon index
 		"level"			"101"							// Weapon level
 		"quality"		"5"								// Weapon quality
-		"preserve"		"true"							// If to keep the weapon's usual attributes
+		"preserve"		"true"							// If to keep the weapon's default attributes
 		"rank"			"19"							// Weapon strange rank
 		"clip"			"1"								// Weapon clip (Can be a formula)
 		"ammo"			"n"								// Weapon ammo (Can be a formula)
-		"max"			"5"								// Max weapon ammo, for formulas
+		"max"			"5"								// Max ammo, for formulas
 		"show"			"true"							// If the weapon is visible
 		"worldmodel"	""								// Weapon model
-		"alpha"			"255"							// Weapon transparency
+		"alpha"			"255"							// Weapon alpha
 		"red"			"255"							// Weapon color
 		"green"			"255"
 		"blue"			"255"
-		"class"			""								// Class to give it as
-		"force switch"	"false"							// If they always switch to it
-		"lifetime"		""								// Time until the weapon is gone again. It doesn't replace a weapon then
+		"class"			""								// Class to give the weapon as
+		"force switch"	"false"							// If to force a weapon switch
+		"lifetime"		""								// Weapon lifetime. Doesn't replace the current weapon if set
 		"boss"			"true"							// If to give it to the boss
 		"target"		"false"							// If to give it to the target
-		"enemies"		"false"							// If to give it to enemies. "rage_class" with "duration" gives them their own weapons back
+		"enemies"		"false"							// If to give it to enemies. Use "rage_class" with "duration" to return their own weapons
 		"allies"		"false"							// If to give it to allies
 		"distance"		""								// Max distance of enemies and allies
 		
