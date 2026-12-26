@@ -9,8 +9,7 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	
-	"rage_condition"	// Gives conditions, see https://wiki.teamfortress.com/wiki/Cheats#addcond.
-	// 22 sets players on fire and 25 makes them bleed, with the boss as attacker. A duration of 0 removes the condition
+	"rage_condition"	// Gives conditions, see https://wiki.teamfortress.com/wiki/Cheats#addcond. 22 ignites players and 25 makes them bleed. A duration of 0 removes the condition
 	{
 		"slot"			"0"				// Ability slot
 		"boss"			"33 ; 5.0"		// Conditions and durations for the boss
@@ -18,73 +17,73 @@
 		"enemies"		"30 ; 8.0"		// Conditions and durations for enemies
 		"allies"		"16 ; 8.0"		// Conditions and durations for allies
 		"distance"		"800.0"			// Max distance of enemies and allies
-		"chance"		"100.0"			// Chance of each condition for each player, in percent
-		"remove"		"false"			// If the conditions are taken away instead. The durations make no difference then
+		"chance"		"100.0"			// Chance per condition and player, in percent
+		"remove"		"false"			// If to remove the conditions instead. Ignores the durations
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
 	
-	"special_condition"	// Conditions the boss has all the time, or while a button keeps them on and uses up rage. Use up to four with other names, such as "special_condition_fast"
+	"special_condition"	// Permanent conditions, or conditions toggled with a button for rage. Use other names for up to four, such as "special_condition_fast"
 	{
-		"start"			"5 ; 3.0"	// Conditions and durations for when the boss spawns
-		"always"		"57 ; 64"	// Conditions without durations. With "button", only while it is on
-		"button"		"0"			// Button that turns it on (0=None, 11=M2, 13=Reload, 25=M3)
-		"hold"			"true"		// If the button has to be held. If false, pressing again turns it off
-		"minimum"		"20.0"		// Rage needed to turn it on
-		"cost"			"0.0"		// Rage used up when turning it on
-		"drain"			"2.5"		// Rage used up every second while on
-		"cooldown"		"0.0"		// Time after turning it on before it can be turned on again
-		"low"			""			// Lowest slot to activate when turned on. If left blank, "high" is used
-		"high"			""			// Highest slot to activate when turned on. If left blank, "low" is used
-		"end_low"		""			// Lowest slot to activate when turned off. If left blank, "end_high" is used
-		"end_high"		""			// Highest slot to activate when turned off. If left blank, "end_low" is used
+		"start"			"5 ; 3.0"	// Conditions and durations on spawn
+		"always"		"57 ; 64"	// Conditions without durations. Only while toggled on if "button" is set
+		"button"		"0"			// Toggle button (0=None, 11=M2, 13=Reload, 25=M3)
+		"hold"			"true"		// If the button has to be held. Pressing again turns it off if false
+		"minimum"		"20.0"		// Minimum rage to turn it on
+		"cost"			"0.0"		// Rage cost to turn it on
+		"drain"			"2.5"		// Rage cost per second
+		"cooldown"		"0.0"		// Cooldown after turning it on
+		"low"			""			// Lowest slot to activate when turned on. Uses "high" if left blank
+		"high"			""			// Highest slot to activate when turned on. Uses "low" if left blank
+		"end_low"		""			// Lowest slot to activate when turned off. Uses "end_high" if left blank
+		"end_high"		""			// Highest slot to activate when turned off. Uses "end_low" if left blank
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
 	
-	"special_immune"	// Conditions that never stay on the boss
+	"special_immune"	// Makes the boss immune to conditions
 	{
 		"conditions"	"22 ; 25"	// 15=Stun, 22=Fire, 24=Jarate, 25=Bleeding, 27=Mad Milk
-		"while"			""			// If filled, only while the boss has this condition, such as 4 for being cloaked
-		"outline"		"true"		// If players can see the boss's outline. If false, it's always off
+		"while"			""			// Condition the boss needs for this to work, such as 4 for cloaked. Always works if left blank
+		"outline"		"true"		// If players can see the boss's outline. Always off if false
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
 	
-	"rage_heal"	// Gives health
+	"rage_heal"	// Heals players
 	{
 		"slot"			"0"			// Ability slot
-		"amount"		"0.1"		// Health to give, as a part of the maximum health (0.1=10%), or as points when above 1. Below 0 takes health away, but never the last point
-		"overheal"		"1.0"		// Healing stops at this many times the maximum health
+		"amount"		"0.1"		// Amount, as a fraction of max health (0.1=10%). Above 1 heals a fixed amount. Below 0 deals non-lethal damage
+		"overheal"		"1.0"		// Max health to heal up to, as a multiplier of max health
 		"boss"			"true"		// If to heal the boss
 		"target"		"false"		// If to heal the target
 		"enemies"		"false"		// If to heal enemies
 		"allies"		"false"		// If to heal allies
 		"distance"		""			// Max distance of enemies and allies
-		"repeat"		"0"			// How many more times to heal, to everyone who is in range by then. -1 only ends the healing and damage that still repeat
-		"interval"		"1.0"		// Time between those
+		"repeat"		"0"			// Extra times to repeat the heal. Heals everyone in range at that moment. -1 stops active repeats
+		"interval"		"1.0"		// Time between repeats
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
 	
-	"rage_shield"	// The boss or allies take less damage, or none, until the time is up or the shield breaks
+	"rage_shield"	// A shield that reduces or blocks damage
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration (0=Until it breaks or the round ends)
-		"damage"		"0.0"		// How much of the damage still gets through (0.0=None, 0.25=A quarter)
-		"types"			"bullet ; blast ; fire ; melee"	// Damage it works on. If left blank, everything
+		"damage"		"0.0"		// Damage multiplier (0.0=None, 0.25=A quarter)
+		"types"			"bullet ; blast ; fire ; melee"	// Damage types to block. Blocks everything if left blank
 		"backstab"		"false"		// If it works on backstabs
-		"angle"			"180.0"		// How far to each side it reaches (60=Only the front, 180=All around)
-		"health"		"0.0"		// Damage it blocks before it breaks (0=Doesn't break)
-		"heal"			"0.0"		// Part of the blocked damage that they get back as health
-		"reflect"		"0.0"		// Part of the damage that attackers get themselves
-		"chance"		"1.0"		// Chance for a hit to be blocked, from 0.0 to 1.0
+		"angle"			"180.0"		// Max angle to each side (60=Only the front, 180=All around)
+		"health"		"0.0"		// Damage it can block before breaking (0=Doesn't break)
+		"heal"			"0.0"		// Fraction of the blocked damage that heals
+		"reflect"		"0.0"		// Fraction of the damage reflected to attackers
+		"chance"		"1.0"		// Block chance per hit (0.0 to 1.0)
 		"boss"			"true"		// If the boss gets it
 		"target"		"false"		// If the target gets it
 		"allies"		"false"		// If allies get it
 		"distance"		""			// Max distance of allies
-		"low"			""			// Lowest slot to activate when it ends. If left blank, "high" is used
-		"high"			""			// Highest slot to activate when it ends. If left blank, "low" is used
+		"low"			""			// Lowest slot to activate when it ends. Uses "high" if left blank
+		"high"			""			// Highest slot to activate when it ends. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
@@ -99,11 +98,11 @@
 		"player/spy_shield_break.wav"	""
 	}
 	
-	"rage_attributes"	// Gives players attributes for a while, see https://wiki.teamfortress.com/wiki/List_of_item_attributes. Most weapon attributes work on all their weapons
+	"rage_attributes"	// Gives players attributes for a while, see https://wiki.teamfortress.com/wiki/List_of_item_attributes. Most weapon attributes affect all their weapons
 	{
 		"slot"			"0"			// Ability slot
 		"attributes"	"2 ; 1.5"	// Attributes and values
-		"duration"		"10.0"		// How long they last
+		"duration"		"10.0"		// Duration
 		"boss"			"true"		// If to change the boss
 		"target"		"false"		// If to change the target
 		"enemies"		"false"		// If to change enemies
@@ -113,11 +112,11 @@
 		"plugin_name"	"ff2r_status_abilities"
 	}
 	
-	"rage_charge"	// Gives the boss rage, or takes it away
+	"rage_charge"	// Adds or removes rage
 	{
 		"slot"			"4"			// Ability slot
-		"amount"		"10.0"		// Rage to add. Below 0 to take away
-		"block"			"0.0"		// How long the boss can't get more rage after it
+		"amount"		"10.0"		// Rage to add. Below 0 removes rage
+		"block"			"0.0"		// Time the boss can't gain rage after this
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
@@ -125,12 +124,12 @@
 	"rage_lives"	// Gives the boss more lives
 	{
 		"slot"			"0"			// Ability slot
-		"amount"		"1"			// How many
-		"limit"			"true"		// If the boss can't have more than at the start
-		"maximum"		"0"			// Another limit, which can be more than at the start. 0 for "limit"
-		"delay"			"0.0"		// Time before they come
-		"increase"		"0.0"		// How much longer that takes after every use
-		"text"			""			// Shown to the boss when they come
+		"amount"		"1"			// Amount of lives
+		"limit"			"true"		// If capped at the starting amount of lives
+		"maximum"		"0"			// Max lives. Can be higher than the starting amount. 0 uses "limit"
+		"delay"			"0.0"		// Delay before gaining the lives
+		"increase"		"0.0"		// Delay added after each use
+		"text"			""			// Text shown to the boss when gaining the lives
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
@@ -140,16 +139,16 @@
 		"items/medshot4.wav"	""
 	}
 	
-	"special_rage_regen"	// Rage comes back by itself when the boss hasn't used any for a while
+	"special_rage_regen"	// Regenerates rage when the boss hasn't used any for a while
 	{
-		"delay"			"3.0"		// Time after using rage before it starts
-		"amount"		"20.0"		// Rage every second
-		"ground"		"false"		// If it only works while the boss stands on the ground
-		"health"		"0.0"		// Part of the health below which the boss gets it faster, such as 0.5 for half
-		"faster"		"2.0"		// How much shorter the delay is by then
+		"delay"			"3.0"		// Delay after using rage
+		"amount"		"20.0"		// Rage per second
+		"ground"		"false"		// If the boss has to be on the ground
+		"health"		"0.0"		// Health fraction below which "delay" is shorter, such as 0.5 for half
+		"faster"		"2.0"		// Divides the delay at low health. 2.0 halves it
 		
-		"low"			""			// Lowest slot to activate when the boss gets below that health. If left blank, "high" is used
-		"high"			""			// Highest slot to activate when the boss gets below that health. If left blank, "low" is used
+		"low"			""			// Lowest slot to activate at low health. Uses "high" if left blank
+		"high"			""			// Highest slot to activate at low health. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
@@ -159,18 +158,18 @@
 		"items/suitchargeok1.wav"	""
 	}
 	
-	"special_rage_gain"	// The boss slowly gets rage, more when fewer enemies are left
+	"special_rage_gain"	// Passive rage gain that increases with fewer enemies left
 	{
-		"amount"		"2.0"		// Rage every second with one enemy left
-		"players"		"5"			// It starts when this many enemies are left, with a small part of the amount
+		"amount"		"2.0"		// Rage per second with one enemy left
+		"players"		"5"			// Enemies left to start gaining rage
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
 	
-	"special_class_damage"	// Changes how much the weapons of a class hurt the boss
+	"special_class_damage"	// Changes how much damage each class deals to the boss
 	{
-		"scout"			""			// Damage times this: primary ; secondary ; melee ; sentry. Left out ones stay 1.0
-		"soldier"		""			// And so on for every class. Backstabs stay the same
+		"scout"			""			// Damage multipliers for primary ; secondary ; melee ; sentry. Uses 1.0 if left blank
+		"soldier"		""			// Same for the other classes. Doesn't affect backstabs
 		"pyro"			""
 		"demoman"		""
 		"heavy"			""
@@ -184,9 +183,9 @@
 	
 	"special_water_weakness"	// Water hurts the boss
 	{
-		"damage"		"50.0"		// Damage each time
-		"interval"		"0.5"		// Time between damage
-		"overlay"		""			// Picture on the boss's screen while in water, such as "effects/tvscreen_noise002a"
+		"damage"		"50.0"		// Damage per hit
+		"interval"		"0.5"		// Time between hits
+		"overlay"		""			// Overlay while in water, such as "effects/tvscreen_noise002a"
 		"sound interval"	"15.0"	// Time between sounds
 		
 		"plugin_name"	"ff2r_status_abilities"
@@ -197,24 +196,24 @@
 		"items/powerup_pickup_reduced_damage.wav"	""
 	}
 	
-	"rage_feign"	// The next hit looks like it kills the boss, who turns invisible instead
+	"rage_feign"	// The next hit fakes the boss's death and turns the boss invisible
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"5.0"		// How long the boss is invisible
-		"damage"		"0.1"		// Damage taken by that hit and while invisible, multiplied
-		"delay"			"1.5"		// Time after it before the boss can attack
+		"duration"		"5.0"		// Invisibility duration
+		"damage"		"0.1"		// Damage multiplier for that hit and while invisible
+		"delay"			"1.5"		// Attack delay after it ends
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
 	
-	"rage_meters"	// Sets the meters of players to a random amount, such as cloak and ÜberCharge
+	"rage_meters"	// Randomizes player meters, such as cloak and ÜberCharge
 	{
 		"slot"			"0"			// Ability slot
-		"uber"			"0.0 ; 100.0"	// Least and most ÜberCharge of a Medic, in percent. If left blank, it stays as it is. Same for the others
-		"cloak"			"0.0 ; 100.0"	// Cloak of a Spy
-		"charge"		"0.0 ; 100.0"	// Shield charge of a Demoman
-		"hype"			"0.0 ; 100.0"	// Boost and hype of a Scout
-		"rage"			"0.0 ; 100.0"	// Banner of a Soldier and Mmmph of a Pyro
+		"uber"			"0.0 ; 100.0"	// Minimum and maximum ÜberCharge of Medics in percent. No change if left blank
+		"cloak"			"0.0 ; 100.0"	// Cloak of Spies
+		"charge"		"0.0 ; 100.0"	// Shield charge of Demomen
+		"hype"			"0.0 ; 100.0"	// Boost and hype of Scouts
+		"rage"			"0.0 ; 100.0"	// Banner of Soldiers and Mmmph of Pyros
 		"boss"			"false"		// If to affect the boss
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
@@ -224,12 +223,12 @@
 		"plugin_name"	"ff2r_status_abilities"
 	}
 	
-	"rage_steal_conditions"	// The boss takes conditions from the target, such as Mannpower powerups
+	"rage_steal_conditions"	// Steals conditions from the target, such as Mannpower powerups
 	{
 		"slot"			"0"			// Ability slot
-		"conditions"	"90 ; 91 ; 92 ; 93 ; 94 ; 95 ; 96 ; 97 ; 103 ; 109 ; 110 ; 111"	// Conditions to take. The boss gets those that the target has
-		"extra"			"65"		// Conditions that go along, but aren't worth anything on their own
-		"duration"		"20.0"		// How long the boss has them
+		"conditions"	"90 ; 91 ; 92 ; 93 ; 94 ; 95 ; 96 ; 97 ; 103 ; 109 ; 110 ; 111"	// Conditions to steal
+		"extra"			"65"		// Conditions to steal along with the others. Not stolen on their own
+		"duration"		"20.0"		// Duration on the boss
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
