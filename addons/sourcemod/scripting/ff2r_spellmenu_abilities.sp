@@ -33,6 +33,8 @@
 				
 				"ontick"		"0.0"	// Gain every menu tick
 				"onkill"		"0.0"	// Gain on a kill
+				"ondeath"		"0.0"	// Gain when any player dies
+				"onallydeath"	"0.0"	// Gain when a teammate dies
 				"onbossdeath"	"0.0"	// Gain when a boss dies
 				"onhurt"		"0.0"	// Gain for every point of damage taken
 				"ondamage"		"0.0"	// Gain for every point of damage dealt
@@ -141,6 +143,7 @@
 #define RAN_ONRAGE		0x0004	// Refresh on rage
 
 bool Enabled;
+bool DiedAsMinion[MAXTF2PLAYERS];	// FF2R forgets that a player is a minion before OnPlayerDeath
 Handle SDKGetMaxHealth;
 Handle MenuTimer[MAXTF2PLAYERS];
 bool ViewingMenu[MAXTF2PLAYERS];
@@ -183,6 +186,7 @@ public void OnPluginStart()
 	
 	delete gamedata;
 	
+	HookEvent("player_death", OnPlayerKilled, EventHookMode_Pre);
 	HookEvent("player_death", OnPlayerDeath, EventHookMode_Post);
 	HookEvent("player_hurt", OnPlayerHurt, EventHookMode_Post);
 	HookEvent("object_deflected", OnObjectDeflected, EventHookMode_Post);
@@ -274,6 +278,8 @@ public void FF2R_OnBossCreated(int client, BossData boss, bool setup)
 							SetFloatFromFormula(mana, "maximum", players);
 							SetFloatFromFormula(mana, "ontick", players);
 							SetFloatFromFormula(mana, "onkill", players);
+							SetFloatFromFormula(mana, "ondeath", players);
+							SetFloatFromFormula(mana, "onallydeath", players);
 							SetFloatFromFormula(mana, "onbossdeath", players);
 							SetFloatFromFormula(mana, "onhurt", players);
 							SetFloatFromFormula(mana, "ondamage", players);
@@ -472,6 +478,8 @@ public void FF2R_OnBossModifier(int client, ConfigData cfg)
 							
 							mana.SetFloat("ontick", mana.GetFloat("ontick") * multi);
 							mana.SetFloat("onkill", mana.GetFloat("onkill") * multi);
+							mana.SetFloat("ondeath", mana.GetFloat("ondeath") * multi);
+							mana.SetFloat("onallydeath", mana.GetFloat("onallydeath") * multi);
 							mana.SetFloat("onbossdeath", mana.GetFloat("onbossdeath") * multi);
 							mana.SetFloat("onhurt", mana.GetFloat("onhurt") * multi);
 							mana.SetFloat("ondamage", mana.GetFloat("ondamage") * multi);
@@ -1593,6 +1601,15 @@ public void RefreshSpells(int client, BossData boss, AbilityData ability)
 	}
 }
 
+Action OnPlayerKilled(Event event, const char[] name, bool dontBroadcast)
+{
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	if(victim)
+		DiedAsMinion[victim] = FF2R_GetClientMinion(victim) != 0;
+	
+	return Plugin_Continue;
+}
+
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	if(Enabled)
@@ -1670,7 +1687,15 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 				for(int i = 1; i <= MaxClients; i++)
 				{
 					if(i == victim || i == attacker || IsClientInGame(i))
-						AddManaEvent(i, "onbossdeath");
+					{
+						AddManaEvent(i, "ondeath");
+						
+						if(FF2R_GetBossData(victim) && !DiedAsMinion[victim])
+							AddManaEvent(i, "onbossdeath");
+						
+						if(i != victim && IsClientInGame(i) && IsClientInGame(victim) && GetClientTeam(i) == GetClientTeam(victim))
+							AddManaEvent(i, "onallydeath");
+					}
 				}
 			}
 		}

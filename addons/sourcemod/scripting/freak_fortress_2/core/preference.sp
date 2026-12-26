@@ -1808,6 +1808,8 @@ static Action Preference_ForceBossCmd(int client, int args)
 		if(name[0] == '#')
 		{
 			special = StringToInt(name[1]);
+			if(!Bosses_GetConfig(special))
+				special = -1;
 		}
 		else
 		{
@@ -2208,15 +2210,15 @@ static Action Preference_DifficultyMenuCmd(int client, int args)
 				{
 					if(!client)
 					{
-						PrintToServer(section);
+						PrintToServer("%s", section);
 					}
 					else if(Bosses_GetBossNameCfg(val.cfg, buffer, sizeof(buffer), lang))
 					{
-						PrintToConsole(client, buffer);
+						PrintToConsole(client, "%s", buffer);
 					}
 					else
 					{
-						PrintToConsole(client, section);
+						PrintToConsole(client, "%s", section);
 					}
 				}
 			}
@@ -2583,6 +2585,6 @@ static void CreatorPageQuery(QueryCookie cookie, int client, ConVarQueryResult r
 	}
 	else
 	{
-		PrintToChat(client, buffer);
+		PrintToChat(client, "%s", buffer);
 	}
 }

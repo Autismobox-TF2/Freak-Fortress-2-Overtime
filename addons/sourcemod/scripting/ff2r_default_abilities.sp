@@ -68,6 +68,7 @@
 		"distance"		"9999.0"							// Max distance. Reaches nobody on Batfoxkid's version if left blank
 		"blind"			"0"									// If to blind the player (1 = Last Only, 2 = All)
 		"muffle"		"1"									// If to confuse the player (1 = Last Only, 2 = All)
+		"distance"		"600.0"								// How far away it reaches, no limit if left out
 		
 		"count"			"12"		// Amount of phases
 		"delay"			"1.0 / n"	// Delay between phases (n is phase here)
@@ -148,6 +149,7 @@
 		"distance"		"9999.0"							// Max distance. Reaches nobody on Batfoxkid's version if left blank
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
+		"distance"		"600.0"								// How far away it reaches, no limit if left out
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -1460,7 +1462,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		float duration = GetFormula(cfg, "duration", TotalPlayersAliveEnemy(team), 6.0);
 		bool blind = cfg.GetBool("blind");
 		bool muffle = cfg.GetBool("muffle");
-		float distance = cfg.GetFloat("distance");
+		float distance = cfg.GetFloat("distance", 99999.9);
 		distance = distance * distance;
 		
 		float pos1[3], pos2[3];
@@ -1913,6 +1915,9 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 
 Action Timer_RemoveCloneStatus(Handle timer, int client)
 {
+	// Cleared first, because changing teams can kill the player, and OnPlayerDeath deletes the timer
+	CloneTimer[client] = null;
+	
 	if(CloneOwner[client])
 	{
 		CloneOwner[client] = 0;
@@ -1922,7 +1927,6 @@ Action Timer_RemoveCloneStatus(Handle timer, int client)
 	
 	CloneIdle[client] = false;
 	CloneLowPrio[client] = false;
-	CloneTimer[client] = null;
 	return Plugin_Continue;
 }
 
@@ -2326,7 +2330,7 @@ void Rage_TradeSpam(int client, ConfigData cfg, const char[] ability, int phase)
 	bool more = cfg.GetInt("count", 12) > phase;
 	int blind = cfg.GetInt("blind");
 	int muffle = cfg.GetInt("muffle", 1);
-	float distance = cfg.GetFloat("distance");
+	float distance = cfg.GetFloat("distance", 99999.9);
 	distance = distance * distance;
 	
 	float pos1[3], pos2[3];
@@ -2459,14 +2463,10 @@ void Rage_NewWeapon(int client, ConfigData cfg, const char[] ability)
 			}
 		}
 
+		// Switch normally first, so the old weapon is put away and the new one is drawn
+		TF2U_SetPlayerActiveWeapon(client, entity);
 		if(cfg.GetBool("force switch"))
-		{
 			SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", entity);
-		}
-		else
-		{
-			TF2U_SetPlayerActiveWeapon(client, entity);
-		}
 	}
 
 	if(lifetime > 0.0)
