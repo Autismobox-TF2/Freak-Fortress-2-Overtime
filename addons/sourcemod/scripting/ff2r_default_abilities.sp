@@ -1869,10 +1869,19 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 						float pos[3];
 						GetEntPropVector(victim, Prop_Send, "m_vecOrigin", pos);
 						pos[2] += 20;
-						TeleportEntity(entity, pos);
+						
+						// A model without collision can't fall and would hang in the air, so it's put on the floor
+						if(GetEntityMoveType(entity) == MOVETYPE_NONE)
+						{
+							RemoveEntity(entity);
+							entity = CreateFloorProp(model, pos);
+						}
+						
+						if(entity != -1)
+							TeleportEntity(entity, pos);
 						
 						float duration = GetFormula(ability, "duration", TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : GetClientTeam(attacker)), 0.0);
-						if(duration > 0.5)
+						if(entity != -1 && duration > 0.5)
 						{
 							FormatEx(model, sizeof(model), "OnUser1 !self:Kill::%.1f:1", duration);
 							SetVariantString(model);
@@ -3015,6 +3024,24 @@ Action Timer_DissolveRagdoll(Handle timer, any userid)
 		}
 	}
 	return Plugin_Continue;
+}
+
+// Moves the position to the floor below it
+int CreateFloorProp(const char[] model, float pos[3])
+{
+	int entity = CreateEntityByName("prop_dynamic_override");
+	if(entity == -1)
+		return -1;
+	
+	DispatchKeyValue(entity, "model", model);
+	DispatchKeyValue(entity, "solid", "0");
+	DispatchSpawn(entity);
+	
+	TR_TraceRay(pos, {90.0, 0.0, 0.0}, MASK_PLAYERSOLID_BRUSHONLY, RayType_Infinite);
+	if(TR_DidHit())
+		TR_GetEndPosition(pos);
+	
+	return entity;
 }
 
 Action Timer_RemoveRagdoll(Handle timer, any userid)
