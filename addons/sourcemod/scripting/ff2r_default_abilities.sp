@@ -1,5 +1,5 @@
 /*
-	"rage_cloneattack"
+	"rage_cloneattack"	// Brings dead players back as minions
 	{
 		"slot"				"0"			// Ability slot
 		"amount"			"n/3 + 1"	// Amount of clones to summon
@@ -20,7 +20,7 @@
 	}
 	
 	
-	"rage_explosive_dance"
+	"rage_explosive_dance"	// Explosions around the boss
 	{
 		"slot"			"0"		// Ability slot
 		"initial"		"0.15"	// Initial delay before explosions
@@ -38,13 +38,21 @@
 	}
 	
 	
-	"rage_instant_teleport"
+	"rage_instant_teleport"	// Teleports to a random player
 	{
 		"slot"			"0"		// Ability slot
 		"friendly"		"false"	// If to prefer teleporting to allies
 		"stun"			"2.0"	// Self stun time
 		"slowdown"		"0.0"	// Stun slowdown
 		"flags"			"97"	// Stun flags
+		// 1: Slows movement
+		// 2: Bonk stun, with stars
+		// 4: Limits movement
+		// 8: Cheer sound
+		// 32: No sound or effect
+		// 64: Third person view and no weapon
+		// 128: Ghost effect
+		// 256: Stun sound
 		"sound"			"false"	// Stun sound
 		"particle"		""		// Stun particle effect
 		
@@ -52,11 +60,12 @@
 	}
 	
 	
-	"rage_tradespam"
+	"rage_tradespam"	// Covers the enemies' screens with pictures, faster and faster
 	{	
 		"slot"			"0"									// Ability slot
 		"path"			"freak_fortress_2/demopan/trade_"	// Filepath (Numbers are added to the end with the count)
 		"duration"		"6.0"								// Overlay duration
+		"distance"		"9999.0"							// How far away it reaches. Always write it: without it, Batfoxkid's version reaches nobody
 		"blind"			"0"									// If to blind the player (1 = Last Only, 2 = All)
 		"muffle"		"1"									// If to confuse the player (1 = Last Only, 2 = All)
 		
@@ -77,7 +86,7 @@
 	}
 	
 	
-	"rage_matrix_attack"
+	"rage_matrix_attack"	// Slows down time. Attacking dashes to an enemy and hits them
 	{
 		"slot"			"0"			// Ability slot
 		"timescale"		"0.1"		// Server timescale
@@ -101,7 +110,7 @@
 	}
 	
 	
-	"rage_new_weapon"
+	"rage_new_weapon"	// Gives a weapon
 	{
 		"slot"			"0"								// Ability slot
 		"classname"		"tf_weapon_compound_bow"		// Weapon classname
@@ -129,11 +138,12 @@
 	}
 	
 	
-	"rage_overlay"
+	"rage_overlay"	// Shows a picture over the enemies' screens
 	{
 		"slot"			"0"									// Ability slot
 		"path"			"freak_fortress_2/demopan/trade_12"	// Filepath
 		"duration"		"6.0"								// Overlay duration
+		"distance"		"9999.0"							// How far away it reaches. Always write it: without it, Batfoxkid's version reaches nobody
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
 		
@@ -141,13 +151,21 @@
 	}
 	
 	
-	"rage_stun"
+	"rage_stun"	// Stuns nearby enemies
 	{
 		"slot"			"0"			// Ability slot
 		"delay"			"0.1"		// Ability delay
 		"duration"		"2.25"		// Base stun duration
 		"distance"		"800.0"		// Stun radius
 		"flags"			"97"		// Stun flags
+		// 1: Slows movement
+		// 2: Bonk stun, with stars
+		// 4: Limits movement
+		// 8: Cheer sound
+		// 32: No sound or effect
+		// 64: Third person view and no weapon
+		// 128: Ghost effect
+		// 256: Stun sound
 		"slowdown"		"0.34"		// Stun slowdown
 		"sound"			"false"		// Stun sound
 		"particle"		"yikes_fx"	// Stun particle effect
@@ -162,7 +180,7 @@
 	}
 	
 	
-	"rage_stunsg"
+	"rage_stunsg"	// Disables nearby buildings
 	{
 		"slot"			"0"			// Ability slot
 		"delay"			"0.1"		// Ability delay
@@ -182,7 +200,7 @@
 	}
 	
 	
-	"rage_uber"
+	"rage_uber"	// Makes the boss invulnerable
 	{
 		"slot"			"0"		// Ability slot
 		"duration"		"10.0"	// Base uration
@@ -191,7 +209,7 @@
 	}
 	
 	
-	"spawn_many_objects_on_death"
+	"spawn_many_objects_on_death"	// Drops pickups when the boss dies
 	{
 		"model"			"models/player/saxton_hale/w_easteregg.mdl"	// Pickup model
 		"skin"			"1"											// Model skin
@@ -202,7 +220,7 @@
 	}
 	
 	
-	"spawn_many_objects_on_kill"
+	"spawn_many_objects_on_kill"	// Drops pickups from players the boss kills
 	{
 		"model"			"models/player/saxton_hale/w_easteregg.mdl"	// Pickup model
 		"skin"			"1"											// Model skin
@@ -213,7 +231,7 @@
 	}
 	
 	
-	"special_anchor"
+	"special_anchor"	// Crouching makes the boss hard to push
 	{
 		"basic"			"0.5"	// Crouch time before gaining knockback resistance
 		"full"			"3.5"	// Crouch time before gaining stun & airblast resistance
@@ -223,7 +241,7 @@
 	}
 	
 	
-	"special_cbs_multimelee"
+	"special_cbs_multimelee"	// Changes to a random melee weapon on a kill
 	{
 		// Weapon indexes
 		"1"				"171"
@@ -235,7 +253,7 @@
 	}
 	
 	
-	"special_democharge"
+	"special_democharge"	// Charge with a shield, using rage
 	{
 		"slot"			"0"		// Charge slot
 		"button"		"13"	// Button type (11=M2, 13=Reload, 25=M3)
@@ -247,13 +265,13 @@
 	}
 	
 	
-	"special_dissolve"
+	"special_dissolve"	// Killed players dissolve
 	{
 		"plugin_name"	"ff2r_default_abilities"
 	}
 	
 	
-	"special_dropprop"
+	"special_dropprop"	// Killed players drop a prop
 	{
 		"model"				"models/freak_fortress_2/demopan/giant_shako.mdl"	// Model
 		"remove ragdolls"	"true"												// Remove ragdoll
@@ -263,7 +281,7 @@
 	}
 	
 	
-	"special_projectile_model"
+	"special_projectile_model"	// Changes the model of the boss's projectiles
 	{
 		"tf_projectile_pipe"
 		{
@@ -272,11 +290,15 @@
 			"scale"		"1.0"										// Size
 		}
 		
+		"all"	// All other projectiles
+		{
+			"model"		"models/props_halloween/eyeball_projectile.mdl"
+		}
 		"plugin_name"			"ff2r_default_abilities"
 	}
 	
 	
-	"special_mobility"
+	"special_mobility"	// Super Jump or teleport, by holding and releasing a button
 	{
 		"slot"				"1"						// Charge slot (Only used for sound_ability)
 		"options"			"1"						// Mobility flags (1=Super Jump, 2=Teleport)
@@ -289,6 +311,14 @@
 		"emergency"			"2000.0"				// Super Jump upward velocity added when touching a hazard
 		"stun"				"2.0"					// Teleport stun duration
 		"flags"				"97"					// Teleport stun flags
+		// 1: Slows movement
+		// 2: Bonk stun, with stars
+		// 4: Limits movement
+		// 8: Cheer sound
+		// 32: No sound or effect
+		// 64: Third person view and no weapon
+		// 128: Ghost effect
+		// 256: Stun sound
 		"slowdown"			"1.0"					// Teleport stun slowdown
 		"sound"				"false"					// Teleport stun sound
 		"particle"			""						// Teleport stun particle effect
@@ -303,7 +333,7 @@
 		"vo/null.mp3"	"1"
 	}
 	
-	"special_noanims"
+	"special_noanims"	// Changes how a custom model is animated
 	{
 		"custom model animation"	"false"	// Playermodel plays animations
 		"custom model rotates"		"true"	// Playermodel rotates
@@ -312,7 +342,7 @@
 	}
 	
 	
-	"special_weighdown"
+	"special_weighdown"	// Look down and crouch in midair to fall fast
 	{
 		"slot"			"2"			// Charge slot (Only used for sound_ability)
 		"delay"			"3.0"		// Airtime before being able to use

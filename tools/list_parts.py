@@ -2,9 +2,7 @@
 """Writes docs/parts.json: every reusable ability part with its settings.
 
 The list comes from the comment at the top of each addons/sourcemod/scripting/ff2r_*.sp.
-The abilities that come with Batfoxkid's version stay as they are there, so their descriptions
-are in tools/standard_parts instead.
-Change those and run this script again. Do not edit the JSON file by hand.
+Change that and run this script again. Do not edit the JSON file by hand.
 
 Usage: python3 tools/list_parts.py [--check]
 """
@@ -15,7 +13,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "addons/sourcemod/scripting"
-STANDARD = ROOT / "tools/standard_parts"
 OUTPUT = ROOT / "docs/parts.json"
 
 ENTRY = re.compile(r'^"([^"]*)"\s*(?:"([^"]*)")?\s*(?://\s*(.*))?$')
@@ -31,9 +28,6 @@ GROUPS = ("boss", "target", "enemies", "allies")
 
 def header(path):
     """The lines of the comment that opens a plugin."""
-    described = STANDARD / f"{path.stem}.txt"
-    if described.exists():
-        return [line.strip() for line in described.read_text(encoding="utf-8").split("\n")]
     text = path.read_text(encoding="utf-8-sig").replace("\r", "")
     match = re.match(r"\s*/\*(.*?)\*/", text, re.S)
     return [line.strip() for line in match.group(1).split("\n")] if match else []

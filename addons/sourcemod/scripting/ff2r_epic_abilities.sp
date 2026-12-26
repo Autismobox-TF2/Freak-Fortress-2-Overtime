@@ -1,5 +1,5 @@
 /*
-	"rage_ability_management"
+	"rage_ability_management"	// Gives a list of spells that cost rage, each activating its own slots
 	{
 		"slot"		"0"			// Ability slot, if 0, will override "ragemode" and "ragemin" values
 		"altfire"	"false"		// Can use alt-fire to activate/cycle abilities
@@ -29,7 +29,7 @@
 				"cast_high"	"8"	// Highest ability slot to activate on cast. If left blank, "cast_low" is used
 				
 				"nocast_low"	"9"	// Lowest ability slot to activate trying to cast but unable. If left blank, "nocast_high" is used
-				"nocast_high"	"9"	// Lowest ability slot to activate trying to cast but unable. If left blank, "nocast_low" is used
+				"nocast_high"	"9"	// Highest ability slot to activate trying to cast but unable. If left blank, "nocast_low" is used
 			}
 		}
 		
@@ -37,7 +37,7 @@
 	}
 	
 	
-	"rage_dodge_hitscan"
+	"rage_dodge_hitscan"	// Slows down time, and attacks can miss the boss
 	{
 		"slot"			"0"	// Ability slot
 		
@@ -58,7 +58,7 @@
 	}
 	
 	
-	"rage_random_slot"
+	"rage_random_slot"	// Activates random slots
 	{
 		"slot"			"0"	// Ability slot
 		
@@ -71,7 +71,7 @@
 	}
 	
 	
-	"rage_weapon_steal"
+	"rage_weapon_steal"	// Lets the boss pick up and use dropped weapons
 	{
 		"slot"			"0"	// Ability slot
 		
@@ -84,7 +84,7 @@
 	}
 	
 	
-	"special_damage_multi"
+	"special_damage_multi"	// Changes the damage the boss deals
 	{
 		"players"	"2.0"	// Damage against players
 		"buildings"	"2.0"	// Damage against buildings
@@ -93,7 +93,7 @@
 	}
 	
 	
-	"special_razorback_shield"
+	"special_razorback_shield"	// A Razorback that absorbs damage until it breaks
 	{
 		"secondary"		"false"	// Use secondary weapon slot instead of primary
 		"durability"	"2250"	// Damage that can be absorbed before breaking
@@ -102,7 +102,7 @@
 	}
 	
 	
-	"special_wall_jump"
+	"special_wall_jump"	// Jump off walls
 	{
 		"walljumps"		"true"	// If to allow wall jumps
 		"stale"			"false"	// Wall jump cooldown increases each jump until landed
