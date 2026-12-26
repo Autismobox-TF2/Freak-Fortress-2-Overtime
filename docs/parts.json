@@ -10519,6 +10519,12 @@
 					"type": "number"
 				},
 				{
+					"name": "layer",
+					"example": "0",
+					"description": "Shield layer (0 to 3). Replaces an active shield on the same layer. Lower layers block first",
+					"type": "number"
+				},
+				{
 					"name": "boss",
 					"example": "true",
 					"description": "If the boss gets it",
