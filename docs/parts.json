@@ -4266,7 +4266,7 @@
 				{
 					"name": "skin",
 					"example": "0",
-					"description": "Number of the skin",
+					"description": "Number of the skin. With \"team\", 0 on RED and 1 on BLU",
 					"type": "number"
 				},
 				{

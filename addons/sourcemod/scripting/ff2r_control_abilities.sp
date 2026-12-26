@@ -368,7 +368,7 @@
 		"model"			"models/props_gameplay/resupply_locker.mdl"	// Model. With "player", it is an image of the player, in the same pose
 		"duration"		"5.0"										// Duration
 		"scale"			"1.0"										// Size
-		"skin"			"0"											// Number of the skin
+		"skin"			"0"											// Number of the skin. With "team", 0 on RED and 1 on BLU
 		"animation"		""											// Animation it plays
 		"animation air"	""											// Animation when the player is in midair. If left blank, "animation" is used
 		"height"		"0.0"										// How far above their feet
@@ -1753,7 +1753,9 @@ void Rage_Prop(int client, const char[] ability, ConfigData cfg)
 			ang[2] = 0.0;
 			pos[2] += cfg.GetFloat("height");
 			
-			int skin = cfg.GetInt("skin");
+			char buffer[8];
+			cfg.GetString("skin", buffer, sizeof(buffer));
+			int skin = StrEqual(buffer, "team", false) ? GetClientTeam(target) - 2 : StringToInt(buffer);
 			float scale = cfg.GetFloat("scale", 1.0);
 			if(image)
 			{
@@ -1791,10 +1793,7 @@ void Rage_Prop(int client, const char[] ability, ConfigData cfg)
 			}
 			
 			if(cfg.GetBool("follow", false))
-			{
-				SetVariantString("!activator");
-				AcceptEntityInput(prop, "SetParent", target);
-			}
+				FollowPlayer(prop, target, cfg.GetFloat("height"));
 			
 			if(hide)
 			{
