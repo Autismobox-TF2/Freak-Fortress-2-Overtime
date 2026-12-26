@@ -9,43 +9,43 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	
-	"rage_haywire"	// Sentry Guns lose control: they turn around and fire rockets
+	"rage_haywire"	// Sentry guns start spinning around and firing rockets
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"3.0"		// How long it lasts
-		"distance"		""			// Max distance from the boss. If left blank, there is no limit
-		"aim"			"0"			// Where they aim (0=Random directions, 1=A random enemy of the boss, 2=Anyone)
+		"duration"		"3.0"		// Duration
+		"distance"		""			// Max distance from the boss. No max range if left blank
+		"aim"			"0"			// Where the sentry guns aim (0=Random directions, 1=A random enemy of the boss, 2=Anyone)
 		"turn interval"	"1.0"		// Time between turns
 		"rocket interval"	"0.5"	// Time between rockets
-		"rocket damage"	"100.0"		// Damage of the rockets
-		"traitor"		"false"		// If the rockets count as the boss's and hurt the Engineer's team. If false, they hurt the boss and the Engineer
-		"sentry particle"	""		// Particle effect on the Sentry Guns
+		"rocket damage"	"100.0"		// Rocket damage
+		"traitor"		"false"		// If the rockets count as the boss's and hurt the Engineer's team. Hurt the boss and the engineer if false
+		"sentry particle"	""		// Particle effect on the sentry guns
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"rage_attack"	// The boss attacks by itself
+	"rage_attack"	// The boss attacks automatically
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"8.0"		// Duration
-		"alternate"		"true"		// If every second attack uses the other fist, with fists
+		"alternate"		"true"		// If every second attack uses the other fist
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"rage_chain"	// Lightning that hits the closest enemy, then the closest one to them, and so on
+	"rage_chain"	// Lightning that chains between enemies near each other
 	{
 		"slot"			"0"						// Ability slot
 		"damage"		"100.0"					// Damage to the first enemy
-		"multiply"		"0.66"					// Damage of every jump, compared to the one before
-		"distance"		"1000.0"				// Longest jump
-		"players"		"0"						// Most enemies it can hit, 0 for no limit
-		"sight"			"false"					// If walls stop it
-		"target"		"false"					// If it starts with the boss's target. Without one, it does nothing
-		"type"			"1024"					// Damage types added together, see "rage_damage"
-		"color"			"255 ; 100 ; 255 ; 255"	// Color of the lightning
-		"miss_low"		""						// Lowest slot to activate when it hit nobody. If left blank, "miss_high" is used
-		"miss_high"		""						// Highest slot to activate when it hit nobody. If left blank, "miss_low" is used
+		"multiply"		"0.66"					// Damage multiplier of consecutive jumps
+		"distance"		"1000.0"				// Max distance between two enemies
+		"players"		"0"						// Most enemies it can hit. 0 means no limit
+		"sight"			"false"					// If walls block the lightning
+		"target"		"false"					// If it starts at the boss's target. Does nothing without a target
+		"type"			"1024"					// Damage types added together. See "rage_damage"
+		"color"			"255 ; 100 ; 255 ; 255"	// Lightning color
+		"miss_low"		""						// Lowest slot to activate if nobody was hit. Uses "miss_high" if left blank
+		"miss_high"		""						// Highest slot to activate if nobody was hit. Uses "miss_low" if left blank
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -55,55 +55,55 @@
 		"ambient/energy/zap1.wav"	""
 	}
 	
-	"rage_damage"	// Hurts players, with the boss as attacker
+	"rage_damage"	// Damages players
 	{
 		"slot"			"0"			// Ability slot
 		"target"		""			// Damage to the target
 		"enemies"		"25.0"		// Damage to enemies
-		"max health"	"0.0"		// Extra damage, as a part of the max health of whoever is hurt (1.0=All of it)
+		"max health"	"0.0"		// Extra damage based on the victim's max health (1.0=All of it)
 		"distance"		"500.0"		// Max distance of enemies
-		"share"			"1.0"		// Part of those enemies that is hurt, picked at random. 0.5 for half of them, but always at least one
-		"angle"			"0.0"		// If above 0, only enemies the boss sees and who are this many degrees from where the boss looks
-		"combo"			"0.0"		// Added to the multiplier of the damage each time this hits anyone
-		"combo time"	"2.0"		// How long that lasts. Every hit adds this much time
-		"falloff"		"0.0"		// Part of the damage that is lost at the max distance, less when closer
-		"minimum"		"0.0"		// Least damage after "falloff"
+		"share"			"1.0"		// Fraction of enemies in range that get hurt, picked at random. 0.5 is half of them. Always at least one
+		"angle"			"0.0"		// Max angle from the boss's crosshair, in degrees. Needs line of sight. 0 hits all around the boss
+		"combo"			"0.0"		// Added to the damage multiplier each time this hits anyone
+		"combo time"	"2.0"		// Combo duration. Each hit extends it by this much
+		"falloff"		"0.0"		// Fraction of the damage lost at max distance
+		"minimum"		"0.0"		// Minimum damage after "falloff"
 		"type"			"0"			// Damage types added together
 		// 8: Fire
 		// 64: Explosion
 		// 256: Electric
 		// 1048576: Critical hit
-		"heal"			"0.0"		// Part of the damage that the boss gets as health
-		"repeat"		"0"			// How many more times to do it, to everyone who is in range by then
-		"interval"		"0.5"		// Time between those
+		"heal"			"0.0"		// Fraction of the damage the boss heals
+		"repeat"		"0"			// Extra times to repeat the damage. Hits everyone in range at that moment
+		"interval"		"0.5"		// Time between repeats
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"rage_strike"	// A beam from the sky that hits everyone near one place after a while
+	"rage_strike"	// A delayed beam from the sky that damages an area
 	{
 		"slot"			"0"			// Ability slot
-		"aim"			"true"		// If it hits where the boss looks. If false, where the boss stands
-		"target"		"false"		// If it hits where the target stands instead
-		"enemies"		"false"		// If there is one for every enemy instead, where they stand
-		"distance"		""			// Max distance of those enemies
-		"share"			"1.0"		// Share of those enemies, picked at random (0.0 to 1.0). At least one
-		"count"			"1"			// How often it is used. With "target" or "enemies" it follows them
-		"interval"		"0.5"		// Time between those
-		"delay"			"6.0"		// Time before it hits. Beams move in to warn players
-		"damage"		"800.0"		// Damage in the middle
-		"radius"		"500.0"		// How far from the middle it hurts
-		"falloff"		"1.0"		// How much less damage at the edge (0.0=None, 1.0=No damage at the edge)
-		"push"			"1000.0"	// How hard players are thrown away from the middle. Below 0 pulls them in
+		"aim"			"true"		// If it hits where the boss looks. Hits where the boss stands if false
+		"target"		"false"		// If it hits the target's position instead
+		"enemies"		"false"		// If every enemy gets their own beam
+		"distance"		""			// Max distance of enemies
+		"share"			"1.0"		// Fraction of enemies in range that get a beam, picked at random (0.0 to 1.0). Always at least one
+		"count"			"1"			// Number of strikes. Follows players if "target" or "enemies" is on
+		"interval"		"0.5"		// Time between repeats
+		"delay"			"6.0"		// Delay before the hit. Beams close in as a warning
+		"damage"		"800.0"		// Damage at the center
+		"radius"		"500.0"		// Damage radius
+		"falloff"		"1.0"		// Damage falloff at the edge (0.0=None, 1.0=No damage at the edge)
+		"push"			"1000.0"	// Knockback away from the center. Below 0 pulls players in
 		"color"			"0 ; 255 ; 255 ; 255"	// Red, green, blue and alpha of the beams
-		"beams"			"true"		// If the beams and the ring are shown
-		"particle"		"asplode_hoodoo"		// Particle effect of the hit
-		"particle2"		""			// Second particle effect of the hit
-		"curve"			"1.0"		// Above 1.0, damage falls off faster close to the middle
-		"buildings"		"0.0"		// Damage to enemy buildings, multiplied (0.0=None)
-		"airborne"		"true"		// If players in midair are hit too
+		"beams"			"true"		// If to show the beams and the ring
+		"particle"		"asplode_hoodoo"		// Particle effect on hit
+		"particle2"		""			// Second particle effect on hit
+		"curve"			"1.0"		// Damage falloff curve. Above 1.0 drops faster near the center
+		"buildings"		"0.0"		// Damage multiplier against enemy buildings (0.0=None)
+		"airborne"		"true"		// If players in midair get hit
 		"shake"			"false"		// If the ground shakes
-		"hammer"		"false"		// If a giant hammer falls down on the place, like in Helltower. It looks best with a delay of 1.3
+		"hammer"		"false"		// If a giant Helltower hammer drops on the spot. Looks best with a delay of 1.3
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -118,19 +118,19 @@
 		"ambient/explosions/citadel_end_explosion1.wav"	""
 	}
 	
-	"rage_touch"	// Players the boss walks into get hurt
+	"rage_touch"	// Hurts players the boss walks into
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration
-		"damage"		"500.0"		// Damage of a touch
+		"damage"		"500.0"		// Touch damage
 		"type"			"1"			// Damage types added together (1=Crush, 8=Fire, 8192=Always gibs)
-		"interval"		"0.5"		// Time before the same player can be hurt again
-		"push"			"0.0"		// How hard the player is thrown away
-		"reach"			"4.0"		// How far around the boss it hurts
+		"interval"		"0.5"		// Time before the same player can get hurt again
+		"push"			"0.0"		// Knockback
+		"reach"			"4.0"		// Reach around the boss
 		"buildings"		"0.0"		// Damage to enemy buildings the boss walks into
-		"particle"		""			// Particle effect on whoever is hurt
-		"front"			"true"		// If it only works on players in front of the boss
-		"through"		"true"		// If the boss can walk through players meanwhile
+		"particle"		""			// Particle effect on hurt players
+		"front"			"true"		// If it only hurts players in front of the boss
+		"through"		"true"		// If the boss can walk through players during this
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -143,14 +143,14 @@
 	"rage_bombs"	// The boss throws bombs in all directions
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"8.0"		// How long the boss keeps throwing
+		"duration"		"8.0"		// Duration
 		"interval"		"0.32"		// Time between throws
-		"minimum"		"3"			// Fewest bombs of one throw
-		"maximum"		"5"			// Most bombs of one throw
-		"damage"		"55.0"		// Damage of a bomb
+		"minimum"		"3"			// Minimum bombs per throw
+		"maximum"		"5"			// Maximum bombs per throw
+		"damage"		"55.0"		// Bomb damage
 		"fuse"			"0.0"		// Time before a bomb explodes by itself. 0 for the game's own, about 2.15 seconds
-		"speed"			"500.0"		// Highest speed forward and to the side
-		"model"			""			// Model of the bombs, such as "models/props_lakeside_event/bomb_temp.mdl"
+		"speed"			"500.0"		// Max horizontal speed
+		"model"			""			// Bomb model, such as "models/props_lakeside_event/bomb_temp.mdl"
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -158,85 +158,85 @@
 	"rage_projectiles"	// Shoots projectiles
 	{
 		"slot"			"0"							// Ability slot
-		"classname"		"tf_projectile_rocket"		// Kind of projectile, such as "tf_projectile_energy_ball", "tf_projectile_pipe" or "tf_projectile_spellfireball"
+		"classname"		"tf_projectile_rocket"		// Projectile classname, such as "tf_projectile_energy_ball", "tf_projectile_pipe" or "tf_projectile_spellfireball"
 		"count"			"1"							// Amount
-		"interval"		"0.0"						// Time between them, 0 for all at once
-		"turn"			"0.0"						// How many degrees every shot is turned to the side from the one before, 36 for ten in a circle
-		"pitch"			"0.0"						// With "eyes", how many degrees they go up. Below 0 for down
-		"auto aim"		"0.0"						// With "eyes", every shot goes to an enemy the boss can see within this many degrees. No shot when there is none. 0 to shoot straight ahead
-		"from"			"eyes"						// "eyes" shoots where the boss looks, "sky" lets them fall down, "ground" throws them up
-		"radius"		"450.0"						// With "sky" and "ground", how far around the boss
-		"height"		"800.0"						// With "sky", how far above the boss
-		"spread"		"0.0"						// With "eyes", how many degrees they can be off
+		"interval"		"0.0"						// Time between shots. 0 fires all at once
+		"turn"			"0.0"						// Degrees to turn between shots. 36 makes a full circle with ten shots
+		"pitch"			"0.0"						// Upward angle in degrees with "eyes". Below 0 aims down
+		"auto aim"		"0.0"						// Max angle in degrees to auto aim at a visible enemy with "eyes". Doesn't fire without one. 0 shoots straight ahead
+		"from"			"eyes"						// Where projectiles come from. "eyes" shoots where the boss looks, "sky" drops them, "ground" throws them up
+		"radius"		"450.0"						// Radius around the boss with "sky" and "ground"
+		"height"		"800.0"						// Height above the boss with "sky"
+		"spread"		"0.0"						// Spread in degrees with "eyes"
 		"speed"			"1100.0"					// Speed
 		"damage"		"60.0"						// Damage, spells have their own. If left blank, rockets and pipes do 60, energy balls none and other kinds their own
 		"fuse"			"0.0"						// Time before pipes explode. 0 for the game's own, about 2.15 seconds
-		"crit"			"false"						// If they are critical hits, or the chance of it (0.0 to 1.0)
-		"stun"			"0.0"						// How long players are stunned when they are hit
-		"blast"			"0.0"						// Damage to every enemy near the place where they end
-		"blast radius"	"150.0"						// How near they have to be
-		"blast buildings"	"0.0"					// Damage to every enemy building that near
-		"blast low"		""							// Lowest slot to activate for every enemy that near, who becomes the target. If left blank, "blast high" is used
-		"blast high"	""							// Highest slot to activate for them. If left blank, "blast low" is used
-		"sound"			""							// Sound of every shot
-		"freeze"		"false"						// If the boss stands still meanwhile
-		"model"			""							// Another model
-		"particle"		""							// Particle effect that follows them
+		"crit"			"false"						// If they crit, or the crit chance (0.0 to 1.0)
+		"stun"			"0.0"						// Stun duration on hit
+		"blast"			"0.0"						// Damage to enemies near the impact
+		"blast radius"	"150.0"						// Blast radius
+		"blast buildings"	"0.0"					// Damage to enemy buildings near the impact
+		"blast low"		""							// Lowest slot to activate for every enemy in the blast, who becomes the target. Uses "blast high" if left blank
+		"blast high"	""							// Highest slot to activate for every enemy in the blast. Uses "blast low" if left blank
+		"sound"			""							// Sound for each shot
+		"freeze"		"false"						// If the boss can't move while shooting
+		"model"			""							// Projectile model
+		"particle"		""							// Particle trail
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"special_projectile_effect"	// A particle effect follows the boss's projectiles
+	"special_projectile_effect"	// Adds a particle effect to the boss's projectiles
 	{
 		"particle"		"superrare_burning1"	// Particle effect
-		"count"			"1"						// Amount, for thin effects
+		"count"			"1"						// Amount. Raise it for thin effects
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"special_projectile_blast"	// The boss's projectiles blow up when they come close to an enemy
+	"special_projectile_blast"	// The boss's projectiles explode near enemies
 	{
-		"projectile"	"tf_projectile_stun_ball"	// Kind of projectile. If left blank, it counts for all of them
-		"distance"		"80.0"						// How close they have to come
-		"radius"		"80.0"						// Radius of the explosion
-		"damage"		"40.0"						// Damage to every enemy in it
-		"particle"		"ExplosionCore_MidAir"		// Particle effect of the explosion
-		"sound"			"weapons/explode3.wav"		// Sound of the explosion
+		"projectile"	"tf_projectile_stun_ball"	// Projectile classname. Affects all projectiles if left blank
+		"distance"		"80.0"						// Distance from an enemy that sets it off
+		"radius"		"80.0"						// Explosion radius
+		"damage"		"40.0"						// Explosion damage
+		"particle"		"ExplosionCore_MidAir"		// Explosion particle effect
+		"sound"			"weapons/explode3.wav"		// Explosion sound
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
 	"special_black_hole"	// The boss's rockets leave a black hole that pulls enemies in
 	{
-		"classname"		"tf_projectile_rocket"	// Kind of projectile
-		"duration"		"4.0"					// How long it stays
-		"radius"		"300.0"					// How far it reaches
-		"force"			"200.0"					// How hard it pulls. Below 0 to push away
+		"classname"		"tf_projectile_rocket"	// Projectile classname
+		"duration"		"4.0"					// Duration
+		"radius"		"300.0"					// Pull radius
+		"force"			"200.0"					// Pull strength. Below 0 pushes away
 		"damage"		"5.0"					// Damage every 0.1 seconds
-		"limit"			"5"						// Most at a time
-		"particle"		""						// Another particle effect
+		"limit"			"5"						// Max black holes at a time
+		"particle"		""						// Particle effect
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"rage_beam"	// A beam from the boss's eyes that goes through enemies
+	"rage_beam"	// A piercing beam from the boss's eyes
 	{
 		"slot"			"0"						// Ability slot
-		"delay"			"1.0"					// Time before it starts
-		"duration"		"0.0"					// How long it lasts, 0 for one hit, -1 stops the beam of another slot
+		"delay"			"1.0"					// Delay before it starts
+		"duration"		"0.0"					// Duration. 0 hits once, -1 stops the beam of another slot
 		"interval"		"0.1"					// Time between hits
-		"damage"		"20.0"					// Damage of a hit, close to the boss
-		"far damage"	""						// Damage of a hit at the end of the beam. If left blank, the same
-		"buildings"		"20.0"					// Damage of a hit to buildings, close to the boss
-		"far buildings"	""						// Damage of a hit to buildings at the end of the beam. If left blank, the same
+		"damage"		"20.0"					// Damage per hit close to the boss
+		"far damage"	""						// Damage per hit at the end of the beam. Same as "damage" if left blank
+		"buildings"		"20.0"					// Damage per hit to buildings close to the boss
+		"far buildings"	""						// Damage per hit to buildings at the end of the beam. Same as "buildings" if left blank
 		"distance"		"2000.0"				// Max distance
-		"width"			"20.0"					// Width
-		"height"		"0.0"					// How far above the eyes it starts. Below 0 for lower
-		"freeze"		"true"					// If the boss stands still
-		"turn"			"true"					// If the beam follows where the boss looks. If not, it goes where they looked when they used it
-		"uber"			"false"					// If the boss can't be hurt meanwhile
+		"width"			"20.0"					// Beam width
+		"height"		"0.0"					// Height above the eyes. Below 0 goes lower
+		"freeze"		"true"					// If the boss can't move during the beam
+		"turn"			"true"					// If the beam follows the boss's aim. Keeps its first direction if false
+		"uber"			"false"					// If the boss is invulnerable during the beam
 		"color"			"255 ; 125 ; 80 ; 255"	// Red ; Green ; Blue ; Alpha
-		"particle"		""						// Particle effect before it starts
+		"particle"		""						// Particle effect before the beam starts
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -256,22 +256,22 @@
 		"weapons/cow_mangler_reload_final.wav"	""
 	}
 	
-	"rage_trap"	// A thing in the world that hurts enemies who touch it, such as a saw blade. It stays where the boss looks, or gets thrown
+	"rage_trap"	// A trap that hurts enemies who touch it, such as a saw blade
 	{
 		"slot"			"0"			// Ability slot
 		"model"			"models/props_forest/sawblade_moving.mdl"	// Model
 		"scale"			"1.0"		// Size
-		"animation"		"idle"		// Animation it plays once it works
-		"height"		"90.0"		// How far from the wall or ground it stands
-		"throw"			"0.0"		// Speed to throw it with. 0 to put it where the boss looks
-		"minimum speed"	"200.0"		// When thrown, it does nothing below this speed, and less damage the slower it is
-		"delay"			"2.0"		// Time before it works
-		"duration"		"30.0"		// Time before it goes away
-		"health"		"0"			// Enemies can destroy it when above 0
+		"animation"		"idle"		// Animation while active
+		"height"		"90.0"		// Distance from the wall or ground
+		"throw"			"0.0"		// Throw speed. 0 places it where the boss looks
+		"minimum speed"	"200.0"		// Minimum speed to deal damage when thrown. Damage scales with speed
+		"delay"			"2.0"		// Delay before it works
+		"duration"		"30.0"		// Duration
+		"health"		"0"			// Health. 0 means it can't be destroyed
 		"damage"		"100.0"		// Damage
-		"interval"		"0.5"		// Time before the same enemy can be hurt again
-		"bleed"			"0.0"		// How long enemies bleed after
-		"reach"			"15.0"		// How close to it counts as touching
+		"interval"		"0.5"		// Time before the same enemy can get hurt again
+		"bleed"			"0.0"		// Bleed duration
+		"reach"			"15.0"		// Touch radius
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -286,35 +286,35 @@
 		"ambient/sawblade_impact1.wav"	""
 	}
 	
-	"special_drain_beam"	// Holding attack makes a beam to the enemy in front of the boss, that hurts them. Meant for a medigun
+	"special_drain_beam"	// Hold attack to damage the enemy in front of the boss with a beam. Meant for a Medi Gun
 	{
 		"weapon"		"tf_weapon_medigun"	// Classname of the weapon the boss has to hold
 		"interval"		"0.15"		// Time between hits
-		"damage"		"6.0"		// Damage of a hit
-		"heal"			"0.0"		// Health the boss gets for a hit
-		"stun"			"0.0"		// How long a hit stuns
+		"damage"		"6.0"		// Damage per hit
+		"heal"			"0.0"		// Health the boss gets per hit
+		"stun"			"0.0"		// Stun duration per hit
 		"distance"		"450.0"		// Max distance
-		"width"			"40.0"		// How far off the crosshair can be
+		"width"			"40.0"		// Max distance from the crosshair
 		"color"			"255 ; 60 ; 60 ; 255"	// Red ; Green ; Blue ; Alpha
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"rage_rockets"	// The boss fires rockets one after another, without a weapon
+	"rage_rockets"	// The boss fires a series of rockets without a weapon
 	{
 		"slot"			"0"			// Ability slot
-		"type"			"0"			// Kind of rocket (0=Rocket, 1=Sentry rocket, 2=Charged Cow Mangler shot)
-		"count"			"8"			// How many
-		"interval"		"0.5"		// Time between them
-		"damage"		"80.0"		// Damage of each
-		"speed"			"1100.0"	// Speed of each
-		"attachments"	""			// Attachment points of the boss's model to fire from in turns, such as "left_gun ; right_gun". If left blank, above the head
-		"model"			""			// Model of the rockets. If left blank, the usual one
+		"type"			"0"			// Rocket type (0=Rocket, 1=Sentry rocket, 2=Charged Cow Mangler shot)
+		"count"			"8"			// Amount of rockets
+		"interval"		"0.5"		// Time between rockets
+		"damage"		"80.0"		// Rocket damage
+		"speed"			"1100.0"	// Rocket speed
+		"attachments"	""			// Attachment points to fire from in turns, such as "left_gun ; right_gun". Fires from above the head if left blank
+		"model"			""			// Rocket model. Uses the default model if left blank
 		"particle"		""			// Particle effect on the rockets
-		"low"			""			// Lowest slot to activate after the last one. If left blank, "high" is used
-		"high"			""			// Highest slot to activate after the last one. If left blank, "low" is used
-		"hit_low"		""			// Lowest slot to activate when one hurts an enemy, who becomes the target. If left blank, "hit_high" is used
-		"hit_high"		""			// Highest slot to activate when one hurts an enemy. If left blank, "hit_low" is used
+		"low"			""			// Lowest slot to activate after the last rocket. Uses "high" if left blank
+		"high"			""			// Highest slot to activate after the last rocket. Uses "low" if left blank
+		"hit_low"		""			// Lowest slot to activate on hit. The hurt enemy becomes the target. Uses "hit_high" if left blank
+		"hit_high"		""			// Highest slot to activate on hit. Uses "hit_low" if left blank
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -324,21 +324,21 @@
 		"weapons/sentry_rocket.wav"	"0"
 	}
 	
-	"rage_rocket_ring"	// A ring of rockets around the boss that spin away from the boss
+	"rage_rocket_ring"	// A ring of rockets that spirals away from the boss
 	{
 		"slot"			"0"			// Ability slot
-		"count"			"20"		// How many rockets
-		"spin"			"70.0"		// Degrees they turn every second
-		"damage"		"120.0"		// Damage of each
-		"duration"		"20.0"		// How long they fly at most
-		"speed"			"200.0"		// Speed at the start
-		"end speed"		"3800.0"	// Speed at the end of the duration
-		"growth"		"1.0"		// How fast the speed gets there, 2.0 takes half of the duration
-		"tilt"			"false"		// If the ring tilts with how far up or down the boss looks
-		"model"			""			// Model of the rockets. If left blank, the usual one
+		"count"			"20"		// Amount of rockets
+		"spin"			"70.0"		// Degrees turned per second
+		"damage"		"120.0"		// Rocket damage
+		"duration"		"20.0"		// Max duration
+		"speed"			"200.0"		// Starting speed
+		"end speed"		"3800.0"	// Final speed
+		"growth"		"1.0"		// Acceleration. 2.0 reaches the final speed halfway
+		"tilt"			"false"		// If the ring tilts with the boss's aim
+		"model"			""			// Rocket model. Uses the default model if left blank
 		"particle"		""			// Particle effect on the rockets
-		"hit_low"		""			// Lowest slot to activate when one hurts an enemy, who becomes the target. If left blank, "hit_high" is used
-		"hit_high"		""			// Highest slot to activate when one hurts an enemy. If left blank, "hit_low" is used
+		"hit_low"		""			// Lowest slot to activate on hit. The hurt enemy becomes the target. Uses "hit_high" if left blank
+		"hit_high"		""			// Highest slot to activate on hit. Uses "hit_low" if left blank
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -346,61 +346,61 @@
 	"rage_meteors"	// Rockets rain down around the boss
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"10.0"		// How long it lasts
-		"rate"			"13.0"		// How many every second
-		"distance"		"800.0"		// How far from the boss they can fall
-		"height"		"1500.0"	// How high above the boss they can start
-		"damage"		"50.0"		// Damage of each
-		"speed"			"550.0"		// Speed of each
-		"angle"			"45.0"		// How steep they fall at least, 90.0 is straight down
-		"model"			""			// Models of the meteors, one is picked every time, such as "a.mdl ; b.mdl". If left blank, the usual rocket
+		"duration"		"10.0"		// Duration
+		"rate"			"13.0"		// Rockets per second
+		"distance"		"800.0"		// Max distance from the boss
+		"height"		"1500.0"	// Max height above the boss
+		"damage"		"50.0"		// Rocket damage
+		"speed"			"550.0"		// Rocket speed
+		"angle"			"45.0"		// Minimum fall angle. 90.0 is straight down
+		"model"			""			// Meteor models, picked at random, such as "a.mdl ; b.mdl". Uses the default rocket if left blank
 		"particle"		""			// Particle effect on the meteors
-		"hit_low"		""			// Lowest slot to activate when one hurts an enemy, who becomes the target. If left blank, "hit_high" is used
-		"hit_high"		""			// Highest slot to activate when one hurts an enemy. If left blank, "hit_low" is used
+		"hit_low"		""			// Lowest slot to activate on hit. The hurt enemy becomes the target. Uses "hit_high" if left blank
+		"hit_high"		""			// Highest slot to activate on hit. Uses "hit_low" if left blank
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"special_rockets"	// Changes the rockets of a weapon the boss carries. Use more than one with other names, such as "special_rockets_split"
+	"special_rockets"	// Changes the rockets of the boss's weapon. Use other names for more than one, such as "special_rockets_split"
 	{
-		"index"			"-1"		// Item definition index of the weapon, -1 for every weapon
-		"turn"			"0.0"		// Degrees they can turn every second to follow an enemy, 0 for no homing
-		"aim angle"		"60.0"		// How far from its path a rocket finds an enemy, in degrees
-		"lose angle"	"75.0"		// How far from its path a rocket loses an enemy, in degrees
-		"retarget"		"true"		// If they can find another enemy after they lost one
-		"drift"			"0.0"		// Degrees they sway off their path every second
-		"extra"			"0"			// How many more rockets come out, up, down and to the sides
+		"index"			"-1"		// Weapon item index. -1 means every weapon
+		"turn"			"0.0"		// Homing turn speed in degrees per second. 0 means no homing
+		"aim angle"		"60.0"		// Max angle in degrees to find an enemy
+		"lose angle"	"75.0"		// Angle in degrees to lose an enemy
+		"retarget"		"true"		// If rockets can find a new enemy after losing one
+		"drift"			"0.0"		// Random drift in degrees per second
+		"extra"			"0"			// Extra rockets per shot
 		"spread"		"22.5"		// Angle of the extra rockets
-		"split"			"false"		// If the first rocket goes to a side too, for two rockets that split up
-		"explosions"	"0"			// How many more times it explodes, each time further away in four directions
-		"explosion interval"	"0.2"	// Time between the explosions
-		"explosion distance"	"100.0"	// Distance between the explosions
-		"explosion radius"		"150.0"	// Radius of the explosions
-		"explosion damage"		"1.0"	// Damage of the explosions, multiplies the damage of the rocket
-		"model"			""			// Model of the rockets. If left blank, the usual one
+		"split"			"false"		// If the first rocket also goes to the side. Splits two rockets apart
+		"explosions"	"0"			// Extra explosions that spread out in four directions
+		"explosion interval"	"0.2"	// Time between explosions
+		"explosion distance"	"100.0"	// Distance between explosions
+		"explosion radius"		"150.0"	// Explosion radius
+		"explosion damage"		"1.0"	// Damage multiplier of the explosions
+		"model"			""			// Rocket model. Uses the default model if left blank
 		"particle"		""			// Particle effect on the rockets
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"rage_parasite"	// Something that sticks to an enemy, hurts them, and jumps to the next one they touch
+	"rage_parasite"	// A parasite that hurts enemies and spreads when they touch each other
 	{
 		"slot"			"0"			// Ability slot
 		"place"			"1"			// Where it starts (0=Where the boss looks, 1=The boss, 2=A random enemy, 3=The closest enemy)
-		"delay"			"1.0"		// Time before it can stick to someone
-		"duration"		"60.0"		// How long it exists
-		"stay"			"10.0"		// How long it stays on one enemy
+		"delay"			"1.0"		// Delay before it can stick to someone
+		"duration"		"60.0"		// Total duration
+		"stay"			"10.0"		// Max time on one enemy
 		"immunity"		"3.0"		// Time before it can stick to the same enemy again
-		"jump"			"true"		// If it looks for another enemy after the first one
-		"reach"			"49.0"		// How close an enemy has to be to catch it
-		"damage"		"10.0"		// Damage each time to who carries it
-		"interval"		"0.5"		// Time between damage
-		"radius"		"0.0"		// Enemies this close to who carries it get the damage too
+		"jump"			"true"		// If it can spread to another enemy
+		"reach"			"49.0"		// Distance to catch it
+		"damage"		"10.0"		// Damage per hit
+		"interval"		"0.5"		// Time between hits
+		"radius"		"0.0"		// Radius around the carrier where enemies also get hurt
 		"through uber"	"true"		// If it hurts invulnerable players
-		"blast off"		"true"		// If players get rid of it by hurting themselves, such as with a rocket jump
-		"model"			""			// Model. If left blank, only the particle effect shows
-		"particle"		""			// Particle effect on it
-		"height"		"70.0"		// How far above the feet of who carries it
+		"blast off"		"true"		// If self damage removes it, such as a rocket jump
+		"model"			""			// Model. Only shows the particle effect if left blank
+		"particle"		""			// Particle effect
+		"height"		"70.0"		// Height above the carrier's feet
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -410,31 +410,31 @@
 		"weapons/bottle_impact_hit_flesh1.wav"	""
 	}
 	
-	"rage_quake_machine"	// Drops a machine that shakes the ground and hurts enemies who stand near it
+	"rage_quake_machine"	// Drops a machine that shakes the ground and hurts nearby enemies
 	{
 		"slot"			"0"			// Ability slot
-		"model"			""			// Model of the machine
-		"duration"		"10.0"		// How long it works
-		"radius"		"1000.0"	// How far it reaches
-		"height"		"80.0"		// Enemies who are higher above the ground than this are safe
-		"damage"		"60.0"		// Most damage each time, less further away
-		"curve"			"1.0"		// How the damage falls off, higher drops faster close to it
-		"interval"		"0.5"		// Time between damage
-		"buildings"		"1.0"		// Damage to buildings, multiplies the damage
+		"model"			""			// Machine model
+		"duration"		"10.0"		// Duration
+		"radius"		"1000.0"	// Radius
+		"height"		"80.0"		// Enemies higher above the ground than this don't get hurt
+		"damage"		"60.0"		// Max damage per hit. Lower further away
+		"curve"			"1.0"		// Damage falloff curve. Higher drops faster near the machine
+		"interval"		"0.5"		// Time between hits
+		"buildings"		"1.0"		// Damage multiplier against buildings
 		"water"			"true"		// If enemies in water get hurt
-		"knock"			"450.0"		// Speed that throws enemies around, in random directions
-		"knock up"		"300.0"		// Speed upwards when they are thrown around
-		"knock chance"	"3.0"		// Chance to be thrown around next to the machine, 1.0 is always. Less further away
+		"knock"			"450.0"		// Knockback speed in random directions
+		"knock up"		"300.0"		// Upward knockback speed
+		"knock chance"	"3.0"		// Knockback chance next to the machine. Lower further away. 1.0 is always
 		"knock interval"	"1.5"	// Time between throws
-		"gravity"		"3.0"		// Gravity while it falls, multiplies the usual gravity
-		"hit damage"	"100.0"		// Damage to the first enemy it falls on
-		"hit push"		"1000.0"	// Speed that pushes the first enemy it falls on
-		"width"			"80.0"		// Width of the machine for who it falls on
-		"one"			"true"		// If the boss can only have one. Using it again gives the rage back
+		"gravity"		"3.0"		// Gravity multiplier while it falls
+		"hit damage"	"100.0"		// Damage to the first enemy it lands on
+		"hit push"		"1000.0"	// Knockback on the first enemy it lands on
+		"width"			"80.0"		// Hitbox width while it falls
+		"one"			"true"		// If the boss can only have one. Refunds the rage when used again
 		"shake"			"false"		// If screens shake
-		"color"			""			// Color of rings that spread from it, such as "49 ; 101 ; 203 ; 255". No rings if left blank
+		"color"			""			// Color of the shockwave rings, such as "49 ; 101 ; 203 ; 255". No rings if left blank
 		"particle"		""			// Particle effect on the machine
-		"land particle"	""			// Particle effect when it lands
+		"land particle"	""			// Particle effect on landing
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -452,47 +452,47 @@
 	"rage_lightning_orb"	// A ball of lightning in front of or on the boss
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"3.0"		// How long it stays
-		"speed"			"0.0"		// Speed at which it flies where the boss looks. 0 to stay on the place of the boss
-		"harmless"		"false"		// If it only looks dangerous
-		"follow"		"false"		// If it stays on the boss, or flies after the boss with "speed"
-		"damage"		""			// Damage of every hit instead of its own
-		"pull"			"0.0"		// Speed at which it pulls in enemies next to it, less when further away
-		"radius"		"600.0"		// How far away it pulls enemies
+		"duration"		"3.0"		// Duration
+		"speed"			"0.0"		// Flying speed in the direction the boss looks. 0 stays in place
+		"harmless"		"false"		// If it deals no damage
+		"follow"		"false"		// If it stays on the boss. Flies after the boss if "speed" is set
+		"damage"		""			// Damage per hit. Replaces the default damage
+		"pull"			"0.0"		// Pull speed next to the orb. Lower further away
+		"radius"		"600.0"		// Pull radius
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"rage_light_cross"	// Beams of light from the boss to the left, the right and the sky
+	"rage_light_cross"	// Beams of light to the left, right and top of the boss
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"3.0"		// How long they stay
-		"side"			"700.0"		// Longest beam to the sides
-		"up"			"1250.0"	// Length of the beam up
-		"width"			"100.0"		// Width of the beams
+		"duration"		"3.0"		// Duration
+		"side"			"700.0"		// Max length of the side beams
+		"up"			"1250.0"	// Length of the upward beam
+		"width"			"100.0"		// Beam width
 		"color"			"255 ; 186 ; 1 ; 255"	// Color
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"rage_debris"	// The boss throws up small things, one after another, that hurt whoever they fall on
+	"rage_debris"	// The boss throws up a stream of debris that hurts players
 	{
 		"slot"			"0"			// Ability slot
-		"end"			"false"		// If this ends the one that is going on, and does nothing else
-		"duration"		"5.0"		// Duration, 0.0 until an "end"
-		"interval"		"0.1"		// Time between two of them
-		"damage"		"40.0"		// Damage of each
-		"reach"			"30.0"		// How close they have to be to a player
-		"lifetime"		"3.5"		// When they are gone
-		"minimum speed"	"400.0"		// Lowest speed
-		"maximum speed"	"1500.0"	// Highest speed
-		"minimum pitch"	"-75.0"		// Highest direction, in degrees. -90.0 is straight up
-		"maximum pitch"	"-15.0"		// Lowest direction
-		"spread"		"65.0"		// How far to the left and right of where the boss looks they can go, in degrees. 180.0 is all around
-		"height"		"30.0"		// How far above the boss's feet they start
-		"hold"			"false"		// If the boss can't walk or jump meanwhile
-		"colors"		"false"		// If each has a random color
-		"model"			"models/gibs/hgibs.mdl"	// Model. It needs physics
+		"end"			"false"		// If this only stops the current debris
+		"duration"		"5.0"		// Duration. 0.0 lasts until "end" is used
+		"interval"		"0.1"		// Time between throws
+		"damage"		"40.0"		// Damage of each piece
+		"reach"			"30.0"		// Hit radius
+		"lifetime"		"3.5"		// Lifetime of each piece
+		"minimum speed"	"400.0"		// Minimum speed
+		"maximum speed"	"1500.0"	// Maximum speed
+		"minimum pitch"	"-75.0"		// Highest angle in degrees. -90.0 is straight up
+		"maximum pitch"	"-15.0"		// Lowest angle in degrees
+		"spread"		"65.0"		// Horizontal spread in degrees. 180.0 is all around
+		"height"		"30.0"		// Height above the boss's feet
+		"hold"			"false"		// If the boss can't walk or jump during this
+		"colors"		"false"		// If each piece has a random color
+		"model"			"models/gibs/hgibs.mdl"	// Model. Needs physics
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -502,19 +502,19 @@
 		"weapons/shovel_swing.wav"	""
 	}
 	
-	"rage_blink_ball"	// A slow ball that goes through enemies and hurts them. The boss teleports to it on a button, or when it hits a wall
+	"rage_blink_ball"	// A slow piercing ball the boss can teleport to
 	{
-		"slot"			"0"			// Ability slot. Using it again while there is a ball teleports too
-		"button"		"25"		// Button that teleports (11=Alt-fire, 13=Reload, 25=Special attack, -1=None)
-		"damage"		"130.0"		// Damage, once for every enemy
+		"slot"			"0"			// Ability slot. Teleports if there is already a ball
+		"button"		"25"		// Teleport button (11=Alt-fire, 13=Reload, 25=Special attack, -1=None)
+		"damage"		"130.0"		// Damage. Hits each enemy once
 		"speed"			"850.0"		// Speed
 		"radius"		"30.0"		// Size
 		"model"			"models/props_halloween/halloween_gift.mdl"	// Model
-		"color"			"255 ; 255 ; 255 ; 255"	// Color of the model
-		"particle"		"ghost_smoke"	// Particle effect where the boss arrives
-		"low"			""			// Lowest slot to activate after the teleport. If left blank, "high" is used
-		"high"			""			// Highest slot to activate after the teleport. If left blank, "low" is used
-		"text"			"SPECIAL ATTACK: teleport to the ball"	// Text while there is a ball. Also "text_en" and so on
+		"color"			"255 ; 255 ; 255 ; 255"	// Model color
+		"particle"		"ghost_smoke"	// Particle effect on arrival
+		"low"			""			// Lowest slot to activate after teleporting. Uses "high" if left blank
+		"high"			""			// Highest slot to activate after teleporting. Uses "low" if left blank
+		"text"			"SPECIAL ATTACK: teleport to the ball"	// Text while a ball is active. Can use "text_en", etc.
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -529,57 +529,57 @@
 		"misc/halloween/spell_teleport.wav"	""
 	}
 	
-	"rage_pierce"	// Hits of the boss take away what protects enemies, such as an ÜberCharge
+	"rage_pierce"	// The boss's hits remove protective conditions, such as an ÜberCharge
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"8.0"		// How long it lasts
-		"conditions"	"5 ; 8 ; 14 ; 26 ; 42 ; 51 ; 52 ; 57 ; 58 ; 59 ; 60 ; 67 ; 68 ; 69 ; 70"	// Conditions to take away
+		"duration"		"8.0"		// Duration
+		"conditions"	"5 ; 8 ; 14 ; 26 ; 42 ; 51 ; 52 ; 57 ; 58 ; 59 ; 60 ; 67 ; 68 ; 69 ; 70"	// Conditions to remove
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"special_damage_limit"	// Limits the damage of one hit by the boss, before crits. A Half-Zatoichi kills another one's owner at once otherwise
+	"special_damage_limit"	// Caps the boss's damage per hit before crits. Prevents a Half-Zatoichi from one-shotting another Half-Zatoichi
 	{
-		"damage"		"65.0"				// Highest damage
-		"classname"		"tf_weapon_katana"	// Only for this weapon. All weapons if left blank
+		"damage"		"65.0"				// Max damage
+		"classname"		"tf_weapon_katana"	// Classname of the weapon. Affects all weapons if left blank
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 	
-	"rage_class_damage"	// Changes how much the boss hurts each class, until it is used again
-	{
-		"slot"			"0"			// Ability slot
-		"duration"		"0.0"		// Duration, 0.0 for the rest of the round
-		"scout"			"1.0"		// How many times the damage to Scouts. Leave a class out for the usual damage
-		"sniper"		"1.0"		// How many times the damage to Snipers. Leave a class out for the usual damage
-		"soldier"		"1.0"		// How many times the damage to Soldiers. Leave a class out for the usual damage
-		"demoman"		"1.0"		// How many times the damage to Demomen. Leave a class out for the usual damage
-		"medic"			"1.0"		// How many times the damage to Medics. Leave a class out for the usual damage
-		"heavy"			"1.0"		// How many times the damage to Heavies. Leave a class out for the usual damage
-		"pyro"			"1.0"		// How many times the damage to Pyros. Leave a class out for the usual damage
-		"spy"			"1.0"		// How many times the damage to Spies. Leave a class out for the usual damage
-		"engineer"		"1.0"		// How many times the damage to Engineers. Leave a class out for the usual damage
-		
-		"plugin_name"	"ff2r_attack_abilities"
-	}
-	
-	"special_burning_damage"	// Hits of the boss do more damage to players who are on fire
-	{
-		"multiply"		"1.5"		// How many times the damage
-		"melee"			"true"		// If only hits with a melee weapon count
-		
-		"plugin_name"	"ff2r_attack_abilities"
-	}
-	
-	"rage_spell"	// Casts one of the Halloween spells where the boss looks
+	"rage_class_damage"	// Changes the boss's damage against each class until used again
 	{
 		"slot"			"0"			// Ability slot
-		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), "random", or the classname of a projectile. More than one is a random one each time, such as "fireball ; bats"
+		"duration"		"0.0"		// Duration. 0.0 lasts the rest of the round
+		"scout"			"1.0"		// Damage multiplier against Scouts. No change if left blank
+		"sniper"		"1.0"		// Damage multiplier against Snipers. No change if left blank
+		"soldier"		"1.0"		// Damage multiplier against Soldiers. No change if left blank
+		"demoman"		"1.0"		// Damage multiplier against Demomen. No change if left blank
+		"medic"			"1.0"		// Damage multiplier against Medics. No change if left blank
+		"heavy"			"1.0"		// Damage multiplier against Heavies. No change if left blank
+		"pyro"			"1.0"		// Damage multiplier against Pyros. No change if left blank
+		"spy"			"1.0"		// Damage multiplier against Spies. No change if left blank
+		"engineer"		"1.0"		// Damage multiplier against Engineers. No change if left blank
+		
+		"plugin_name"	"ff2r_attack_abilities"
+	}
+	
+	"special_burning_damage"	// The boss deals more damage to burning players
+	{
+		"multiply"		"1.5"		// Damage multiplier
+		"melee"			"true"		// If only melee hits count
+		
+		"plugin_name"	"ff2r_attack_abilities"
+	}
+	
+	"rage_spell"	// Casts a Halloween spell
+	{
+		"slot"			"0"			// Ability slot
+		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), "random", or a projectile classname. Picks one at random from a list, such as "fireball ; bats"
 		"speed"			"1100.0"	// Speed
 		"crit"			"0.05"		// Chance of a critical hit (0.0 to 1.0). Not for "tf_projectile_rocket", use "rage_projectiles" for those
 		"count"			"1"			// Number of spells
-		"interval"		"0.2"		// Time between them
-		"spread"		"0.0"		// How many degrees they can be off
+		"interval"		"0.2"		// Time between spells
+		"spread"		"0.0"		// Spread in degrees
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
