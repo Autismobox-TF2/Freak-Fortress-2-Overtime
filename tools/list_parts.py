@@ -22,7 +22,7 @@ INLINE_OPTION = re.compile(r"(-?\d+)\s*=\s*([^,)]+)")
 # Settings that name a slot to activate
 CASTS = re.compile(r"^((miss|cast|nocast|end)_)?(low|high)$")
 # What the plugin does when a setting is missing
-DEFAULT = re.compile(r'If left blank, ("[^"]+"|[\w ]+?) is used|\bdefaults? to ("[^"]+"|[\w.%-]+)', re.I)
+DEFAULT = re.compile(r'\bUses (?:the )?("[^"]+"|section name) if left blank|\bdefaults? to ("[^"]+"|[\w.%-]+)', re.I)
 GROUPS = ("boss", "target", "enemies", "allies")
 
 

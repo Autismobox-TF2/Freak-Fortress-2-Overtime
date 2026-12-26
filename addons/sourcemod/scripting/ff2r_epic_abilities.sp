@@ -1,5 +1,5 @@
 /*
-	"rage_ability_management"	// Gives a list of spells that cost rage, each activating its own slots
+	"rage_ability_management"	// Gives a list of spells that cost rage and activate slots
 	{
 		"slot"		"0"			// Ability slot, if 0, will override "ragemode" and "ragemin" values
 		"altfire"	"false"		// Can use alt-fire to activate/cycle abilities
@@ -11,8 +11,8 @@
 		{
 			"0"	// Sorted in number and ABC order
 			{
-				"name"		"RAGE"				// Name, can use "name_en", etc. If left blank, section name is used instead
-				"desc"		"Use your magic"	// Description, can use "desc_en", etc.
+				"name"		"RAGE"				// Name. Can use "name_en", etc. Uses the section name if left blank
+				"desc"		"Use your magic"	// Description. Can use "desc_en", etc.
 				"delay"		"10.0"				// Initial cooldown
 				"cooldown"	"30.0"				// Cooldown on use
 				"cost"		"100.0"				// RAGE cost to use
@@ -25,11 +25,11 @@
 				// 16: Last Life (Requires a single life left to cast)
 				// 32: Grounded (Requires being on the ground to cast)
 				
-				"cast_low"	"8"	// Lowest ability slot to activate on cast. If left blank, "cast_high" is used
-				"cast_high"	"8"	// Highest ability slot to activate on cast. If left blank, "cast_low" is used
+				"cast_low"	"8"	// Lowest slot to activate on cast. Uses "cast_high" if left blank
+				"cast_high"	"8"	// Highest slot to activate on cast. Uses "cast_low" if left blank
 				
-				"nocast_low"	"9"	// Lowest ability slot to activate trying to cast but unable. If left blank, "nocast_high" is used
-				"nocast_high"	"9"	// Highest ability slot to activate trying to cast but unable. If left blank, "nocast_low" is used
+				"nocast_low"	"9"	// Lowest slot to activate when unable to cast. Uses "nocast_high" if left blank
+				"nocast_high"	"9"	// Highest slot to activate when unable to cast. Uses "nocast_low" if left blank
 			}
 		}
 		
@@ -37,7 +37,7 @@
 	}
 	
 	
-	"rage_dodge_hitscan"	// Slows down time, and attacks can miss the boss
+	"rage_dodge_hitscan"	// Slows down time and lets the boss dodge attacks
 	{
 		"slot"			"0"	// Ability slot
 		
@@ -64,7 +64,7 @@
 		
 		"low"			"10"	// Lowest slot to activate
 		"high"			"14"	// Highest slot to activate
-		"count"			"1"		// How many unique slots to activate
+		"count"			"1"		// Amount of unique slots to activate
 		"repeat"		"false"	// If can cast the same slot when count is enabled
 		
 		"plugin_name"	"ff2r_epic_abilities"
@@ -78,7 +78,7 @@
 		"pickups"		"true"										// Can passively pick up weapons
 		"classswap"		"true"										// If to swap to the correct class
 		"animswap"		"true"										// If to swap animations to the correct class
-		"hands"			"models/weapons/c_models/c_scout_arms.mdl"	// Arm model if doing class swap, blank to use default
+		"hands"			"models/weapons/c_models/c_scout_arms.mdl"	// Arm model for the class swap. Uses the default model if left blank
 		
 		"plugin_name"	"ff2r_epic_abilities"
 	}

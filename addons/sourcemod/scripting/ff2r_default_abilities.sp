@@ -60,12 +60,12 @@
 	}
 	
 	
-	"rage_tradespam"	// Covers the enemies' screens with pictures, faster and faster
+	"rage_tradespam"	// Covers enemy screens with pictures at an increasing speed
 	{	
 		"slot"			"0"									// Ability slot
 		"path"			"freak_fortress_2/demopan/trade_"	// Filepath (Numbers are added to the end with the count)
 		"duration"		"6.0"								// Overlay duration
-		"distance"		"9999.0"							// How far away it reaches. Always write it: without it, Batfoxkid's version reaches nobody
+		"distance"		"9999.0"							// Max distance. Reaches nobody on Batfoxkid's version if left blank
 		"blind"			"0"									// If to blind the player (1 = Last Only, 2 = All)
 		"muffle"		"1"									// If to confuse the player (1 = Last Only, 2 = All)
 		
@@ -86,7 +86,7 @@
 	}
 	
 	
-	"rage_matrix_attack"	// Slows down time. Attacking dashes to an enemy and hits them
+	"rage_matrix_attack"	// Slows down time. Attacks dash to an enemy and hit them
 	{
 		"slot"			"0"			// Ability slot
 		"timescale"		"0.1"		// Server timescale
@@ -138,12 +138,12 @@
 	}
 	
 	
-	"rage_overlay"	// Shows a picture over the enemies' screens
+	"rage_overlay"	// Shows an overlay to enemies
 	{
 		"slot"			"0"									// Ability slot
 		"path"			"freak_fortress_2/demopan/trade_12"	// Filepath
 		"duration"		"6.0"								// Overlay duration
-		"distance"		"9999.0"							// How far away it reaches. Always write it: without it, Batfoxkid's version reaches nobody
+		"distance"		"9999.0"							// Max distance. Reaches nobody on Batfoxkid's version if left blank
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
 		
@@ -231,7 +231,7 @@
 	}
 	
 	
-	"special_anchor"	// Crouching makes the boss hard to push
+	"special_anchor"	// Crouching gives the boss knockback resistance
 	{
 		"basic"			"0.5"	// Crouch time before gaining knockback resistance
 		"full"			"3.5"	// Crouch time before gaining stun & airblast resistance
@@ -241,7 +241,7 @@
 	}
 	
 	
-	"special_cbs_multimelee"	// Changes to a random melee weapon on a kill
+	"special_cbs_multimelee"	// Switches to a random melee weapon on kill
 	{
 		// Weapon indexes
 		"1"				"171"
@@ -253,7 +253,7 @@
 	}
 	
 	
-	"special_democharge"	// Charge with a shield, using rage
+	"special_democharge"	// Shield charge that uses rage
 	{
 		"slot"			"0"		// Charge slot
 		"button"		"13"	// Button type (11=M2, 13=Reload, 25=M3)
@@ -298,7 +298,7 @@
 	}
 	
 	
-	"special_mobility"	// Super Jump or teleport, by holding and releasing a button
+	"special_mobility"	// Super Jump or teleport by holding and releasing a button
 	{
 		"slot"				"1"						// Charge slot (Only used for sound_ability)
 		"options"			"1"						// Mobility flags (1=Super Jump, 2=Teleport)
