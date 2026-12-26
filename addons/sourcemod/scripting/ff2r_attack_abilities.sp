@@ -148,7 +148,7 @@
 		"minimum"		"3"			// Minimum bombs per throw
 		"maximum"		"5"			// Maximum bombs per throw
 		"damage"		"55.0"		// Bomb damage
-		"fuse"			"3.0"		// Time before a bomb explodes
+		"fuse"			"0.0"		// Time before a bomb explodes. 0 uses TF2's default of about 2.15 seconds
 		"speed"			"500.0"		// Max horizontal speed
 		"model"			""			// Bomb model, such as "models/props_lakeside_event/bomb_temp.mdl"
 		
@@ -170,7 +170,7 @@
 		"spread"		"0.0"						// Spread in degrees with "eyes"
 		"speed"			"1100.0"					// Speed
 		"damage"		"60.0"						// Damage. Doesn't change spells
-		"fuse"			"2.0"						// Time before pipes explode
+		"fuse"			"0.0"						// Time before pipes explode. 0 uses TF2's default of about 2.15 seconds
 		"crit"			"false"						// If they crit, or the crit chance (0.0 to 1.0)
 		"stun"			"0.0"						// Stun duration on hit
 		"blast"			"0.0"						// Damage to enemies near the impact
@@ -2075,7 +2075,7 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 		SetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity", client);
 		SetEntPropEnt(entity, Prop_Send, "m_hThrower", client);
 		DispatchSpawn(entity);
-		SetEntPropFloat(entity, Prop_Data, "m_flDetonateTime", GetGameTime() + cfg.GetFloat("fuse", 3.0));
+		SetFuse(entity, cfg.GetFloat("fuse"));
 		if(model[0])
 			SetEntityModel(entity, model);
 		
@@ -2083,6 +2083,20 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 	}
 	
 	return Plugin_Continue;
+}
+
+// The property called "m_flDetonateTime" belongs to grenades of other games. TF2 keeps its own time without a name, behind this one
+// A game update can move it. When bombs and pipes ignore "fuse" after one, look here first
+void SetFuse(int entity, float time)
+{
+	if(time <= 0.0)
+		return;
+	
+	static int offset;
+	if(!offset)
+		offset = FindSendPropInfo("CTFGrenadePipebombProjectile", "m_hDeflectOwner") + 20;
+	
+	SetEntDataFloat(entity, offset, GetGameTime() + time, true);
 }
 
 public void OnEntityCreated(int entity, const char[] classname)
@@ -2394,7 +2408,7 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		offset = FindSendPropInfo("CTFProjectile_Rocket", "m_iDeflected") + 4;
 	
 	if(pipe)
-		SetEntPropFloat(entity, Prop_Data, "m_flDetonateTime", GetGameTime() + cfg.GetFloat("fuse", 2.0));
+		SetFuse(entity, cfg.GetFloat("fuse"));
 	else if(StrEqual(classname, "tf_projectile_rocket") || StrEqual(classname, "tf_projectile_sentryrocket"))
 		SetEntDataFloat(entity, offset, damage, true);
 	
