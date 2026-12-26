@@ -80,7 +80,7 @@
 	"special_rolling"	// Constantly rolls forward and hurts enemies on contact, such as a boulder minion. Steered with A and D or the mouse
 	{
 		"minimum speed"	"440.0"		// Minimum random speed on the ground. Halved in midair
-		"maximum speed"	"600.0"		// Fastest speed on the ground. The boss's own "maxspeed" is a limit too
+		"maximum speed"	"600.0"		// Maximum random speed on the ground. Capped by "maxspeed"
 		"turn"			"120.0"		// Turn speed in degrees per second
 		"damage"		"40.0"		// Damage to enemies
 		"push"			"3.0"		// Knockback multiplier based on speed
@@ -108,7 +108,7 @@
 	{
 		"slot"				"0"			// Ability slot
 		"amount"			"n/3 + 1"	// Amount of minions (Can be a formula)
-		"limit"				"0"			// Max minions alive on the boss's team. 0 means no limit (Can be a formula)
+		"limit"				"0"			// Spawns nobody while this many minions are alive on the boss's team. 0 means no limit (Can be a formula)
 		"killed"			"false"		// If to only revive the player the boss just killed, where they died. For a kill slot
 		"killed within"		"0.0"		// Max time since the last kill with "killed" in other slots. Each kill works once. 0 means no limit
 		"sentry"			"false"		// If a dead player spawns at each of the boss's upgraded sentry guns. Uses up the sentry gun and ignores the slot

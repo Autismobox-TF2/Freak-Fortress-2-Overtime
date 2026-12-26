@@ -254,7 +254,7 @@
 		"allies"		"false"								// If allies see the overlay
 		"distance"		""									// Max distance of enemies and allies
 		"blind"			"false"								// If the rest of the screen goes black. For overlays with transparent parts
-		"muffle"		"false"								// If players can't see each other during this
+		"muffle"		"false"								// If affected players can't see other players during this
 		"killed"		"false"								// If to only show it to players the boss kills. Ignores "slot" and the groups. Only plays the sound if the path is blank
 		
 		"plugin_name"	"ff2r_effect_abilities"
