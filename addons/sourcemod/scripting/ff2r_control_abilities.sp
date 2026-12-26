@@ -162,7 +162,7 @@
 		"duration"		"7.5"		// Freeze duration
 		"medic duration"	""		// Freeze duration for Medics. Same as "duration" if left blank
 		"model"			""			// Ice model. No model if left blank
-		"alpha"			"90"		// Ice transparency (0 to 255)
+		"alpha"			"90"		// Ice alpha (0 to 255). 255 is solid
 		"health"		"350"		// Ice health. Players can shoot it to free someone. 0 means it can't break
 		"presses"		"0"			// Key presses needed to break free. 0 means they can't
 		"breaks"		"0"			// Other ways to break free, added together
@@ -410,7 +410,7 @@
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"3.0"		// Duration
-		"slowdown"		"0.34"		// Movement slowdown. 1.0 means no slowdown
+		"slowdown"		"0.34"		// Movement slowdown. 0.0 means no slowdown, 1.0 means they can't move
 		"flags"			"98"		// Stun flags
 		// 1: Slows movement
 		// 2: Bonk stun, with stars
