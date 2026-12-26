@@ -447,6 +447,27 @@ stock bool GetColor(ConfigData cfg, int color[4])
 	return true;
 }
 
+// Moves a model along with a player. TF2 doesn't draw a model that is attached to a player with "SetParent", unless it is an item
+stock void FollowPlayer(int entity, int client, float height)
+{
+	char script[1024];
+	FormatEx(script, sizeof(script), "follow <- activator; "
+	... "function FollowThink() { "
+	... "if(follow == null || !follow.IsValid()) return 1; "
+	... "local pos = follow.GetOrigin(); pos.z += %f; self.SetAbsOrigin(pos); "
+	... "self.SetAbsAngles(QAngle(0, follow.EyeAngles().y, 0)); "
+	... "return -1; } "
+	... "AddThinkToEnt(self, \"FollowThink\");", height);
+	SetVariantString(script);
+	AcceptEntityInput(entity, "RunScriptCode", client, entity);
+}
+
+stock void StopFollowing(int entity)
+{
+	SetVariantString("AddThinkToEnt(self, null);");
+	AcceptEntityInput(entity, "RunScriptCode");
+}
+
 // A particle that is removed together with the entity it follows
 stock void FollowParticle(int parent, const char[] effect)
 {
