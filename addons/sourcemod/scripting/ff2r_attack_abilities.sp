@@ -38,7 +38,7 @@
 		"slot"			"0"						// Ability slot
 		"damage"		"100.0"					// Damage to the first enemy
 		"multiply"		"0.66"					// Damage multiplier of consecutive jumps
-		"distance"		"1000.0"				// Max distance between two enemies
+		"distance"		"1000.0"				// Max distance of each jump, including the first
 		"players"		"0"						// Most enemies it can hit. 0 means no limit
 		"sight"			"false"					// If walls block the lightning
 		"target"		"false"					// If it starts at the boss's target. Does nothing without a target
@@ -148,7 +148,7 @@
 		"minimum"		"3"			// Minimum bombs per throw
 		"maximum"		"5"			// Maximum bombs per throw
 		"damage"		"55.0"		// Bomb damage
-		"fuse"			"0.0"		// Time before a bomb explodes by itself. 0 for the game's own, about 2.15 seconds
+		"fuse"			"0.0"		// Time before a bomb explodes. 0 uses TF2's default of about 2.15 seconds
 		"speed"			"500.0"		// Max horizontal speed
 		"model"			""			// Bomb model, such as "models/props_lakeside_event/bomb_temp.mdl"
 		
@@ -169,9 +169,9 @@
 		"height"		"800.0"						// Height above the boss with "sky"
 		"spread"		"0.0"						// Spread in degrees with "eyes"
 		"speed"			"1100.0"					// Speed
-		"damage"		"60.0"						// Damage, spells have their own. If left blank, rockets and pipes do 60, energy balls none and other kinds their own
-		"fuse"			"0.0"						// Time before pipes explode. 0 for the game's own, about 2.15 seconds
-		"cannonball"	"false"						// If pipes are those of the Loose Cannon: they push who they hit and only explode after "fuse"
+		"damage"		"60.0"						// Damage. Doesn't change spells. If left blank, rockets and pipes deal 60, energy balls deal none and others use their default
+		"fuse"			"0.0"						// Time before pipes explode. 0 uses TF2's default of about 2.15 seconds
+		"cannonball"	"false"						// If pipes act like Loose Cannon cannonballs. They push players and only explode after "fuse"
 		"crit"			"false"						// If they crit, or the crit chance (0.0 to 1.0)
 		"stun"			"0.0"						// Stun duration on hit
 		"blast"			"0.0"						// Damage to enemies near the impact
@@ -577,7 +577,7 @@
 		"slot"			"0"			// Ability slot
 		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), "random", or a projectile classname. Picks one at random from a list, such as "fireball ; bats"
 		"speed"			"1100.0"	// Speed
-		"crit"			"0.05"		// Chance of a critical hit (0.0 to 1.0). Not for "tf_projectile_rocket", use "rage_projectiles" for those
+		"crit"			"0.05"		// Crit chance (0.0 to 1.0). Doesn't work with "tf_projectile_rocket", use "rage_projectiles" for that
 		"count"			"1"			// Number of spells
 		"interval"		"0.2"		// Time between spells
 		"spread"		"0.0"		// Spread in degrees

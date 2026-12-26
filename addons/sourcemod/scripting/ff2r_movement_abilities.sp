@@ -133,8 +133,8 @@
 	
 	"special_glide"	// Jump in midair to glide
 	{
-		"speed"			"50.0"		// Falling speed, 0.0 to turn it off, unless "decay" is below 0
-		"decay"			"0.0"		// Falling speed added every second, below 0.0 to rise more and more
+		"speed"			"50.0"		// Falling speed. 0.0 to disable, unless "decay" is below 0
+		"decay"			"0.0"		// Falling speed added per second. Below 0.0 makes the boss rise
 		"duration"		"5.0"		// Max duration. 0 means no limit
 		"cooldown"		"2.0"		// Cooldown after gliding
 		"hold"			"false"		// If jump has to be held. Jumping again stops the glide if false

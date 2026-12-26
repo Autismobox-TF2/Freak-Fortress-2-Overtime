@@ -87,7 +87,7 @@
 	"special_arms"	// Changes the boss's viewmodel arms
 	{
 		"model"			"models/weapons/c_models/c_scout_arms.mdl"	// Arms model
-		"classname"		""											// Only while holding this weapon. If left blank, for every weapon
+		"classname"		""											// Weapon classname that uses these arms. All weapons if left blank
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
