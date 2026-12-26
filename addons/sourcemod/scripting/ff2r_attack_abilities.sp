@@ -171,6 +171,7 @@
 		"speed"			"1100.0"					// Speed
 		"damage"		"60.0"						// Damage. Doesn't change spells. If left blank, rockets and pipes deal 60, energy balls deal none and others use their default
 		"fuse"			"0.0"						// Time before pipes explode. 0 uses TF2's default of about 2.15 seconds
+		"cannonball"	"false"						// If pipes act like Loose Cannon cannonballs. They push players and only explode after "fuse"
 		"crit"			"false"						// If they crit, or the crit chance (0.0 to 1.0)
 		"stun"			"0.0"						// Stun duration on hit
 		"blast"			"0.0"						// Damage to enemies near the impact
@@ -2414,7 +2415,11 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		SetEntProp(entity, Prop_Send, "m_bCritical", crit);
 	
 	if(pipe)
+	{
 		SetEntPropFloat(entity, Prop_Data, "m_flDamage", damage);
+		if(cfg.GetBool("cannonball"))
+			SetEntProp(entity, Prop_Send, "m_iType", 3);
+	}
 	
 	TeleportEntity(entity, pos, ang, NULL_VECTOR);
 	DispatchSpawn(entity);

@@ -748,6 +748,12 @@
 					"type": "number"
 				},
 				{
+					"name": "cannonball",
+					"example": "false",
+					"description": "If pipes act like Loose Cannon cannonballs. They push players and only explode after \"fuse\"",
+					"type": "boolean"
+				},
+				{
 					"name": "crit",
 					"example": "false",
 					"description": "If they crit, or the crit chance (0.0 to 1.0)",
