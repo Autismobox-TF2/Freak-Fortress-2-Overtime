@@ -9,19 +9,19 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	
-	"rage_lunge"	// The boss dashes where it looks. Use "rage_touch" in the same slot to hurt players on the way
+	"rage_lunge"	// Dashes in the direction the boss looks. Use "rage_touch" in the same slot to hurt players
 	{
 		"slot"			"0"			// Ability slot
-		"speed"			"1100.0"	// Speed of the dash
-		"duration"		"1.0"		// Longest time it goes on
-		"up"			"45.0"		// Steepest angle upward (0-90)
-		"down"			"45.0"		// Steepest angle downward (0-90)
-		"upward"		""			// If filled, the dash is level and has this upward speed, wherever the boss looks
-		"steer"			"false"		// If the boss can change direction during the dash
+		"speed"			"1100.0"	// Dash speed
+		"duration"		"1.0"		// Max duration
+		"up"			"45.0"		// Max upward angle (0-90)
+		"down"			"45.0"		// Max downward angle (0-90)
+		"upward"		""			// Fixed upward speed. The dash ignores the vertical aim when set
+		"steer"			"false"		// If the boss can steer during the dash
 		"land"			"true"		// If it ends when the boss lands on the ground or in water
 		"conditions"	"28 ; 83"	// Conditions during the dash
-		"low"			""			// Lowest slot to activate when it ends. If left blank, "high" is used
-		"high"			""			// Highest slot to activate when it ends. If left blank, "low" is used
+		"low"			""			// Lowest slot to activate when it ends. Uses "high" if left blank
+		"high"			""			// Highest slot to activate when it ends. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -31,17 +31,17 @@
 		"misc/halloween/strongman_fast_swing_01.wav"	""
 	}
 	
-	"rage_slam"	// The boss rises, hangs in the air, and drops. Use "rage_strike" in the slot for landing to hurt players
+	"rage_slam"	// The boss rises and slams down. Use "rage_strike" in the landing slot to hurt players
 	{
 		"slot"			"0"			// Ability slot
-		"freeze"		"0.1"		// Time the boss hangs still before rising
-		"upward"		"800.0"		// Speed of rising
-		"delay"			"1.1"		// Time from the start until the boss drops
-		"gravity"		"10.0"		// Gravity while dropping. Players normally have 1.0
+		"freeze"		"0.1"		// Freeze duration before rising
+		"upward"		"800.0"		// Rising speed
+		"delay"			"1.1"		// Total time before the boss drops
+		"gravity"		"10.0"		// Gravity while dropping. 1.0 is normal
 		"conditions"	"28"		// Conditions until the boss lands
-		"thirdperson"	"true"		// If the boss sees itself from behind until it lands
-		"low"			"11"		// Lowest slot to activate on landing. If left blank, "high" is used
-		"high"			"11"		// Highest slot to activate on landing. If left blank, "low" is used
+		"thirdperson"	"true"		// If the boss is in third person until landing
+		"low"			"11"		// Lowest slot to activate on landing. Uses "high" if left blank
+		"high"			"11"		// Highest slot to activate on landing. Uses "low" if left blank
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -51,12 +51,12 @@
 		"vo/halloween_boss/knight_alert.mp3"	""
 	}
 	
-	"special_flap"	// Hold jump in midair to fly up, for rage
+	"special_flap"	// Hold jump in midair to fly up. Costs rage
 	{
-		"upward"		"750.0"		// Upward speed of a flap
+		"upward"		"750.0"		// Upward speed per flap
 		"forward"		"50.0"		// Speed added in the direction the boss looks
 		"interval"		"0.5"		// Time between flaps
-		"cost"			"5.0"		// Rage used up by a flap
+		"cost"			"5.0"		// Rage cost per flap
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -66,7 +66,7 @@
 		"items/para_open.wav"	""
 	}
 	
-	"rage_speed"	// Sets the movement speed. A Scout has 400, most classes 300. "* 0.5" halves the speed they have, "+ 100" adds to it
+	"rage_speed"	// Sets the movement speed. Scouts have 400, most classes 300. "* 0.5" halves the current speed, "+ 100" adds to it
 	{
 		"slot"			"0"			// Ability slot
 		"boss"			"520.0"		// Speed of the boss
@@ -79,14 +79,14 @@
 		"plugin_name"	"ff2r_movement_abilities"
 	}
 	
-	"special_speed"	// Movement speed of the boss by health, in place of "maxspeed". "rage_speed" goes before it
+	"special_speed"	// Changes the boss's speed based on health. Replaces "maxspeed". Overridden by "rage_speed"
 	{
-		"full health"	"340.0"		// Speed with full health
-		"no health"		"410.0"		// Speed when almost dead, everything between is gradual
-		"watched"		""			// Speed while enemies look at the boss. If left blank, it makes no difference
-		"watchers"		"1"			// How many enemies have to look for that speed, fewer give a speed in between. Never more than are alive
-		"watch angle"	"90.0"		// How far to the side of their crosshair the boss can be, in degrees. Half of that up and down
-		"while"			""			// If filled, only while the boss has this condition, such as 4 for being cloaked
+		"full health"	"340.0"		// Speed at full health
+		"no health"		"410.0"		// Speed near death. Scales with health
+		"watched"		""			// Speed while enemies look at the boss. No change if left blank
+		"watchers"		"1"			// Amount of watching enemies needed for the full speed change. Scales with fewer
+		"watch angle"	"90.0"		// Max horizontal angle from their crosshair in degrees. Vertical is half of this
+		"while"			""			// Condition the boss needs for this to work, such as 4 for cloaked. Always works if left blank
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -104,23 +104,23 @@
 		"plugin_name"	"ff2r_movement_abilities"
 	}
 	
-	"special_gravity"	// The boss always has another gravity
+	"special_gravity"	// Sets the boss's gravity permanently
 	{
 		"gravity"		"0.5"		// Gravity (1.0=Normal)
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
 	
-	"special_climb"	// Hold a button in midair to cling to a wall. Look up or down and walk to climb, jump to leap away
+	"special_climb"	// Hold a button in midair to cling to walls. Look up or down and walk to climb. Jump to leap off
 	{
-		"button"		"11"		// Button to hold (11=M2, 13=Reload, 25=M3)
-		"distance"		"45.0"		// How close the wall has to be, from the middle of the boss
+		"button"		"11"		// Cling button (11=M2, 13=Reload, 25=M3)
+		"distance"		"45.0"		// Max distance to the wall from the boss's center
 		"speed"			"400.0"		// Climbing speed
-		"look"			"25.0"		// How far to look up or down before walking climbs, in degrees
-		"turn"			"45.0"		// How far the boss can look away from the wall, in degrees. 180 for no limit
-		"jump"			"550.0"		// Speed of a leap from the wall
-		"jump angle"	"25.0"		// How far upwards a leap goes, in degrees
-		"airblast"		"0.75"		// Time without climbing after an airblast. 0 to stay on the wall
+		"look"			"25.0"		// Minimum up or down angle to climb, in degrees
+		"turn"			"45.0"		// Max angle the boss can look away from the wall, in degrees. 180 means no limit
+		"jump"			"550.0"		// Leap speed
+		"jump angle"	"25.0"		// Upward leap angle in degrees
+		"airblast"		"0.75"		// Time without climbing after an airblast. 0 ignores airblasts
 		"attack"		"true"		// If the boss can attack while clinging
 		
 		"plugin_name"	"ff2r_movement_abilities"
@@ -131,13 +131,13 @@
 		"player/taunt_yeti_standee_engineer_kick.wav"	""
 	}
 	
-	"special_glide"	// Jump in midair to fall slowly
+	"special_glide"	// Jump in midair to glide
 	{
 		"speed"			"50.0"		// Falling speed, 0.0 to turn it off, unless "decay" is below 0
 		"decay"			"0.0"		// Falling speed added every second, below 0.0 to rise more and more
-		"duration"		"5.0"		// Max duration, 0 for no limit
-		"cooldown"		"2.0"		// Time after gliding before it can be used again
-		"hold"			"false"		// If jump has to be held. If false, jumping again stops the glide
+		"duration"		"5.0"		// Max duration. 0 means no limit
+		"cooldown"		"2.0"		// Cooldown after gliding
+		"hold"			"false"		// If jump has to be held. Jumping again stops the glide if false
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -147,31 +147,31 @@
 		"items/para_open.wav"	""
 	}
 	
-	"special_bhop"	// Hold jump to keep jumping without losing speed
+	"special_bhop"	// Hold jump to bunny hop without losing speed
 	{
-		"keep"			"1.0"		// Part of the speed that is kept with every jump
-		"add"			"0.0"		// Speed added with every jump
-		"maximum"		"0.0"		// Highest speed it can reach, 0 for no limit
+		"keep"			"1.0"		// Fraction of the speed kept per jump
+		"add"			"0.0"		// Speed added per jump
+		"maximum"		"0.0"		// Max speed. 0 means no limit
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
 	
-	"rage_noclip"	// The boss can fly through walls. It ends in the last free place when the boss is stuck
+	"rage_noclip"	// Lets the boss fly through walls. Returns to the last free spot if stuck
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration
-		"speed"			"2.0"		// Flying speed, sv_noclipspeed. The game's own is 5
-		"acceleration"	"10.0"		// How fast it gets there, sv_noclipaccelerate. The game's own is 5
+		"speed"			"2.0"		// Flying speed (sv_noclipspeed). TF2 uses 5
+		"acceleration"	"10.0"		// Acceleration (sv_noclipaccelerate). TF2 uses 5
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
 	
-	"special_wall_hit"	// Hitting a wall with a melee weapon throws the boss up
+	"special_wall_hit"	// Climb walls by hitting them with a melee weapon
 	{
-		"upward"		"600.0"		// Speed upward
-		"distance"		"100.0"		// How close the wall has to be
-		"limit"			"0"			// How many times before the boss has to touch the ground, 0 for no limit
-		"cooldown"		"0.0"		// Time before the next swing after a climb, 0 for that of the weapon
+		"upward"		"600.0"		// Upward speed
+		"distance"		"100.0"		// Max distance to the wall
+		"limit"			"0"			// Max climbs before touching the ground. 0 means no limit
+		"cooldown"		"0.0"		// Attack cooldown after a climb. 0 uses the weapon's own
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -181,33 +181,33 @@
 		"player/taunt_wallclimb_impact.wav"	""
 	}
 	
-	"special_steady"	// Hits hurt the boss but don't push
+	"special_steady"	// Removes knockback on the boss
 	{
-		"sentries"		"true"		// Hits by sentries
-		"players"		"false"		// Hits by players
+		"sentries"		"true"		// If it works against sentry guns
+		"players"		"false"		// If it works against players
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
 	
-	"special_rope"	// A rope with a hook to swing and climb on, thrown in midair. Forward and back swing, crouch goes down, jump lets go
+	"special_rope"	// A grappling rope thrown in midair. Forward and back to swing, crouch to go down, jump to let go
 	{
-		"button"		"11"		// Button that throws it, and that climbs while it is held (11=Alt-fire, 13=Reload, 25=Special attack)
-		"cost"			"0.0"		// Rage used up by a throw
-		"cooldown"		"1.5"		// Time after it ends before the next throw
-		"duration"		"10.0"		// Longest time on one rope
-		"steepest"		"-45.0"		// The boss has to look up at least this far, in degrees. -90.0 is straight up, 90.0 allows every direction
-		"up"			"400.0"		// Speed of climbing
-		"down"			"400.0"		// Speed of going down
-		"swing"			"600.0"		// Highest speed from swinging with forward and back
-		"sway"			"0.7"		// How hard the rope pulls the boss below the hook, for its length
-		"pull"			"1.0"		// How hard a rope that is too long pulls the boss in
-		"fall"			"0.65"		// How much of the speed of a fall stays when the rope gets tight, 20 times per second
-		"model"			"models/weapons/c_models/c_grapple_proj/c_grapple_proj.mdl"	// Model of the hook
-		"material"		"materials/cable/rope.vmt"	// Material of the rope
-		"width"			"1.0"		// Width of the rope
-		"text"			"Rope: ALT-FIRE in midair"	// Text while it can be thrown. Also "text_en" and so on
-		"rope text"		"ALT-FIRE: up   CROUCH: down   JUMP: let go"	// Text on the rope
-		"y"				"0.7"		// Vertical position of both texts. The rage text is at 0.78, and button texts at 0.62
+		"button"		"11"		// Button to throw the rope. Hold it to climb (11=Alt-fire, 13=Reload, 25=Special attack)
+		"cost"			"0.0"		// Rage cost per throw
+		"cooldown"		"1.5"		// Cooldown after the rope ends
+		"duration"		"10.0"		// Max duration per rope
+		"steepest"		"-45.0"		// Minimum upward aim to throw it, in degrees. -90.0 is straight up, 90.0 allows any direction
+		"up"			"400.0"		// Climbing speed
+		"down"			"400.0"		// Descending speed
+		"swing"			"600.0"		// Max swing speed
+		"sway"			"0.7"		// Swing force towards the hook, based on rope length
+		"pull"			"1.0"		// Pull force when the rope is too long
+		"fall"			"0.65"		// Fraction of the falling speed kept when the rope gets tight, 20 times per second
+		"model"			"models/weapons/c_models/c_grapple_proj/c_grapple_proj.mdl"	// Hook model
+		"material"		"materials/cable/rope.vmt"	// Rope material
+		"width"			"1.0"		// Rope width
+		"text"			"Rope: ALT-FIRE in midair"	// Text when the rope is ready. Can use "text_en", etc.
+		"rope text"		"ALT-FIRE: up   CROUCH: down   JUMP: let go"	// Text while on the rope
+		"y"				"0.7"		// Vertical position of both texts. Rage text is at 0.78, button texts at 0.62
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -217,47 +217,47 @@
 		"weapons/grappling_hook_shoot.wav"	""
 	}
 	
-	"special_flight"	// The boss flies up while a button is held, as long as there is fuel
+	"special_flight"	// Hold a button to fly up. Uses fuel
 	{
 		"button"		"1"			// Button (1=Jump, 11=M2, 13=Reload, 25=M3)
-		"lift"			"1000.0"	// Upward speed added every second. Normal gravity takes away 800
-		"duration"		"3.0"		// How long a full tank lasts
-		"refill"		"10.0"		// How long it takes to fill an empty tank
-		"delay"			"3.0"		// Time after flying before it fills up again
-		"start"			"1.0"		// How full the tank is at the start (0.0 to 1.0)
-		"text"			"Fuel: %d%% (JUMP)"	// Shown to the boss. Can use "text_en", etc.
-		"y"				"0.7"		// Vertical position of the text. The rage text is at 0.78, the jump text at 0.88 and button texts at 0.62. Lower than 0.9 is the game's own health, ammo and icons
+		"lift"			"1000.0"	// Upward speed added per second. Normal gravity is 800
+		"duration"		"3.0"		// Flight time of a full tank
+		"refill"		"10.0"		// Time to refill an empty tank
+		"delay"			"3.0"		// Delay after flying before refilling
+		"start"			"1.0"		// Starting fuel (0.0 to 1.0)
+		"text"			"Fuel: %d%% (JUMP)"	// Text shown to the boss. Can use "text_en", etc.
+		"y"				"0.7"		// Vertical position of the text. Rage text is at 0.78, jump text at 0.88, button texts at 0.62. Overlaps the TF2 HUD above 0.9
 		"sound"			"weapons/flame_thrower_dg_loop.wav"	// Sound while flying
 		"end sound"		"weapons/flame_thrower_end.wav"		// Sound after flying
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
 	
-	"rage_place"	// Remembers places, and brings the boss back to them. All of them start where the boss spawned
+	"rage_place"	// Saves positions and teleports the boss back to them. All positions start at the boss's spawn
 	{
 		"slot"			"0"			// Ability slot
-		"action"		"go"		// What to do: "mark" the place where the boss stands, "go" to it, or pick the "next" one
-		"places"		"1"			// Number of places the boss can pick from, up to 10
+		"action"		"go"		// Action. "mark" saves the boss's position, "go" teleports there, "next" selects the next one
+		"places"		"1"			// Amount of positions (Max 10)
 		"keep speed"	"false"		// If the boss keeps moving after "go"
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
 	
-	"rage_target_swap"	// The boss and the target trade places
+	"rage_target_swap"	// Swaps the positions of the boss and the target
 	{
 		"slot"			"0"		// Ability slot
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
 	
-	"rage_shuffle"	// Players trade places with each other
+	"rage_shuffle"	// Shuffles the positions of players
 	{
 		"slot"			"0"			// Ability slot
-		"keep speed"	"true"		// If they go on with the speed of the one whose place they get
-		"particle"		""			// Particle effect on each of them
-		"boss"			"false"		// If the boss takes part
-		"enemies"		"true"		// If enemies take part
-		"allies"		"false"		// If allies take part
+		"keep speed"	"true"		// If players take over the speed of the player they swap with
+		"particle"		""			// Particle effect on shuffled players
+		"boss"			"false"		// If to shuffle the boss
+		"enemies"		"true"		// If to shuffle enemies
+		"allies"		"false"		// If to shuffle allies
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_movement_abilities"
@@ -266,12 +266,12 @@
 	"rage_teleport_aim"	// Teleports the boss to where it looks
 	{
 		"slot"			"0"			// Ability slot
-		"distance"		"9999.9"	// Farthest it can go
+		"distance"		"9999.9"	// Max distance
 		"preserve"		"false"		// If the boss keeps its speed
-		"oldparticle"	""			// Particle effect where it was
-		"newparticle"	""			// Particle effect where it goes
-		"emptyclip"		"false"		// If its weapon has to be reloaded after
-		"delay"			"0.0"		// Time before it can attack again
+		"oldparticle"	""			// Particle effect at the old position
+		"newparticle"	""			// Particle effect at the new position
+		"emptyclip"		"false"		// If the boss has to reload after
+		"delay"			"0.0"		// Attack delay after teleporting
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
