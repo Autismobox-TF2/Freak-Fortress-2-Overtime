@@ -21,7 +21,7 @@ Abilities are split into small parts that any boss can combine, as described in 
 | `ff2r_status_abilities` | Conditions, healing, shields, attributes, rage and lives |
 | `ff2r_effect_abilities` | What players see and hear: models, colors, particles, pictures, texts, music |
 | `ff2r_weapon_abilities` | Weapons, ammo and loadouts |
-| `ff2r_minion_abilities` | Minions, clones, robots and revived players |
+| `ff2r_minion_abilities` | Minions, clones, robots, waves and revived players |
 | `ff2r_building_abilities` | Sentry Guns, Dispensers and Teleporters |
 | `ff2r_spellmenu_abilities` | A menu of spells that use mana, and spells on buttons that use rage |
 

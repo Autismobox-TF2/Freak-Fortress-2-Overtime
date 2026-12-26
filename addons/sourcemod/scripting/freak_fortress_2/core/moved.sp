@@ -21,6 +21,13 @@ enum struct MovedAbility
 
 static const MovedAbility Moved[] =
 {
+	{ "ff2r_danmaku_abilities", "rage_danmaku_condition", "ff2r_status_abilities" },
+	{ "ff2r_danmaku_abilities", "rage_danmaku_resupply", "ff2r_weapon_abilities" },
+	{ "ff2r_danmaku_abilities", "rage_danmaku_teleport", "ff2r_movement_abilities" },
+	{ "ff2r_danmaku_abilities", "special_danmaku_changes", "ff2r_weapon_abilities" },
+	{ "ff2r_danmaku_abilities", "special_danmaku_killtrack", "ff2r_weapon_abilities" },
+	{ "ff2r_danmaku_abilities", "special_danmaku_soul", "ff2r_weapon_abilities" },
+	{ "ff2r_danmaku_abilities", "special_danmaku_waves", "ff2r_minion_abilities" },
 	{ "ff2r_epic_abilities", "rage_ability_management", "ff2r_spellmenu_abilities" },
 	{ "ff2r_epic_abilities", "rage_dodge_hitscan", "ff2r_effect_abilities" },
 	{ "ff2r_epic_abilities", "rage_random_slot", "ff2r_trigger_abilities" },

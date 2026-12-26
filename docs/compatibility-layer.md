@@ -74,6 +74,13 @@ Batfoxkid's version has plugins that were made for one boss. Their abilities are
 | `ff2r_gray_abilities` | Gray Mann | `special_minion_master` | `ff2r_minion_abilities` |
 | `ff2r_gray_abilities` | Gray Mann | `special_mvm_teleporter` | `ff2r_minion_abilities` |
 | `ff2r_gray_abilities` | Gray Mann | `special_robot` | `ff2r_minion_abilities` |
+| `ff2r_danmaku_abilities` | Blitzkrieg | `rage_danmaku_condition` | `ff2r_status_abilities` |
+| `ff2r_danmaku_abilities` | Blitzkrieg | `rage_danmaku_resupply` | `ff2r_weapon_abilities` |
+| `ff2r_danmaku_abilities` | Blitzkrieg | `rage_danmaku_teleport` | `ff2r_movement_abilities` |
+| `ff2r_danmaku_abilities` | Blitzkrieg | `special_danmaku_changes` | `ff2r_weapon_abilities` |
+| `ff2r_danmaku_abilities` | Blitzkrieg | `special_danmaku_killtrack` | `ff2r_weapon_abilities` |
+| `ff2r_danmaku_abilities` | Blitzkrieg | `special_danmaku_soul` | `ff2r_weapon_abilities` |
+| `ff2r_danmaku_abilities` | Blitzkrieg | `special_danmaku_waves` | `ff2r_minion_abilities` |
 
 Nobody has to change a boss for this:
 
@@ -81,6 +88,8 @@ Nobody has to change a boss for this:
 - A section of `modifiers.cfg` that is named after the old plugin goes to all plugins that have its abilities now.
 - The old plugin is no longer loaded, even if an update left its file in `plugins/freaks`. SourceMod itself loads a `.smx` there when a map starts, so that one is unloaded and renamed to `.ff2` when the first boss is created. Otherwise some abilities could happen twice.
 - A plugin that checks for the old name in `"plugin_name"` sees the new one.
+
+The projectile attributes of `ff2r_danmaku_abilities`, such as `"danmaku bounce"`, name no plugin. They are in `ff2r_weapon_abilities` now, which leaves them to the old plugin when that runs too.
 
 On Batfoxkid's version, both names work: the old one uses the old plugin there, the new one needs our plugin.
 

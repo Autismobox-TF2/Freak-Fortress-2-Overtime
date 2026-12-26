@@ -35,7 +35,7 @@ This is a fork of its own. You may change code from the original when that makes
 - Never write, reword or correct a text that players read, such as a phrase, a menu, a weapon change or a boss description. A person writes those. Report what is unclear or missing instead. See "Texts that players read" in `CONTRIBUTING.md`.
 - Put a new ability in an ability plugin. Change the core only when a plugin cannot do the job.
 - Put it in the plugin named after what it does, such as `ff2r_movement_abilities`. `docs/porting-todo.md` lists them.
-- Leave the plugins that Batfoxkid's version comes with (default, menu, danmaku) as they are there, apart from bug fixes. When a boss needs another setting in one of them, make an ability in our own plugins.
+- Leave the plugins that Batfoxkid's version comes with (default, menu) as they are there, apart from bug fixes. When a boss needs another setting in one of them, make an ability in our own plugins.
 - When an ability moves to another plugin, add it to the table in `core/moved.sp`, so that bosses that name the old plugin keep working.
 - Our plugins must also work on Batfoxkid's version, so they can't need a native or forward that only this fork has.
 - After changing the opening comment of an ability plugin, run `python3 tools/list_parts.py`.

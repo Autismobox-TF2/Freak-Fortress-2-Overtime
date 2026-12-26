@@ -4593,565 +4593,6 @@
 			]
 		},
 		{
-			"name": "rage_danmaku_condition",
-			"plugin": "ff2r_danmaku_abilities",
-			"kind": "action",
-			"description": "Gives conditions and a damage boost",
-			"settings": [
-				{
-					"name": "slot",
-					"example": "0",
-					"description": "Ability slot",
-					"type": "slot"
-				},
-				{
-					"name": "damage",
-					"example": "1.5",
-					"description": "Damage multiplier",
-					"type": "number"
-				},
-				{
-					"name": "duration",
-					"example": "15.0",
-					"description": "Damage multiplier duration",
-					"type": "number"
-				},
-				{
-					"name": "scare",
-					"example": "400.0",
-					"description": "Victim reaction range",
-					"type": "number"
-				},
-				{
-					"name": "conditions",
-					"description": "",
-					"settings": [
-						{
-							"name": "28",
-							"example": "15.0",
-							"description": "Index and Duration",
-							"type": "number"
-						}
-					],
-					"type": "section"
-				}
-			],
-			"sounds": [
-				{
-					"name": "sound_danmaku_reaction",
-					"example": [
-						{
-							"name": "vo/heavy_sf13_magic_reac01.mp3",
-							"example": "heavy",
-							"description": "",
-							"type": "text"
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "rage_danmaku_teleport",
-			"plugin": "ff2r_danmaku_abilities",
-			"kind": "action",
-			"description": "Gives the boss teleport charges",
-			"settings": [
-				{
-					"name": "slot",
-					"example": "0",
-					"description": "Ability slot",
-					"type": "slot"
-				},
-				{
-					"name": "charges",
-					"example": "2",
-					"description": "Teleports charges on ability",
-					"type": "number"
-				},
-				{
-					"name": "add",
-					"example": "true",
-					"description": "Add charges instead of overriding",
-					"type": "boolean"
-				},
-				{
-					"name": "button",
-					"example": "11",
-					"description": "Button type (11=M2, 13=Reload, 25=M3)",
-					"options": [
-						{
-							"value": 11,
-							"text": "M2"
-						},
-						{
-							"value": 13,
-							"text": "Reload"
-						},
-						{
-							"value": 25,
-							"text": "M3"
-						}
-					],
-					"type": "choice"
-				},
-				{
-					"name": "distance",
-					"example": "9999.9",
-					"description": "Maximum distance",
-					"type": "number"
-				},
-				{
-					"name": "oldparticle",
-					"example": "ghost_smoke",
-					"description": "Particle at old position",
-					"type": "text"
-				},
-				{
-					"name": "newparticle",
-					"example": "ghost_smoke",
-					"description": "Particle at new position",
-					"type": "text"
-				},
-				{
-					"name": "preserve",
-					"example": "true",
-					"description": "Preserve momentum",
-					"type": "boolean"
-				},
-				{
-					"name": "emptyclip",
-					"example": "false",
-					"description": "Empty current weapon's clip",
-					"type": "boolean"
-				},
-				{
-					"name": "delay",
-					"example": "1.0",
-					"description": "Attack delay",
-					"type": "number"
-				}
-			],
-			"sounds": [
-				{
-					"name": "sound_danmaku_teleport",
-					"example": [
-						{
-							"name": "buttons/blip1.wav",
-							"example": "",
-							"description": "",
-							"type": "text"
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "rage_danmaku_resupply",
-			"plugin": "ff2r_danmaku_abilities",
-			"kind": "action",
-			"description": "Gives new weapons and can raise the difficulty",
-			"settings": [
-				{
-					"name": "slot",
-					"example": "0",
-					"description": "Ability slot",
-					"type": "slot"
-				},
-				{
-					"name": "difficulty",
-					"example": "0",
-					"description": "Difficulty increase",
-					"type": "number"
-				},
-				{
-					"name": "section",
-					"example": "weapons",
-					"description": "Section in special_danmaku_soul to give weapons",
-					"type": "text"
-				},
-				{
-					"name": "reequip",
-					"example": "15.0",
-					"description": "Equip again after time",
-					"type": "number"
-				}
-			],
-			"sounds": [
-				{
-					"name": "sound_danmaku_resupply",
-					"example": [
-						{
-							"name": "vo/medic_taunts08.mp3",
-							"example": "medic",
-							"description": "",
-							"type": "text"
-						},
-						{
-							"name": "vo/soldier_taunts16.mp3",
-							"example": "soldier",
-							"description": "",
-							"type": "text"
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "special_danmaku_soul",
-			"plugin": "ff2r_danmaku_abilities",
-			"kind": "passive",
-			"description": "Changes class and weapons during the round. For projectile bosses",
-			"settings": [
-				{
-					"name": "projectiles",
-					"example": "true",
-					"description": "If to remove all owned projectiles on swap",
-					"type": "boolean"
-				},
-				{
-					"name": "killmelee",
-					"example": "sawblade",
-					"description": "Kill feed for melee",
-					"type": "text"
-				},
-				{
-					"name": "killrange",
-					"example": "firedeath",
-					"description": "Kill feed for ranged",
-					"type": "text"
-				},
-				{
-					"name": "rageonkill",
-					"example": "5.0",
-					"description": "RAGE gain on kill",
-					"type": "number"
-				},
-				{
-					"name": "critmulti",
-					"example": "0.5",
-					"description": "Crit damage multiplier",
-					"type": "number"
-				},
-				{
-					"name": "classes",
-					"description": "",
-					"settings": [
-						{
-							"name": "soldier",
-							"example": "",
-							"description": "",
-							"type": "text"
-						},
-						{
-							"name": "medic",
-							"example": "",
-							"description": "",
-							"type": "text"
-						}
-					],
-					"type": "section"
-				},
-				{
-					"name": "weapons",
-					"description": "",
-					"settings": [
-						{
-							"name": "0",
-							"description": "",
-							"settings": [
-								{
-									"name": "1",
-									"description": "",
-									"settings": [
-										{
-											"name": "name",
-											"example": "tf_weapon_rocketlauncher",
-											"description": "",
-											"type": "text"
-										},
-										{
-											"name": "index",
-											"example": "205",
-											"description": "",
-											"type": "number"
-										}
-									],
-									"type": "section"
-								}
-							],
-							"type": "section"
-						},
-						{
-							"name": "2",
-							"description": "",
-							"settings": [
-								{
-									"name": "medic",
-									"description": "",
-									"settings": [
-										{
-											"name": "name",
-											"example": "tf_weapon_knife",
-											"description": "",
-											"type": "text"
-										},
-										{
-											"name": "index",
-											"example": "1003",
-											"description": "",
-											"type": "number"
-										}
-									],
-									"type": "section"
-								}
-							],
-							"type": "section"
-						}
-					],
-					"type": "section"
-				},
-				{
-					"name": "difficulty",
-					"description": "",
-					"settings": [
-						{
-							"name": "basediff",
-							"example": "1",
-							"description": "Default starting difficulty",
-							"type": "number"
-						},
-						{
-							"name": "tracker",
-							"example": "1",
-							"description": "Raise and decrease difficulty per map with wins/losses (2 for mapless)",
-							"type": "number"
-						},
-						{
-							"name": "1",
-							"description": "",
-							"settings": [
-								{
-									"name": "name",
-									"example": "Normal",
-									"description": "Display difficulty (support languages)",
-									"type": "text"
-								},
-								{
-									"name": "name_en",
-									"example": "Normal",
-									"description": "",
-									"type": "text"
-								},
-								{
-									"name": "health",
-									"example": "1.0",
-									"description": "Health multiplier",
-									"type": "number"
-								},
-								{
-									"name": "tf_weapon_rocketlauncher",
-									"description": "",
-									"settings": [
-										{
-											"name": "attributes",
-											"description": "",
-											"settings": [
-												{
-													"name": "fire rate bonus",
-													"example": "0.9",
-													"description": "",
-													"type": "number"
-												}
-											],
-											"type": "section"
-										}
-									],
-									"type": "section"
-								}
-							],
-							"type": "section"
-						},
-						{
-							"name": "2",
-							"description": "",
-							"settings": [
-								{
-									"name": "name",
-									"example": "Hard",
-									"description": "",
-									"type": "text"
-								},
-								{
-									"name": "name_en",
-									"example": "Hard",
-									"description": "",
-									"type": "text"
-								},
-								{
-									"name": "tf_weapon_rocketlauncher",
-									"description": "",
-									"settings": [
-										{
-											"name": "attributes",
-											"description": "",
-											"settings": [
-												{
-													"name": "fire rate bonus",
-													"example": "0.8",
-													"description": "",
-													"type": "number"
-												}
-											],
-											"type": "section"
-										}
-									],
-									"type": "section"
-								}
-							],
-							"type": "section"
-						}
-					],
-					"type": "section"
-				}
-			],
-			"single": true,
-			"sounds": [
-				{
-					"name": "sound_danmaku_difficulty",
-					"example": [
-						{
-							"name": "mvm/mvm_warning.wav",
-							"example": "",
-							"description": "",
-							"type": "text"
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "special_danmaku_changes",
-			"plugin": "ff2r_danmaku_abilities",
-			"kind": "passive",
-			"description": "Changes the weapon attributes of players",
-			"settings": [
-				{
-					"name": "CWX",
-					"description": "",
-					"settings": [],
-					"type": "section"
-				},
-				{
-					"name": "Indexes",
-					"description": "",
-					"settings": [],
-					"type": "section"
-				},
-				{
-					"name": "Classnames",
-					"description": "",
-					"settings": [],
-					"type": "section"
-				}
-			],
-			"single": true
-		},
-		{
-			"name": "special_danmaku_waves",
-			"plugin": "ff2r_danmaku_abilities",
-			"kind": "passive",
-			"description": "Players have to survive timed waves",
-			"settings": [
-				{
-					"name": "time",
-					"example": "(15*w)+60",
-					"description": "Time between waves, w being current wave (\"Wave 1/5\" = 0)",
-					"type": "text"
-				},
-				{
-					"name": "maxwaves",
-					"example": "5",
-					"description": "Max number of waves, if over, boss loses",
-					"type": "number"
-				},
-				{
-					"name": "resupply",
-					"example": "true",
-					"description": "Resupply bosses with danmaku souls on wave end",
-					"type": "boolean"
-				},
-				{
-					"name": "revivewave",
-					"example": "true",
-					"description": "If to revive players on wave end",
-					"type": "boolean"
-				},
-				{
-					"name": "revivemarkers",
-					"example": "true",
-					"description": "If to spawn revive markers",
-					"type": "boolean"
-				},
-				{
-					"name": "reviveshared",
-					"example": "n",
-					"description": "Shared number of revives for all players",
-					"type": "formula"
-				},
-				{
-					"name": "revivepersonal",
-					"example": "1",
-					"description": "Max number of revives per player",
-					"type": "number"
-				}
-			],
-			"single": true,
-			"sounds": [
-				{
-					"name": "sound_danmaku_wave",
-					"example": [
-						{
-							"name": "misc/halloween/clock_tick.wav",
-							"example": "tick",
-							"description": "",
-							"type": "text"
-						},
-						{
-							"name": "misc/halloween/strongman_bell_01.wav",
-							"example": "end",
-							"description": "",
-							"type": "text"
-						}
-					]
-				},
-				{
-					"name": "sound_danmaku_killed",
-					"example": [
-						{
-							"name": "mvm/mvm_player_died.wav",
-							"example": "revive",
-							"description": "",
-							"type": "text"
-						},
-						{
-							"name": "#music/mvm_lost_wave.wav",
-							"example": "dead",
-							"description": "",
-							"type": "text"
-						}
-					]
-				}
-			]
-		},
-		{
-			"name": "special_danmaku_killtrack",
-			"plugin": "ff2r_danmaku_abilities",
-			"kind": "passive",
-			"description": "Tracks the boss's kills between rounds",
-			"settings": [],
-			"single": true
-		},
-		{
 			"name": "rage_cloneattack",
 			"plugin": "ff2r_default_abilities",
 			"kind": "action",
@@ -8297,6 +7738,92 @@
 			"settings": []
 		},
 		{
+			"name": "special_danmaku_waves",
+			"plugin": "ff2r_minion_abilities",
+			"kind": "passive",
+			"description": "Players have to survive timed waves",
+			"settings": [
+				{
+					"name": "time",
+					"example": "(15*w)+60",
+					"description": "Time between waves, w being current wave (\"Wave 1/5\" = 0)",
+					"type": "text"
+				},
+				{
+					"name": "maxwaves",
+					"example": "5",
+					"description": "Max number of waves, if over, boss loses",
+					"type": "number"
+				},
+				{
+					"name": "resupply",
+					"example": "true",
+					"description": "Resupply bosses with danmaku souls on wave end",
+					"type": "boolean"
+				},
+				{
+					"name": "revivewave",
+					"example": "true",
+					"description": "If to revive players on wave end",
+					"type": "boolean"
+				},
+				{
+					"name": "revivemarkers",
+					"example": "true",
+					"description": "If to spawn revive markers",
+					"type": "boolean"
+				},
+				{
+					"name": "reviveshared",
+					"example": "n",
+					"description": "Shared number of revives for all players",
+					"type": "formula"
+				},
+				{
+					"name": "revivepersonal",
+					"example": "1",
+					"description": "Max number of revives per player",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_danmaku_wave",
+					"example": [
+						{
+							"name": "misc/halloween/clock_tick.wav",
+							"example": "tick",
+							"description": "",
+							"type": "text"
+						},
+						{
+							"name": "misc/halloween/strongman_bell_01.wav",
+							"example": "end",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_danmaku_killed",
+					"example": [
+						{
+							"name": "mvm/mvm_player_died.wav",
+							"example": "revive",
+							"description": "",
+							"type": "text"
+						},
+						{
+							"name": "#music/mvm_lost_wave.wav",
+							"example": "dead",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "rage_lunge",
 			"plugin": "ff2r_movement_abilities",
 			"kind": "action",
@@ -9391,6 +8918,101 @@
 					"example": "5.0",
 					"description": "Air control multiplier that decays over time",
 					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_danmaku_teleport",
+			"plugin": "ff2r_movement_abilities",
+			"kind": "action",
+			"description": "Gives the boss teleport charges",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "charges",
+					"example": "2",
+					"description": "Teleports charges on ability",
+					"type": "number"
+				},
+				{
+					"name": "add",
+					"example": "true",
+					"description": "Add charges instead of overriding",
+					"type": "boolean"
+				},
+				{
+					"name": "button",
+					"example": "11",
+					"description": "Button type (11=M2, 13=Reload, 25=M3)",
+					"options": [
+						{
+							"value": 11,
+							"text": "M2"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "M3"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "distance",
+					"example": "9999.9",
+					"description": "Maximum distance",
+					"type": "number"
+				},
+				{
+					"name": "oldparticle",
+					"example": "ghost_smoke",
+					"description": "Particle at old position",
+					"type": "text"
+				},
+				{
+					"name": "newparticle",
+					"example": "ghost_smoke",
+					"description": "Particle at new position",
+					"type": "text"
+				},
+				{
+					"name": "preserve",
+					"example": "true",
+					"description": "Preserve momentum",
+					"type": "boolean"
+				},
+				{
+					"name": "emptyclip",
+					"example": "false",
+					"description": "Empty current weapon's clip",
+					"type": "boolean"
+				},
+				{
+					"name": "delay",
+					"example": "1.0",
+					"description": "Attack delay",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_danmaku_teleport",
+					"example": [
+						{
+							"name": "buttons/blip1.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
 				}
 			]
 		},
@@ -10901,6 +10523,64 @@
 					"example": "20.0",
 					"description": "Duration on the boss",
 					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_danmaku_condition",
+			"plugin": "ff2r_status_abilities",
+			"kind": "action",
+			"description": "Gives conditions and a damage boost",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "damage",
+					"example": "1.5",
+					"description": "Damage multiplier",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "15.0",
+					"description": "Damage multiplier duration",
+					"type": "number"
+				},
+				{
+					"name": "scare",
+					"example": "400.0",
+					"description": "Victim reaction range",
+					"type": "number"
+				},
+				{
+					"name": "conditions",
+					"description": "Conditions for the boss",
+					"settings": [
+						{
+							"name": "28",
+							"example": "15.0",
+							"description": "Index and Duration",
+							"type": "number"
+						}
+					],
+					"type": "section"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_danmaku_reaction",
+					"example": [
+						{
+							"name": "vo/heavy_sf13_magic_reac01.mp3",
+							"example": "heavy",
+							"description": "",
+							"type": "text"
+						}
+					]
 				}
 			]
 		},
@@ -13315,6 +12995,322 @@
 					"type": "number"
 				}
 			]
+		},
+		{
+			"name": "special_danmaku_soul",
+			"plugin": "ff2r_weapon_abilities",
+			"kind": "passive",
+			"description": "Changes class and weapons during the round. For projectile bosses",
+			"settings": [
+				{
+					"name": "projectiles",
+					"example": "true",
+					"description": "If to remove all owned projectiles on swap",
+					"type": "boolean"
+				},
+				{
+					"name": "killmelee",
+					"example": "sawblade",
+					"description": "Kill feed for melee",
+					"type": "text"
+				},
+				{
+					"name": "killrange",
+					"example": "firedeath",
+					"description": "Kill feed for ranged",
+					"type": "text"
+				},
+				{
+					"name": "rageonkill",
+					"example": "5.0",
+					"description": "RAGE gain on kill",
+					"type": "number"
+				},
+				{
+					"name": "critmulti",
+					"example": "0.5",
+					"description": "Crit damage multiplier",
+					"type": "number"
+				},
+				{
+					"name": "classes",
+					"description": "Class to randomly swap to and their model. Uses bonemerge if the model is blank",
+					"settings": [
+						{
+							"name": "soldier",
+							"example": "",
+							"description": "",
+							"type": "text"
+						},
+						{
+							"name": "medic",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					],
+					"type": "section"
+				},
+				{
+					"name": "weapons",
+					"description": "Weapons to swap to, either randomly or based on class",
+					"settings": [
+						{
+							"name": "0",
+							"description": "",
+							"settings": [
+								{
+									"name": "1",
+									"description": "",
+									"settings": [
+										{
+											"name": "name",
+											"example": "tf_weapon_rocketlauncher",
+											"description": "",
+											"type": "text"
+										},
+										{
+											"name": "index",
+											"example": "205",
+											"description": "",
+											"type": "number"
+										}
+									],
+									"type": "section"
+								}
+							],
+							"type": "section"
+						},
+						{
+							"name": "2",
+							"description": "",
+							"settings": [
+								{
+									"name": "medic",
+									"description": "",
+									"settings": [
+										{
+											"name": "name",
+											"example": "tf_weapon_knife",
+											"description": "",
+											"type": "text"
+										},
+										{
+											"name": "index",
+											"example": "1003",
+											"description": "",
+											"type": "number"
+										}
+									],
+									"type": "section"
+								}
+							],
+							"type": "section"
+						}
+					],
+					"type": "section"
+				},
+				{
+					"name": "difficulty",
+					"description": "Difficulty levels and modifiers to weapons",
+					"settings": [
+						{
+							"name": "basediff",
+							"example": "1",
+							"description": "Default starting difficulty",
+							"type": "number"
+						},
+						{
+							"name": "tracker",
+							"example": "1",
+							"description": "Raise and decrease difficulty per map with wins/losses (2 for mapless)",
+							"type": "number"
+						},
+						{
+							"name": "1",
+							"description": "",
+							"settings": [
+								{
+									"name": "name",
+									"example": "Normal",
+									"description": "Display difficulty (support languages)",
+									"type": "text"
+								},
+								{
+									"name": "name_en",
+									"example": "Normal",
+									"description": "",
+									"type": "text"
+								},
+								{
+									"name": "health",
+									"example": "1.0",
+									"description": "Health multiplier",
+									"type": "number"
+								},
+								{
+									"name": "tf_weapon_rocketlauncher",
+									"description": "",
+									"settings": [
+										{
+											"name": "attributes",
+											"description": "",
+											"settings": [
+												{
+													"name": "fire rate bonus",
+													"example": "0.9",
+													"description": "",
+													"type": "number"
+												}
+											],
+											"type": "section"
+										}
+									],
+									"type": "section"
+								}
+							],
+							"type": "section"
+						},
+						{
+							"name": "2",
+							"description": "",
+							"settings": [
+								{
+									"name": "name",
+									"example": "Hard",
+									"description": "",
+									"type": "text"
+								},
+								{
+									"name": "name_en",
+									"example": "Hard",
+									"description": "",
+									"type": "text"
+								},
+								{
+									"name": "tf_weapon_rocketlauncher",
+									"description": "",
+									"settings": [
+										{
+											"name": "attributes",
+											"description": "",
+											"settings": [
+												{
+													"name": "fire rate bonus",
+													"example": "0.8",
+													"description": "",
+													"type": "number"
+												}
+											],
+											"type": "section"
+										}
+									],
+									"type": "section"
+								}
+							],
+							"type": "section"
+						}
+					],
+					"type": "section"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_danmaku_difficulty",
+					"example": [
+						{
+							"name": "mvm/mvm_warning.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_danmaku_resupply",
+			"plugin": "ff2r_weapon_abilities",
+			"kind": "action",
+			"description": "Gives new weapons and can raise the difficulty",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "difficulty",
+					"example": "0",
+					"description": "Difficulty increase",
+					"type": "number"
+				},
+				{
+					"name": "section",
+					"example": "weapons",
+					"description": "Section in special_danmaku_soul to give weapons",
+					"type": "text"
+				},
+				{
+					"name": "reequip",
+					"example": "15.0",
+					"description": "Equip again after time",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_danmaku_resupply",
+					"example": [
+						{
+							"name": "vo/medic_taunts08.mp3",
+							"example": "medic",
+							"description": "",
+							"type": "text"
+						},
+						{
+							"name": "vo/soldier_taunts16.mp3",
+							"example": "soldier",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "special_danmaku_changes",
+			"plugin": "ff2r_weapon_abilities",
+			"kind": "passive",
+			"description": "Changes the weapon attributes of players",
+			"settings": [
+				{
+					"name": "CWX",
+					"description": "Weapons from Custom Weapons X",
+					"settings": [],
+					"type": "section"
+				},
+				{
+					"name": "Indexes",
+					"description": "Weapons by item index",
+					"settings": [],
+					"type": "section"
+				},
+				{
+					"name": "Classnames",
+					"description": "Weapons by classname",
+					"settings": [],
+					"type": "section"
+				}
+			]
+		},
+		{
+			"name": "special_danmaku_killtrack",
+			"plugin": "ff2r_weapon_abilities",
+			"kind": "passive",
+			"description": "Tracks the boss's kills between rounds",
+			"settings": []
 		}
 	]
 }

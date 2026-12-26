@@ -235,6 +235,27 @@
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
+
+	"rage_danmaku_condition"	// Gives conditions and a damage boost
+	{
+		"slot"		"0"		// Ability slot
+		"damage"	"1.5"	// Damage multiplier
+		"duration"	"15.0"	// Damage multiplier duration
+		"scare"		"400.0"	// Victim reaction range
+
+		"conditions"	// Conditions for the boss
+		{
+			"28"	"15.0"	// Index and Duration
+		}
+		
+		"plugin_name"	"ff2r_status_abilities"
+	}
+
+
+	"sound_danmaku_reaction"
+	{
+		"vo/heavy_sf13_magic_reac01.mp3"	"heavy"
+	}
 */
 
 #include <sourcemod>
@@ -259,6 +280,7 @@
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
+#include "freak_fortress_2/abilities/danmaku_condition.sp"
 
 #define NO_VALUE	-987654.0	// No attribute has this
 
@@ -481,6 +503,8 @@ public void FF2R_OnBossEquipped(int client, bool weapons)
 
 public void FF2R_OnBossRemoved(int client)
 {
+	DanmakuCondition_BossRemoved(client);
+	
 	StopConditions(client);
 	EndShields(client);
 	ConditionsCount[client] = 0;
@@ -508,7 +532,9 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
-	if(!StrContains(ability, "rage_meters", false))
+	if(!StrContains(ability, "rage_danmaku_condition", false))
+		DanmakuCondition_Rage(client, cfg);
+	else if(!StrContains(ability, "rage_meters", false))
 		Rage_Meters(client, cfg);
 	else if(!StrContains(ability, "rage_steal_conditions", false))
 		Rage_StealConditions(client, cfg);

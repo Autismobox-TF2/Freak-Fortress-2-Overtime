@@ -299,6 +299,29 @@
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
+
+	"rage_danmaku_teleport"	// Gives the boss teleport charges
+	{
+		"slot"			"0"		// Ability slot
+		"charges"		"2"		// Teleports charges on ability
+		"add"			"true"	// Add charges instead of overriding
+		
+		"button"		"11"			// Button type (11=M2, 13=Reload, 25=M3)
+		"distance"		"9999.9"		// Maximum distance
+		"oldparticle"	"ghost_smoke"	// Particle at old position
+		"newparticle"	"ghost_smoke"	// Particle at new position
+		"preserve"		"true"			// Preserve momentum
+		"emptyclip"		"false"			// Empty current weapon's clip
+		"delay"			"1.0"			// Attack delay
+		
+		"plugin_name"	"ff2r_movement_abilities"
+	}
+
+
+	"sound_danmaku_teleport"
+	{
+		"buttons/blip1.wav"	""
+	}
 */
 
 #include <sourcemod>
@@ -328,6 +351,7 @@
 
 Handle SDKSetSpeed;
 
+#include "freak_fortress_2/abilities/danmaku_teleport.sp"
 #include "freak_fortress_2/abilities/wall_jump.sp"
 
 // Temporary changes to any player. "By" is the boss that made them, 0 if there is no change
@@ -451,6 +475,7 @@ public void OnPluginStart()
 	TF2U_PluginStart();
 	VScript_PluginStart();
 	WallJump_PluginStart();
+	DanmakuTeleport_PluginStart();
 
 	for(int client = 1; client <= MaxClients; client++)
 	{
@@ -587,6 +612,7 @@ public void FF2R_OnBossEquipped(int client, bool weapons)
 
 public void FF2R_OnBossRemoved(int client)
 {
+	DanmakuTeleport_BossRemoved(client);
 	WallJump_BossRemoved(client);
 	EndMove(client);
 	
@@ -630,6 +656,12 @@ public void FF2R_OnBossModifier(int client, ConfigData cfg)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
+	if(!StrContains(ability, "rage_danmaku_teleport", false))
+	{
+		DanmakuTeleport_Rage(client, cfg);
+		return;
+	}
+	
 	if(!StrContains(ability, "rage_teleport_aim", false))
 	{
 		Rage_TeleportAim(client, cfg);
@@ -707,6 +739,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
+	DanmakuTeleport_RunCmdPost(client, buttons);
 	WallJump_RunCmdPost(client);
 	
 	if(MoveState[client])
