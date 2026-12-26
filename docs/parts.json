@@ -13154,6 +13154,12 @@
 					"example": "models/weapons/c_models/c_scout_arms.mdl",
 					"description": "Arms model",
 					"type": "model"
+				},
+				{
+					"name": "classname",
+					"example": "",
+					"description": "Weapon classname that uses these arms. All weapons if left blank",
+					"type": "text"
 				}
 			],
 			"single": true
