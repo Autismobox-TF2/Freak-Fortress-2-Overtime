@@ -383,9 +383,9 @@
 		"as player"		"false"		// If the player runs the command. The server runs it if false
 		"boss"			"false"		// If to run it for the boss. Runs once if no group is on
 		"target"		"false"		// If to run it for the target
-		"enemies"		"true"		// If to run it for enemies
+		"enemies"		"false"		// If to run it for enemies
 		"allies"		"false"		// If to run it for allies
-		"distance"		"800.0"		// Max distance of enemies and allies
+		"distance"		""			// Max distance of enemies and allies. No max range if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}

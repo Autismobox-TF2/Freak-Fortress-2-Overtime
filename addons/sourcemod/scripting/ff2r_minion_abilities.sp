@@ -80,7 +80,7 @@
 	"special_rolling"	// Constantly rolls forward and hurts enemies on contact, such as a boulder minion. Steered with A and D or the mouse
 	{
 		"minimum speed"	"440.0"		// Minimum random speed on the ground. Halved in midair
-		"maximum speed"	"600.0"		// Maximum random speed on the ground
+		"maximum speed"	"600.0"		// Maximum random speed on the ground. Capped by "maxspeed"
 		"turn"			"120.0"		// Turn speed in degrees per second
 		"damage"		"40.0"		// Damage to enemies
 		"push"			"3.0"		// Knockback multiplier based on speed

@@ -576,7 +576,7 @@
 		"slot"			"0"			// Ability slot
 		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), "random", or a projectile classname. Picks one at random from a list, such as "fireball ; bats"
 		"speed"			"1100.0"	// Speed
-		"crit"			"0.05"		// Crit chance (0.0 to 1.0)
+		"crit"			"0.05"		// Crit chance (0.0 to 1.0). Doesn't work with "tf_projectile_rocket", use "rage_projectiles" for that
 		"count"			"1"			// Number of spells
 		"interval"		"0.2"		// Time between spells
 		"spread"		"0.0"		// Spread in degrees

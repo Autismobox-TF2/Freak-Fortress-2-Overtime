@@ -151,7 +151,7 @@
 		"target"		"false"		// If the target taunts
 		"enemies"		"true"		// If enemies taunt
 		"allies"		"false"		// If allies taunt
-		"distance"		"800.0"		// Max distance of enemies and allies
+		"distance"		""			// Max distance of enemies and allies. No max range if left blank
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
