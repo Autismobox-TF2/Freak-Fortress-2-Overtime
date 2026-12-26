@@ -151,7 +151,7 @@
 		"target"		"false"		// If the target taunts
 		"enemies"		"true"		// If enemies taunt
 		"allies"		"false"		// If allies taunt
-		"distance"		""			// Max distance of enemies and allies. If left blank, there is no limit
+		"distance"		""			// Max distance of enemies and allies. No max range if left blank
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -162,7 +162,7 @@
 		"duration"		"7.5"		// Freeze duration
 		"medic duration"	""		// Freeze duration for Medics. Same as "duration" if left blank
 		"model"			""			// Ice model. No model if left blank
-		"alpha"			"90"		// Ice transparency (0 to 255)
+		"alpha"			"90"		// Ice alpha (0 to 255). 255 is solid
 		"health"		"350"		// Ice health. Players can shoot it to free someone. 0 means it can't break
 		"presses"		"0"			// Key presses needed to break free. 0 means they can't
 		"breaks"		"0"			// Other ways to break free, added together
@@ -368,7 +368,7 @@
 		"model"			"models/props_gameplay/resupply_locker.mdl"	// Model. "player" copies the player's model and pose
 		"duration"		"5.0"										// Duration
 		"scale"			"1.0"										// Size
-		"skin"			"0"											// Number of the skin. With "team", 0 on RED and 1 on BLU
+		"skin"			"0"											// Skin number. "team" uses 0 on RED and 1 on BLU
 		"animation"		""											// Animation
 		"animation air"	""											// Animation in midair. Uses "animation" if left blank
 		"height"		"0.0"										// Height above their feet
@@ -410,7 +410,7 @@
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"3.0"		// Duration
-		"slowdown"		"0.34"		// Movement slowdown. 1.0 means no slowdown
+		"slowdown"		"0.34"		// Movement slowdown. 0.0 means no slowdown, 1.0 means they can't move
 		"flags"			"98"		// Stun flags
 		// 1: Slows movement
 		// 2: Bonk stun, with stars
