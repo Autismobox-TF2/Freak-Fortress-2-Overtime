@@ -32,6 +32,7 @@ This is a fork of its own. You may change code from the original when that makes
 - Give every issue and pull request one of the labels, and `compatibility` too when it is about old FF2 bosses and plugins. A pull request gets the same as its issue. An issue also gets a severity label, such as `severity: high`. See "Labels" in `CONTRIBUTING.md`.
 - The code of every pull request is reviewed by someone other than its author, who leaves a comment with "Approved", "Changes requested" or "Not needed" and the commit. "Not needed" is only for a problem that can never happen. Don't review your own work, and never merge without the owner's approval. See "Code review" in `CONTRIBUTING.md`.
 - Search the ability plugins before writing a new ability. Many old abilities already exist under the same name.
+- Never write, reword or correct a text that players read, such as a phrase, a menu, a weapon change or a boss description. A person writes those. Report what is unclear or missing instead. See "Texts that players read" in `CONTRIBUTING.md`.
 - Put a new ability in an ability plugin. Change the core only when a plugin cannot do the job.
 - Put it in the plugin named after what it does, such as `ff2r_movement_abilities`. `docs/porting-todo.md` lists them.
 - Leave the plugins that Batfoxkid's version comes with (default, epic, gray, menu, danmaku) as they are there, apart from bug fixes. When a boss needs another setting in one of them, make an ability in our own plugins.
