@@ -26,14 +26,14 @@
 	"special_condition"	// Permanent conditions, or conditions toggled with a button for rage. Use other names for up to four, such as "special_condition_fast"
 	{
 		"start"			"5 ; 3.0"	// Conditions and durations on spawn
-		"always"		"57 ; 64"	// Conditions without durations. With "button", only while it is on. 17 is the charge of a shield, only Demomen get faster from it
+		"always"		"57 ; 64"	// Conditions without durations. Only while toggled on if "button" is set. 17 is a shield charge, which only speeds up Demomen
 		"button"		"0"			// Toggle button (0=None, 11=M2, 13=Reload, 25=M3)
 		"hold"			"true"		// If the button has to be held. Pressing again turns it off if false
 		"minimum"		"20.0"		// Minimum rage to turn it on
 		"cost"			"0.0"		// Rage cost to turn it on
 		"drain"			"2.5"		// Rage cost per second
-		"drain from"	"0.0"		// With less rage than this, nothing is used up and it stays on
-		"drain to"		"0.0"		// With more rage than this, nothing is used up and it stays on, 0 for no limit
+		"drain from"	"0.0"		// Minimum rage to drain. Stays on for free below this
+		"drain to"		"0.0"		// Maximum rage to drain. Stays on for free above this. 0 means no limit
 		"cooldown"		"0.0"		// Cooldown after turning it on
 		"low"			""			// Lowest slot to activate when turned on. Uses "high" if left blank
 		"high"			""			// Highest slot to activate when turned on. Uses "low" if left blank
@@ -146,7 +146,7 @@
 		"delay"			"3.0"		// Delay after using rage
 		"amount"		"20.0"		// Rage per second
 		"ground"		"false"		// If the boss has to be on the ground
-		"health"		"0.0"		// Health fraction below which rage regenerates faster, such as 0.5 for half
+		"health"		"0.0"		// Health fraction below which "delay" is shorter, such as 0.5 for half
 		"faster"		"2.0"		// Divides the delay at low health. 2.0 halves it
 		
 		"low"			""			// Lowest slot to activate at low health. Uses "high" if left blank
