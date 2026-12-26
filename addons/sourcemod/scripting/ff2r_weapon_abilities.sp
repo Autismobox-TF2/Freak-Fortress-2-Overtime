@@ -123,6 +123,27 @@
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
+
+	"rage_weapon_steal"	// Lets the boss pick up and use dropped weapons
+	{
+		"slot"			"0"	// Ability slot
+		
+		"pickups"		"true"										// Can passively pick up weapons
+		"classswap"		"true"										// If to swap to the correct class
+		"animswap"		"true"										// If to swap animations to the correct class
+		"hands"			"models/weapons/c_models/c_scout_arms.mdl"	// Arm model for the class swap. Uses the default model if left blank
+		
+		"plugin_name"	"ff2r_weapon_abilities"
+	}
+
+
+	"special_razorback_shield"	// A Razorback that absorbs damage until it breaks
+	{
+		"secondary"		"false"	// Use secondary weapon slot instead of primary
+		"durability"	"2250"	// Damage that can be absorbed before breaking
+		
+		"plugin_name"	"ff2r_weapon_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -153,6 +174,7 @@
 #include "freak_fortress_2/tf2items.sp"
 #include "freak_fortress_2/tf2utils.sp"
 #include "freak_fortress_2/vscript.sp"
+#include "freak_fortress_2/abilities/weapon_steal.sp"
 
 GlobalForward EquippedForward;
 Handle SDKGiveNamedItem;
@@ -189,6 +211,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 
 public void OnPluginStart()
 {
+	LoadTranslations("ff2_rewrite.phrases");
+	
 	SDKGiveNamedItem = PrepGiveNamedItem();
 	SDKSetSpeed = PrepSetSpeed();
 
@@ -204,6 +228,7 @@ public void OnPluginStart()
 	TF2U_PluginStart();
 	TFED_PluginStart();
 	VScript_PluginStart();
+	WeaponSteal_PluginStart();
 
 	for(int client = 1; client <= MaxClients; client++)
 	{
@@ -238,6 +263,8 @@ public void OnMapEnd()
 
 public void OnClientPutInServer(int client)
 {
+	WeaponSteal_PutInServer(client);
+	
 	SDKHook(client, SDKHook_WeaponCanSwitchTo, PlayerSwitchWeapon);
 	BlockedUntil[client] = 0.0;
 
@@ -255,18 +282,37 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 
 public void OnClientDisconnect(int client)
 {
+	WeaponSteal_Disconnect(client);
 	ForgetChanges(client);
 	delete DisarmTimer[client];
 }
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	WeaponSteal_BossCreated(client, cfg);
+}
 
+public void FF2R_OnBossEquipped(int client, bool weapons)
+{
+	WeaponSteal_BossEquipped(client, weapons);
+}
+
+public Action FF2R_OnPickupDroppedWeapon(int client, int weapon)
+{
+	return WeaponSteal_PickupDroppedWeapon(client, weapon);
+}
+
+public Action OnClientCommandKeyValues(int client, KeyValues kv)
+{
+	char command[64];
+	kv.GetSectionName(command, sizeof(command));
+	return WeaponSteal_CommandKeyValues(client, command) ? Plugin_Handled : Plugin_Continue;
 }
 
 public void FF2R_OnBossRemoved(int client)
 {
 	BossLife[client]++;
+	WeaponSteal_BossRemoved(client);
 
 	for(int target = 1; target <= MaxClients; target++)
 	{
@@ -282,6 +328,12 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
+	if(!StrContains(ability, "rage_weapon_steal", false))
+	{
+		WeaponSteal_Rage(client);
+		return;
+	}
+	
 	if(!StrContains(ability, "rage_give_weapon", false))
 	{
 		Rage_GiveWeapon(client, ability, cfg);
@@ -382,6 +434,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	{
 		UndoChanges(client);
 		delete DisarmTimer[client];
+		WeaponSteal_PlayerDeath(client);
 	}
 }
 

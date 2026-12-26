@@ -584,6 +584,14 @@
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
+
+	"special_damage_multi"	// Changes the damage the boss deals
+	{
+		"players"	"2.0"	// Damage against players
+		"buildings"	"2.0"	// Damage against buildings
+		
+		"plugin_name"	"ff2r_attack_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -606,6 +614,7 @@
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
+#include "freak_fortress_2/abilities/damage_multi.sp"
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 Handle HoldTimer[MAXTF2PLAYERS];
@@ -857,6 +866,8 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
+	DamageMulti_PluginStart();
+	
 	RocketList = new ArrayList(sizeof(Rocket));
 	BarrageList = new ArrayList(sizeof(Barrage));
 	BlastList = new ArrayList();
@@ -958,6 +969,7 @@ public void OnClientPutInServer(int client)
 	SDKHook(client, SDKHook_OnTakeDamagePost, PlayerTakeDamagePost);
 
 	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeBossDamage);
+	DamageMulti_PutInServer(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -975,6 +987,8 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	DamageMulti_BossCreated(client, cfg);
+	
 	HasDamageLimit[client] = cfg.GetAbility("special_damage_limit").IsMyPlugin();
 	if(cfg.GetAbility("special_black_hole").IsMyPlugin())
 		AnyBlackHole = true;
@@ -1001,6 +1015,8 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 
 public void FF2R_OnBossRemoved(int client)
 {
+	DamageMulti_BossRemoved(client);
+	
 	EndTouch(client);
 	AttackUntil[client] = 0.0;
 	
@@ -1123,12 +1139,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 
 public void OnLibraryAdded(const char[] name)
 {
+	DamageMulti_LibraryAdded(name);
 	Subplugin_LibraryAdded(name);
 	TF2Tools_LibraryAdded(name);
 }
 
 public void OnLibraryRemoved(const char[] name)
 {
+	DamageMulti_LibraryRemoved(name);
 	Subplugin_LibraryRemoved(name);
 	TF2Tools_LibraryRemoved(name);
 }
@@ -2108,6 +2126,8 @@ void SetFuse(int entity, float time)
 
 public void OnEntityCreated(int entity, const char[] classname)
 {
+	DamageMulti_EntityCreated(entity, classname);
+	
 	if(!StrContains(classname, "tf_projectile_"))
 		SDKHook(entity, SDKHook_SpawnPost, ProjectileSpawnPost);
 

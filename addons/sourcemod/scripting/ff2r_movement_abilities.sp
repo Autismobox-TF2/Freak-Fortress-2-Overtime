@@ -280,12 +280,32 @@
 	{
 		"misc/halloween/spell_teleport.wav"	""
 	}
+
+	"special_wall_jump"	// Jump off walls
+	{
+		"walljumps"		"true"	// If to allow wall jumps
+		"stale"			"false"	// Wall jump cooldown increases each jump until landed
+		
+		// Applies on a wall jump
+		"wall_jump"		"2.0"	// Jump height multiplier
+		"wall_speed"	"1.3"	// Jump speed multiplier (Capped at 520 HU/s by default TF2)
+		"wall_air"		"10.0"	// Air control multiplier that decays over time
+		"double"		"true"	// Restore double jumps after wall jump
+		
+		// Applies on a double jump
+		"double_jump"	"1.0"	// Jump height multiplier
+		"double_speed"	"1.3"	// Jump speed multiplier (Capped at 520 HU/s by default TF2)
+		"double_air"	"5.0"	// Air control multiplier that decays over time
+		
+		"plugin_name"	"ff2r_movement_abilities"
+	}
 */
 
 #include <sourcemod>
 #include <sdkhooks>
 #include <sdktools>
 #include <tf2_stocks>
+#include <dhooks>
 #include <cfgmap>
 #undef REQUIRE_EXTENSIONS
 #undef REQUIRE_PLUGIN
@@ -301,9 +321,14 @@
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
+#include "freak_fortress_2/item_tools.sp"
+#include "freak_fortress_2/tf2attributes.sp"
+#include "freak_fortress_2/tf2utils.sp"
+#include "freak_fortress_2/vscript.sp"
 
 Handle SDKSetSpeed;
 
+#include "freak_fortress_2/abilities/wall_jump.sp"
 
 // Temporary changes to any player. "By" is the boss that made them, 0 if there is no change
 int SpeedBy[MAXTF2PLAYERS];
@@ -400,8 +425,16 @@ public Plugin myinfo =
 	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
 };
 
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+	TF2U_PluginLoad();
+	return APLRes_Success;
+}
+
 public void OnPluginStart()
 {
+	LoadTranslations("ff2_rewrite.phrases");
+	
 	SDKSetSpeed = PrepSetSpeed();
 
 	SyncText = CreateHudSynchronizer();
@@ -413,6 +446,11 @@ public void OnPluginStart()
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 
 	TF2Tools_PluginStart();
+	ItemTools_PluginStart();
+	Attrib_PluginStart();
+	TF2U_PluginStart();
+	VScript_PluginStart();
+	WallJump_PluginStart();
 
 	for(int client = 1; client <= MaxClients; client++)
 	{
@@ -452,6 +490,11 @@ public void OnPluginEnd()
 	}
 }
 
+public void OnMapStart()
+{
+	WallJump_MapStart();
+}
+
 public void OnMapEnd()
 {
 	RestoreNoclipSpeed();
@@ -472,6 +515,7 @@ public void OnClientPutInServer(int client)
 
 public void OnClientDisconnect(int client)
 {
+	WallJump_Disconnect(client);
 	ForgetChanges(client);
 	MoveState[client] = Move_None;
 	NoclipUntil[client] = 0.0;
@@ -484,6 +528,8 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	WallJump_BossCreated(client, cfg, setup);
+	
 	HasSpecialSpeed[client] = cfg.GetAbility("special_speed").IsMyPlugin();
 	if(HasSpecialSpeed[client])
 		HookSpeed(client);
@@ -541,6 +587,7 @@ public void FF2R_OnBossEquipped(int client, bool weapons)
 
 public void FF2R_OnBossRemoved(int client)
 {
+	WallJump_BossRemoved(client);
 	EndMove(client);
 	
 	EndClimb(client);
@@ -574,6 +621,11 @@ public void FF2R_OnBossRemoved(int client)
 	StopFlying(client);
 
 	ForgetBoss(client);
+}
+
+public void FF2R_OnBossModifier(int client, ConfigData cfg)
+{
+	WallJump_BossModifier(client, FF2R_GetBossData(client));
 }
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
@@ -622,18 +674,26 @@ Handle PrepSetSpeed()
 
 public void OnLibraryAdded(const char[] name)
 {
+	Attrib_LibraryAdded(name);
+	TF2U_LibraryAdded(name);
+	VScript_LibraryAdded(name);
 	Subplugin_LibraryAdded(name);
 	TF2Tools_LibraryAdded(name);
 }
 
 public void OnLibraryRemoved(const char[] name)
 {
+	Attrib_LibraryRemoved(name);
+	TF2U_LibraryRemoved(name);
+	VScript_LibraryRemoved(name);
 	Subplugin_LibraryRemoved(name);
 	TF2Tools_LibraryRemoved(name);
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3])
 {
+	WallJump_RunCmd(client);
+	
 	bool changed;
 	
 	if(HasBhop[client] && Bhop(client, buttons))
@@ -647,6 +707,8 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
+	WallJump_RunCmdPost(client);
+	
 	if(MoveState[client])
 		CheckMove(client);
 

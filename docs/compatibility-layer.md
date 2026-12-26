@@ -53,6 +53,29 @@ A config without `"fversion" "2"` is treated as a v1 boss. The server's `ff2_bos
 - **Models:** only `.mdl`, `.dx90.vtx`, `.vvd` and `.phy` are sent to players. Old `.dx80.vtx` and `.sw.vtx` files are not sent, unless the config lists them by full name under `"download"`.
 - **Boss keys that Bat reads and FF2R does not:** `nofirst`, `noversus`, `theme`, `donator`, `pointtype`, `countdowntime`, `countdownhealth`, `countdownalive`, `countdownovertime`, `rocketjump`, `miniontimer`, `blockcap`, `icon`. They are ignored without a warning. Bat also reads `healing_over` and `healing_lives`, but never uses them.
 
+## Abilities that moved
+
+Batfoxkid's version has plugins that were made for one boss. Their abilities are now in the plugins that are named after what they do:
+
+| Old plugin | Made for | Ability | Plugin now |
+| --- | --- | --- | --- |
+| `ff2r_epic_abilities` | Epic Scout | `rage_ability_management` | `ff2r_spellmenu_abilities` |
+| `ff2r_epic_abilities` | Epic Scout | `rage_dodge_hitscan` | `ff2r_effect_abilities` |
+| `ff2r_epic_abilities` | Epic Scout | `rage_random_slot` | `ff2r_trigger_abilities` |
+| `ff2r_epic_abilities` | Epic Scout | `rage_weapon_steal` | `ff2r_weapon_abilities` |
+| `ff2r_epic_abilities` | Epic Scout | `special_damage_multi` | `ff2r_attack_abilities` |
+| `ff2r_epic_abilities` | Epic Scout | `special_razorback_shield` | `ff2r_weapon_abilities` |
+| `ff2r_epic_abilities` | Epic Scout | `special_wall_jump` | `ff2r_movement_abilities` |
+
+Nobody has to change a boss for this:
+
+- A config that names the old plugin works as before. `core/moved.sp` changes `"plugin_name"` when the config is loaded, also for the bosses that minions become. The file stays as it is.
+- A section of `modifiers.cfg` that is named after the old plugin goes to all plugins that have its abilities now.
+- The old plugin is no longer loaded, even if an update left its file in `plugins/freaks`. SourceMod itself loads a `.smx` there when a map starts, so that one is unloaded and renamed to `.ff2` when the first boss is created. Otherwise some abilities could happen twice.
+- A plugin that checks for the old name in `"plugin_name"` sees the new one.
+
+On Batfoxkid's version, both names work: the old one uses the old plugin there, the new one needs our plugin.
+
 ## Old plugins
 
 ### Loading

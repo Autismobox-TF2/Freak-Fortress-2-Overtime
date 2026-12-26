@@ -1948,6 +1948,52 @@ static void Preference_DisplayBosses(DataPack pack)
 	delete pack;
 }
 
+static void ApplyModifier(int client, const char[] name, ConfigMap cfg, const char[] choosen, bool moved)
+{
+	char section[72], buffer[128];
+	FormatEx(section, sizeof(section), "%s.smx", name);
+	
+	int result = -2;
+	
+	Handle iterator = GetPluginIterator();
+	
+	while(MorePlugins(iterator))
+	{
+		Handle plugin = ReadPlugin(iterator);
+		GetPluginFilename(plugin, buffer, sizeof(buffer));
+		if(StrContains(buffer, section, false) != -1)
+		{
+			Function func = GetFunctionByName(plugin, "FF2R_OnBossModifier");
+			if(func != INVALID_FUNCTION)
+			{
+				Call_StartFunction(plugin, func);
+				Call_PushCell(client);
+				Call_PushCell(cfg);
+				result = Call_Finish();
+			}
+			else
+			{
+				result = -1;
+			}
+			break;
+		}
+	}
+	
+	delete iterator;
+	
+	switch(result)
+	{
+		case -2:
+			LogError("[Modifier] Plugin '%s' is missing for '%s'", section, choosen);
+		
+		case -1:
+		{
+			if(!moved)	// Not every plugin that got the old one's abilities has modifiers
+				LogError("[Modifier] Plugin '%s' is does not have modifiers for '%s'", section, choosen);
+		}
+	}
+}
+
 void Preference_ApplyDifficulty(int client, int leader, bool delay)
 {
 	if(Preference_HasDifficulties())
@@ -1994,49 +2040,23 @@ void Preference_ApplyDifficulty(int client, int leader, bool delay)
 					int entries = snap.Length;
 					for(int i; i < entries; i++)
 					{
-						int length = snap.KeyBufferSize(i)+5;
+						int length = snap.KeyBufferSize(i)+1;
 						char[] section = new char[length];
 						snap.GetKey(i, section, length);
 						if(cfg.GetArray(section, val, sizeof(val)) && val.tag == KeyValType_Section && val.cfg)
 						{
-							Format(section, length, "%s.smx", section);
+							ArrayList plugins = new ArrayList(ByteCountToCells(64));
+							Moved_GetPlugins(section, plugins);
 							
-							length = -2;
-							
-							Handle iterator = GetPluginIterator();
-							
-							while(MorePlugins(iterator))
+							char plugin[64];
+							int amount = plugins.Length;
+							for(int a; a < amount; a++)
 							{
-								Handle plugin = ReadPlugin(iterator);
-								GetPluginFilename(plugin, buffer1, sizeof(buffer1));
-								if(StrContains(buffer1, section, false) != -1)
-								{
-									Function func = GetFunctionByName(plugin, "FF2R_OnBossModifier");
-									if(func != INVALID_FUNCTION)
-									{
-										Call_StartFunction(plugin, func);
-										Call_PushCell(client);
-										Call_PushCell(val.cfg);
-										length = Call_Finish();
-									}
-									else
-									{
-										length = -1;
-									}
-									break;
-								}
+								plugins.GetString(a, plugin, sizeof(plugin));
+								ApplyModifier(client, plugin, val.cfg, choosen, !StrEqual(plugin, section, false));
 							}
 							
-							delete iterator;
-							
-							switch(length)
-							{
-								case -2:
-									LogError("[Modifier] Plugin '%s' is missing for '%s'", section, choosen);
-								
-								case -1:
-									LogError("[Modifier] Plugin '%s' is does not have modifiers for '%s'", section, choosen);
-							}
+							delete plugins;
 						}
 					}
 					

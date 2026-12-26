@@ -600,6 +600,8 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 		return false;
 	}
 	
+	Moved_UpdateConfig(cfg, character);
+	
 	bool precache = precached;
 	Action action = Forward_OnBossPrecache(cfg, precache);
 	if(action == Plugin_Stop)
@@ -1790,6 +1792,7 @@ void Bosses_CreateFromConfig(int client, ConfigMap cfg, int team, int lead = 0, 
 	}
 
 	ConfigMap cloneCfg = copy ? cfg.Clone(ThisPlugin) : cfg;
+	Moved_UpdateConfig(cloneCfg);	// Plugins can make bosses from a config of their own
 	
 	if(Client(client).Cfg)
 	{
@@ -3188,8 +3191,19 @@ static void EnableSubplugins()
 							{
 								FormatEx(filepath1, sizeof(filepath1), "%s/%s", path, filename);
 								
-								if(!IsSubpluginLoaded(filename))
+								bool loaded = IsSubpluginLoaded(filename);
+								if(Moved_IsOldPlugin(filename))
+								{
+									// SourceMod itself loads this file when a map starts, until it is renamed below
+									if(loaded)
+										InsertServerCommand("sm plugins unload %s/%s", folder, filename);
+									
+									LogMessage("Switched off '%s/%s', its abilities are in other plugins now", folder, filename);
+								}
+								else if(!loaded)
+								{
 									InsertServerCommand("sm plugins load %s/%s", folder, filename);
+								}
 								
 								if(!StrEqual(folder, "disabled") && !StrEqual(folder, "optional"))
 								{
@@ -3198,7 +3212,7 @@ static void EnableSubplugins()
 									RequestFrame(Bosses_RenameSubplugin, pack);
 								}
 							}
-							else if(StrEqual(filename[pos], ".ff2"))
+							else if(StrEqual(filename[pos], ".ff2") && !Moved_IsOldPlugin(filename))
 							{
 								FormatEx(filepath1, sizeof(filepath1), "%s/%s", path, filename);
 								

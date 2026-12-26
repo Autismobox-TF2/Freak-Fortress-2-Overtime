@@ -439,6 +439,18 @@
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
+
+	"rage_random_slot"	// Activates random slots
+	{
+		"slot"			"0"	// Ability slot
+		
+		"low"			"10"	// Lowest slot to activate
+		"high"			"14"	// Highest slot to activate
+		"count"			"1"		// Amount of unique slots to activate
+		"repeat"		"false"	// If can cast the same slot when count is enabled
+		
+		"plugin_name"	"ff2r_trigger_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -841,7 +853,9 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		}
 	}
 
-	if(!StrContains(ability, "rage_dice", false))
+	if(!StrContains(ability, "rage_random_slot", false))
+		Rage_RandomSlot(client, cfg);
+	else if(!StrContains(ability, "rage_dice", false))
 		Rage_Dice(client, ability, cfg);
 	else if(!StrContains(ability, "rage_mark", false))
 		Rage_Mark(client, ability, cfg);
@@ -990,6 +1004,38 @@ public void FF2R_OnAliveChanged2(const int[] alive, const int[] total, int teams
 		{
 			PlayersLeftDone[client] = !cfg.GetBool("repeat", false);
 			DoSlots(client, cfg, "low", "high");
+		}
+	}
+}
+
+void Rage_RandomSlot(int client, ConfigData cfg)
+{
+	int count = cfg.GetInt("count", 1);
+	int low = cfg.GetInt("low");
+	int high = cfg.GetInt("high");
+	
+	if(count < 2 || cfg.GetBool("repeat"))
+	{
+		for(int i; i < count; i++)
+		{
+			FF2R_DoBossSlot(client, GetRandomInt(low, high));
+		}
+	}
+	else
+	{
+		int range = high - low + 1;
+		int[] slots = new int[range];
+		
+		for(int i; i < range; i++)
+		{
+			slots[i] = low + i;
+		}
+		
+		SortIntegers(slots, range, Sort_Random);
+		
+		for(int i; i < count; i++)
+		{
+			FF2R_DoBossSlot(client, slots[i]);
 		}
 	}
 }

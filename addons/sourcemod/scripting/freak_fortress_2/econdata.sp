@@ -18,6 +18,8 @@ void TFED_PluginLoad()
 	MarkNativeAsOptional("TF2Econ_TranslateAttributeNameToDefinitionIndex");
 	MarkNativeAsOptional("TF2Econ_GetAttributeName");
 	MarkNativeAsOptional("TF2Econ_GetItemClassName");
+	MarkNativeAsOptional("TF2Econ_GetItemLoadoutSlot");
+	MarkNativeAsOptional("TF2Econ_TranslateWeaponEntForClass");
 	#endif
 }
 

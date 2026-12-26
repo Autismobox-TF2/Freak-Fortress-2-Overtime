@@ -2476,6 +2476,26 @@
 			]
 		},
 		{
+			"name": "special_damage_multi",
+			"plugin": "ff2r_attack_abilities",
+			"kind": "passive",
+			"description": "Changes the damage the boss deals",
+			"settings": [
+				{
+					"name": "players",
+					"example": "2.0",
+					"description": "Damage against players",
+					"type": "number"
+				},
+				{
+					"name": "buildings",
+					"example": "2.0",
+					"description": "Damage against buildings",
+					"type": "number"
+				}
+			]
+		},
+		{
 			"name": "rage_sentry",
 			"plugin": "ff2r_building_abilities",
 			"kind": "action",
@@ -7413,157 +7433,8 @@
 			]
 		},
 		{
-			"name": "rage_ability_management",
-			"plugin": "ff2r_epic_abilities",
-			"kind": "action",
-			"description": "Gives a list of spells that cost rage and activate slots",
-			"settings": [
-				{
-					"name": "slot",
-					"example": "0",
-					"description": "Ability slot, if 0, will override \"ragemode\" and \"ragemin\" values",
-					"type": "slot"
-				},
-				{
-					"name": "altfire",
-					"example": "false",
-					"description": "Can use alt-fire to activate/cycle abilities",
-					"type": "boolean"
-				},
-				{
-					"name": "reload",
-					"example": "true",
-					"description": "Can use reload to activate/cycle abilities",
-					"type": "boolean"
-				},
-				{
-					"name": "special",
-					"example": "true",
-					"description": "Can use special attack to activate/cycle abilities",
-					"type": "boolean"
-				},
-				{
-					"name": "cycler",
-					"example": "false",
-					"description": "Force to use a cycler regardless of other factors",
-					"type": "boolean"
-				},
-				{
-					"name": "spells",
-					"description": "",
-					"settings": [
-						{
-							"name": "0",
-							"description": "Sorted in number and ABC order",
-							"settings": [
-								{
-									"name": "name",
-									"example": "RAGE",
-									"description": "Name. Can use \"name_en\", etc. Uses the section name if left blank",
-									"default": "section name",
-									"type": "text"
-								},
-								{
-									"name": "desc",
-									"example": "Use your magic",
-									"description": "Description. Can use \"desc_en\", etc.",
-									"type": "text"
-								},
-								{
-									"name": "delay",
-									"example": "10.0",
-									"description": "Initial cooldown",
-									"type": "number"
-								},
-								{
-									"name": "cooldown",
-									"example": "30.0",
-									"description": "Cooldown on use",
-									"type": "number"
-								},
-								{
-									"name": "cost",
-									"example": "100.0",
-									"description": "RAGE cost to use",
-									"type": "number"
-								},
-								{
-									"name": "consume",
-									"example": "true",
-									"description": "Consumes RAGE on use",
-									"type": "boolean"
-								},
-								{
-									"name": "flags",
-									"example": "3",
-									"description": "Casting flags",
-									"options": [
-										{
-											"value": 1,
-											"text": "Magic (Sapper effect prevents casting)"
-										},
-										{
-											"value": 2,
-											"text": "Mind (Stun effects DOESN'T prevent casting)"
-										},
-										{
-											"value": 4,
-											"text": "Summon (Requires a dead summonable player to cast)"
-										},
-										{
-											"value": 8,
-											"text": "Partner (Requires a teammate boss alive to cast)"
-										},
-										{
-											"value": 16,
-											"text": "Last Life (Requires a single life left to cast)"
-										},
-										{
-											"value": 32,
-											"text": "Grounded (Requires being on the ground to cast)"
-										}
-									],
-									"type": "flags"
-								},
-								{
-									"name": "cast_low",
-									"example": "8",
-									"description": "Lowest slot to activate on cast. Uses \"cast_high\" if left blank",
-									"default": "\"cast_high\"",
-									"type": "slot to activate"
-								},
-								{
-									"name": "cast_high",
-									"example": "8",
-									"description": "Highest slot to activate on cast. Uses \"cast_low\" if left blank",
-									"default": "\"cast_low\"",
-									"type": "slot to activate"
-								},
-								{
-									"name": "nocast_low",
-									"example": "9",
-									"description": "Lowest slot to activate when unable to cast. Uses \"nocast_high\" if left blank",
-									"default": "\"nocast_high\"",
-									"type": "slot to activate"
-								},
-								{
-									"name": "nocast_high",
-									"example": "9",
-									"description": "Highest slot to activate when unable to cast. Uses \"nocast_low\" if left blank",
-									"default": "\"nocast_low\"",
-									"type": "slot to activate"
-								}
-							],
-							"type": "section"
-						}
-					],
-					"type": "section"
-				}
-			]
-		},
-		{
 			"name": "rage_dodge_hitscan",
-			"plugin": "ff2r_epic_abilities",
+			"plugin": "ff2r_effect_abilities",
 			"kind": "action",
 			"description": "Slows down time and lets the boss dodge attacks",
 			"settings": [
@@ -7590,6 +7461,12 @@
 					"example": "520.0",
 					"description": "Movement speed (Capped at 520 HU/s by default TF2)",
 					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "scout_dodge_blue",
+					"description": "Particle effect on the boss. Also turns the boss invisible. Neither if left blank",
+					"type": "text"
 				}
 			],
 			"sounds": [
@@ -7616,188 +7493,6 @@
 					]
 				}
 			]
-		},
-		{
-			"name": "rage_random_slot",
-			"plugin": "ff2r_epic_abilities",
-			"kind": "action",
-			"description": "Activates random slots",
-			"settings": [
-				{
-					"name": "slot",
-					"example": "0",
-					"description": "Ability slot",
-					"type": "slot"
-				},
-				{
-					"name": "low",
-					"example": "10",
-					"description": "Lowest slot to activate",
-					"type": "slot to activate"
-				},
-				{
-					"name": "high",
-					"example": "14",
-					"description": "Highest slot to activate",
-					"type": "slot to activate"
-				},
-				{
-					"name": "count",
-					"example": "1",
-					"description": "Amount of unique slots to activate",
-					"type": "number"
-				},
-				{
-					"name": "repeat",
-					"example": "false",
-					"description": "If can cast the same slot when count is enabled",
-					"type": "boolean"
-				}
-			],
-			"pick": "count"
-		},
-		{
-			"name": "rage_weapon_steal",
-			"plugin": "ff2r_epic_abilities",
-			"kind": "action",
-			"description": "Lets the boss pick up and use dropped weapons",
-			"settings": [
-				{
-					"name": "slot",
-					"example": "0",
-					"description": "Ability slot",
-					"type": "slot"
-				},
-				{
-					"name": "pickups",
-					"example": "true",
-					"description": "Can passively pick up weapons",
-					"type": "boolean"
-				},
-				{
-					"name": "classswap",
-					"example": "true",
-					"description": "If to swap to the correct class",
-					"type": "boolean"
-				},
-				{
-					"name": "animswap",
-					"example": "true",
-					"description": "If to swap animations to the correct class",
-					"type": "boolean"
-				},
-				{
-					"name": "hands",
-					"example": "models/weapons/c_models/c_scout_arms.mdl",
-					"description": "Arm model for the class swap. Uses the default model if left blank",
-					"type": "model"
-				}
-			]
-		},
-		{
-			"name": "special_damage_multi",
-			"plugin": "ff2r_epic_abilities",
-			"kind": "passive",
-			"description": "Changes the damage the boss deals",
-			"settings": [
-				{
-					"name": "players",
-					"example": "2.0",
-					"description": "Damage against players",
-					"type": "number"
-				},
-				{
-					"name": "buildings",
-					"example": "2.0",
-					"description": "Damage against buildings",
-					"type": "number"
-				}
-			],
-			"single": true
-		},
-		{
-			"name": "special_razorback_shield",
-			"plugin": "ff2r_epic_abilities",
-			"kind": "passive",
-			"description": "A Razorback that absorbs damage until it breaks",
-			"settings": [
-				{
-					"name": "secondary",
-					"example": "false",
-					"description": "Use secondary weapon slot instead of primary",
-					"type": "boolean"
-				},
-				{
-					"name": "durability",
-					"example": "2250",
-					"description": "Damage that can be absorbed before breaking",
-					"type": "number"
-				}
-			],
-			"single": true
-		},
-		{
-			"name": "special_wall_jump",
-			"plugin": "ff2r_epic_abilities",
-			"kind": "passive",
-			"description": "Jump off walls",
-			"settings": [
-				{
-					"name": "walljumps",
-					"example": "true",
-					"description": "If to allow wall jumps",
-					"type": "boolean"
-				},
-				{
-					"name": "stale",
-					"example": "false",
-					"description": "Wall jump cooldown increases each jump until landed",
-					"type": "boolean"
-				},
-				{
-					"name": "wall_jump",
-					"example": "2.0",
-					"description": "Jump height multiplier",
-					"type": "number"
-				},
-				{
-					"name": "wall_speed",
-					"example": "1.3",
-					"description": "Jump speed multiplier (Capped at 520 HU/s by default TF2)",
-					"type": "number"
-				},
-				{
-					"name": "wall_air",
-					"example": "10.0",
-					"description": "Air control multiplier that decays over time",
-					"type": "number"
-				},
-				{
-					"name": "double",
-					"example": "true",
-					"description": "Restore double jumps after wall jump",
-					"type": "boolean"
-				},
-				{
-					"name": "double_jump",
-					"example": "1.0",
-					"description": "Jump height multiplier",
-					"type": "number"
-				},
-				{
-					"name": "double_speed",
-					"example": "1.3",
-					"description": "Jump speed multiplier (Capped at 520 HU/s by default TF2)",
-					"type": "number"
-				},
-				{
-					"name": "double_air",
-					"example": "5.0",
-					"description": "Air control multiplier that decays over time",
-					"type": "number"
-				}
-			],
-			"single": true
 		},
 		{
 			"name": "rage_random_slot",
@@ -9707,6 +9402,68 @@
 			]
 		},
 		{
+			"name": "special_wall_jump",
+			"plugin": "ff2r_movement_abilities",
+			"kind": "passive",
+			"description": "Jump off walls",
+			"settings": [
+				{
+					"name": "walljumps",
+					"example": "true",
+					"description": "If to allow wall jumps",
+					"type": "boolean"
+				},
+				{
+					"name": "stale",
+					"example": "false",
+					"description": "Wall jump cooldown increases each jump until landed",
+					"type": "boolean"
+				},
+				{
+					"name": "wall_jump",
+					"example": "2.0",
+					"description": "Jump height multiplier",
+					"type": "number"
+				},
+				{
+					"name": "wall_speed",
+					"example": "1.3",
+					"description": "Jump speed multiplier (Capped at 520 HU/s by default TF2)",
+					"type": "number"
+				},
+				{
+					"name": "wall_air",
+					"example": "10.0",
+					"description": "Air control multiplier that decays over time",
+					"type": "number"
+				},
+				{
+					"name": "double",
+					"example": "true",
+					"description": "Restore double jumps after wall jump",
+					"type": "boolean"
+				},
+				{
+					"name": "double_jump",
+					"example": "1.0",
+					"description": "Jump height multiplier",
+					"type": "number"
+				},
+				{
+					"name": "double_speed",
+					"example": "1.3",
+					"description": "Jump speed multiplier (Capped at 520 HU/s by default TF2)",
+					"type": "number"
+				},
+				{
+					"name": "double_air",
+					"example": "5.0",
+					"description": "Air control multiplier that decays over time",
+					"type": "number"
+				}
+			]
+		},
+		{
 			"name": "special_spell_menu",
 			"plugin": "ff2r_spellmenu_abilities",
 			"kind": "passive",
@@ -10124,6 +9881,155 @@
 					"example": "0.0",
 					"description": "Mana to add after multiplying. Below 0 removes mana. Can be a range too",
 					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_ability_management",
+			"plugin": "ff2r_spellmenu_abilities",
+			"kind": "action",
+			"description": "Gives a list of spells that cost rage and activate slots",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot, if 0, will override \"ragemode\" and \"ragemin\" values",
+					"type": "slot"
+				},
+				{
+					"name": "altfire",
+					"example": "false",
+					"description": "Can use alt-fire to activate/cycle abilities",
+					"type": "boolean"
+				},
+				{
+					"name": "reload",
+					"example": "true",
+					"description": "Can use reload to activate/cycle abilities",
+					"type": "boolean"
+				},
+				{
+					"name": "special",
+					"example": "true",
+					"description": "Can use special attack to activate/cycle abilities",
+					"type": "boolean"
+				},
+				{
+					"name": "cycler",
+					"example": "false",
+					"description": "Force to use a cycler regardless of other factors",
+					"type": "boolean"
+				},
+				{
+					"name": "spells",
+					"description": "Spells to choose from",
+					"settings": [
+						{
+							"name": "0",
+							"description": "Sorted in number and ABC order",
+							"settings": [
+								{
+									"name": "name",
+									"example": "RAGE",
+									"description": "Name. Can use \"name_en\", etc. Uses the section name if left blank",
+									"default": "section name",
+									"type": "text"
+								},
+								{
+									"name": "desc",
+									"example": "Use your magic",
+									"description": "Description. Can use \"desc_en\", etc.",
+									"type": "text"
+								},
+								{
+									"name": "delay",
+									"example": "10.0",
+									"description": "Initial cooldown",
+									"type": "number"
+								},
+								{
+									"name": "cooldown",
+									"example": "30.0",
+									"description": "Cooldown on use",
+									"type": "number"
+								},
+								{
+									"name": "cost",
+									"example": "100.0",
+									"description": "RAGE cost to use",
+									"type": "number"
+								},
+								{
+									"name": "consume",
+									"example": "true",
+									"description": "Consumes RAGE on use",
+									"type": "boolean"
+								},
+								{
+									"name": "flags",
+									"example": "3",
+									"description": "Casting flags",
+									"options": [
+										{
+											"value": 1,
+											"text": "Magic (Sapper effect prevents casting)"
+										},
+										{
+											"value": 2,
+											"text": "Mind (Stun effects DOESN'T prevent casting)"
+										},
+										{
+											"value": 4,
+											"text": "Summon (Requires a dead summonable player to cast)"
+										},
+										{
+											"value": 8,
+											"text": "Partner (Requires a teammate boss alive to cast)"
+										},
+										{
+											"value": 16,
+											"text": "Last Life (Requires a single life left to cast)"
+										},
+										{
+											"value": 32,
+											"text": "Grounded (Requires being on the ground to cast)"
+										}
+									],
+									"type": "flags"
+								},
+								{
+									"name": "cast_low",
+									"example": "8",
+									"description": "Lowest slot to activate on cast. Uses \"cast_high\" if left blank",
+									"default": "\"cast_high\"",
+									"type": "slot to activate"
+								},
+								{
+									"name": "cast_high",
+									"example": "8",
+									"description": "Highest slot to activate on cast. Uses \"cast_low\" if left blank",
+									"default": "\"cast_low\"",
+									"type": "slot to activate"
+								},
+								{
+									"name": "nocast_low",
+									"example": "9",
+									"description": "Lowest slot to activate when unable to cast. Uses \"nocast_high\" if left blank",
+									"default": "\"nocast_high\"",
+									"type": "slot to activate"
+								},
+								{
+									"name": "nocast_high",
+									"example": "9",
+									"description": "Highest slot to activate when unable to cast. Uses \"nocast_low\" if left blank",
+									"default": "\"nocast_low\"",
+									"type": "slot to activate"
+								}
+							],
+							"type": "section"
+						}
+					],
+					"type": "section"
 				}
 			]
 		},
@@ -12854,6 +12760,45 @@
 			]
 		},
 		{
+			"name": "rage_random_slot",
+			"plugin": "ff2r_trigger_abilities",
+			"kind": "action",
+			"description": "Activates random slots",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "14",
+					"description": "Highest slot to activate",
+					"type": "slot to activate"
+				},
+				{
+					"name": "count",
+					"example": "1",
+					"description": "Amount of unique slots to activate",
+					"type": "number"
+				},
+				{
+					"name": "repeat",
+					"example": "false",
+					"description": "If can cast the same slot when count is enabled",
+					"type": "boolean"
+				}
+			],
+			"pick": "count"
+		},
+		{
 			"name": "rage_target_copy_weapons",
 			"plugin": "ff2r_weapon_abilities",
 			"kind": "action",
@@ -13336,6 +13281,64 @@
 					"name": "distance",
 					"example": "",
 					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_weapon_steal",
+			"plugin": "ff2r_weapon_abilities",
+			"kind": "action",
+			"description": "Lets the boss pick up and use dropped weapons",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "pickups",
+					"example": "true",
+					"description": "Can passively pick up weapons",
+					"type": "boolean"
+				},
+				{
+					"name": "classswap",
+					"example": "true",
+					"description": "If to swap to the correct class",
+					"type": "boolean"
+				},
+				{
+					"name": "animswap",
+					"example": "true",
+					"description": "If to swap animations to the correct class",
+					"type": "boolean"
+				},
+				{
+					"name": "hands",
+					"example": "models/weapons/c_models/c_scout_arms.mdl",
+					"description": "Arm model for the class swap. Uses the default model if left blank",
+					"type": "model"
+				}
+			]
+		},
+		{
+			"name": "special_razorback_shield",
+			"plugin": "ff2r_weapon_abilities",
+			"kind": "passive",
+			"description": "A Razorback that absorbs damage until it breaks",
+			"settings": [
+				{
+					"name": "secondary",
+					"example": "false",
+					"description": "Use secondary weapon slot instead of primary",
+					"type": "boolean"
+				},
+				{
+					"name": "durability",
+					"example": "2250",
+					"description": "Damage that can be absorbed before breaking",
 					"type": "number"
 				}
 			]
