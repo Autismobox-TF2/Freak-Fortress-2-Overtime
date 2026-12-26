@@ -385,7 +385,7 @@
 		"target"		"false"		// If to run it for the target
 		"enemies"		"false"		// If to run it for enemies
 		"allies"		"false"		// If to run it for allies
-		"distance"		""			// Max distance of enemies and allies. If left blank, there is no limit
+		"distance"		""			// Max distance of enemies and allies. No max range if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
