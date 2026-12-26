@@ -87,6 +87,7 @@
 	"special_arms"	// Changes the boss's viewmodel arms
 	{
 		"model"			"models/weapons/c_models/c_scout_arms.mdl"	// Arms model
+		"classname"		""											// Weapon classname that uses these arms. All weapons if left blank
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
@@ -192,6 +193,7 @@ public void OnPluginStart()
 	SDKSetSpeed = PrepSetSpeed();
 
 	HookEvent("player_death", OnPlayerDeath);
+	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 
 	EquippedForward = new GlobalForward("FF2R_OnBossEquipped", ET_Ignore, Param_Cell, Param_Cell);
 	
@@ -240,6 +242,15 @@ public void OnClientPutInServer(int client)
 	BlockedUntil[client] = 0.0;
 
 	SDKHook(client, SDKHook_WeaponEquip, PlayerEquipWeapon);
+}
+
+// A block never lasts longer than the round
+void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		BlockedUntil[client] = 0.0;
+	}
 }
 
 public void OnClientDisconnect(int client)
@@ -745,6 +756,10 @@ Action PlayerEquipWeapon(int client, int weapon)
 	
 	AbilityData cfg = boss.GetAbility("special_arms");
 	if(!cfg.IsMyPlugin())
+		return Plugin_Continue;
+	
+	char classname[64], only[64];
+	if(cfg.GetString("classname", only, sizeof(only)) && GetEntityClassname(weapon, classname, sizeof(classname)) && !StrEqual(classname, only, false))
 		return Plugin_Continue;
 	
 	char model[PLATFORM_MAX_PATH];

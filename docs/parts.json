@@ -639,8 +639,8 @@
 				},
 				{
 					"name": "fuse",
-					"example": "3.0",
-					"description": "Time before a bomb explodes",
+					"example": "0.0",
+					"description": "Time before a bomb explodes. 0 uses TF2's default of about 2.15 seconds",
 					"type": "number"
 				},
 				{
@@ -738,14 +738,20 @@
 				{
 					"name": "damage",
 					"example": "60.0",
-					"description": "Damage. Doesn't change spells",
+					"description": "Damage. Doesn't change spells. If left blank, rockets and pipes deal 60, energy balls deal none and others use their default",
 					"type": "number"
 				},
 				{
 					"name": "fuse",
-					"example": "2.0",
-					"description": "Time before pipes explode",
+					"example": "0.0",
+					"description": "Time before pipes explode. 0 uses TF2's default of about 2.15 seconds",
 					"type": "number"
+				},
+				{
+					"name": "cannonball",
+					"example": "false",
+					"description": "If pipes act like Loose Cannon cannonballs. They push players and only explode after \"fuse\"",
+					"type": "boolean"
 				},
 				{
 					"name": "crit",
@@ -2446,7 +2452,7 @@
 				{
 					"name": "crit",
 					"example": "0.05",
-					"description": "Crit chance (0.0 to 1.0)",
+					"description": "Crit chance (0.0 to 1.0). Doesn't work with \"tf_projectile_rocket\", use \"rage_projectiles\" for that",
 					"type": "number"
 				},
 				{
@@ -3380,8 +3386,8 @@
 				},
 				{
 					"name": "distance",
-					"example": "800.0",
-					"description": "Max distance of enemies and allies",
+					"example": "",
+					"description": "Max distance of enemies and allies. No max range if left blank",
 					"type": "number"
 				}
 			]
@@ -4260,7 +4266,7 @@
 				{
 					"name": "skin",
 					"example": "0",
-					"description": "Skin number",
+					"description": "Skin number. \"team\" uses 0 on RED and 1 on BLU",
 					"type": "number"
 				},
 				{
@@ -5326,12 +5332,6 @@
 					"type": "number"
 				},
 				{
-					"name": "distance",
-					"example": "9999.0",
-					"description": "Max distance. Reaches nobody on Batfoxkid's version if left blank",
-					"type": "number"
-				},
-				{
 					"name": "blind",
 					"example": "0",
 					"description": "If to blind the player (1 = Last Only, 2 = All)",
@@ -5362,6 +5362,12 @@
 						}
 					],
 					"type": "choice"
+				},
+				{
+					"name": "distance",
+					"example": "600.0",
+					"description": "Max distance. No max range if removed, but Batfoxkid's version reaches nobody then",
+					"type": "number"
 				},
 				{
 					"name": "count",
@@ -5648,12 +5654,6 @@
 					"type": "number"
 				},
 				{
-					"name": "distance",
-					"example": "9999.0",
-					"description": "Max distance. Reaches nobody on Batfoxkid's version if left blank",
-					"type": "number"
-				},
-				{
 					"name": "blind",
 					"example": "false",
 					"description": "If to blind the player (For full-screen overlays)",
@@ -5664,6 +5664,12 @@
 					"example": "true",
 					"description": "If to confuse the player (For majority screen blocking overlays)",
 					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "600.0",
+					"description": "Max distance. No max range if removed, but Batfoxkid's version reaches nobody then",
+					"type": "number"
 				}
 			]
 		},
@@ -8091,7 +8097,7 @@
 								{
 									"name": "onbossdeath",
 									"example": "0.0",
-									"description": "Gain when a boss dies",
+									"description": "Gain when any player dies, not only a boss",
 									"type": "number"
 								},
 								{
@@ -8488,7 +8494,7 @@
 				{
 					"name": "maximum speed",
 					"example": "600.0",
-					"description": "Maximum random speed on the ground",
+					"description": "Maximum random speed on the ground. Capped by \"maxspeed\"",
 					"type": "number"
 				},
 				{
@@ -9147,13 +9153,13 @@
 				{
 					"name": "speed",
 					"example": "50.0",
-					"description": "Falling speed. 0.0 to disable",
+					"description": "Falling speed. 0.0 to disable, unless \"decay\" is below 0",
 					"type": "number"
 				},
 				{
 					"name": "decay",
 					"example": "0.0",
-					"description": "Falling speed added per second",
+					"description": "Falling speed added per second. Below 0.0 makes the boss rise",
 					"type": "number"
 				},
 				{
@@ -10192,7 +10198,7 @@
 				{
 					"name": "always",
 					"example": "57 ; 64",
-					"description": "Conditions without durations. Only while toggled on if \"button\" is set",
+					"description": "Conditions without durations. Only while toggled on if \"button\" is set. 17 is a shield charge, which only speeds up Demomen",
 					"type": "text"
 				},
 				{
@@ -10241,6 +10247,18 @@
 					"name": "drain",
 					"example": "2.5",
 					"description": "Rage cost per second",
+					"type": "number"
+				},
+				{
+					"name": "drain from",
+					"example": "0.0",
+					"description": "Minimum rage to drain. Stays on for free below this",
+					"type": "number"
+				},
+				{
+					"name": "drain to",
+					"example": "0.0",
+					"description": "Maximum rage to drain. Stays on for free above this. 0 means no limit",
 					"type": "number"
 				},
 				{
@@ -10498,6 +10516,12 @@
 					"name": "chance",
 					"example": "1.0",
 					"description": "Block chance per hit (0.0 to 1.0)",
+					"type": "number"
+				},
+				{
+					"name": "layer",
+					"example": "0",
+					"description": "Shield layer (0 to 3). Replaces an active shield on the same layer. Lower layers block first",
 					"type": "number"
 				},
 				{
@@ -11276,13 +11300,13 @@
 				{
 					"name": "target condition",
 					"example": "",
-					"description": "Condition the enemy needs. No requirement if left blank",
+					"description": "Condition the enemy needs before the hit. No requirement if left blank",
 					"type": "text"
 				},
 				{
 					"name": "target without",
 					"example": "",
-					"description": "Condition the enemy can't have. No requirement if left blank",
+					"description": "Condition the enemy can't have before the hit. No requirement if left blank",
 					"type": "text"
 				},
 				{
@@ -12604,7 +12628,7 @@
 				},
 				{
 					"name": "enemies",
-					"example": "true",
+					"example": "false",
 					"description": "If to run it for enemies",
 					"type": "boolean"
 				},
@@ -12616,8 +12640,8 @@
 				},
 				{
 					"name": "distance",
-					"example": "800.0",
-					"description": "Max distance of enemies and allies",
+					"example": "",
+					"description": "Max distance of enemies and allies. No max range if left blank",
 					"type": "number"
 				}
 			]
@@ -13142,6 +13166,12 @@
 					"example": "models/weapons/c_models/c_scout_arms.mdl",
 					"description": "Arms model",
 					"type": "model"
+				},
+				{
+					"name": "classname",
+					"example": "",
+					"description": "Weapon classname that uses these arms. All weapons if left blank",
+					"type": "text"
 				}
 			],
 			"single": true

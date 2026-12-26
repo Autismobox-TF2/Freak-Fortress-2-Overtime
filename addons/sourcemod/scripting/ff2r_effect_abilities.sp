@@ -309,7 +309,11 @@
 #include "freak_fortress_2/player_count.sp"
 
 Handle PictureTimer[MAXTF2PLAYERS];
+int PictureBy[MAXTF2PLAYERS];	// The boss whose picture this player sees
+int PictureKillTick[MAXTF2PLAYERS];	// When a picture was given for dying, 0 for other pictures
 bool PictureMuffled[MAXTF2PLAYERS];
+int JustKilled[MAXTF2PLAYERS];	// Who this player killed last
+int JustKilledTick[MAXTF2PLAYERS];	// When
 
 ConVar CvarTimescale;
 ConVar CvarCheats;
@@ -338,6 +342,10 @@ Handle ColorTimer[MAXTF2PLAYERS];
 // There is one fog at a time
 int FogRef = INVALID_ENT_REFERENCE;
 int FogBy;
+int FogTeam;
+bool FogForBoss;
+bool FogForEnemies;
+bool FogForAllies;
 Handle FogTimer;
 int FogBefore[MAXTF2PLAYERS] = { INVALID_ENT_REFERENCE, ... };	// The map's own fog
 bool FogOn[MAXTF2PLAYERS];
@@ -353,6 +361,7 @@ Handle SkinTimer[MAXTF2PLAYERS];
 bool Stomps[MAXTF2PLAYERS];
 
 bool HasActionSounds[MAXTF2PLAYERS];
+bool LastGround[MAXTF2PLAYERS];
 float ActionSoundsUntil[MAXTF2PLAYERS];
 int LastButtons[MAXTF2PLAYERS];
 int LastAirDash[MAXTF2PLAYERS];
@@ -369,6 +378,7 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
+	HookEvent("player_spawn", OnFogSpawn);
 	CvarTimescale = FindConVar("host_timescale");
 	CvarCheats = FindConVar("sv_cheats");
 	
@@ -379,6 +389,7 @@ public void OnPluginStart()
 	HookEvent("player_death", OnPlayerDeath);
 	HookEvent("player_death", OnParticlePlayerDeath);
 	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
+	HookEvent("player_death", OnKillTarget, EventHookMode_Pre);
 	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
 	AddNormalSoundHook(OnFootstep);
 
@@ -510,6 +521,7 @@ public void FF2R_OnBossRemoved(int client)
 {
 	EndParticles(client);
 	EndMusic(client);
+	EndPictures(client);
 	
 	if(HasSpecialColor(client))
 		SetColor(client, 255, 255, 255, 255);
@@ -723,6 +735,19 @@ void DrawHudText(int client)
 	ShowSyncHudText(client, SyncHud, "%s", text);
 }
 
+// Before FF2 Rewrite starts slot 4, so its parts know who died
+Action OnKillTarget(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	if(client && attacker && attacker != client)
+	{
+		JustKilled[attacker] = client;
+		JustKilledTick[attacker] = GetGameTickCount();
+	}
+	return Plugin_Continue;
+}
+
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
@@ -741,8 +766,8 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	if(attacker && attacker != client && MakesActionSounds(attacker))
 		FF2R_EmitBossSoundToAll("sound_action_kill", attacker, _, client, _, SNDLEVEL_TRAFFIC);
 	
-	// Dying takes the old picture away, and the killer can give a new one
-	if(PictureTimer[client])
+	// Dying takes the old picture away, and the killer can give a new one. Slot 4 can have done that already
+	if(PictureTimer[client] && PictureKillTick[client] != GetGameTickCount())
 		TriggerTimer(PictureTimer[client]);
 	
 	if(attacker && attacker != client)
@@ -1167,20 +1192,44 @@ void Rage_Fog(int client, ConfigData cfg)
 	if(duration > 0.0)
 		FogTimer = CreateTimer(duration, Timer_EndFog);
 	
-	bool boss = cfg.GetBool("boss", true);
-	bool enemies = cfg.GetBool("enemies", true);
-	bool allies = cfg.GetBool("allies", true);
-	int team = GetClientTeam(client);
+	FogForBoss = cfg.GetBool("boss", true);
+	FogForEnemies = cfg.GetBool("enemies", true);
+	FogForAllies = cfg.GetBool("allies", true);
+	FogTeam = GetClientTeam(client);
 	for(int target = 1; target <= MaxClients; target++)
 	{
-		if(!IsClientInGame(target) || !(target == client ? boss : GetClientTeam(target) == team ? allies : enemies))
-			continue;
-		
-		int before = GetEntPropEnt(target, Prop_Send, "m_PlayerFog.m_hCtrl");
-		FogBefore[target] = before == -1 ? INVALID_ENT_REFERENCE : EntIndexToEntRef(before);
-		FogOn[target] = true;
-		SetEntPropEnt(target, Prop_Send, "m_PlayerFog.m_hCtrl", fog);
+		if(IsClientInGame(target))
+			ShowFog(target);
 	}
+}
+
+void ShowFog(int client)
+{
+	int fog = EntRefToEntIndex(FogRef);
+	if(fog == -1 || !(client == FogBy ? FogForBoss : GetClientTeam(client) == FogTeam ? FogForAllies : FogForEnemies))
+		return;
+	
+	int before = GetEntPropEnt(client, Prop_Send, "m_PlayerFog.m_hCtrl");
+	if(before == fog)
+		return;
+	
+	FogBefore[client] = before == -1 ? INVALID_ENT_REFERENCE : EntIndexToEntRef(before);
+	FogOn[client] = true;
+	SetEntPropEnt(client, Prop_Send, "m_PlayerFog.m_hCtrl", fog);
+}
+
+void OnFogSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	// The game gives players the map's own fog when they spawn
+	if(FogRef != INVALID_ENT_REFERENCE)
+		RequestFrame(Frame_FogSpawn, event.GetInt("userid"));
+}
+
+void Frame_FogSpawn(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if(client && IsClientInGame(client))
+		ShowFog(client);
 }
 
 Action Timer_EndFog(Handle timer)
@@ -1545,11 +1594,12 @@ void CheckActionSounds(int client, int buttons)
 	int airDash = GetEntProp(client, Prop_Send, "m_iAirDash");
 	int pressed = buttons & ~LastButtons[client];
 	bool ground = (GetEntityFlags(client) & FL_ONGROUND) || GetEntPropEnt(client, Prop_Send, "m_hGroundEntity") != -1;
-	if(((pressed & IN_JUMP) && !(buttons & IN_DUCK) && ground && !TF2_IsPlayerInCondition(client, TFCond_Dazed)) || airDash > LastAirDash[client])
+	if(((pressed & IN_JUMP) && !(buttons & IN_DUCK) && LastGround[client] && !TF2_IsPlayerInCondition(client, TFCond_Dazed)) || airDash > LastAirDash[client])
 		FF2R_EmitBossSoundToAll("sound_action_jump", client, _, client, _, SNDLEVEL_TRAFFIC);
 	
 	LastAirDash[client] = airDash;
 	LastButtons[client] = buttons;
+	LastGround[client] = ground;	// After a jump the boss is in midair already, so the one before counts
 	
 	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
 	if(weapon != -1 && HasEntProp(weapon, Prop_Send, "m_flNextPrimaryAttack"))
@@ -1574,7 +1624,14 @@ void Rage_Picture(int client, ConfigData cfg)
 	}
 	
 	// Not GetTarget, who the boss just killed can see it too
-	int only = chosen[Group_Target] ? GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid")) : 0;
+	int only;
+	if(chosen[Group_Target])
+	{
+		if(JustKilledTick[client] == GetGameTickCount())
+			only = JustKilled[client];
+		else
+			only = GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid"));
+	}
 	int team = GetClientTeam(client);
 	float distance = cfg.GetFloat("distance");
 	distance *= distance;
@@ -1647,7 +1704,9 @@ void ShowPicture(int client, ConfigData cfg, const int[] players, int count)
 		int target = players[i];
 		delete PictureTimer[target];
 		PictureTimer[target] = CreateTimer(duration, Timer_EndPicture, target);
+		PictureBy[target] = client;
 		PictureMuffled[target] = cfg.GetBool("muffle", false);
+		PictureKillTick[target] = GetClientHealth(target) < 1 ? GetGameTickCount() : 0;
 		
 		SetVariantString(file);
 		AcceptEntityInput(target, "SetScriptOverlayMaterial", target, target);
@@ -1664,6 +1723,16 @@ void ShowPicture(int client, ConfigData cfg, const int[] players, int count)
 		msg.WriteByte(0);
 		msg.WriteByte(255);
 		EndMessage();
+	}
+}
+
+// Nobody keeps a picture of a boss who isn't one anymore, such as in the next round
+void EndPictures(int client)
+{
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(PictureTimer[target] && PictureBy[target] == client)
+			TriggerTimer(PictureTimer[target]);
 	}
 }
 
