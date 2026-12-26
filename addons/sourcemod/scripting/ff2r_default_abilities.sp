@@ -411,6 +411,7 @@ float SpecialUber[MAXTF2PLAYERS];
 
 Handle OverlayTimer[MAXTF2PLAYERS];
 int OverlayBy[MAXTF2PLAYERS];	// The boss whose overlay this player sees
+char OverlayFile[MAXTF2PLAYERS][PLATFORM_MAX_PATH];	// The overlay that was put there
 bool OverlayMuffled[MAXTF2PLAYERS];
 
 bool PlayerSuicide[MAXTF2PLAYERS];
@@ -1479,6 +1480,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 				AcceptEntityInput(target, "SetScriptOverlayMaterial", target, target);
 				OverlayTimer[target] = CreateTimer(duration, Timer_RemoveOverlay, target);
 				OverlayBy[target] = client;
+				strcopy(OverlayFile[target], sizeof(OverlayFile[]), file);
 				
 				if(blind)
 					victim[victims++] = target;
@@ -2361,6 +2363,7 @@ void Rage_TradeSpam(int client, ConfigData cfg, const char[] ability, int phase)
 			
 			OverlayTimer[target] = CreateTimer(duration, Timer_RemoveOverlay, target);
 			OverlayBy[target] = client;
+			strcopy(OverlayFile[target], sizeof(OverlayFile[]), temp);
 			
 			victim[victims++] = target;
 			
@@ -2997,6 +3000,12 @@ Action Timer_RemoveOverlay(Handle timer, int client)
 	
 	if(IsClientInGame(client))
 	{
+		// A newer picture of another plugin stays
+		char current[PLATFORM_MAX_PATH];
+		GetEntPropString(client, Prop_Send, "m_szScriptOverlayMaterial", current, sizeof(current));
+		if(!StrEqual(current, OverlayFile[client], false))
+			return Plugin_Continue;
+		
 		SetVariantString("");
 		AcceptEntityInput(client, "SetScriptOverlayMaterial", client, client);
 	}
