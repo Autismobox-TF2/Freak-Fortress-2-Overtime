@@ -2714,7 +2714,7 @@ int Bosses_GetRandomSoundCfg(ConfigMap full, const char[] section, SoundEnum sou
 		int entries = snap.Length;
 		int[] list = new int[entries];
 		char buffer[PLATFORM_MAX_PATH];
-		bool number = IsCharNumeric(required[0]);
+		bool number = IsCharNumeric(required[0]) || (required[0] == '-' && IsCharNumeric(required[1]));	// Slot -1 is losing a life
 		int num = StringToInt(required);
 		for(int i; i < entries; i++)
 		{
