@@ -109,7 +109,7 @@
 	{
 		"slot"				"0"			// Ability slot
 		"amount"			"n/3 + 1"	// Amount of minions (Can be a formula)
-		"limit"				"0"			// Max minions alive on the boss's team. 0 means no limit (Can be a formula)
+		"limit"				"0"			// Spawns nobody while this many minions are alive on the boss's team. 0 means no limit (Can be a formula)
 		"killed"			"false"		// If to only revive the player the boss just killed, where they died. For a kill slot
 		"killed within"		"0.0"		// Max time since the last kill with "killed" in other slots. Each kill works once. 0 means no limit
 		"sentry"			"false"		// If a dead player spawns at each of the boss's upgraded sentry guns. Uses up the sentry gun and ignores the slot

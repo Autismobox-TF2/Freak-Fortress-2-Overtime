@@ -39,7 +39,7 @@
 		"slot"			"0"						// Ability slot
 		"damage"		"100.0"					// Damage to the first enemy
 		"multiply"		"0.66"					// Damage multiplier of consecutive jumps
-		"distance"		"1000.0"				// Max distance between two enemies
+		"distance"		"1000.0"				// Max distance of each jump, including the first
 		"players"		"0"						// Most enemies it can hit. 0 means no limit
 		"sight"			"false"					// If walls block the lightning
 		"target"		"false"					// If it starts at the boss's target. Does nothing without a target

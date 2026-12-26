@@ -145,7 +145,7 @@
 		"delay"			"3.0"		// Delay after using rage
 		"amount"		"20.0"		// Rage per second
 		"ground"		"false"		// If the boss has to be on the ground
-		"health"		"0.0"		// Health fraction below which rage regenerates faster, such as 0.5 for half
+		"health"		"0.0"		// Health fraction below which "delay" is shorter, such as 0.5 for half
 		"faster"		"2.0"		// Divides the delay at low health. 2.0 halves it
 		
 		"low"			""			// Lowest slot to activate at low health. Uses "high" if left blank
