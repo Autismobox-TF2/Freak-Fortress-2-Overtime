@@ -738,7 +738,7 @@
 				{
 					"name": "damage",
 					"example": "60.0",
-					"description": "Damage. Doesn't change spells",
+					"description": "Damage. Doesn't change spells. If left blank, rockets and pipes deal 60, energy balls deal none and others use their default",
 					"type": "number"
 				},
 				{
