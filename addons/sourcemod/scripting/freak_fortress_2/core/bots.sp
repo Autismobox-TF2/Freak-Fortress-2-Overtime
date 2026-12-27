@@ -107,12 +107,70 @@ static Action Bots_VScriptEvent(Event event, const char[] name, bool dontBroadca
 		return Plugin_Continue;
 	
 	event.GetString("event", buffer, sizeof(buffer));
+	if(StrEqual(buffer, "botinside"))
+	{
+		char points[256];
+		event.GetString("points", points, sizeof(points));
+		if(Bots_IsInsideTrigger(event.GetInt("trigger"), points))
+		{
+			SetVariantString("::_FF2_BotInside <- true");
+			AcceptEntityInput(0, "RunScriptCode");
+		}
+		
+		return Plugin_Handled;
+	}
+	
 	if(!StrEqual(buffer, "botpath"))
 		return Plugin_Continue;
 	
 	FoundType = event.GetInt("type");
 	event.GetString("path", FoundPath, sizeof(FoundPath));
 	return Plugin_Handled;
+}
+
+/**
+ * If someone who stands on most of the points would touch a trigger
+ */
+static bool Bots_IsInsideTrigger(int entity, const char[] points)
+{
+	int count, inside, pos;
+	float start[3], end[3];
+	while((pos = Bots_ReadPoint(points, pos, start)) != -1)
+	{
+		start[2] += 1.0;
+		end = start;
+		end[2] += 70.0;
+		
+		Handle trace = TR_ClipRayToEntityEx(start, end, MASK_ALL, RayType_EndPoint, entity);
+		if(TR_DidHit(trace))
+			inside++;
+		
+		delete trace;
+		count++;
+	}
+	
+	return inside * 2 > count;
+}
+
+/**
+ * Reads "x y z " from a text
+ * 
+ * @return	Where the next point starts, -1 if there is no point
+ */
+static int Bots_ReadPoint(const char[] text, int pos, float point[3])
+{
+	for(int i; i < 3; i++)
+	{
+		char number[12];
+		int length = SplitString(text[pos], " ", number, sizeof(number));
+		if(length == -1)
+			return -1;
+		
+		point[i] = StringToFloat(number);
+		pos += length;
+	}
+	
+	return pos;
 }
 
 static bool Bots_IsHunting(int client)
@@ -534,30 +592,8 @@ static int Bots_FindPath(int client, int target)
 	if(FoundType == BotPath_Found)
 	{
 		int pos;
-		while(StepCount[client] < BOT_STEPS)
+		while(StepCount[client] < BOT_STEPS && (pos = Bots_ReadPoint(FoundPath, pos, Steps[client][StepCount[client]])) != -1)
 		{
-			char number[3][12];
-			bool found = true;
-			for(int i; i < 3; i++)
-			{
-				int length = SplitString(FoundPath[pos], " ", number[i], sizeof(number[]));
-				if(length == -1)
-				{
-					found = false;
-					break;
-				}
-				
-				pos += length;
-			}
-			
-			if(!found)
-				break;
-			
-			for(int i; i < 3; i++)
-			{
-				Steps[client][StepCount[client]][i] = StringToFloat(number[i]);
-			}
-			
 			StepCount[client]++;
 		}
 	}

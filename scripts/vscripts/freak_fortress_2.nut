@@ -116,32 +116,65 @@ function _FF2_BotStep(hFrom, hTo, iDir, vecFrom)
 	return Vector(vecMin.x, flValue, 0.0)
 }
 
-_FF2_BotDangers <- []
+_FF2_BotDangers <- {}
 _FF2_BotDangersAt <- -1.0
+_FF2_BotInside <- false
 
 // The areas in which the map hurts players a lot, such as pits, by trigger
 function _FF2_GetBotDangers()
 {
-	// The entities are new after a round restart
+	// The time starts over on a new map
 	if(_FF2_BotDangersAt >= 0.0 && Time() >= _FF2_BotDangersAt && Time() < _FF2_BotDangersAt + 5.0)
 		return _FF2_BotDangers
 
 	_FF2_BotDangersAt = Time()
-	_FF2_BotDangers.clear()
 
+	local tDangers = {}
 	local hTrigger = null
 	while((hTrigger = Entities.FindByClassname(hTrigger, "trigger_hurt")) != null)
 	{
-		if(NetProps.GetPropFloat(hTrigger, "m_flDamage") < 20.0)
+		// It has to hurt players (1) or everything (64)
+		if(NetProps.GetPropFloat(hTrigger, "m_flDamage") < 20.0 || !(NetProps.GetPropInt(hTrigger, "m_spawnflags") & 65))
 			continue
 
-		local tAreas = {}
-		NavMesh.GetNavAreasOverlappingEntityExtent(hTrigger, tAreas)
-		if(tAreas.len() > 0)
-			_FF2_BotDangers.append({trigger = hTrigger, areas = tAreas})
+		// Only look for the areas again when it moved
+		local strPos = hTrigger.GetOrigin().ToKVString() + " " + hTrigger.GetAbsAngles().ToKVString()
+		if((hTrigger in _FF2_BotDangers) && _FF2_BotDangers[hTrigger].pos == strPos)
+			tDangers[hTrigger] <- _FF2_BotDangers[hTrigger]
+		else
+			tDangers[hTrigger] <- {pos = strPos, areas = _FF2_GetBotDangerAreas(hTrigger)}
 	}
 
-	return _FF2_BotDangers
+	_FF2_BotDangers = tDangers
+	return tDangers
+}
+
+function _FF2_GetBotDangerAreas(hTrigger)
+{
+	// These only overlap the box around the trigger
+	local tAreas = {}
+	NavMesh.GetNavAreasOverlappingEntityExtent(hTrigger, tAreas)
+
+	local aInside = []
+	foreach(hArea in tAreas)
+	{
+		// The middle, and halfway to each corner
+		local vecCenter = hArea.GetCenter()
+		local strPoints = format("%.0f %.0f %.0f ", vecCenter.x, vecCenter.y, hArea.GetZ(vecCenter))
+		for(local i = 0; i < 4; i++)
+		{
+			local vecPoint = (vecCenter + hArea.GetCorner(i)) * 0.5
+			strPoints += format("%.0f %.0f %.0f ", vecPoint.x, vecPoint.y, hArea.GetZ(vecPoint))
+		}
+
+		// The plugin sets _FF2_BotInside when most of these points are in the shape of the trigger
+		_FF2_BotInside = false
+		_FF2_CallPawn("botinside", {trigger = hTrigger.entindex(), points = strPoints})
+		if(_FF2_BotInside)
+			aInside.append(hArea)
+	}
+
+	return aInside
 }
 
 // If a trigger can hurt a team now
@@ -166,39 +199,31 @@ function _FF2_BotAreas(hStart, hGoal, vecGoal, iTeam, tAreas)
 {
 	local iBlocked = 1	// TF_NAV_BLOCKED
 	local aMarked = []
-	local bResult = true
-	local bInside = false
 
-	foreach(tDanger in _FF2_GetBotDangers())
+	foreach(hTrigger, tDanger in _FF2_GetBotDangers())
 	{
-		if(!_FF2_IsBotDanger(tDanger.trigger, iTeam))
+		// A bot that is already in it has to get out
+		if(tDanger.areas.len() < 1 || !_FF2_IsBotDanger(hTrigger, iTeam) || tDanger.areas.find(hStart) != null)
 			continue
+
+		if(tDanger.areas.find(hGoal) != null)
+			return false
 
 		foreach(hArea in tDanger.areas)
 		{
-			if(hArea == hGoal)
-				bResult = false
-			else if(hArea == hStart)
-				bInside = true
-			else if(!hArea.HasAttributeTF(iBlocked))
+			if(!hArea.HasAttributeTF(iBlocked))
 				aMarked.append(hArea)
 		}
 	}
 
 	// TF2's own bots use the same areas, so only mark them for this search
-	if(bInside)
-		aMarked.clear()
+	foreach(hArea in aMarked)
+		hArea.SetAttributeTF(iBlocked)
 
-	if(bResult)
-	{
-		foreach(hArea in aMarked)
-			hArea.SetAttributeTF(iBlocked)
+	local bResult = NavMesh.GetNavAreasFromBuildPath(hStart, hGoal, vecGoal, 0.0, iTeam, false, tAreas)
 
-		bResult = NavMesh.GetNavAreasFromBuildPath(hStart, hGoal, vecGoal, 0.0, iTeam, false, tAreas)
-
-		foreach(hArea in aMarked)
-			hArea.ClearAttributeTF(iBlocked)
-	}
+	foreach(hArea in aMarked)
+		hArea.ClearAttributeTF(iBlocked)
 
 	return bResult
 }
