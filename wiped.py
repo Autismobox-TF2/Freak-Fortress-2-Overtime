@@ -45,7 +45,7 @@ def go(when):
     for new in ('',NEW) if not os.environ.get('ONLY') else ():
         say('picture of a sound, 3 seconds'+(', with a newer picture' if new else '')); show(x(.5,f'cc_scr {A} none',f'cc_snd {b} sound_pic',f'cc_scr {A}')); new and show(x(.2,f'cc_scr {A} {new}')); time.sleep(4); show(x(.3,f'cc_scr {A}'))
     for new in ('',NEW) if os.environ.get('ONLY')!='hit' else ():
-        say('swallow'+(', with a newer picture' if new else '')); x(.2,f'cc_scr {A} none',f'cc_slot {b} 31',f'cc_near {A} {b}'); show(x(.2,f'cc_state {A}',f'cc_state {b}',f'cc_scr {A}')); new and show(x(.2,f'cc_scr {A} {new}')); time.sleep(11); show(x(.3,f'cc_scr {A}'))
+        say('swallow'+(', with a newer picture' if new else '')); x(.2,f'cc_scr {A} none',f'cc_slot {b} 31',f'cc_near {A} {b}',f'cc_move {A} -20'); show(x(.2,f'cc_state {A}',f'cc_state {b}',f'cc_scr {A}')); new and show(x(.2,f'cc_scr {A} {new}')); time.sleep(11); show(x(.3,f'cc_scr {A}'))
     if os.environ.get('ONLY')=='swallow': return
     say('aggressive setting: a death still takes any picture away'); x(.2,'ff2_aggressive_overlay 1'); show(x(.2,f'cc_scr {B} {NEW}',f'cc_hit {A} {b}')); x(.5,f'cc_kill {B} {b}'); time.sleep(1); show(x(.3,f'cc_scr {B}')); x(.2,'ff2_aggressive_overlay 0')
     x(.2,f'cc_scr {A} none',f'cc_scr {b} none'); cc.make(b,'cc_sea'); time.sleep(1); say('water arena that ends, one player with a newer picture'); show(x(.3,f'cc_scr {A}',f'cc_scr {A} {NEW}',f'cc_scr {b}')); cc.make(b,'cc_hit'); time.sleep(1); show(x(.3,f'cc_scr {A}',f'cc_scr {b}'))
