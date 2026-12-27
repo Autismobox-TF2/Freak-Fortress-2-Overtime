@@ -120,7 +120,7 @@ static void Database_QueryCallback(Database db, any data, int numQueries, DBResu
 		int length2 = results[0].FieldCount;
 		for(int a; a < length2; a++)
 		{
-			results[0].FetchString(1, buffer, sizeof(buffer));
+			results[0].FetchString(a, buffer, sizeof(buffer));
 			PrintToServer("%d-%d '%s'", i, a, buffer);
 		}
 	}
@@ -245,7 +245,7 @@ static void Database_ClientSetup(Database db, int userid, int numQueries, DBResu
 		{
 			DataBase.Execute(tr, Database_Success, Database_Fail);
 		}
-		else if(IsClientInGame(client) && StartTime[client] > GetEngineTime() + 120.0)	// Slow databases, notify the player
+		else if(IsClientInGame(client) && GetEngineTime() > StartTime[client] + 120.0)	// Slow databases, notify the player
 		{
 			FPrintToChat(client, "%t", "Preference Updated");
 		}
