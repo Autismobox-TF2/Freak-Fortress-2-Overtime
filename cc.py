@@ -1,0 +1,133 @@
+"""cc.py [case...]: tests the fixes of "Check FF2R code for bugs" on server #5, on main and on the branch's own build. Start through using.py. Puts the server back."""
+import os,re,signal,subprocess as S,sys,time,json
+os.chdir(os.path.expanduser('~/ff2-staging/codecheck')); C=os.environ['FF2_SERVER']; T='/home/container/tf/addons/sourcemod'
+P='plugins/freak_fortress_2.smx'; D='plugins/ff2r_default_abilities.smx'; M='plugins/ff2r_minion_abilities.smx'; L='data/freak_fortress_2/characters.cfg'
+FN=json.load(open('fn.json')); BOSS=[f[:-4] for f in os.listdir('cfg') if f.startswith('cc_')]
+def put(src,dst): S.run(f"docker exec -i {C} sh -c 'cat > {T}/{dst}.t && mv {T}/{dst}.t {T}/{dst}' < {src}",shell=True,check=True)
+def x(t,*c): return S.run(['python3','../con.py',str(t),*c],capture_output=True,text=True,timeout=120).stdout
+def test(t,*c,also=None):
+    o=[l for l in x(t,*c).split('\n') if ('[TEST]' in l or also and re.search(also,l)) and not l.startswith('cc_')]
+    print('  ','\n   '.join(l[:420] for l in o),flush=True); return '\n'.join(o)
+def errs(): return S.run(['docker','exec',C,'sh','-c',f'cat {T}/logs/errors_*'],capture_output=True,text=True).stdout.split('\n')
+def alive(): return '[TEST]' in x(1,'cc_watch')
+def players():
+    o=x(1,'cc_who'); b=int(re.search(r'boss=(\d+)',o)[1]) if 'boss=' in o else 0; r=re.search(r'round=(\d+)',o)
+    return int(r[1]) if r else -1,b,{int(a):(int(t),g) for a,t,al,g in re.findall(r'TEST\] (\d+) .*? class \d+ team (\d) alive (\d) hp \S+ cfg (\S+)',o) if al=='1'},o
+now={}
+def bots(reds=8): x(1,'tf_allow_server_hibernation 0','sv_cheats 1','tf_bot_quota 0','mp_autoteambalance 0','mp_teams_unbalance_limit 0','ff2_game_raids 0'); x(1,*['bot -team red -class soldier']*reds,'bot -team blue -class medic')
+def round():
+    x(1,'mp_waitingforplayers_cancel 1')
+    for i in range(40):
+        r,b,p,o=players()
+        if r==7 and b: break
+        time.sleep(1)
+    print('   round',r,'boss',b,{k:v[1] for k,v in p.items() if v[1]!='-'},flush=True); return b,p
+def build(core='main',default='main-def',minion=None,map='arena_lumberyard',team=3,play=True):
+    global F,now; F=FN[core]; want=(core,default,minion)
+    if now.get('b')!=want:
+        put(f'smx/{core}.smx',P); put(f'smx/{default}.smx',D)
+        if minion: put(f'smx/{minion}.smx',M)
+        x(2,'sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2'); now['b']=want
+    x(6,f'changelevel {map}'); time.sleep(5); x(1,'sm plugins unload cc_test','sm plugins load cc_test',f'ff2_game_bossteam {team}')
+    if play: bots(); b=round()[0]; time.sleep(3); return b
+def idx(): return {b:int(i) for i,b in re.findall(r'index (\d+) (\S+)',x(1,'cc_bosses'))}
+def uid(c): return f'#{re.search(r"# *(\d+) +.*?", "")}'
+def make(b,cfg,clear=True):
+    """only client b is a boss"""
+    r,_,p,o=players(); I=idx(); names=dict(re.findall(r'TEST\] (\d+) (.*?) class',o))
+    c=[f'ff2_makeboss "{names[str(i)]}"' for i,(t,g) in p.items() if g!='-'] if clear else []
+    x(1,*c,f'ff2_makeboss "{names[str(b)]}" "#{I[cfg]}"'); time.sleep(1); return I
+def f(n): return F[n]
+def others(b): return [i for i,(t,g) in players()[2].items() if g=='-' and i!=b]
+# ---- cases, each gets a running round with boss b
+def modifier_by_name(b): x(0,'cc_pages 1'); test(2,'cc_as 2 "say /ff2_modifier Lunatic"','cc_as 2 "say /ff2_modifier Insane"')
+def modifier_chance(b): make(b,'cc_multi'); test(2,'ff2_pref_special 0.3',f'cc_diff {b} 400 "{f("Preference_ApplyDifficulty")}"','ff2_pref_special 0')
+def party(b,I): # client 2 starts a party for cc_lead
+    x(1,'cc_as 2 "say /ff2_boss"',f'cc_menu "{f("BossMenuH")}" 2 0 {I["cc_lead"]}',f'cc_menu "{f("BossMenuH")}" 2 0 2',f'cc_menu "{f("CreatePartyH")}" 2 0 {I["cc_lead"]}',f'cc_menu "{f("PartyMenuH")}" 2 0 {I["cc_second"]}')
+def kick(c): o=players()[3]; n=re.search(rf'TEST\] {c} (.*?) class',o)[1]; x(2,f'kick "{n}"')
+def party_leader_left(b):
+    I=idx(); party(b,I); test(1,f'cc_menu "{f("PartyInviteH")}" 2 0 u3','cc_as 3 "say /ff2_boss"'); print('   - the leader leaves'); kick(2); test(1,'cc_as 3 "say /ff2_boss"')
+def party_invite_boss(b): I=idx(); party(b,I); x(1,f'cc_menu "{f("PartyInviteH")}" 2 0 u3'); test(1,'cc_as 3 "say /ff2_boss"')
+def old_party_invites(b):
+    I=idx(); party(b,I); x(1,f'cc_menu "{f("PartyInviteH")}" 2 0 u3'); print('   - the party was the boss, then the leader leaves'); x(1,f'cc_call freak_fortress_2.smx "{f("Preference_FinishParty")}" i2'); test(1,'cc_as 3 "say /ff2_boss"'); kick(2); test(1,'cc_as 3 "say /ff2_boss"')
+def new_player_settings(b):
+    get=[f'cc_call freak_fortress_2.smx "{f("Client.NoChanges.get")}" i2',f'cc_call freak_fortress_2.smx "{f("Client.GetLoadout")}" i2 o O']
+    test(1,f'cc_call freak_fortress_2.smx "{f("Client.NoChanges.set")}" i2 i1',f'cc_call freak_fortress_2.smx "{f("Client.SetLoadout")}" i2 sLoadoutOfOldPlayer',*get); kick(2); x(3,'bot -team red -class scout'); print('   - new player in the same place'); test(1,*get)
+def weapon_attribute_list(b): make(b,'cc_attr'); test(1,f'cc_attrs {b}')
+def boss_name_language(b):
+    make(b,'cc_lead'); o=others(b)[:2]; test(1,f'cc_lang {o[0]} de',f'cc_lang {o[1]} en'); test(2,'cc_text 1',f'cc_hurt {b} {o[0]} 5100','cc_text 0')
+def robots(b): o=others(b)[:2]; test(1,f'cc_lang {o[0]} de',f'cc_lang {o[1]} en','cc_text 1'); make(b,'cc_robot'); test(1,'cc_text 0')
+def robots(b): o=others(b)[:2]; n=re.search(rf'TEST\] {b} (.*?) class',players()[3])[1]; I=idx(); test(3,f'cc_lang {o[0]} de',f'cc_lang {o[1]} en','cc_text 1',f'ff2_makeboss "{n}" "#{I["cc_robot"]}"'); x(0,'cc_text 0')
+def health_bar_new_map(b):
+    test(1,'cc_bar'); print('   - next map during the round, boss on the other team'); build(now['b'][0],team=2); test(1,'cc_bar')
+def companion_whitelist(b):
+    I=idx(); a=others(b)[0]; x(1,f'cc_as {a} "ff2_boss #{I["cc_lead"]}"')
+    for c in others(b)[1:]: x(0,f'cc_as {c} "ff2_boss #{I["cc_multi"]}"')
+    print(f'   only {a} chose this boss')
+    for i in range(6):
+        make(b,'cc_multi'); make(b,'cc_lead'); print('   companion:',[k for k,v in players()[2].items() if v[1]=='cc_second'],flush=True)
+def ending_music(b):
+    make(b,'cc_lead'); x(0,f'cc_call freak_fortress_2.smx "{f("Client.MusicShuffle.set")}" i1 i1'); print('   - the round ends (this boss has halloween_boss_defeated, another one halloween_boss_escape)')
+    a=others(b)[0]; bs=[k for k,v in players()[2].items() if v[1]!='-']; test(4,*[f'cc_kill {k} {a}' for k in bs for _ in range(3)])
+def remove_500_points(b): test(1,f'cc_call freak_fortress_2.smx "{f("Client.Queue.set")}" i3 i1000','cc_pages 1',f'cc_menu "{f("Menu_AddPointsActionH")}" 2 6 u3 u3 u3 u3 u3 u3 u3',f'cc_call freak_fortress_2.smx "{f("Client.Queue.get")}" i3')
+def database_leftovers(b): test(3,'ff2_query "select 11, 22, 33"',f'cc_call freak_fortress_2.smx "{f("Ranking_ShouldUpdate")}" i2',also=r"0-\d '")
+def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; test(1,'cc_watch happy_birthday',*[f'cc_hurt {b} {a} 250']*4,f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0','cc_watch')
+def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; x(0,'cc_watch happy_birthday'); test(1,*[f'cc_hurt {b} {a} 250']*4,f'ff2test_rage {b}',f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0'); print(re.findall(r"heard.*",x(1,'cc_watch happy_birthday')))
+def spy_boss_voice(b): make(b,'cc_lead'); a=others(b)[0]; x(3,f'cc_class {a} 8'); x(4,f'cc_spy {a} {b}'); test(3,f'cc_voice {a}')
+def many_buildings(b): make(b,'cc_lead'); test(3,f'cc_build {b} 2 40',f'cc_slot {b} 11'); test(1,'cc_builds')
+def multimelee(b): make(b,'cc_multi'); test(1,f'cc_multi {b} {others(b)[0]} 200')
+def unlisted_models(b): make(b,'cc_model'); test(3,f'cc_fire {b}'); print('   server runs:',alive()); test(3,f'cc_kill {others(b)[0]} {b}'); print('   server runs:',alive())
+def remove_only_weapon(b): make(b,'cc_lead'); test(3,f'cc_weapons {b}',f'cc_slot {b} 12'); test(1.6,f'cc_slot {b} 13',f'cc_slot {b} 14',f'cc_weapons {b}'); test(4,f'cc_weapons {b}'); test(1,f'cc_weapons {b}')
+def boss_commands(b): n=re.search(rf'TEST\] {b} (.*?) class',players()[3])[1]; test(1,'ff2_checkboss #999',f'ff2_makeboss "{n}" #999',also='Invalid|Created|Exported|created|made')
+def folder_handle(b):
+    def n(): x(1,'sm_dump_handles cc_h.txt'); o=S.run(f"docker exec {C} sh -c 'cat /home/container/tf/cc_h.txt; rm -f /home/container/tf/cc_h.txt'",shell=True,capture_output=True,text=True).stdout; return sum(1 for l in o.split('\n') if 'freak_fortress_2.smx' in l and 'Directory' in l)
+    print('   open folders:',n()); x(3,*['ff2_unloadsubplugins','ff2_loadsubplugins']*3); print('   after loading the abilities 3 more times:',n())
+CV=['tf_arena_first_blood','tf_arena_use_queue','mp_forcecamera','mp_humans_must_join_team','mp_teams_unbalance_limit','mp_waitingforplayers_time']
+def cvs(): return re.findall(r'"((?:tf_|mp_)\w+)" (?:=|is) "([^"]*)"',x(1,*CV))
+def normal_map_settings(b): print('   on the arena map:',cvs()); x(6,'changelevel cp_badlands'); time.sleep(4); print('   on a normal map:',cvs())
+def dome_next_map(b):
+    make(b,'cc_multi'); test(6,'ff2_game_capture_dome 1','ff2_game_capture_dome_time 2',f'cc_call freak_fortress_2.smx "{f("Dome_Start")}"'); print('   - next map, a normal one'); x(6,'changelevel cp_badlands'); time.sleep(4)
+    x(1,'ff2_game_capture_dome 0','ff2_game_capture_dome_time 0','sm plugins unload cc_test','sm plugins load cc_test'); bots(4); x(1,'mp_waitingforplayers_cancel 1'); time.sleep(8); o=[c for c in players()[2]]; test(0,f'cc_build {o[0]} 2 3'); test(1,'cc_who'); test(3,'cc_builds'); test(1,'cc_who')
+CORE=['modifier-by-name','modifier-chance','remove-500-points','database-leftovers','boss-commands','weapon-attribute-list','full-rage-sound','boss-name-language','companion-whitelist','new-player-settings','folder-handle','party-leader-left','ending-music','health-bar-new-map','normal-map-settings','dome-next-map']
+DEF=['multimelee','remove-only-weapon','many-buildings']; BOTS=['party-invite-boss','old-party-invites']; ROB=['robots']; CRASH=['spy-boss-voice','unlisted-models']
+def do(case,b):
+    n=len(errs()); print(f'-- {case} {time.strftime("%T")}',flush=True)
+    try: globals()[case.replace('-','_')](b)
+    except Exception as e: print('   FAILED',repr(e)[:300],flush=True)
+    l=[re.sub(r'^L \S+ - \S+ ','',l)[:190] for l in errs()[n:] if l.strip() and 'issing file' not in l and 'Info (map' not in l and 'session' not in l]; print('   error log:',l[:9],flush=True)
+def fresh(b,**k):
+    r,b2,p,_=players(); return b2 if r==7 and b2 and len(p)>4 else build(*now['b'],**k)
+def main(want,when):
+    w=lambda l:[c for c in l if not want or c in want]
+    if 'before' in when:
+        print('##### BEFORE',flush=True)
+        for core,mi,L_ in (('main',None,w(CORE)+w(DEF)),('bots-main',None,w(BOTS)),('main','robot-main',w(ROB))):
+            b=None
+            for c in L_:
+                if b is None: b=build(core,'main-def',mi)
+                else: b=fresh(b)
+                do(c,b)
+        for c in w(CRASH): now.clear(); b=build(); do(c,b); up()
+    if 'after' in when:
+        for c in w(CORE+DEF+BOTS+ROB+CRASH):
+            print('##### AFTER',c,flush=True)
+            a=('main',c) if c in DEF+['unlisted-models'] else ('bots-'+c,'main-def') if c in BOTS else ('boss-name-language','main-def','robot-boss-name-language') if c in ROB else (c,'main-def')
+            do(c,build(*a))
+def up():
+    for i in range(30):
+        if alive(): return
+        time.sleep(3)
+    print('   server is down, starting it'); S.run(['docker','start',C]); time.sleep(40)
+if __name__=='__main__':
+    keep={P:'k_core',D:'k_def',M:'k_min',L:'k_list','plugins/ff2r_weapon_abilities.smx':'k_wep'}
+    for k,v in keep.items(): S.run(f"docker exec {C} cat {T}/{k} > {v}",shell=True,check=True); assert os.path.getsize(v)>20
+    signal.signal(signal.SIGTERM,signal.default_int_handler); a=sys.argv[1:]; when=[z for z in a if z in('before','after')] or ['before','after']
+    try:
+        for b in BOSS: put(f'cfg/{b}.cfg',f'configs/freak_fortress_2/{b}.cfg')
+        put('cfg/characters.cfg',L); put('cc_test.smx','plugins/cc_test.smx'); main([z for z in a if z not in when],when)
+    finally:
+        up()
+        for k,v in keep.items(): put(v,k)
+        S.run(['docker','exec',C,'sh','-c',f'cd {T}; rm -f plugins/cc_test.smx configs/freak_fortress_2/cc_*.cfg'])
+        x(3,'sm plugins unload cc_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','ff2_game_capture_dome 0','ff2_game_capture_dome_time 0','ff2_game_bossteam 3','ff2_pref_special 0','ff2_game_raids 0.02','tf_bot_quota 0','bot_kick all','changelevel arena_lumberyard')
+        print(S.run(['docker','exec','-w',T,C,'md5sum',*keep],capture_output=True,text=True).stdout,S.run(['md5sum',*keep.values()],capture_output=True,text=True).stdout,'RESTORED',flush=True)

@@ -1,0 +1,145 @@
+#include <sourcemod>
+#include <sdktools>
+#include <sdkhooks>
+#include <tf2_stocks>
+#include <cfgmap>
+#include <ff2r>
+#include <tf2attributes>
+#pragma semicolon 1
+#pragma newdecls required
+public Plugin myinfo = { name = "FF2R Code Check Tests", author = "FF2 test", description = "", version = "1" };
+
+
+int Vo, Sounds; char Watch[64]; bool ShowText, ShowPages = true;
+public void OnPluginStart()
+{
+	RegServerCmd("cc_call", C_Call); RegServerCmd("cc_menu", C_Menu); RegServerCmd("cc_as", C_As);
+	RegServerCmd("cc_who", C_Who); RegServerCmd("cc_bosses", C_Bosses); RegServerCmd("cc_attrs", C_Attrs);
+	RegServerCmd("cc_diff", C_Diff); RegServerCmd("cc_hurt", C_Hurt); RegServerCmd("cc_watch", C_Watch);
+	RegServerCmd("cc_build", C_Build); RegServerCmd("cc_builds", C_Builds); RegServerCmd("cc_multi", C_Multi);
+	RegServerCmd("cc_key", C_Key); RegServerCmd("cc_set", C_Set); RegServerCmd("cc_spy", C_Spy); RegServerCmd("cc_voice", C_Voice);
+	RegServerCmd("cc_text", C_Text); RegServerCmd("cc_lang", C_Lang); RegServerCmd("cc_bar", C_Bar); RegServerCmd("cc_slot", C_Slot);
+	RegServerCmd("cc_weapons", C_Weapons); RegServerCmd("cc_pages", C_Pages); RegServerCmd("cc_fire", C_Fire); RegServerCmd("cc_kill", C_Kill);
+	RegServerCmd("cc_class", C_Class); RegServerCmd("cc_near", C_Near);
+	HookUserMessage(GetUserMessageId("HudNotifyCustom"), Msg_Hud);
+	HookUserMessage(GetUserMessageId("SayText2"), Msg_Say);
+	AddNormalSoundHook(Hook_Sound);
+}
+Handle Core(const char[] f = "freak_fortress_2.smx") { return FindPluginByFile(f); }
+// cc_call <plugin file> <function> <args: iN, fN, sTEXT, o (text out), O size of it>
+Action C_Call(int args)
+{
+	char file[64], fn[96], a[16][128], out[256]; GetCmdArg(1, file, sizeof(file)); GetCmdArg(2, fn, sizeof(fn));
+	Handle p = Core(file); Function f = p ? GetFunctionByName(p, fn) : INVALID_FUNCTION;
+	if(f == INVALID_FUNCTION) { PrintToServer("[TEST] no function %s", fn); return Plugin_Handled; }
+	Call_StartFunction(p, f);
+	for(int i = 3; i <= args && i < 19; i++)
+	{
+		int n = i - 3; GetCmdArg(i, a[n], sizeof(a[]));
+		switch(a[n][0])
+		{
+			case 'i': Call_PushCell(StringToInt(a[n][1]));
+			case 'f': Call_PushFloat(StringToFloat(a[n][1]));
+			case 's': Call_PushString(a[n][1]);
+			case 'o': Call_PushStringEx(out, sizeof(out), 0, SM_PARAM_COPYBACK);
+			case 'O': Call_PushCell(sizeof(out));
+		}
+	}
+	int r, e = Call_Finish(r);
+	PrintToServer("[TEST] %s = %d '%s' error %d", fn, r, out, e); return Plugin_Handled;
+}
+int DummyH(Menu m, MenuAction a, int b, int c) { return 0; }
+// cc_menu <handler> <client> <choice> <info>...
+Action C_Menu(int args)
+{
+	char fn[96], k[64]; GetCmdArg(1, fn, sizeof(fn)); int c = GetCmdArgInt(2), ch = GetCmdArgInt(3);
+	Function f = GetFunctionByName(Core(), fn); if(f == INVALID_FUNCTION) { PrintToServer("[TEST] no function %s", fn); return Plugin_Handled; }
+	Menu m = new Menu(DummyH);
+	for(int i = 4; i <= args; i++) { GetCmdArg(i, k, sizeof(k)); if(k[0] == 'u' && k[1] >= '0' && k[1] <= '9') IntToString(GetClientUserId(StringToInt(k[1])), k, sizeof(k)); m.AddItem(k, k); }
+	Call_StartFunction(Core(), f); Call_PushCell(m); Call_PushCell(MenuAction_Select); Call_PushCell(c); Call_PushCell(ch); int r, e = Call_Finish(r);
+	if(e) PrintToServer("[TEST] menu error %d", e);
+	delete m; return Plugin_Handled;
+}
+Action C_As(int args) { char s[256]; int c = GetCmdArgInt(1); GetCmdArg(2, s, sizeof(s)); FakeClientCommand(c, "%s", s); return Plugin_Handled; }
+Action C_Pages(int args) { ShowPages = GetCmdArgInt(1) != 0; return Plugin_Handled; }
+public void FF2R_OnMenuPagePost(int client, const char[] name, Menu menu)
+{
+	if(!ShowPages) return;
+	char t[512], i[64], d[128], line[900]; menu.GetTitle(t, sizeof(t)); ReplaceString(t, sizeof(t), "\n", " / ");
+	for(int n; n < menu.ItemCount && n < 9; n++) { int st; menu.GetItem(n, i, sizeof(i), st, d, sizeof(d)); ReplaceString(d, sizeof(d), "\n", ""); Format(line, sizeof(line), "%s | %s", line, d); }
+	PrintToServer("[TEST] page %s for %N: '%s'%s", name, client, t, line);
+}
+public Action FF2R_OnMusicStart(int client, FF2RMusicInfo info) { if(client <= 3) PrintToServer("[TEST] music for %d: %s", client, info.path); return Plugin_Continue; }
+Action C_Who(int args)
+{
+	int b; char n[64]; for(int c = 1; c <= MaxClients; c++) if(IsClientInGame(c) && FF2R_GetBossData(c)) b = c;
+	PrintToServer("[TEST] round=%d boss=%d", GameRules_GetRoundState(), b);
+	for(int c = 1; c <= MaxClients; c++) if(IsClientInGame(c)) { BossData d = FF2R_GetBossData(c); n = "-"; if(d) d.GetString("filename", n, sizeof(n)); PrintToServer("[TEST] %d %N class %d team %d alive %d hp %d cfg %s", c, c, TF2_GetPlayerClass(c), GetClientTeam(c), IsPlayerAlive(c), GetClientHealth(c), n); }
+	return Plugin_Handled;
+}
+Action C_Bosses(int args) { char n[64]; for(int i; i < FF2R_GetSpecialCount(); i++) { BossData d = FF2R_GetSpecialData(i); n = "?"; if(d) d.GetString("filename", n, sizeof(n)); PrintToServer("[TEST] index %d %s", i, n); } return Plugin_Handled; }
+Action C_Attrs(int args)
+{
+	int c = GetCmdArgInt(1);
+	for(int s; s < 48; s++)
+	{
+		int w = GetEntPropEnt(c, Prop_Send, "m_hMyWeapons", s); if(w == -1) continue;
+		char cl[64], l[900]; GetEntityClassname(w, cl, sizeof(cl)); int n;
+		for(int a = 1; a < 900; a++) { Address x = TF2Attrib_GetByDefIndex(w, a); if(x != Address_Null) { n++; Format(l, sizeof(l), "%s %d=%.3g", l, a, TF2Attrib_GetValue(x)); } }
+		PrintToServer("[TEST] %s index %d: %d attributes:%s", cl, GetEntProp(w, Prop_Send, "m_iItemDefinitionIndex"), n, l);
+	}
+	return Plugin_Handled;
+}
+Action C_Diff(int args)
+{
+	int c = GetCmdArgInt(1), t = GetCmdArgInt(2), n; char fn[96], s[128]; GetCmdArg(3, fn, sizeof(fn)); Function f = GetFunctionByName(Core(), fn);
+	for(int i; i < t; i++)
+	{
+		BossData b = FF2R_GetBossData(c); b.SetString("name", "X"); b.SetInt("maxhealth", 1000);
+		for(int k = 1; k >= 0; k--) { Call_StartFunction(Core(), f); Call_PushCell(c); Call_PushCell(c); Call_PushCell(k); Call_Finish(); }
+		b.GetString("name", s, sizeof(s)); if(StrContains(s, "[") != -1) n++;
+	}
+	PrintToServer("[TEST] %d of %d rounds had a modifier", n, t); return Plugin_Handled;
+}
+Action C_Hurt(int args) { int v = GetCmdArgInt(1), a = GetCmdArgInt(2); SDKHooks_TakeDamage(v, a, a, GetCmdArgFloat(3), DMG_CLUB|DMG_PREVENT_PHYSICS_FORCE); PrintToServer("[TEST] %N has %d health", v, GetClientHealth(v)); return Plugin_Handled; }
+Action C_Watch(int args) { if(args) { GetCmdArg(1, Watch, sizeof(Watch)); Sounds = 0; } PrintToServer("[TEST] '%s' heard %d times", Watch, Sounds); return Plugin_Handled; }
+Action Hook_Sound(int clients[MAXPLAYERS], int &n, char s[PLATFORM_MAX_PATH], int &e, int &ch, float &v, int &l, int &p, int &f, char se[PLATFORM_MAX_PATH], int &seed) { if(Watch[0] && StrContains(s, Watch) != -1) Sounds++; Vo++; return Plugin_Continue; }
+Action C_Build(int args)
+{
+	int b = GetCmdArgInt(1), t = GetCmdArgInt(2), n = GetCmdArgInt(3); float p[3]; GetClientAbsOrigin(b, p);
+	for(int i; i < n; i++) { int e = CreateEntityByName("obj_dispenser"); if(e == -1) break; float q[3]; q = p; q[0] += float(i % 8) * 20.0 - 80.0; q[1] += float(i / 8) * 20.0 - 80.0; DispatchKeyValueInt(e, "teamnum", t); DispatchKeyValueVector(e, "origin", q); DispatchSpawn(e); SetEntProp(e, Prop_Send, "m_iTeamNum", t); }
+	return C_Builds(0);
+}
+Action C_Builds(int args) { int e = -1, n, o; char hp[256]; while((e = FindEntityByClassname(e, "obj_*")) != -1) { n++; if(GetEntProp(e, Prop_Send, "m_bDisabled")) o++; if(n < 9) Format(hp, sizeof(hp), "%s %d", hp, GetEntProp(e, Prop_Send, "m_iHealth")); } PrintToServer("[TEST] %d buildings, %d stunned, health:%s", n, o, hp); return Plugin_Handled; }
+Action C_Multi(int args)
+{
+	int a = GetCmdArgInt(1), v = GetCmdArgInt(2), t = GetCmdArgInt(3); char out[600]; int seen[64], cnt[64], u;
+	for(int i; i < t; i++)
+	{
+		Event e = CreateEvent("player_death", true); e.SetInt("userid", GetClientUserId(v)); e.SetInt("attacker", GetClientUserId(a)); e.SetInt("death_flags", 32); e.Fire();
+		int w = GetEntPropEnt(a, Prop_Send, "m_hActiveWeapon"), x = w == -1 ? -1 : GetEntProp(w, Prop_Send, "m_iItemDefinitionIndex"), k; for(; k < u; k++) if(seen[k] == x) break; if(k == u) seen[u++] = x; cnt[k]++;
+	}
+	for(int k; k < u; k++) Format(out, sizeof(out), "%s item %d %dx,", out, seen[k], cnt[k]);
+	PrintToServer("[TEST] after %d kills:%s", t, out); return Plugin_Handled;
+}
+Action C_Key(int args) { char k[64], v[128]; GetCmdArg(2, k, sizeof(k)); BossData b = FF2R_GetBossData(GetCmdArgInt(1)); if(b) b.GetString(k, v, sizeof(v), "(missing)"); PrintToServer("[TEST] key %s = %s", k, v); return Plugin_Handled; }
+Action C_Set(int args) { char k[64], v[128]; GetCmdArg(2, k, sizeof(k)); GetCmdArg(3, v, sizeof(v)); FF2R_GetBossData(GetCmdArgInt(1)).SetString(k, v); return Plugin_Handled; }
+Action C_Class(int args) { int c = GetCmdArgInt(1); TF2_SetPlayerClass(c, view_as<TFClassType>(GetCmdArgInt(2))); TF2_RespawnPlayer(c); TF2_RegeneratePlayer(c); return Plugin_Handled; }
+Action C_Near(int args) { float p[3]; GetClientAbsOrigin(GetCmdArgInt(2), p); p[2] += 90.0; TeleportEntity(GetCmdArgInt(1), p); return Plugin_Handled; }
+Action C_Spy(int args) { int s = GetCmdArgInt(1), b = GetCmdArgInt(2); TF2_DisguisePlayer(s, view_as<TFTeam>(GetClientTeam(b)), TF2_GetPlayerClass(b), b); return Plugin_Handled; }
+Action C_Voice(int args)
+{
+	int s = GetCmdArgInt(1); PrintToServer("[TEST] spy disguised %d target %d class %d", TF2_IsPlayerInCondition(s, TFCond_Disguised), GetEntPropEnt(s, Prop_Send, "m_hDisguiseTarget"), GetEntProp(s, Prop_Send, "m_nDisguiseClass"));
+	PrecacheSound("vo/spy_battlecry01.mp3"); int c[MAXPLAYERS], n; for(int i = 1; i <= MaxClients; i++) if(IsClientInGame(i)) c[n++] = i;
+	Vo = 0; EmitSound(c, n, "vo/spy_battlecry01.mp3", s, SNDCHAN_VOICE); PrintToServer("[TEST] one voice line became %d sounds", Vo); return Plugin_Handled;
+}
+Action C_Text(int args) { ShowText = GetCmdArgInt(1) != 0; return Plugin_Handled; }
+Action Msg_Hud(UserMsg id, BfRead m, const int[] pl, int n, bool r, bool i) { if(ShowText) { char s[256]; m.ReadString(s, sizeof(s)); DataPack p; CreateDataTimer(0.0, T_Print, p); p.WriteCell(n ? pl[0] : 0); p.WriteString(s); } return Plugin_Continue; }
+Action Msg_Say(UserMsg id, BfRead m, const int[] pl, int n, bool r, bool i) { if(ShowText) { char s[256]; m.ReadByte(); m.ReadByte(); m.ReadString(s, sizeof(s)); DataPack p; CreateDataTimer(0.0, T_Print, p); p.WriteCell(n ? pl[0] : 0); p.WriteString(s); } return Plugin_Continue; }
+Action T_Print(Handle t, DataPack p) { p.Reset(); char s[256]; int c = p.ReadCell(); p.ReadString(s, sizeof(s)); PrintToServer("[TEST] text for %d: %s", c, s); return Plugin_Continue; }
+Action C_Lang(int args) { char s[8]; GetCmdArg(2, s, sizeof(s)); int l = GetLanguageByCode(s); SetClientLanguage(GetCmdArgInt(1), l); PrintToServer("[TEST] client %d has language %d, server %d", GetCmdArgInt(1), GetClientLanguage(GetCmdArgInt(1)), GetServerLanguage()); return Plugin_Handled; }
+Action C_Bar(int args) { int e = FindEntityByClassname(-1, "monster_resource"); PrintToServer("[TEST] health bar %d of 255", e == -1 ? -1 : GetEntProp(e, Prop_Send, "m_iBossHealthPercentageByte", 2)); return Plugin_Handled; }
+Action C_Slot(int args) { FF2R_DoBossSlot(GetCmdArgInt(1), GetCmdArgInt(2)); return Plugin_Handled; }
+Action C_Weapons(int args) { int c = GetCmdArgInt(1); char l[512], cl[64]; for(int s; s < 48; s++) { int w = GetEntPropEnt(c, Prop_Send, "m_hMyWeapons", s); if(w == -1) continue; GetEntityClassname(w, cl, sizeof(cl)); Format(l, sizeof(l), "%s [%d] %s %d", l, s, cl, GetEntProp(w, Prop_Send, "m_iItemDefinitionIndex")); } PrintToServer("[TEST] weapons:%s, active %d", l, GetEntPropEnt(c, Prop_Send, "m_hActiveWeapon")); return Plugin_Handled; }
+Action C_Fire(int args) { int e = CreateEntityByName("tf_projectile_rocket"); int c = GetCmdArgInt(1); float p[3]; GetClientEyePosition(c, p); SetEntPropEnt(e, Prop_Send, "m_hOwnerEntity", c); SetEntProp(e, Prop_Send, "m_iTeamNum", GetClientTeam(c)); DispatchSpawn(e); TeleportEntity(e, p); char m[128]; GetEntPropString(e, Prop_Data, "m_ModelName", m, sizeof(m)); PrintToServer("[TEST] rocket has model %s", m); return Plugin_Handled; }
+Action C_Kill(int args) { int v = GetCmdArgInt(1), a = GetCmdArgInt(2); SDKHooks_TakeDamage(v, a, a, 5000.0, DMG_CLUB); PrintToServer("[TEST] %N alive %d", v, IsPlayerAlive(v)); return Plugin_Handled; }
