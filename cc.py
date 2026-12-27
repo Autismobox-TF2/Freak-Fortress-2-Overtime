@@ -75,8 +75,8 @@ def companion_whitelist(b):
     for i in range(6):
         make(b,'cc_multi'); make(b,'cc_lead'); print('   companion:',[k for k,v in players()[2].items() if v[1]=='cc_second'],flush=True)
 def ending_music(b):
-    x(0,f'cc_call freak_fortress_2.smx "{f("Client.MusicShuffle.set")}" i{A} i1'); print(f'   client {A} has shuffle on'); I=idx(); print('   numbers of the bosses:',I,'boss is client',b); make(b,'cc_multi'); test(2,f'cc_as {A} "ff2_music off"',f'cc_as {B} "ff2_music off"',f'cc_as {A} "ff2_music on"',f'cc_as {B} "ff2_music on"'); n=re.search(rf'TEST\] {b} (.*?) class',players()[3])[1]
-    test(2,f'ff2_makeboss "{n}"',f'ff2_makeboss "{n}" "#{I["cc_lead"]}"'); print('   - the round ends (this boss has gamestartup4, all others gamestartup5)'); test(3,'cc_win 2'); now.clear()
+    make(b,'cc_lead'); time.sleep(4); print(f'   client {A} picks the song of another boss in the menu, client {B} turns shuffle on'); test(1,f'cc_menu "{f("Music_PlaylistMenuH")}" {A} 0 0',f'cc_call freak_fortress_2.smx "{f("Client.MusicShuffle.set")}" i{B} i1')
+    print('   - the round ends (the boss has gamestartup4, the boss of the picked song gamestartup5)'); test(3,'cc_win 2'); now.clear()
 def remove_500_points(b): test(1,f'cc_call freak_fortress_2.smx "{f("Client.Queue.set")}" i{B} i1000','cc_pages 1',f'cc_menu "{f("Menu_AddPointsActionH")}" {A} 6 u{B} u{B} u{B} u{B} u{B} u{B} u{B}',f'cc_call freak_fortress_2.smx "{f("Client.Queue.get")}" i{B}')
 def database_leftovers(b): test(3,'ff2_query "select 11, 22, 33"',also=r"0-\d '"); kick(A); x(3,'bot -team red -class scout'); print('   - a new player in the place of who left, no change to their ranking'); test(1,f'cc_call freak_fortress_2.smx "{f("Ranking_ShouldUpdate")}" i{A}')
 def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; test(1,'cc_watch happy_birthday',*[f'cc_hurt {b} {a} 250']*4,f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0','cc_watch')
