@@ -34,7 +34,7 @@ static Action Bosses_DebugCacheCmd(int args)
 			special = Bosses_GetByName(buffer, false, _, GetServerLanguage());
 		}
 		
-		if(special == -1)
+		if(!Bosses_GetConfig(special))
 		{
 			PrintToServer("[FF2] Invalid Boss Name/Index");
 		}
@@ -84,6 +84,11 @@ static Action Bosses_MakeBossCmd(int client, int args)
 			if(buffer[0] == '#')
 			{
 				special = StringToInt(buffer[1]);
+				if(!Bosses_GetConfig(special))
+				{
+					ReplyToCommand(client, "[FF2] Invalid Boss Name/Index");
+					return Plugin_Handled;
+				}
 			}
 			else
 			{
