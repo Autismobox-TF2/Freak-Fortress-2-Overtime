@@ -6,6 +6,8 @@
 static ArrayList BossList;
 static ArrayList PackList;
 static int DownloadTable;
+static float SlowAmount[MAXTF2PLAYERS];
+static float SlowUntil[MAXTF2PLAYERS];	// 0.0 when not slowed
 
 void Bosses_PluginStart()
 {
@@ -2128,8 +2130,31 @@ void Bosses_UpdateHealth(int client)
 	}
 }
 
+// Slows a boss without a stun, so that it can still use its abilities
+void Bosses_AddSlow(int client, float amount, float duration)
+{
+	float time = GetGameTime();
+	if(SlowUntil[client] < time)
+	{
+		SlowUntil[client] = time;
+		SlowAmount[client] = 0.0;
+	}
+	
+	if(amount > SlowAmount[client])
+		SlowAmount[client] = amount > 1.0 ? 1.0 : amount;
+	
+	SlowUntil[client] += duration;
+	if(SlowUntil[client] > time + 1.0)
+		SlowUntil[client] = time + 1.0;
+	
+	Bosses_SetSpeed(client);
+	SDKCall_SetSpeed(client);	// Not done above for a boss without "maxspeed"
+}
+
 void Bosses_SetSpeed(int client)
 {
+	float multi = SlowUntil[client] ? 1.0 - SlowAmount[client] : 1.0;
+	
 	float maxspeed = 340.0;
 	Client(client).Cfg.GetFloat("maxspeed", maxspeed);
 	
@@ -2165,12 +2190,12 @@ void Bosses_SetSpeed(int client)
 			}
 		}
 		
-		Attrib_Set(client, "major move speed bonus", 442, speed / defaul);
+		Attrib_Set(client, "major move speed bonus", 442, speed / defaul * multi);
 		SDKCall_SetSpeed(client);
 	}
 	else
 	{
-		Attrib_Set(client, "major move speed bonus", 442, 1.0);
+		Attrib_Set(client, "major move speed bonus", 442, multi);
 	}
 }
 
@@ -2217,6 +2242,7 @@ void Bosses_ClientDisconnect(int client)
 
 void Bosses_Remove(int client)
 {
+	SlowUntil[client] = 0.0;
 	Client(client).Index = -1;
 	if(Client(client).IsBoss)
 	{
@@ -2278,6 +2304,16 @@ int Bosses_GetBossTeam()
 
 void Bosses_PlayerRunCmd(int client, int buttons)
 {
+	if(SlowUntil[client] && SlowUntil[client] <= GetGameTime())
+	{
+		SlowUntil[client] = 0.0;
+		if(Client(client).IsBoss)
+		{
+			Bosses_SetSpeed(client);
+			SDKCall_SetSpeed(client);
+		}
+	}
+	
 	if((!Enabled || RoundStatus == 1) && IsPlayerAlive(client))
 	{
 		float time = GetGameTime();
