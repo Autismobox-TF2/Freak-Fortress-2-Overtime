@@ -408,7 +408,7 @@ static void RemoveRenderMode(int client, bool models)
 	if(RenderModelRef[client] != -1)
 	{
 		int entity = EntRefToEntIndex(RenderModelRef[client]);
-		if(entity == -1)
+		if(entity != -1)
 			TF2Tools_RemoveWearable(client, entity);
 		
 		if(models)
