@@ -137,9 +137,9 @@ def announcer_another(b):
     for i in range(2): x(0,'cc_watch mvm_'); print(f'   Engineer robot {i+1} arrives'); test(9,announce(b,0))
     x(0,'cc_sounds 0','cc_watch @')
 def player_count_formula(b):
-    print('   mana starts with "n*10", the timer runs "n" seconds,',len(players()[2]),'players are alive'); make(b,'cc_menu'); test(1,f'cc_key {b} charge9'); make(b,'cc_spell'); test(1,f'cc_key {b} charge9'); make(b,'cc_timed'); x(1,'cc_used rage_cc_timed 0'); time.sleep(2); test(1,'cc_used rage_cc_timed')
+    print('   mana starts with "n*10", the timer runs "n" seconds,',len(players()[2]),'players are alive'); make(b,'cc_menu'); test(1,f'cc_key {b} charge9'); make(b,'cc_spell'); test(1,f'cc_key {b} charge9'); make(b,'cc_timed'); x(1,'cc_used rage_cc_timed 0'); time.sleep(2); test(1,'cc_used rage_cc_timed'); print('   - ten seconds later'); time.sleep(10); test(1,'cc_used rage_cc_timed')
 def partner_spells(b):
-    make(b,'cc_menu'); x(1,'cc_used rage_cc_together 0'); go=f'cc_menup ff2r_menu_abilities.smx {ab("menu","ShowMenuH")} {b} 0'; print('   alone'); test(1,go,'cc_used rage_cc_together 0'); make(A,'cc_multi',clear=False); test(0,'cc_who'); print('   with another boss in the team'); test(1.5,go,'cc_used rage_cc_together 0')
+    make(b,'cc_menu'); x(1,'cc_used rage_cc_together 0'); go=f'cc_menup ff2r_menu_abilities.smx {ab("menu","ShowMenuH")} {b} 0'; print('   alone'); test(1,go,'cc_used rage_cc_together 0'); make(A,'cc_multi',clear=False); time.sleep(1); print('   with another boss in the team',{k:v for k,v in players()[2].items() if v[1]!='-'}); test(1.5,go,'cc_used rage_cc_together 0')
 def heal_over_lives(b):
     make(b,'cc_heal'); print('   boss with 2 lives of 5000 health'); s=f'cc_state {b}'; test(1,s); print('   - rage_damage that heals, at 2000 and at full health'); x(.5,f'cc_hp {b} 2000'); test(1,s,f'cc_slot {b} 15'); test(.5,s); x(.5,f'cc_hp {b} 5000',f'cc_slot {b} 15'); test(.5,s)
     print('   - a shield that heals'); x(1,f'cc_hp {b} 4000',f'cc_slot {b} 16'); test(1,*[f'cc_hurt {b} {A} 700']*4); test(.5,s)
@@ -185,7 +185,7 @@ def do(case,b):
 def fresh(b,**k):
     r,b2,p,_=players(); w=now.get('b',('main','main-def',None,())); return b2 if now and r==7 and b2 and len(p)>4 else build(*w[:3],ab=w[3],**k)
 def main(want,when):
-    if 'hold' in want: hold(build(*[a for a in want if a!='hold'])); return
+    if 'hold' in want: hold(build(*[a for a in want if a!='hold'],ab=tuple(tuple(q.split('=')) for q in os.environ.get('AB','').split() ))); return
     w=lambda l:[c for c in l if not want or c in want]
     if 'before' in when:
         print('##### BEFORE',flush=True)

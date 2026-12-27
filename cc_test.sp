@@ -196,7 +196,7 @@ public Action OnPlayerRunCmd(int c, int &b, int &imp, float v[3], float a[3])
 }
 Action C_State(int args) { int c = GetCmdArgInt(1); float p[3]; GetClientAbsOrigin(c, p); PrintToServer("[TEST] %N alive %d class %d at %.0f %.0f %.0f, just revived %d, weapon %d, health %d", c, IsPlayerAlive(c), TF2_GetPlayerClass(c), p[0], p[1], p[2], TF2_IsPlayerInCondition(c, TFCond_DisguisedAsDispenser), GetEntPropEnt(c, Prop_Send, "m_hActiveWeapon"), GetClientHealth(c)); return Plugin_Handled; }
 Action C_Markers(int args) { int e = -1, n; char l[256]; while((e = FindEntityByClassname(e, "entity_revive_marker")) != -1) { n++; Format(l, sizeof(l), "%s %d", l, GetEntPropEnt(e, Prop_Send, "m_hOwner")); } PrintToServer("[TEST] %d revive markers, of%s", n, l); return Plugin_Handled; }
-Action C_Zap(int args) { int c = GetCmdArgInt(1), e = CreateEntityByName("trigger_hurt"); SDKHooks_TakeDamage(c, e, e, 50.0, DMG_GENERIC); RemoveEntity(e); return Plugin_Handled; }
+Action C_Zap(int args) { int c = GetCmdArgInt(1), e = CreateEntityByName("trigger_hurt"); SDKHooks_TakeDamage(c, e, e, 50.0, DMG_GENERIC, -1, NULL_VECTOR, NULL_VECTOR, false); RemoveEntity(e); return Plugin_Handled; }
 Action C_Move(int args) { float p[3]; GetClientAbsOrigin(GetCmdArgInt(1), p); p[2] += GetCmdArgFloat(2); TeleportEntity(GetCmdArgInt(1), p, _, {0.0, 0.0, 0.0}); return Plugin_Handled; }
 Action C_Win(int args) { Event e = CreateEvent("teamplay_round_win", true); e.SetInt("team", GetCmdArgInt(1)); e.SetInt("winreason", 2); e.Fire(); return Plugin_Handled; }
 Action C_Active(int args) { int c = GetCmdArgInt(1), w = GetPlayerWeaponSlot(c, GetCmdArgInt(2)); if(w != -1) TF2Util_SetPlayerActiveWeapon(c, w); PrintToServer("[TEST] slot %d has %d", GetCmdArgInt(2), w); return Plugin_Handled; }
