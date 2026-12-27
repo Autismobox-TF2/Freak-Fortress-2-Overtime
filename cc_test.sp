@@ -25,7 +25,7 @@ public void OnPluginStart()
 	RegServerCmd("cc_menup", C_MenuP); RegServerCmd("cc_used", C_Used); RegServerCmd("cc_wear", C_Wear); RegServerCmd("cc_hat", C_Hat);
 	RegServerCmd("cc_minion", C_Minion); RegServerCmd("cc_hp", C_Hp); RegServerCmd("cc_flag", C_Flag); RegServerCmd("cc_sounds", C_Sounds);
 	RegServerCmd("cc_medic", C_Medic); RegServerCmd("cc_state", C_State); RegServerCmd("cc_markers", C_Markers); RegServerCmd("cc_zap", C_Zap);
-	RegServerCmd("cc_move", C_Move); RegServerCmd("cc_win", C_Win); RegServerCmd("cc_active", C_Active);
+	RegServerCmd("cc_move", C_Move); RegServerCmd("cc_club", C_Club); RegServerCmd("cc_win", C_Win); RegServerCmd("cc_active", C_Active);
 	HookUserMessage(GetUserMessageId("HudNotifyCustom"), Msg_Hud);
 	HookUserMessage(GetUserMessageId("SayText2"), Msg_Say);
 	AddNormalSoundHook(Hook_Sound);
@@ -111,6 +111,7 @@ Action C_Diff(int args)
 	}
 	PrintToServer("[TEST] %d of %d rounds had a modifier", n, t); return Plugin_Handled;
 }
+Action C_Club(int args) { int v = GetCmdArgInt(1), a = GetCmdArgInt(2); SDKHooks_TakeDamage(v, a, a, GetCmdArgFloat(3), DMG_CLUB, GetEntPropEnt(a, Prop_Send, "m_hActiveWeapon"), _, _, false); return Plugin_Handled; }
 Action C_Hurt(int args) { int v = GetCmdArgInt(1), a = GetCmdArgInt(2); SDKHooks_TakeDamage(v, a, a, GetCmdArgFloat(3), DMG_CLUB|DMG_PREVENT_PHYSICS_FORCE); PrintToServer("[TEST] %N has %d health", v, GetClientHealth(v)); return Plugin_Handled; }
 Action C_Watch(int args) { if(args) { GetCmdArg(1, Watch, sizeof(Watch)); Sounds = 0; } PrintToServer("[TEST] '%s' heard %d times", Watch, Sounds); return Plugin_Handled; }
 Action Hook_Sound(int clients[MAXPLAYERS], int &n, char s[PLATFORM_MAX_PATH], int &e, int &ch, float &v, int &l, int &p, int &f, char se[PLATFORM_MAX_PATH], int &seed) { if(Watch[0] && StrContains(s, Watch) != -1) { if(PrintSounds && Sounds < 8) PrintToServer("[TEST] sound %s", s); Sounds++; } Vo++; return Plugin_Continue; }
