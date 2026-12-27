@@ -6,6 +6,7 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
+	"aimed enemy", "nearest enemy" and "random enemy" are groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
@@ -18,6 +19,9 @@
 		"target"		"true"	// If to hold the target
 		"enemies"		"false"	// If to hold enemies
 		"allies"		"false"	// If to hold allies
+		"aimed enemy"	"false"	// If to hold the enemy under the crosshair
+		"nearest enemy"	"false"	// If to hold the nearest enemy
+		"random enemy"	"false"	// If to hold a random enemy
 		"distance"		""		// Max distance of enemies and allies
 		"attack"		"false"	// If they can still aim and attack
 		"color"			""		// Color of rings around held players, such as "80 ; 255 ; 90 ; 255". No rings if left blank
@@ -43,6 +47,9 @@
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
 		"allies"		"false"		// If to affect allies
+		"aimed enemy"	"false"		// If to affect the enemy under the crosshair
+		"nearest enemy"	"false"		// If to affect the nearest enemy
+		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_control_abilities"
@@ -59,6 +66,9 @@
 		"target"		"true"		// If to pull the target
 		"enemies"		"false"		// If to pull enemies
 		"allies"		"false"		// If to pull allies
+		"aimed enemy"	"false"		// If to pull the enemy under the crosshair
+		"nearest enemy"	"false"		// If to pull the nearest enemy
+		"random enemy"	"false"		// If to pull a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		"angle"			"0.0"		// Max angle from the boss's crosshair, in degrees. Needs line of sight. 0 pulls from all around the boss
 		
@@ -68,6 +78,8 @@
 	"rage_abduct"	// Beams around the boss that stun and lift players
 	{
 		"slot"			"0"			// Ability slot
+		"where"			"boss"		// Middle of the beams. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
 		"count"			"15"		// Amount of beams
 		"interval"		"0.25"		// Time between new beams
 		"distance"		"600.0"		// Max distance from the boss
@@ -96,6 +108,9 @@
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
 		"allies"		"false"		// If to affect allies
+		"aimed enemy"	"false"		// If to affect the enemy under the crosshair
+		"nearest enemy"	"false"		// If to affect the nearest enemy
+		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		"800.0"		// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_control_abilities"
@@ -109,6 +124,9 @@
 		"free"			"false"		// If they can still move and attack when "walk" is off
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
+		"aimed enemy"	"false"		// If to affect the enemy under the crosshair
+		"nearest enemy"	"false"		// If to affect the nearest enemy
+		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		"800.0"		// Max distance of enemies
 		
 		"plugin_name"	"ff2r_control_abilities"
@@ -146,13 +164,18 @@
 		"slot"			"0"			// Ability slot
 		"through uber"	"false"		// If invulnerable players also taunt
 		"thriller"		"false"		// If to force the Thriller taunt
-		"repeat"		"0"			// Extra times to repeat the taunt. Affects everyone in range at that moment
-		"interval"		"3.0"		// Time between repeats
 		"boss"			"false"		// If the boss taunts
 		"target"		"false"		// If the target taunts
 		"enemies"		"true"		// If enemies taunt
 		"allies"		"false"		// If allies taunt
+		"aimed enemy"	"false"		// If the enemy under the crosshair taunts
+		"nearest enemy"	"false"		// If the nearest enemy taunts
+		"random enemy"	"false"		// If a random enemy taunts
 		"distance"		""			// Max distance of enemies and allies. No max range if left blank
+		
+		// Old settings that still work. Use "rage_repeat" instead
+		"repeat"		"0"			// Extra times to repeat the taunt. Affects everyone in range at that moment
+		"interval"		"3.0"		// Time between repeats
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -176,6 +199,9 @@
 		"target"		"true"		// If to freeze the target
 		"enemies"		"false"		// If to freeze enemies
 		"allies"		"false"		// If to freeze allies
+		"aimed enemy"	"false"		// If to freeze the enemy under the crosshair
+		"nearest enemy"	"false"		// If to freeze the nearest enemy
+		"random enemy"	"false"		// If to freeze a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_control_abilities"
@@ -194,6 +220,9 @@
 		"target"		"false"		// If to reverse the target
 		"enemies"		"true"		// If to reverse enemies
 		"allies"		"false"		// If to reverse allies
+		"aimed enemy"	"false"		// If to reverse the enemy under the crosshair
+		"nearest enemy"	"false"		// If to reverse the nearest enemy
+		"random enemy"	"false"		// If to reverse a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_control_abilities"
@@ -350,6 +379,9 @@
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
 		"allies"		"false"		// If to affect allies
+		"aimed enemy"	"false"		// If to affect the enemy under the crosshair
+		"nearest enemy"	"false"		// If to affect the nearest enemy
+		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		"1000.0"	// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_control_abilities"
@@ -381,6 +413,9 @@
 		"target"		"false"										// If to affect the target
 		"enemies"		"true"										// If to affect enemies
 		"allies"		"false"										// If to affect allies
+		"aimed enemy"	"false"										// If to affect the enemy under the crosshair
+		"nearest enemy"	"false"										// If to affect the nearest enemy
+		"random enemy"	"false"										// If to affect a random enemy
 		"distance"		"800.0"										// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_control_abilities"
@@ -396,11 +431,13 @@
 		"overlay"		"effects/water_warp"	// Overlay for everyone
 		"sound"			""			// Sound loop for the boss's team. Replaces the default underwater sound
 		"sound interval"	"4.75"	// Time between loops
+		"replace"		"true"		// If to replace flare guns, jetpacks and bows with shotguns and sniper rifles
+		
+		// Old settings that still work. Use "special_class_damage" and "rage_attributes" instead
 		"pyro secondary"	"1.75"	// Damage multiplier of Pyro secondaries. Fire doesn't work underwater
 		"pyro melee"	"1.5"		// Damage multiplier of Pyro melee weapons
 		"minicrits"		"true"		// If Soldier rocket launchers mini-crit
 		"no minicrits"	"237 ; 441"	// Item indexes of launchers that don't mini-crit
-		"replace"		"true"		// If to replace flare guns, jetpacks and bows with shotguns and sniper rifles
 		"sandvich"		"300"		// Sandvich healing
 		"chocolate"		"100"		// Dalokohs Bar healing. Can overheal by 50
 		
@@ -423,9 +460,13 @@
 		// 256: Stun sound
 		"uber"			"false"		// If it works on ÜberCharged players
 		"particle"		"yikes_fx"	// Particle effect above their heads
+		"boss"			"false"		// If to stun the boss
 		"target"		"true"		// If to stun the target
 		"enemies"		"false"		// If to stun enemies
 		"allies"		"false"		// If to stun allies
+		"aimed enemy"	"false"		// If to stun the enemy under the crosshair
+		"nearest enemy"	"false"		// If to stun the nearest enemy
+		"random enemy"	"false"		// If to stun a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_control_abilities"
@@ -1485,11 +1526,33 @@ void ReturnGravity(int client)
 
 void Rage_Abduct(int client, const char[] ability, ConfigData cfg)
 {
+	ArrayList places = GetPlaces(client, cfg);
+	if(!places)
+	{
+		Spot place;
+		place.User = GetClientUserId(client);
+		StartAbduct(client, ability, cfg, place);
+		return;
+	}
+	
+	for(int i; i < places.Length; i++)
+	{
+		Spot place;
+		places.GetArray(i, place);
+		StartAbduct(client, ability, cfg, place);
+	}
+	delete places;
+}
+
+void StartAbduct(int client, const char[] ability, ConfigData cfg, Spot place)
+{
 	DataPack pack;
 	CreateDataTimer(cfg.GetFloat("interval", 0.25), Timer_AbductBeam, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(BossLife[client]);
 	pack.WriteString(ability);
+	pack.WriteCell(place.User);
+	pack.WriteFloatArray(place.Pos, sizeof(place.Pos));
 	pack.WriteCell(cfg.GetInt("count", 15));
 }
 
@@ -1511,13 +1574,16 @@ Action Timer_AbductBeam(Handle timer, DataPack pack)
 	if(!cfg)
 		return Plugin_Stop;
 	
+	Spot place;
+	place.User = pack.ReadCell();
+	pack.ReadFloatArray(place.Pos, sizeof(place.Pos));
 	DataPackPos position = pack.Position;
 	int left = pack.ReadCell() - 1;
 	pack.Position = position;
 	pack.WriteCell(left);
 	
 	float distance = cfg.GetFloat("distance", 600.0);
-	GetClientAbsOrigin(client, beam.Pos);
+	place.Get(beam.Pos);
 	beam.Pos[0] += GetRandomFloat(-distance, distance);
 	beam.Pos[1] += GetRandomFloat(-distance, distance);
 	beam.Pos[2] += 40.0;
@@ -1660,9 +1726,9 @@ void Rage_Charm(int client, ConfigData cfg)
 	bool free = !walk && cfg.GetBool("free", false);
 	
 	int players[MAXTF2PLAYERS];
-	for(int group = Group_Target; group <= Group_Enemies; group++)
+	for(int group = Group_Target; group < Group_MAX; group++)
 	{
-		if(!IsChosen(cfg, group, Group_Enemies))
+		if(group == Group_Allies || !IsChosen(cfg, group, Group_Enemies))
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
@@ -2417,7 +2483,7 @@ void RunWater()
 		
 		if(!friendly && TF2_GetPlayerClass(target) == TFClass_Soldier)
 		{
-			bool minicrits = cfg.GetBool("minicrits", true) && weapon != -1 && !StrContains(classname, "tf_weapon_rocketlauncher") && !IsListed(cfg, "no minicrits", GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"));
+			bool minicrits = cfg.GetBool("minicrits", false) && weapon != -1 && !StrContains(classname, "tf_weapon_rocketlauncher") && !IsListed(cfg, "no minicrits", GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"));
 			if(minicrits)
 			{
 				TF2_AddCondition(target, TFCond_CritCola, 0.3);
@@ -2532,13 +2598,13 @@ Action WaterDamage(int client, ConfigData cfg, int attacker, float &damage, int 
 	
 	if(weapon == GetPlayerWeaponSlot(attacker, TFWeaponSlot_Secondary))
 	{
-		damage *= cfg.GetFloat("pyro secondary", 1.75);
+		damage *= cfg.GetFloat("pyro secondary", 1.0);
 		return Plugin_Changed;
 	}
 	
 	if(weapon == GetPlayerWeaponSlot(attacker, TFWeaponSlot_Melee))
 	{
-		damage *= cfg.GetFloat("pyro melee", 1.5);
+		damage *= cfg.GetFloat("pyro melee", 1.0);
 		return Plugin_Changed;
 	}
 	return Plugin_Continue;
@@ -3888,7 +3954,7 @@ void Rage_Daze(int client, ConfigData cfg)
 	cfg.GetString("particle", particle, sizeof(particle), "yikes_fx");
 	
 	int players[MAXTF2PLAYERS];
-	for(int group = Group_Target; group < Group_MAX; group++)
+	for(int group; group < Group_MAX; group++)
 	{
 		if(!IsChosen(cfg, group, Group_Target))
 			continue;

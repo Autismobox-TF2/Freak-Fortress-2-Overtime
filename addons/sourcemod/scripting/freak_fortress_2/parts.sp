@@ -1,9 +1,11 @@
 /*
-	What the plugins with small parts have in common: groups of players, the boss's target and a few effects
+	What the plugins with small parts have in common: groups of players, the boss's target, places and a few effects
 */
 
 #pragma semicolon 1
 #pragma newdecls required
+
+#include "aim.sp"
 
 #define NO_SLOT			-2147483647
 #define NO_LIMIT		1000000.0
@@ -14,11 +16,32 @@ enum
 	Group_Target,
 	Group_Enemies,
 	Group_Allies,
+	Group_Aimed,	// The enemy under the crosshair
+	Group_Nearest,
+	Group_Random,
 	
 	Group_MAX
 }
 
-stock const char GroupNames[][] = { "boss", "target", "enemies", "allies" };
+stock const char GroupNames[][] = { "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy", "random enemy" };
+
+#define WHERE_LOOK	Group_MAX	// Where the boss looks
+
+// Where something happens. With a player, it goes along with them
+enum struct Spot
+{
+	int User;	// 0 for a place on the map
+	float Pos[3];
+	
+	void Get(float pos[3])
+	{
+		int client = GetClientOfUserId(this.User);
+		if(client && IsClientInGame(client) && IsPlayerAlive(client))
+			GetClientAbsOrigin(client, this.Pos);
+		
+		pos = this.Pos;
+	}
+}
 
 // The boss's target, 0 if there is none or it can't be used anymore
 stock int GetTarget(int client)
@@ -61,6 +84,11 @@ stock float GetMaxDistance(ConfigData cfg)
 // The living players of a group. "distance" limits enemies and allies, and so does "angle": how far they can be from where the boss looks
 stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAYERS], bool aimed = true)
 {
+	return GetGroupWithin(client, group, cfg ? GetMaxDistance(cfg) : NO_LIMIT, cfg && aimed ? cfg.GetFloat("angle") : 0.0, players);
+}
+
+stock int GetGroupWithin(int client, int group, float distance, float angle, int players[MAXTF2PLAYERS])
+{
 	int count;
 	switch(group)
 	{
@@ -74,11 +102,33 @@ stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAY
 			if(target)
 				players[count++] = target;
 		}
+		case Group_Aimed:
+		{
+			int target = Aim_GetTarget(client, distance < 10000.0 ? distance : 10000.0, _, GetClientTeam(client));
+			if(target)
+				players[count++] = target;
+		}
+		case Group_Nearest:
+		{
+			count = GetGroupWithin(client, Group_Enemies, distance, angle, players);
+			if(count > 1)
+			{
+				players[0] = players[GetNearest(client, players, count)];
+				count = 1;
+			}
+		}
+		case Group_Random:
+		{
+			count = GetGroupWithin(client, Group_Enemies, distance, angle, players);
+			if(count > 1)
+			{
+				players[0] = players[GetURandomInt() % count];
+				count = 1;
+			}
+		}
 		default:
 		{
-			float distance = cfg ? GetMaxDistance(cfg) : NO_LIMIT;
 			distance *= distance;
-			float angle = cfg && aimed ? cfg.GetFloat("angle") : 0.0;
 			
 			float pos1[3], pos2[3];
 			GetClientAbsOrigin(client, pos1);
@@ -99,6 +149,110 @@ stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAY
 		}
 	}
 	return count;
+}
+
+// Which of these players is the closest to the boss
+stock int GetNearest(int client, const int[] players, int count)
+{
+	int best;
+	float nearest, pos1[3], pos2[3];
+	GetClientAbsOrigin(client, pos1);
+	for(int i; i < count; i++)
+	{
+		GetClientAbsOrigin(players[i], pos2);
+		float distance = GetVectorDistance(pos1, pos2, true);
+		if(!i || distance < nearest)
+		{
+			best = i;
+			nearest = distance;
+		}
+	}
+	return best;
+}
+
+// For parts that work on one player: the target, unless the config chooses another group. One of them at random when it has several
+stock int GetOnePlayer(int client, ConfigData cfg)
+{
+	int players[MAXTF2PLAYERS];
+	for(int group = Group_Target; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Target))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		if(count)
+			return players[GetURandomInt() % count];
+	}
+	return 0;
+}
+
+// The group or WHERE_LOOK that "where" names, -1 when it is left out or blank
+stock int GetWhere(ConfigData cfg)
+{
+	char buffer[16];
+	if(!cfg.GetString("where", buffer, sizeof(buffer)))
+		return -1;
+	
+	if(StrEqual(buffer, "look", false))
+		return WHERE_LOOK;
+	
+	for(int group; group < Group_MAX; group++)
+	{
+		if(StrEqual(buffer, GroupNames[group], false))
+			return group;
+	}
+	
+	LogError("[Boss] '%s' is not a place for \"where\"", buffer);
+	return -1;
+}
+
+// How far the players of "where" can be from the boss. No limit when left out or blank
+stock float GetWhereDistance(ConfigData cfg)
+{
+	char buffer[16];
+	return cfg.GetString("where distance", buffer, sizeof(buffer)) ? StringToFloat(buffer) : NO_LIMIT;
+}
+
+// Finds the places that "where" names, with one for each player of a group. "where distance" limits how far those players can be.
+// Returns null when it is left out, so the part uses its usual place. An empty list means that nobody was found. Has to be deleted
+stock ArrayList GetPlaces(int client, ConfigData cfg)
+{
+	int where = GetWhere(cfg);
+	if(where == -1)
+		return null;
+	
+	ArrayList places = new ArrayList(sizeof(Spot));
+	Spot place;
+	if(where == WHERE_LOOK)
+	{
+		float ang[3], normal[3];
+		GetClientEyePosition(client, place.Pos);
+		GetClientEyeAngles(client, ang);
+		
+		Handle trace = TR_TraceRayFilterEx(place.Pos, ang, MASK_SHOT, RayType_Infinite, TraceRay_NoPlayers);
+		TR_GetEndPosition(place.Pos, trace);
+		TR_GetPlaneNormal(trace, normal);
+		delete trace;
+		
+		// Off a wall or ceiling, so it isn't inside of it
+		if(normal[2] < 0.7)
+		{
+			ScaleVector(normal, 30.0);
+			AddVectors(place.Pos, normal, place.Pos);
+		}
+		places.PushArray(place);
+		return places;
+	}
+	
+	int players[MAXTF2PLAYERS];
+	int count = GetGroupWithin(client, where, GetWhereDistance(cfg), 0.0, players);
+	for(int i; i < count; i++)
+	{
+		place.User = GetClientUserId(players[i]);
+		place.Get(place.Pos);
+		places.PushArray(place);
+	}
+	return places;
 }
 
 // If a player looks at another one, less than this many degrees off, and nothing is in between

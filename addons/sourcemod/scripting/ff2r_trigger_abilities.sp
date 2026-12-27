@@ -6,6 +6,7 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
+	"aimed enemy", "nearest enemy" and "random enemy" are groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
@@ -247,6 +248,18 @@
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
+	"rage_repeat"	// Activates slots several times
+	{
+		"slot"			"0"		// Ability slot
+		"count"			"3"		// Amount of times
+		"interval"		"1.0"	// Time between them
+		"restart"		"false"	// If using it again stops the earlier series. Both continue if false
+		"low"			"10"	// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"	// Highest slot to activate. Uses "low" if left blank
+		
+		"plugin_name"	"ff2r_trigger_abilities"
+	}
+	
 	"rage_choice"	// Cycle through a list with a button. Rage activates the selected slot. Use other names for up to four
 	{
 		"slot"			"0"			// Ability slot
@@ -386,6 +399,9 @@
 		"target"		"false"		// If to run it for the target
 		"enemies"		"false"		// If to run it for enemies
 		"allies"		"false"		// If to run it for allies
+		"aimed enemy"	"false"		// If to run it for the enemy under the crosshair
+		"nearest enemy"	"false"		// If to run it for the nearest enemy
+		"random enemy"	"false"		// If to run it for a random enemy
 		"distance"		""			// Max distance of enemies and allies. No max range if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
@@ -942,6 +958,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		Rage_Sequence(client, cfg);
 	else if(!StrContains(ability, "rage_delay", false))
 		Rage_Delay(client, ability, cfg);
+	else if(!StrContains(ability, "rage_repeat", false))
+		Rage_Repeat(client, ability, cfg);
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -1086,31 +1104,9 @@ void Rage_TargetNear(int client, ConfigData cfg)
 	}
 	
 	bool random = cfg.GetBool("random", false);
-	float pos1[3], pos2[3];
-	GetClientAbsOrigin(client, pos1);
-	
 	for(int left = cfg.GetInt("count", 1); left > 0 && count > 0; left--)
 	{
-		int best;
-		if(random)
-		{
-			best = GetURandomInt() % count;
-		}
-		else
-		{
-			float nearest;
-			for(int i; i < count; i++)
-			{
-				GetClientAbsOrigin(players[i], pos2);
-				float distance = GetVectorDistance(pos1, pos2);
-				if(!i || distance < nearest)
-				{
-					best = i;
-					nearest = distance;
-				}
-			}
-		}
-		
+		int best = random ? GetURandomInt() % count : GetNearest(client, players, count);
 		int target = players[best];
 		players[best] = players[--count];
 		if(!IsPlayerAlive(target))	// What the slots did to another one can kill too
@@ -1240,6 +1236,68 @@ Action Timer_Delay(Handle timer, DataPack pack)
 		DoSlots(client, cfg, "low", "high");
 	
 	return Plugin_Continue;
+}
+
+void Rage_Repeat(int client, const char[] ability, ConfigData cfg)
+{
+	// Counts uses, so a series can tell that a newer one replaced it
+	int uses = cfg.GetInt("uses") + 1;
+	cfg.SetInt("uses", uses);
+	
+	int target = GetTarget(client);
+	int count = cfg.GetInt("count", 3);
+	if(count > 1)
+	{
+		float interval = cfg.GetFloat("interval", 1.0);
+		DataPack pack;
+		CreateDataTimer(interval > 0.1 ? interval : 0.1, Timer_Repeat, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(BossLife[client]);
+		pack.WriteCell(uses);
+		pack.WriteString(ability);
+		pack.WriteCell(target ? GetClientUserId(target) : 0);
+		pack.WriteCell(count - 1);
+	}
+	
+	if(count > 0)
+		DoSlots(client, cfg, "low", "high");
+}
+
+Action Timer_Repeat(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Stop;
+	
+	int uses = pack.ReadCell();
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	int target = pack.ReadCell();
+	DataPackPos position = pack.Position;
+	int left = pack.ReadCell() - 1;
+	pack.Position = position;
+	pack.WriteCell(left);
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg || (cfg.GetBool("restart", false) && cfg.GetInt("uses") != uses))
+		return Plugin_Stop;
+	
+	// Every time works on the target that the first time had
+	int before = boss.GetInt("target userid");
+	boss.SetInt("target userid", target);
+	DoSlots(client, cfg, "low", "high");
+	
+	// The slots can end the round, and with it the boss
+	boss = FF2R_GetBossData(client);
+	if(boss && boss.GetInt("target userid") == target)
+		boss.SetInt("target userid", before);
+	
+	return left > 0 && boss ? Plugin_Continue : Plugin_Stop;
 }
 
 void Rage_ButtonUses(int client, ConfigData cfg)

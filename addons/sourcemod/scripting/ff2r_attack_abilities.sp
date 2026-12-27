@@ -6,6 +6,7 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
+	"aimed enemy", "nearest enemy" and "random enemy" are groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
@@ -61,6 +62,9 @@
 		"slot"			"0"			// Ability slot
 		"target"		""			// Damage to the target
 		"enemies"		"25.0"		// Damage to enemies
+		"aimed enemy"	""			// Damage to the enemy under the crosshair
+		"nearest enemy"	""			// Damage to the nearest enemy
+		"random enemy"	""			// Damage to a random enemy
 		"max health"	"0.0"		// Extra damage based on the victim's max health (1.0=All of it)
 		"distance"		"500.0"		// Max distance of enemies
 		"share"			"1.0"		// Fraction of enemies in range that get hurt, picked at random. 0.5 is half of them. Always at least one
@@ -75,6 +79,8 @@
 		// 256: Electric
 		// 1048576: Critical hit
 		"heal"			"0.0"		// Fraction of the damage the boss heals
+		
+		// Old settings that still work. Use "rage_repeat" instead
 		"repeat"		"0"			// Extra times to repeat the damage. Hits everyone in range at that moment
 		"interval"		"0.5"		// Time between repeats
 		
@@ -84,13 +90,9 @@
 	"rage_strike"	// A delayed beam from the sky that damages an area
 	{
 		"slot"			"0"			// Ability slot
-		"aim"			"true"		// If it hits where the boss looks. Hits where the boss stands if false
-		"target"		"false"		// If it hits the target's position instead
-		"enemies"		"false"		// If every enemy gets their own beam
-		"distance"		""			// Max distance of enemies
+		"where"			"look"		// Where it hits. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
 		"share"			"1.0"		// Fraction of enemies in range that get a beam, picked at random (0.0 to 1.0). Always at least one
-		"count"			"1"			// Number of strikes. Follows players if "target" or "enemies" is on
-		"interval"		"0.5"		// Time between repeats
 		"delay"			"6.0"		// Delay before the hit. Beams close in as a warning
 		"damage"		"800.0"		// Damage at the center
 		"radius"		"500.0"		// Damage radius
@@ -105,6 +107,14 @@
 		"airborne"		"true"		// If players in midair get hit
 		"shake"			"false"		// If the ground shakes
 		"hammer"		"false"		// If a giant Helltower hammer drops on the spot. Looks best with a delay of 1.3
+		
+		// Old settings that still work. Use "where" and "rage_repeat" instead
+		"aim"			"true"		// If it hits where the boss looks. Hits where the boss stands if false
+		"target"		"false"		// If it hits the target's position instead
+		"enemies"		"false"		// If every enemy gets their own beam
+		"distance"		""			// Max distance of enemies
+		"count"			"1"			// Number of strikes. Follows players if "target" or "enemies" is on
+		"interval"		"0.5"		// Time between repeats
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -166,6 +176,8 @@
 		"pitch"			"0.0"						// Upward angle in degrees with "eyes". Below 0 aims down
 		"auto aim"		"0.0"						// Max angle in degrees to auto aim at a visible enemy with "eyes". Doesn't fire without one. 0 shoots straight ahead
 		"from"			"eyes"						// Where projectiles come from. "eyes" shoots where the boss looks, "sky" drops them, "ground" throws them up
+		"where"			"boss"						// Place for "sky" and "ground". "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""						// Max distance of the players from "where". No max range if left blank
 		"radius"		"450.0"						// Radius around the boss with "sky" and "ground"
 		"height"		"800.0"						// Height above the boss with "sky"
 		"spread"		"0.0"						// Spread in degrees with "eyes"
@@ -181,9 +193,11 @@
 		"blast low"		""							// Lowest slot to activate for every enemy in the blast, who becomes the target. Uses "blast high" if left blank
 		"blast high"	""							// Highest slot to activate for every enemy in the blast. Uses "blast low" if left blank
 		"sound"			""							// Sound for each shot
-		"freeze"		"false"						// If the boss can't move while shooting
 		"model"			""							// Projectile model
 		"particle"		""							// Particle trail
+		
+		// Old settings that still work. Use "rage_hold" instead
+		"freeze"		"false"						// If the boss can't move while shooting
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -262,6 +276,8 @@
 	{
 		"slot"			"0"			// Ability slot
 		"model"			"models/props_forest/sawblade_moving.mdl"	// Model
+		"where"			"look"		// Where to place it. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
 		"scale"			"1.0"		// Size
 		"animation"		"idle"		// Animation while active
 		"height"		"90.0"		// Distance from the wall or ground
@@ -348,6 +364,8 @@
 	"rage_meteors"	// Rockets rain down around the boss
 	{
 		"slot"			"0"			// Ability slot
+		"where"			"boss"		// Where it rains. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
 		"duration"		"10.0"		// Duration
 		"rate"			"13.0"		// Rockets per second
 		"distance"		"800.0"		// Max distance from the boss
@@ -388,7 +406,8 @@
 	"rage_parasite"	// A parasite that hurts enemies and spreads when they touch each other
 	{
 		"slot"			"0"			// Ability slot
-		"place"			"1"			// Where it starts (0=Where the boss looks, 1=The boss, 2=A random enemy, 3=The closest enemy)
+		"where"			"boss"		// Where it starts. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
 		"delay"			"1.0"		// Delay before it can stick to someone
 		"duration"		"60.0"		// Total duration
 		"stay"			"10.0"		// Max time on one enemy
@@ -404,6 +423,9 @@
 		"particle"		""			// Particle effect
 		"height"		"70.0"		// Height above the carrier's feet
 		
+		// Old settings that still work. Use "where" instead
+		"place"			"1"			// Where it starts (0=Where the boss looks, 1=The boss, 2=A random enemy, 3=The closest enemy)
+		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 
@@ -416,6 +438,8 @@
 	{
 		"slot"			"0"			// Ability slot
 		"model"			""			// Machine model
+		"where"			"boss"		// Where to drop it. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
 		"duration"		"10.0"		// Duration
 		"radius"		"1000.0"	// Radius
 		"height"		"80.0"		// Enemies higher above the ground than this don't get hurt
@@ -454,6 +478,8 @@
 	"rage_lightning_orb"	// A ball of lightning in front of or on the boss
 	{
 		"slot"			"0"			// Ability slot
+		"where"			"boss"		// Where it starts. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
 		"duration"		"3.0"		// Duration
 		"speed"			"0.0"		// Flying speed in the direction the boss looks. 0 stays in place
 		"harmless"		"false"		// If it deals no damage
@@ -579,9 +605,11 @@
 		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), "random", or a projectile classname. Picks one at random from a list, such as "fireball ; bats"
 		"speed"			"1100.0"	// Speed
 		"crit"			"0.05"		// Crit chance (0.0 to 1.0). Doesn't work with "tf_projectile_rocket", use "rage_projectiles" for that
+		"spread"		"0.0"		// Spread in degrees
+		
+		// Old settings that still work. Use "rage_repeat" instead
 		"count"			"1"			// Number of spells
 		"interval"		"0.2"		// Time between spells
-		"spread"		"0.0"		// Spread in degrees
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -756,6 +784,7 @@ enum struct Meteors
 	int count;
 	float since;
 	char ability[64];
+	Spot place;	// Where they rain
 }
 
 enum struct Parasite
@@ -1115,7 +1144,21 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		meteors.life = BossLife[client];
 		meteors.since = GetGameTime();
 		strcopy(meteors.ability, sizeof(meteors.ability), ability);
-		MeteorList.PushArray(meteors);
+		
+		ArrayList places = GetPlaces(client, cfg);
+		if(!places)
+		{
+			meteors.place.User = meteors.client;
+			MeteorList.PushArray(meteors);
+			return;
+		}
+		
+		for(int i; i < places.Length; i++)
+		{
+			places.GetArray(i, meteors.place);
+			MeteorList.PushArray(meteors);
+		}
+		delete places;
 	}
 	else if(!StrContains(ability, "rage_parasite", false))
 		Rage_Parasite(client, ability, cfg);
@@ -1451,9 +1494,9 @@ void DoDamage(int client, ConfigData cfg)
 	GetClientAbsOrigin(client, pos1);
 	
 	int players[MAXTF2PLAYERS];
-	for(int group = Group_Target; group <= Group_Enemies; group++)
+	for(int group = Group_Target; group < Group_MAX; group++)
 	{
-		float damage = cfg.GetFloat(GroupNames[group]);
+		float damage = group == Group_Allies ? 0.0 : cfg.GetFloat(GroupNames[group]);
 		if(damage <= 0.0)
 			continue;
 		
@@ -1556,11 +1599,20 @@ Action PlayerTakeDamageRest(int victim, int attacker, bool player, float &damage
 void Rage_Strike(int client, const char[] ability, ConfigData cfg)
 {
 	int times = cfg.GetInt("count", 1);
-	if(cfg.GetBool("target", false) || cfg.GetBool("enemies", false))
+	int players[MAXTF2PLAYERS], count = -1;
+	int where = GetWhere(cfg);
+	if(where != -1)
 	{
-		int players[MAXTF2PLAYERS];
-		int count = GetGroup(client, cfg.GetBool("enemies", false) ? Group_Enemies : Group_Target, cfg, players);
-		
+		if(where != WHERE_LOOK && where != Group_Boss)
+			count = GetGroupWithin(client, where, GetWhereDistance(cfg), 0.0, players);
+	}
+	else if(cfg.GetBool("target", false) || cfg.GetBool("enemies", false))
+	{
+		count = GetGroup(client, cfg.GetBool("enemies", false) ? Group_Enemies : Group_Target, cfg, players);
+	}
+	
+	if(count != -1)
+	{
 		float share = cfg.GetFloat("share", 1.0);
 		if(share < 1.0 && count > 1)
 		{
@@ -1585,11 +1637,12 @@ void Rage_Strike(int client, const char[] ability, ConfigData cfg)
 void StrikeOnce(int client, const char[] ability, ConfigData cfg, int target)
 {
 	float pos[3];
+	int where = GetWhere(cfg);
 	if(target)
 	{
 		GetClientAbsOrigin(target, pos);
 	}
-	else if(cfg.GetBool("aim", true))
+	else if(where == -1 ? cfg.GetBool("aim", true) : where == WHERE_LOOK)
 	{
 		float ang[3];
 		GetClientEyePosition(client, pos);
@@ -2293,13 +2346,35 @@ void ProjectileThink(int entity)
 
 void Rage_Projectiles(int client, const char[] ability, ConfigData cfg)
 {
+	char from[8];
+	cfg.GetString("from", from, sizeof(from), "eyes");
+	ArrayList places = StrEqual(from, "eyes", false) ? null : GetPlaces(client, cfg);
+	if(!places)
+	{
+		Spot place;
+		place.User = GetClientUserId(client);
+		StartProjectiles(client, ability, cfg, place);
+		return;
+	}
+	
+	for(int i; i < places.Length; i++)
+	{
+		Spot place;
+		places.GetArray(i, place);
+		StartProjectiles(client, ability, cfg, place);
+	}
+	delete places;
+}
+
+void StartProjectiles(int client, const char[] ability, ConfigData cfg, Spot place)
+{
 	int count = cfg.GetInt("count", 1);
 	float interval = cfg.GetFloat("interval");
 	if(interval <= 0.0)
 	{
 		for(int i; i < count; i++)
 		{
-			ShootProjectile(client, cfg, i);
+			ShootProjectile(client, cfg, i, place);
 		}
 		return;
 	}
@@ -2318,6 +2393,8 @@ void Rage_Projectiles(int client, const char[] ability, ConfigData cfg)
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(BossLife[client]);
 	pack.WriteString(ability);
+	pack.WriteCell(place.User);
+	pack.WriteFloatArray(place.Pos, sizeof(place.Pos));
 	pack.WriteCell(count);
 	pack.WriteCell(burst);
 	pack.WriteCell(0);
@@ -2341,6 +2418,9 @@ Action Timer_Projectiles(Handle timer, DataPack pack)
 	if(!cfg)
 		return Plugin_Stop;
 	
+	Spot place;
+	place.User = pack.ReadCell();
+	pack.ReadFloatArray(place.Pos, sizeof(place.Pos));
 	int count = pack.ReadCell();
 	int burst = pack.ReadCell();
 	DataPackPos position = pack.Position;
@@ -2348,7 +2428,7 @@ Action Timer_Projectiles(Handle timer, DataPack pack)
 	
 	for(int i; i < burst && shot < count; i++)
 	{
-		ShootProjectile(client, cfg, shot);
+		ShootProjectile(client, cfg, shot, place);
 		shot++;
 	}
 	
@@ -2393,7 +2473,7 @@ bool AimAtEnemy(int client, const float pos[3], float ang[3], float limit)
 	return true;
 }
 
-void ShootProjectile(int client, ConfigData cfg, int shot)
+void ShootProjectile(int client, ConfigData cfg, int shot, Spot place)
 {
 	char classname[48], from[16];
 	cfg.GetString("classname", classname, sizeof(classname), "tf_projectile_rocket");
@@ -2419,7 +2499,9 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 	{
 		bool sky = StrEqual(from, "sky", false);
 		float radius = cfg.GetFloat("radius", 450.0);
-		GetClientAbsOrigin(client, pos);
+		float start[3];
+		place.Get(start);
+		pos = start;
 		pos[0] += GetRandomFloat(-radius, radius);
 		pos[1] += GetRandomFloat(-radius, radius);
 		pos[2] += sky ? cfg.GetFloat("height", 800.0) : 10.0;
@@ -2429,8 +2511,11 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		// Below a roof they fall from the ceiling
 		if(sky)
 		{
-			float start[3];
-			GetClientEyePosition(client, start);
+			if(place.User == GetClientUserId(client))
+				GetClientEyePosition(client, start);
+			else
+				start[2] += 40.0;
+			
 			TR_TraceRayFilter(start, pos, MASK_SOLID, RayType_EndPoint, TraceRay_NoPlayers);
 			if(TR_DidHit())
 			{
@@ -2940,13 +3025,36 @@ void Rage_Trap(int client, const char[] ability, ConfigData cfg)
 	}
 	
 	float throwing = cfg.GetFloat("throw");
+	ArrayList places = throwing > 0.0 ? null : GetPlaces(client, cfg);
+	if(!places)
+	{
+		float pos[3], ang[3];
+		GetClientEyePosition(client, pos);
+		GetClientEyeAngles(client, ang);
+		PlaceTrap(client, ability, cfg, model, throwing, pos, ang);
+		return;
+	}
+	
+	for(int i; i < places.Length; i++)
+	{
+		// Down to the ground
+		Spot place;
+		places.GetArray(i, place);
+		place.Pos[2] += 40.0;
+		PlaceTrap(client, ability, cfg, model, throwing, place.Pos, {90.0, 0.0, 0.0});
+	}
+	delete places;
+}
+
+void PlaceTrap(int client, const char[] ability, ConfigData cfg, const char[] model, float throwing, const float from[3], const float look[3])
+{
 	int entity = CreateEntityByName(throwing > 0.0 ? "prop_physics_multiplayer" : "prop_dynamic_override");
 	if(entity == -1)
 		return;
 	
 	float pos[3], ang[3], vec[3];
-	GetClientEyePosition(client, pos);
-	GetClientEyeAngles(client, ang);
+	pos = from;
+	ang = look;
 	
 	DispatchKeyValue(entity, "model", model);
 	DispatchKeyValue(entity, "solid", "6");
@@ -3945,16 +4053,16 @@ void RunMeteors()
 		while(meteors.count < wanted)
 		{
 			meteors.count++;
-			DropMeteor(client, meteors.ability, cfg);
+			DropMeteor(client, meteors.ability, cfg, meteors.place);
 		}
 		MeteorList.SetArray(i, meteors);
 	}
 }
 
-void DropMeteor(int client, const char[] ability, ConfigData cfg)
+void DropMeteor(int client, const char[] ability, ConfigData cfg, Spot place)
 {
 	float origin[3], pos[3], ang[3], vec[3];
-	GetClientAbsOrigin(client, origin);
+	place.Get(origin);
 	origin[2] += 40.0;
 	
 	// A place that is not behind a wall
@@ -4055,7 +4163,24 @@ void Rage_Parasite(int client, const char[] ability, ConfigData cfg)
 	GetClientAbsOrigin(client, pos);
 	
 	int start;
-	switch(cfg.GetInt("place", 1))
+	int where = GetWhere(cfg);
+	int from = cfg.GetInt("place", 1);
+	if(where == WHERE_LOOK)
+	{
+		from = 0;
+	}
+	else if(where != -1)
+	{
+		from = -1;
+		int players[MAXTF2PLAYERS];
+		int count = GetGroupWithin(client, where, GetWhereDistance(cfg), 0.0, players);
+		if(!count)
+			return;
+		
+		start = players[GetURandomInt() % count];
+	}
+	
+	switch(from)
 	{
 		case 0:
 		{
@@ -4326,12 +4451,34 @@ void Rage_QuakeMachine(int client, const char[] ability, ConfigData cfg)
 		return;
 	}
 	
+	ArrayList places = GetPlaces(client, cfg);
+	if(!places)
+	{
+		float pos[3];
+		GetClientAbsOrigin(client, pos);
+		DropMachine(client, ability, cfg, model, pos, (GetEntityFlags(client) & FL_ONGROUND) != 0);
+		return;
+	}
+	
+	// With "one", only the first place gets it
+	int count = cfg.GetBool("one", true) && places.Length > 1 ? 1 : places.Length;
+	for(int i; i < count; i++)
+	{
+		Spot place;
+		places.GetArray(i, place);
+		place.Pos[2] += 5.0;
+		DropMachine(client, ability, cfg, model, place.Pos, false);
+	}
+	delete places;
+}
+
+void DropMachine(int client, const char[] ability, ConfigData cfg, const char[] model, const float pos[3], bool ground)
+{
 	int entity = CreateEntityByName("prop_dynamic_override");
 	if(entity == -1)
 		return;
 	
-	float pos[3], ang[3];
-	GetClientAbsOrigin(client, pos);
+	float ang[3];
 	GetClientEyeAngles(client, ang);
 	ang[0] = 0.0;
 	DispatchKeyValue(entity, "model", model);
@@ -4339,6 +4486,7 @@ void Rage_QuakeMachine(int client, const char[] ability, ConfigData cfg)
 	TeleportEntity(entity, pos, ang);
 	DispatchSpawn(entity);
 	
+	Machine machine;
 	float time = GetGameTime();
 	machine.client = GetClientUserId(client);
 	machine.life = BossLife[client];
@@ -4352,7 +4500,7 @@ void Rage_QuakeMachine(int client, const char[] ability, ConfigData cfg)
 	machine.ringAt = time;
 	strcopy(machine.ability, sizeof(machine.ability), ability);
 	
-	if(GetEntityFlags(client) & FL_ONGROUND)
+	if(ground)
 		StartMachine(client, entity, cfg, machine, false);
 	
 	MachineList.PushArray(machine);
@@ -4575,8 +4723,28 @@ float AboveGround(int client)
 
 void Rage_LightningOrb(int client, const char[] ability, ConfigData cfg)
 {
+	ArrayList places = GetPlaces(client, cfg);
+	if(!places)
+	{
+		float pos[3];
+		GetClientAbsOrigin(client, pos);
+		ShootOrb(client, ability, cfg, pos);
+		return;
+	}
+	
+	for(int i; i < places.Length; i++)
+	{
+		Spot place;
+		places.GetArray(i, place);
+		ShootOrb(client, ability, cfg, place.Pos);
+	}
+	delete places;
+}
+
+void ShootOrb(int client, const char[] ability, ConfigData cfg, const float from[3])
+{
 	float pos[3], ang[3], vel[3];
-	GetClientAbsOrigin(client, pos);
+	pos = from;
 	pos[2] += 40.0;
 	
 	bool follow = cfg.GetBool("follow", false);

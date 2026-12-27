@@ -6,6 +6,7 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
+	"aimed enemy", "nearest enemy" and "random enemy" are groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
@@ -17,6 +18,13 @@
 		"tools"			"false"	// If to also copy an Engineer's PDAs and toolbox
 		"class"			"true"	// If to copy the target's class. Keeps the boss's model
 		"delay"			"1.0"	// Attack delay
+		"target"		"true"	// If to copy the target
+		"enemies"		"false"	// If to copy a random one of the enemies in range
+		"allies"		"false"	// If to copy a random ally in range
+		"aimed enemy"	"false"	// If to copy the enemy under the crosshair
+		"nearest enemy"	"false"	// If to copy the nearest enemy
+		"random enemy"	"false"	// If to copy a random enemy
+		"distance"		""		// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
@@ -29,6 +37,9 @@
 		"duration"		"0.0"		// Time before they get their weapons back. 0 means never
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
+		"aimed enemy"	"false"		// If to affect the enemy under the crosshair
+		"nearest enemy"	"false"		// If to affect the nearest enemy
+		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		"500.0"		// Max distance of enemies
 		
 		"plugin_name"	"ff2r_weapon_abilities"
@@ -43,6 +54,9 @@
 		"target"		"true"		// If to block it for the target
 		"enemies"		"false"		// If to block it for enemies
 		"allies"		"false"		// If to block it for allies
+		"aimed enemy"	"false"		// If to block it for the enemy under the crosshair
+		"nearest enemy"	"false"		// If to block it for the nearest enemy
+		"random enemy"	"false"		// If to block it for a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_weapon_abilities"
@@ -59,6 +73,9 @@
 		"target"		"false"		// If to change the target
 		"enemies"		"false"		// If to change enemies
 		"allies"		"false"		// If to change allies
+		"aimed enemy"	"false"		// If to change the enemy under the crosshair
+		"nearest enemy"	"false"		// If to change the nearest enemy
+		"random enemy"	"false"		// If to change a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_weapon_abilities"
@@ -73,6 +90,9 @@
 		"target"		"false"		// If to change the target
 		"enemies"		"false"		// If to change enemies
 		"allies"		"false"		// If to change allies
+		"aimed enemy"	"false"		// If to change the enemy under the crosshair
+		"nearest enemy"	"false"		// If to change the nearest enemy
+		"random enemy"	"false"		// If to change a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_weapon_abilities"
@@ -121,6 +141,9 @@
 		"target"		"false"							// If to give it to the target
 		"enemies"		"false"							// If to give it to enemies. Use "rage_class" with "duration" to return their own weapons
 		"allies"		"false"							// If to give it to allies
+		"aimed enemy"	"false"							// If to give it to the enemy under the crosshair
+		"nearest enemy"	"false"							// If to give it to the nearest enemy
+		"random enemy"	"false"							// If to give it to a random enemy
 		"distance"		""								// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_weapon_abilities"
@@ -520,7 +543,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	
 	if(!StrContains(ability, "rage_target_copy_weapons", false))
 	{
-		int target = GetTarget(client);
+		int target = GetOnePlayer(client, cfg);
 		if(target)
 			CopyWeapons(client, target, cfg);
 	}
@@ -953,9 +976,9 @@ void Rage_Disarm(int client, ConfigData cfg)
 	float duration = cfg.GetFloat("duration");
 	
 	int players[MAXTF2PLAYERS];
-	for(int group = Group_Target; group <= Group_Enemies; group++)
+	for(int group = Group_Target; group < Group_MAX; group++)
 	{
-		if(!IsChosen(cfg, group, Group_Enemies))
+		if(group == Group_Allies || !IsChosen(cfg, group, Group_Enemies))
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
