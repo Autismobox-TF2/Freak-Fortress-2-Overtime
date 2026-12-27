@@ -17,6 +17,7 @@
 #define BOT_DOORS_TIME		4.0		// Seconds before checking the doors again
 #define BOT_RAGE_DISTANCE	600.0
 #define BOT_ATTACK_DISTANCE	150.0
+#define BOT_REACH_DISTANCE	90.0	// Further away, a bot can be below or above its target without hitting it
 #define BOT_JUMP_DISTANCE	900.0	// Bots use a Super Jump or teleport from this far
 #define BOT_TURN_SPEED		600.0	// Degrees per second
 #define BOT_JUMP_ANGLE		-45.0
@@ -460,7 +461,7 @@ static int Bots_PickTarget(int client, const float pos[3], int last, float time)
 		if(TF2_GetObjectType(entity) != TFObject_Sentry && (score > 120.0 || !StuckCount[client]))
 			continue;
 		
-		if(score > BOT_ATTACK_DISTANCE && NoSentriesFor[client] > time)
+		if(score > BOT_REACH_DISTANCE && NoSentriesFor[client] > time)
 			continue;
 		
 		if(entity == last)
@@ -600,7 +601,7 @@ static float Bots_FindOpening(int client, const float pos[3], const float goal[3
  */
 static void Bots_CheckChase(int client, int target, float distance, float time)
 {
-	if(!ClosestAt[client] || distance < (ClosestDistance[client] - 50.0) || distance < BOT_ATTACK_DISTANCE)
+	if(!ClosestAt[client] || distance < (ClosestDistance[client] - 50.0) || distance < BOT_REACH_DISTANCE)
 	{
 		ClosestDistance[client] = distance;
 		ClosestAt[client] = time;
