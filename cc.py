@@ -76,7 +76,7 @@ def remove_500_points(b): test(1,f'cc_call freak_fortress_2.smx "{f("Client.Queu
 def database_leftovers(b): test(3,'ff2_query "select 11, 22, 33"',f'cc_call freak_fortress_2.smx "{f("Ranking_ShouldUpdate")}" i{A}',also=r"0-\d '")
 def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; test(1,'cc_watch happy_birthday',*[f'cc_hurt {b} {a} 250']*4,f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0','cc_watch')
 def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; x(0,'cc_watch happy_birthday'); test(1,*[f'cc_hurt {b} {a} 250']*4,f'ff2test_rage {b}',f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0'); print(re.findall(r"heard.*",x(1,'cc_watch happy_birthday')))
-def spy_boss_voice(b): make(b,'cc_lead'); a=others(b)[0]; x(3,f'cc_class {a} 8'); x(4,f'cc_spy {a} {b}'); test(3,f'cc_voice {a}')
+def spy_boss_voice(b): make(b,'cc_lead'); a=others(b)[0]; x(3,f'cc_class {a} 8'); print('   not disguised (1 = not replaced)'); test(1,f'cc_voice {a}'); x(4,f'cc_spy {a} {b}'); test(3,f'cc_voice {a}'); print('   server runs:',alive())
 def many_buildings(b): make(b,'cc_lead'); test(3,f'cc_build {b} 2 40',f'cc_slot {b} 11'); test(1,'cc_builds')
 def multimelee(b): make(b,'cc_multi'); test(1,f'cc_multi {b} {others(b)[0]} 200')
 def unlisted_models(b): make(b,'cc_model'); test(3,f'cc_fire {b}'); print('   server runs:',alive()); test(3,f'cc_kill {others(b)[0]} {b}'); print('   server runs:',alive())
