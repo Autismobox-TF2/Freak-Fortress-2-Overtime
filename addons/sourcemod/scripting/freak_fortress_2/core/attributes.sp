@@ -304,23 +304,23 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 		}
 	}
 	
-	if(damagetype & DMG_BLAST_SURFACE)
+	// Afterburn and bleeding aren't hits, but their damage does count towards a kill
+	bool isHit = damagecustom != TF_CUSTOM_BURNING && damagecustom != TF_CUSTOM_BLEEDING;
+	int killGoal = GetWeaponKillGoal(weapon, "kill from damage");
+	int kills = CountWeaponKills(killGoal, isHit, Client(attacker).GetDamage(slot), lastWeaponDamage);
+	
+	if((damagetype & DMG_BLAST_SURFACE) && (killGoal <= 1 || kills))
 	{
 		value = Attrib_FindOnPlayer(attacker, "kill refills meter", 2034);
 		if(value)
 		{
-			float charge = GetEntPropFloat(attacker, Prop_Send, "m_flChargeMeter") + (value * 100.0);
+			float charge = GetEntPropFloat(attacker, Prop_Send, "m_flChargeMeter") + (value * 100.0 * float(killGoal > 1 ? kills : 1));
 			if(charge > 100.0)
 				charge = 100.0;
 			
 			SetEntPropFloat(attacker, Prop_Send, "m_flChargeMeter", charge);
 		}
 	}
-	
-	// Afterburn and bleeding aren't hits, but their damage does count towards a kill
-	bool isHit = damagecustom != TF_CUSTOM_BURNING && damagecustom != TF_CUSTOM_BLEEDING;
-	int killGoal = GetWeaponKillGoal(weapon, "kill from damage");
-	int kills = CountWeaponKills(killGoal, isHit, Client(attacker).GetDamage(slot), lastWeaponDamage);
 	
 	if(kills)
 	{
