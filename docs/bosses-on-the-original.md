@@ -2,7 +2,7 @@
 
 For servers that want to keep [Batfoxkid's Freak Fortress 2 Rewrite](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite). Everything here works on that version without changes to it. Tested on 1.3.320.
 
-You need SourceMod 1.12.
+You need SourceMod 1.12 or newer.
 
 ## Install the ability plugins
 

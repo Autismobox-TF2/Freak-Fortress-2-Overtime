@@ -2,7 +2,7 @@
 
 For servers that already run [Batfoxkid's Freak Fortress 2 Rewrite](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite). Your bosses, boss list and settings stay as they are.
 
-You need SourceMod 1.12.
+You need SourceMod 1.12 or newer.
 
 ## Install
 
