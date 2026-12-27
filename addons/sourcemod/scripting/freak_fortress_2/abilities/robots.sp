@@ -848,9 +848,11 @@ static void OnBombReturn(const char[] output, int caller, int activator, float d
 	SetControlPoint(true);
 	RequestAnnouncement(Announce_BombReset);
 
+	// The bomb itself is the activator here. It has no team when both teams can carry it
+	int team = GetEntProp(caller, Prop_Send, "m_iTeamNum");
 	RemoveEntity(BombRef);
 
-	ReactConceptEnemy(GetClientTeam(activator), "TLK_MVM_BOMB_DROPPED");
+	ReactConceptEnemy(team, "TLK_MVM_BOMB_DROPPED");
 }
 
 static Action OnBombTouch(int entity, int client)
