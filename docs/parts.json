@@ -883,7 +883,7 @@
 				{
 					"name": "sound",
 					"example": "weapons/explode3.wav",
-					"description": "Explosion sound",
+					"description": "Explosion sound. No sound if left blank",
 					"type": "text"
 				}
 			],

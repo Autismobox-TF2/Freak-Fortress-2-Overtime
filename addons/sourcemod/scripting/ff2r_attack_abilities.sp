@@ -203,7 +203,7 @@
 		"radius"		"80.0"						// Explosion radius
 		"damage"		"40.0"						// Explosion damage
 		"particle"		"ExplosionCore_MidAir"		// Explosion particle effect. No effect if left blank
-		"sound"			"weapons/explode3.wav"		// Explosion sound
+		"sound"			"weapons/explode3.wav"		// Explosion sound. No sound if left blank
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -2267,7 +2267,7 @@ void ProjectileThink(int entity)
 	if(GetStringOrBlank(cfg, "particle", buffer, sizeof(buffer), "ExplosionCore_MidAir"))
 		ShowParticle(pos1, buffer, 1.0);
 	
-	if(cfg.GetString("sound", buffer, sizeof(buffer), "weapons/explode3.wav"))
+	if(GetStringOrBlank(cfg, "sound", buffer, sizeof(buffer), "weapons/explode3.wav"))
 	{
 		PrecacheSound(buffer);
 		EmitSoundToAll(buffer, SOUND_FROM_WORLD, _, SNDLEVEL_TRAFFIC, _, _, _, _, pos1);
