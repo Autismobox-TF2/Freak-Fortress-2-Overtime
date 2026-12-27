@@ -107,7 +107,7 @@ def danmaku_old_hats(b):
     make(b,'cc_multi'); I=idx(); x(1,f'cc_hat {A}',f'cc_hat {B}'); make(b,'cc_dmk'); x(1,f'cc_call {WE} FF2R_OnBossRemoved i{b}'); x(1,f'cc_hat {b}',f'cc_hat {A}',f'cc_hat {B}'); test(1,*[f'cc_wear {k}' for k in (b,A,B)]); print('   - the ability starts'); test(1,f'cc_call {WE} FF2R_OnBossCreated i{b} b{b} i0'); test(1,*[f'cc_wear {k}' for k in (b,A,B)])
 def danmaku_rank_loss(b):
     q='ff2_query "select rank from ff2_danmaku_v1 where boss=\'cc_dmk\'"'; x(1,'ff2_query "delete from ff2_danmaku_v1 where boss=\'cc_dmk\'"'); x(0,'sm_cvar ff2_game_ranks_lose 1')
-    make(b,'cc_multi'); I=idx(); x(1,f'cc_call {WE} FF2R_OnBossPrecached b{b}'); make(b,'cc_dmk'); x(1,f'cc_call {WE} FF2R_OnBossCreated i{b} b{b} i1'); test(1,q,also=r"0-0 '"); print('   - the boss wins'); test(2,'cc_win 3'); test(1,q,also=r"0-0 '"); x(1,'ff2_query "delete from ff2_danmaku_v1 where boss=\'cc_dmk\'"','sm_cvar ff2_game_ranks_lose 0'); now.clear()
+    make(b,'cc_multi'); I=idx(); x(1,f'cc_call {WE} FF2R_OnBossPrecached b{b} i1 i0'); make(b,'cc_dmk'); x(1,f'cc_call {WE} FF2R_OnBossCreated i{b} b{b} i1'); test(1,q,also=r"0-0 '"); print('   - the boss wins'); test(2,'cc_win 3'); test(1,q,also=r"0-0 '"); x(1,'ff2_query "delete from ff2_danmaku_v1 where boss=\'cc_dmk\'"','sm_cvar ff2_game_ranks_lose 0'); now.clear()
 def danmaku_difficulty_text(b): make(b,'cc_dmk'); print('   boss is client',b); test(2,f'cc_slot {b} 21')
 def medic_revives(b):
     make(b,'cc_wave'); x(2,f'cc_class {B} 5'); test(1,f'cc_state {B}','cc_markers')
