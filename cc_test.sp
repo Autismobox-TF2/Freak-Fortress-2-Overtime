@@ -25,7 +25,7 @@ public void OnPluginStart()
 	RegServerCmd("cc_menup", C_MenuP); RegServerCmd("cc_used", C_Used); RegServerCmd("cc_wear", C_Wear); RegServerCmd("cc_hat", C_Hat);
 	RegServerCmd("cc_minion", C_Minion); RegServerCmd("cc_hp", C_Hp); RegServerCmd("cc_flag", C_Flag); RegServerCmd("cc_sounds", C_Sounds);
 	RegServerCmd("cc_medic", C_Medic); RegServerCmd("cc_state", C_State); RegServerCmd("cc_markers", C_Markers); RegServerCmd("cc_zap", C_Zap);
-	RegServerCmd("cc_move", C_Move); RegServerCmd("cc_club", C_Club); RegServerCmd("cc_swing", C_Swing); RegServerCmd("cc_point", C_Point); RegServerCmd("cc_scr", C_Scr); RegServerCmd("cc_tgt", C_Tgt); RegServerCmd("cc_give", C_Give); RegServerCmd("cc_wet", C_Wet); RegServerCmd("cc_snd", C_Snd); RegServerCmd("cc_nest", C_Nest); RegServerCmd("cc_hit", C_HitV); RegServerCmd("cc_stand", C_Stand); HookEvent("teamplay_point_startcapture", E_Cap); HookEvent("teamplay_point_captured", E_Capped); HookEntityOutput("tf_logic_arena", "OnCapEnabled", O_Cap); RegServerCmd("cc_win", C_Win); RegServerCmd("cc_active", C_Active);
+	RegServerCmd("cc_move", C_Move); RegServerCmd("cc_look", C_Look); RegServerCmd("cc_club", C_Club); RegServerCmd("cc_swing", C_Swing); RegServerCmd("cc_point", C_Point); RegServerCmd("cc_scr", C_Scr); RegServerCmd("cc_tgt", C_Tgt); RegServerCmd("cc_give", C_Give); RegServerCmd("cc_wet", C_Wet); RegServerCmd("cc_snd", C_Snd); RegServerCmd("cc_nest", C_Nest); RegServerCmd("cc_hit", C_HitV); RegServerCmd("cc_stand", C_Stand); HookEvent("teamplay_point_startcapture", E_Cap); HookEvent("teamplay_point_captured", E_Capped); HookEntityOutput("tf_logic_arena", "OnCapEnabled", O_Cap); RegServerCmd("cc_win", C_Win); RegServerCmd("cc_active", C_Active);
 	HookUserMessage(GetUserMessageId("HudNotifyCustom"), Msg_Hud);
 	HookUserMessage(GetUserMessageId("SayText2"), Msg_Say);
 	AddNormalSoundHook(Hook_Sound);
@@ -265,3 +265,9 @@ Action C_Give(int args)
 	PrintToServer("[TEST] given hit, health %d, condition %d", GetClientHealth(v), TF2_IsPlayerInCondition(v, TFCond_Jarated)); return Plugin_Handled;
 }
 Action GiveHit(int v, int &a, int &i, float &d, int &t) { a = GiveTo; return Plugin_Changed; }
+
+Action C_Look(int args)
+{
+	int c = GetCmdArgInt(1), r, g, b, a; GetEntityRenderColor(c, r, g, b, a);
+	PrintToServer("[TEST] %d gravity %.2f scale %.2f color %d %d %d, timescale %.2f", c, GetEntityGravity(c), GetEntPropFloat(c, Prop_Send, "m_flModelScale"), r, g, b, FindConVar("host_timescale").FloatValue); return Plugin_Handled;
+}

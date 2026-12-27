@@ -15,22 +15,28 @@ def up():
     print('NOT UP')
 def play():
     x(6,'tf_bot_quota 0','changelevel arena_lumberyard'); time.sleep(5); x(1,'sm plugins unload cc_test','sm plugins load cc_test'); cc.bots(6); b,p=cc.round(); time.sleep(3); return b
+def look(b): print('  ','\n   '.join(l[:150] for l in x(.6,f'cc_look {b}').split('\n') if '[TEST]' in l),flush=True)
+AB=[f for f in F if f!='freak_fortress_2.smx']
 def go(b):
     print('#####',b,time.strftime('%T'),flush=True)
     for f in F: cc.put(f'smx/end-{b}/{f}','plugins/'+f)
-    x(3,*[f'sm plugins unload {f[:-4]}' for f in F],*[f'sm plugins load {f[:-4]}' for f in F]); play()
-    print('-- FF2 is unloaded, then the ability plugins'); n=len(cc.errs()); x(3,'sm plugins unload freak_fortress_2'); x(3,*[f'sm plugins unload {f[:-4]}' for f in F if f!='freak_fortress_2.smx']); show(n)
-    x(3,*[f'sm plugins load {f[:-4]}' for f in F]); play()
-    print('-- the ability plugins are unloaded, with FF2 still there'); n=len(cc.errs()); x(3,*[f'sm plugins unload {f[:-4]}' for f in F if f!='freak_fortress_2.smx']); show(n)
-    x(3,*[f'sm plugins load {f[:-4]}' for f in F]); play()
-    print('-- the map changes during the round'); n=len(cc.errs()); x(6,'changelevel arena_lumberyard'); show(n)
+    cc.put('pcfg/cc_end.cfg','configs/freak_fortress_2/cc_end.cfg'); cc.put('pcfg/list_end.cfg',cc.L)
+    un=lambda l:[f'sm plugins unload {f[:-4]}' for f in l]; ld=[f'sm plugins load {f[:-4]}' for f in F]
+    x(3,*un(F),*ld)
+    for name,slot,first in (('FF2 stops first, normal',0,1),('FF2 stops first, rage_slow_time going',11,1),('FF2 stops first, rage_dodge_hitscan going',12,1),('FF2 stops first, rage_matrix_attack going',13,1),('only the ability plugins stop, rage_slow_time going',11,0)):
+        c=play(); print('--',name); look(c)
+        if slot: x(.5,f'cc_slot {c} {slot}'); look(c)
+        n=len(cc.errs())
+        if first: x(2,*un(['freak_fortress_2.smx']))
+        x(2,*un(AB)); look(c); show(n); x(1,'host_timescale 1'); x(3,*un(F),*ld)
 lock=open(f'/tmp/boss-test-{C[:8]}.lock','a'); fcntl.flock(lock,fcntl.LOCK_EX); os.makedirs('keep-end',exist_ok=True)
 for f in F: S.run(f'docker exec {C} cat {T}/plugins/{f} > {K}{f}',shell=True,check=True); assert os.path.getsize(K+f)>1000
+S.run(f'docker exec {C} cat {T}/{cc.L} > keep-end-list',shell=True,check=True); assert os.path.getsize('keep-end-list')>20
 try:
     cc.put('cc_test.smx','plugins/cc_test.smx')
     for b in sys.argv[1:]: go(b)
 finally:
     for f in F: cc.put(K+f,'plugins/'+f)
-    sh(f'rm -f {T}/plugins/cc_test.smx')
-    x(3,'sm plugins unload cc_test',*[f'sm plugins unload {f[:-4]}' for f in F],*[f'sm plugins load {f[:-4]}' for f in F],'ff2_game_raids 0.02','bot_kick all','changelevel arena_lumberyard')
-    a=sh(f'cd {T}/plugins; md5sum '+' '.join(F)); k=S.run('cd keep-end; md5sum '+' '.join(F),shell=True,capture_output=True,text=True).stdout; print('same files:',a==k,'RESTORED',flush=True)
+    sh(f'rm -f {T}/plugins/cc_test.smx {T}/configs/freak_fortress_2/cc_end.cfg')
+    cc.put('keep-end-list',cc.L); x(3,'host_timescale 1','sm plugins unload cc_test',*[f'sm plugins unload {f[:-4]}' for f in F],*[f'sm plugins load {f[:-4]}' for f in F],'ff2_game_raids 0.02','bot_kick all','changelevel arena_lumberyard')
+    a=sh(f'cd {T}/plugins; md5sum '+' '.join(F)); k=S.run('cd keep-end; md5sum '+' '.join(F),shell=True,capture_output=True,text=True).stdout; print('list',sh(f'cat {T}/{cc.L}')==open('keep-end-list').read(),'same files:',a==k,'RESTORED',flush=True)
