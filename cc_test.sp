@@ -168,7 +168,7 @@ Action C_Wear(int args)
 	for(int i; i < TF2Util_GetPlayerWearableCount(c); i++) { int e = TF2Util_GetPlayerWearable(c, i); if(e == -1) continue; n++; GetEntityClassname(e, cl, sizeof(cl)); ModelIndexToString(GetEntProp(e, Prop_Send, "m_nModelIndex"), m, sizeof(m)); Format(l, sizeof(l), "%s [%s %d %s]", l, cl, GetEntProp(e, Prop_Send, "m_iItemDefinitionIndex"), m); }
 	PrintToServer("[TEST] %N class %d wears %d things:%s", c, TF2_GetPlayerClass(c), n, l); return Plugin_Handled;
 }
-void ModelIndexToString(int i, char[] m, int s) { int t = FindStringTable("modelprecache"); ReadStringTable(t, i, m, s); }
+void ModelIndexToString(int i, char[] m, int s) { if(i < 0) { strcopy(m, s, "(own model)"); return; } int t = FindStringTable("modelprecache"); ReadStringTable(t, i, m, s); }
 Action C_Hat(int args) { int c = GetCmdArgInt(1), e = CreateEntityByName("tf_wearable"); SetEntProp(e, Prop_Send, "m_iItemDefinitionIndex", 940); SetEntProp(e, Prop_Send, "m_bInitialized", 1); DispatchSpawn(e); SetEntProp(e, Prop_Send, "m_bValidatedAttachedEntity", true); TF2Util_EquipPlayerWearable(c, e); return Plugin_Handled; }
 Action C_Minion(int args) { int c = GetCmdArgInt(1); FF2R_CreateBoss(c, FF2R_GetSpecialData(GetCmdArgInt(2)), GetCmdArgInt(3)); FF2R_SetClientMinion(c, 1); TF2_RespawnPlayer(c); return Plugin_Handled; }
 Action C_Hp(int args) { int c = GetCmdArgInt(1); SetEntityHealth(c, GetCmdArgInt(2)); PrintToServer("[TEST] %N has %d of %d health", c, GetClientHealth(c), FF2R_GetBossData(c) ? FF2R_GetBossData(c).MaxHealth : -1); return Plugin_Handled; }
