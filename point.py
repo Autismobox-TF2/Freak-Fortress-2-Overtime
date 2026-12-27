@@ -2,9 +2,10 @@
 import cc,os,re,subprocess as S,sys,time,fcntl
 x=cc.x; C=cc.C; T=cc.T
 def show(o,pat=r'\[TEST\]'): print('  ','\n   '.join(l[:200] for l in o.split('\n') if re.search(pat,l)),flush=True)
+DOME=0
 def start(m,t,a):
     x(6,'tf_bot_quota 0',f'changelevel {m}'); time.sleep(4)
-    x(1,'sm plugins unload cc_test','sm plugins load cc_test',f'ff2_game_capture_time "{t}"',f'ff2_game_capture_alive "{a}"','ff2_game_capture_time','ff2_game_capture_alive')
+    x(1,'sm plugins unload cc_test','sm plugins load cc_test',f'ff2_game_capture_time "{t}"',f'ff2_game_capture_alive "{a}"',f'ff2_game_capture_dome {DOME}','ff2_game_capture_dome','ff2_game_capture_time','ff2_game_capture_alive')
     cc.bots(6)
     for _ in range(4):
         b,p=cc.round()
@@ -27,7 +28,7 @@ if __name__=='__main__':
         cc.put('cc_test.smx','plugins/cc_test.smx')
         if smx: cc.put(smx,cc.P); x(2,'sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2')
         for m in sys.argv[1:]:
-            if m=='dome': x(1,'ff2_game_capture_dome 90'); run('vsh_distillery','0','0',12); x(1,'ff2_game_capture_dome 0'); continue
+            if m=='dome': DOME=90; run('vsh_distillery','0','0',12); DOME=0; continue
             if m=='few': few('vsh_distillery'); continue
             run(m,'0','0'); smx or run(m,'20','0',30)
     finally:
