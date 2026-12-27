@@ -54,6 +54,8 @@ enum struct Link
 	int User;			// 0 for a connection without a player
 	bool Taken;			// The part numbers are ours
 	char Stopping[64];	// The reason, while the last packets are still on their way
+	bool Away;			// The map changes. SourceMod doesn't know the player then, but the connection lives on
+	int RefusedAt;		// Since when the part numbers can't be taken, 0 for not
 
 	int File;			// -1 for none
 	bool Drop;			// Break off this file, something more urgent came up
@@ -134,11 +136,13 @@ static float Together;		// What everyone together may send now
 #if defined LAB
 static Address Seen[32];
 static int SeenAt[32];
+static bool LabAway;
 #endif
 
 void Sender_PluginStart()
 {
 	Stopwatch = new Profiler();
+	HookEvent("player_disconnect", Sender_Left, EventHookMode_Pre);
 	for(int i; i < LINKS; i++)
 	{
 		Lost[i] = new ArrayList(2);
@@ -151,6 +155,7 @@ void Sender_PluginStart()
 
 	#if defined LAB
 	RegServerCmd("filestream_lab", Sender_Lab, "Treat the relays as players");
+	RegServerCmd("filestream_lab_away", Sender_LabAway, "Seconds in which SourceMod doesn't know the relays, as in a map change");
 	#endif
 }
 
@@ -249,6 +254,10 @@ void Sender_PluginEnd()
 void Sender_MapEnd()
 {
 	Sender_StopAll("map change");
+	for(int i; i < LINKS; i++)
+	{
+		L[i].Away = L[i].Taken;
+	}
 }
 
 void Sender_StopAll(const char[] reason)
@@ -291,7 +300,7 @@ bool Sender_Alive(int link)
 
 	#if defined LAB
 	if(link > MAXPLAYERS)
-		return true;
+		return !LabAway;
 	#endif
 
 	int client = GetClientOfUserId(L[link].User);
@@ -336,9 +345,12 @@ bool Sender_Attach(int link)
 		return L[link].Chan != Address_Null;
 	#endif
 
-	L[link].Chan = Address_Null;
+	Address chan = view_as<Address>(SDKCall(CallNetInfo, link));
+	if(L[link].Taken && (L[link].User != GetClientUserId(link) || L[link].Chan != chan))
+		Sender_Forget(link);
+
 	L[link].User = GetClientUserId(link);
-	L[link].Chan = view_as<Address>(SDKCall(CallNetInfo, link));
+	L[link].Chan = chan;
 	return L[link].Chan != Address_Null;
 }
 
@@ -346,6 +358,7 @@ bool Sender_Attach(int link)
 void Sender_ForgetSpeed(int link)
 {
 	L[link].Speed = START_SPEED;
+	L[link].RefusedAt = 0;
 	L[link].Limit = L[link].Ping = L[link].PingNow = 0.0;
 	L[link].SentNow = L[link].ArrivedNow = L[link].JudgedNow = L[link].LostNow = 0;
 }
@@ -359,7 +372,7 @@ void Sender_Forget(int link)
 		Players_Stopped(link, L[link].File, "left");
 	}
 
-	L[link].Taken = false;
+	L[link].Taken = L[link].Away = false;
 	L[link].File = -1;
 	L[link].Stopping[0] = 0;
 	#if defined LAB
@@ -369,12 +382,34 @@ void Sender_Forget(int link)
 	L[link].Chan = Address_Null;
 }
 
+// The engine deletes the connection right after this, also when it happens during a map change
+static void Sender_Left(Event event, const char[] name, bool dontBroadcast)
+{
+	int user = event.GetInt("userid");
+	for(int i = 1; i <= MaxClients; i++)
+	{
+		if(L[i].Taken && L[i].User == user)
+			Sender_Forget(i);
+	}
+}
+
 static bool Take(int link)
 {
 	Address chan = L[link].Chan;
 	if(!Sender_Sane(chan))
+	{
+		if(!L[link].RefusedAt)
+			L[link].RefusedAt = GetSysTickCount() | 1;
+		else if(L[link].RefusedAt != -1 && GetSysTickCount() - L[link].RefusedAt > STALL)
+		{
+			L[link].RefusedAt = -1;
+			Players_CantStart(link);
+		}
 		return false;
+	}
 
+	L[link].RefusedAt = 0;
+	L[link].Away = false;
 	L[link].Taken = true;
 	Taken++;
 	L[link].Stopping[0] = 0;
@@ -420,7 +455,7 @@ static void Release(int link, const char[] reason)
 	if(Get(chan, NET_RATE) == FULL_RATE)
 		Set(chan, NET_RATE, L[link].Rate);
 
-	L[link].Taken = false;
+	L[link].Taken = L[link].Away = false;
 	Taken--;
 	L[link].File = -1;
 	L[link].Stopping[0] = 0;
@@ -677,9 +712,11 @@ void Sender_Frame()
 
 			if(!Sender_Alive(link))
 			{
-				Sender_Forget(link);
+				if(!L[link].Away)
+					Sender_Forget(link);
 				continue;
 			}
+			L[link].Away = false;
 
 			if(Together > 0.0 && time < most)
 			{
@@ -1020,7 +1057,13 @@ static MRESReturn Packet_Post(Address pThis, DHookParam params)
 
 	// The engine only takes the numbers of a packet that is newer than the last one
 	if(link != -1 && L[link].Taken && L[link].Chan == pThis && Get(pThis, NET_OUTACK) == PreAck)
+	{
 		Judge(link);
+
+		// The engine needs the part numbers for the next map, and the connection is certainly there now
+		if(L[link].Away && !L[link].InFlight)
+			Release(link, "map change");
+	}
 
 	#if defined EARLY
 	// The real engine reads packets just before it runs a tick, and the relay after it
@@ -1286,6 +1329,20 @@ static void Remember(Address chan)
 	}
 	Seen[old] = chan;
 	SeenAt[old] = GetGameTickCount();
+}
+
+static Action Sender_LabAway(int args)
+{
+	LabAway = true;
+	Sender_MapEnd();
+	CreateTimer(GetCmdArgFloat(1), Sender_LabBack);
+	return Plugin_Handled;
+}
+
+static Action Sender_LabBack(Handle timer)
+{
+	LabAway = false;
+	return Plugin_Stop;
 }
 
 static Action Sender_Lab(int args)

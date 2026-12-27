@@ -556,6 +556,13 @@ int Players_Missing(int link)
 	return count;
 }
 
+void Players_CantStart(int link)
+{
+	char name[64];
+	GetName(link, name, sizeof(name));
+	Log(0, "%s: can't start sending, the engine still uses the connection for something else", name);
+}
+
 static void GetName(int link, char[] name, int length)
 {
 	if(link <= MAXPLAYERS && IsClientConnected(link))
