@@ -26,8 +26,8 @@ enum
 	BotPath_Found
 }
 
-static int PathType;
-static char PathString[512];
+static int FoundType;
+static char FoundPath[512];
 
 static bool NotTFBot[MAXTF2PLAYERS];
 static int TargetRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
@@ -88,8 +88,8 @@ static Action Bots_VScriptEvent(Event event, const char[] name, bool dontBroadca
 	if(!StrEqual(buffer, "botpath"))
 		return Plugin_Continue;
 	
-	PathType = event.GetInt("type");
-	event.GetString("path", PathString, sizeof(PathString));
+	FoundType = event.GetInt("type");
+	event.GetString("path", FoundPath, sizeof(FoundPath));
 	return Plugin_Handled;
 }
 
@@ -354,7 +354,7 @@ static int Bots_FindPath(int client, int target)
 {
 	StepCount[client] = 0;
 	StepAt[client] = 0;
-	PathType = BotPath_Unknown;
+	FoundType = BotPath_Unknown;
 	
 	float goal[3];
 	GetEntPropVector(target, Prop_Data, "m_vecAbsOrigin", goal);
@@ -365,7 +365,7 @@ static int Bots_FindPath(int client, int target)
 	SetVariantString(buffer);
 	AcceptEntityInput(0, "RunScriptCode", client, client);
 	
-	if(PathType == BotPath_Found)
+	if(FoundType == BotPath_Found)
 	{
 		int pos;
 		while(StepCount[client] < BOT_STEPS)
@@ -374,7 +374,7 @@ static int Bots_FindPath(int client, int target)
 			bool found = true;
 			for(int i; i < 3; i++)
 			{
-				int length = SplitString(PathString[pos], " ", number[i], sizeof(number[]));
+				int length = SplitString(FoundPath[pos], " ", number[i], sizeof(number[]));
 				if(length == -1)
 				{
 					found = false;
@@ -395,12 +395,12 @@ static int Bots_FindPath(int client, int target)
 			StepCount[client]++;
 		}
 	}
-	else if(PathType == BotPath_Unknown)
+	else if(FoundType == BotPath_Unknown)
 	{
-		PathType = BotPath_NotTFBot;
+		FoundType = BotPath_NotTFBot;
 	}
 	
-	return PathType;
+	return FoundType;
 }
 
 static void Bots_CheckStuck(int client, int target, const float pos[3], float distance, float time)
