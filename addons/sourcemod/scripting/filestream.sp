@@ -20,7 +20,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION	"0.1.0"
+#define PLUGIN_VERSION	"0.1.1"
 
 #define MAX_FILES	16384
 #define CACHE		"streamcache"
@@ -120,6 +120,11 @@ public void OnMapEnd()
 	Fallback_MapEnd();
 }
 
+public void OnClientConnected(int client)
+{
+	StandIns_Connecting();
+}
+
 public void OnClientPutInServer(int client)
 {
 	StandIns_PutInServer(client);
@@ -138,6 +143,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 
 public void OnGameFrame()
 {
+	StandIns_Frame();
 	Players_Frame();
 	Sender_Frame();
 	Packer_Frame();

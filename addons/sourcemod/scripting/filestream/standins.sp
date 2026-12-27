@@ -12,10 +12,14 @@
 	until the next map. It looks at a custom model that has a name, so the name is left out for as long as someone waits.
 	And it learns about its vision one frame later than about the model, so the vision has to be there first.
 
+	The server's list of models can also tell the player's game to load a model at once. A custom model always gets that
+	mark, so it's taken off again before the list goes out. Without it a model loads when it's first seen.
+
 	The scan runs right before the game makes an update for the players, so no update goes out with a wrong model.
 */
 #define VISION_ATTRIBUTE	406
 #define MODES				4
+#define PRELOAD				2		// The mark in the list of models
 #define WATCH_TIME			0.5		// Plugins give a new entity its model a little later
 
 static const char ClassModels[][] =
@@ -38,6 +42,7 @@ native bool TF2Attrib_RemoveByDefIndex(int entity, int index);
 static int Mode, Flag;						// The vision, as a place in m_nModelIndexOverrides and as a flag
 static bool Active;							// Some player doesn't have everything
 static bool Changed;
+static int LastScan;						// Tick
 static int NameOffset = -1;
 
 static int IndexFile[4096];					// File of a precached model, -1 for none of ours, -2 for not known yet
@@ -185,6 +190,15 @@ static Action StandIns_Timer(Handle timer)
 	return Plugin_Continue;
 }
 
+static int ModelTable()
+{
+	static int table = INVALID_STRING_TABLE;
+	if(table == INVALID_STRING_TABLE)
+		table = FindStringTable("modelprecache");
+
+	return table;
+}
+
 static int FileOf(int index)
 {
 	if(index < 1 || index >= sizeof(IndexFile))
@@ -192,10 +206,7 @@ static int FileOf(int index)
 
 	if(IndexFile[index] == -2)
 	{
-		static int table = INVALID_STRING_TABLE;
-		if(table == INVALID_STRING_TABLE)
-			table = FindStringTable("modelprecache");
-
+		int table = ModelTable();
 		if(index >= GetStringTableNumStrings(table))
 			return -1;
 
@@ -204,6 +215,59 @@ static int FileOf(int index)
 		IndexFile[index] = path[0] ? Files_Find(path) : -1;
 	}
 	return IndexFile[index];
+}
+
+static void DontPreload(int index)
+{
+	if(FileOf(index) == -1 || GetStringTableDataLength(ModelTable(), index) != 1)
+		return;
+
+	char mark[8];		// With less room SourceMod leaves out a byte that looks like the start of a longer letter
+	GetStringTableData(ModelTable(), index, mark, sizeof(mark));
+	if(mark[0] & PRELOAD)
+	{
+		mark[0] &= ~PRELOAD;
+		SetStringTableData(ModelTable(), index, mark, 1);
+	}
+}
+
+// Whoever joins gets the whole list
+void StandIns_Connecting()
+{
+	for(int i = 1; i < sizeof(IndexFile); i++)
+	{
+		DontPreload(i);
+	}
+}
+
+static void DontPreloadAny()
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+			DontPreload(GetEntProp(client, Prop_Data, "m_nModelIndex"));
+	}
+
+	for(int i = Shown.Length - 1; i >= 0; i--)
+	{
+		int entity = EntRefToEntIndex(Shown.Get(i, 0));
+		if(entity != INVALID_ENT_REFERENCE)
+			DontPreload(GetEntProp(entity, Prop_Data, "m_nModelIndex"));
+	}
+
+	static int next;
+	for(int i; i < 128; i++)
+	{
+		next = (next + 1) % sizeof(IndexFile);
+		DontPreload(next);
+	}
+}
+
+// Without anyone in the game there are no updates, but someone can be joining
+void StandIns_Frame()
+{
+	if(LastScan < GetGameTickCount() - 1 || LastScan > GetGameTickCount())
+		DontPreloadAny();
 }
 
 static bool Waits(int client, int file)
@@ -489,12 +553,12 @@ static void ShowHidden(int client)
 // The first call before every update looks at everything
 static Action StandIns_Player(int entity, int client)
 {
-	static int tick;
-	if(tick != GetGameTickCount())
+	if(LastScan != GetGameTickCount())
 	{
-		tick = GetGameTickCount();
+		LastScan = GetGameTickCount();
 		if(Active || Changed)
 			Scan();
+		DontPreloadAny();
 	}
 
 	return Active && entity != client && client > 0 && client <= MaxClients && Late[client] && SafeAt[client] > GetGameTime()
