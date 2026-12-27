@@ -6,7 +6,7 @@ git -C src fetch -q origin; mkdir -p smx tree log
 one(){ # tree ref plugin name patch
  rm -rf tree/$4; mkdir -p tree/$4; git -C src archive $2 addons/sourcemod/scripting | tar x -C tree/$4
  cd tree/$4/addons/sourcemod/scripting; cp -n $I/*.inc include/
- [ "$5" ] && sed -i 's/if(IsClientInGame(target) \&\& !IsFakeClient(target))/if(IsClientInGame(target))/' freak_fortress_2/abilities/robots.sp && sed -i 's/^\(\t*\)CRemoveTags(message, sizeof(message));/&PrintToServer("[TEST] text for %d: %s", client, message);/' freak_fortress_2/core/stocks.sp freak_fortress_2/abilities/robots.sp && python3 - <<'P'
+ [ "$5" ] && sed -i 's/if(IsClientInGame(target) \&\& !IsFakeClient(target))/if(IsClientInGame(target))/' freak_fortress_2/abilities/robots.sp && sed -i 's/^\(\t*\)VFormat(message, sizeof(message), buffer, 5);/&PrintToServer("[TEST] text for %d: %s", client, message);/' freak_fortress_2/core/stocks.sp freak_fortress_2/abilities/robots.sp && python3 - <<'P'
 p='freak_fortress_2/core/preference.sp'; r=open(p,newline='').read(); a='if(IsFakeClient(target))'; j=r.index(a,r.index('static int PartyInviteH')); open(p,'w',newline='').write(r[:j]+'if(IsClientSourceTV(target))'+r[j+len(a):])
 P
  $S/spcomp64 -E -O2 -v0 -i include -i $S/include -o ~/ff2-staging/codecheck/smx/$4.smx $3.sp && echo "ok $4" || echo "FAILED $4"; }
