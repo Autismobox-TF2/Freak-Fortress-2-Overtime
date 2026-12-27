@@ -3,8 +3,8 @@ import cc,os,re,subprocess as S,sys,time,fcntl,signal
 exec(open('pubs.inc').read())
 x=cc.x; C=cc.C; T=cc.T; NEW='effects/water_warp'
 AB={k:f'plugins/ff2r_{k}_abilities.smx' for k in('control','status','trigger','minion','effect')}; AB['core']=cc.P
-BUILD={'before':{'core':'main-now','control':'main-control','status':'main-status','trigger':'main-trigger','minion':'main-minion','effect':'main-effect'},'after':{'core':'pics-core','control':'pics-control','status':'pics-status','trigger':'hit-trigger','minion':'refund-minion','effect':'main-effect'},'late-before':{'core':'main-now','trigger':'main-trigger','effect':'main-effect'},'late-after':{'core':'main-now','trigger':'late-trigger','effect':'late-effect'},'medic':{'core':'main-now','minion':'medic-minion'}}
-CFG=('cc_pic', 'cc_sea', 'cc_hit', 'cc_late', 'cc_gray', 'cc_gray2', 'cc_wave', 'cc_wave2', 'cc_multi')
+BUILD={'before':{'core':'main-now','control':'main-control','status':'main-status','trigger':'main-trigger','minion':'main-minion','effect':'main-effect'},'after':{'core':'pics-core','control':'pics-control','status':'pics-status','trigger':'hit-trigger','minion':'refund-minion','effect':'main-effect'},'late-before':{'core':'main-now','trigger':'main-trigger','effect':'main-effect'},'late-after':{'core':'main-now','trigger':'late-trigger','effect':'late-effect'},'gray':{'core':'main-now','trigger':'interval-cap'},'medic':{'core':'main-now','minion':'medic-minion'}}
+CFG=('cc_pic', 'cc_sea', 'cc_hit', 'cc_late', 'cc_gray', 'cc_gray2', 'cc_wave', 'cc_wave2', 'cc_multi', 'cc_many2')
 def src(c): return f'pcfg/{c}.cfg' if os.path.exists(f'pcfg/{c}.cfg') else f'cfg/{c}.cfg'
 REAL=cc.make
 def show(o): print('  ','\n   '.join(l[:200] for l in o.split('\n') if '[TEST]' in l),flush=True)
@@ -26,6 +26,10 @@ def go(when):
             cc.make=lambda b,c,clear=True: real(b,c+tail if c==cfg else c,clear); print('--',case.__name__,'with the setting' if tail else 'without the setting',flush=True); case(b)
         cc.make=real
     if when=='medic': both(cc.medic_revives,'cc_wave'); return
+    if when=='gray':
+        TR='ff2r_trigger_abilities.smx'; cc.make(b,'cc_many2'); say('timed ability of 40 to 41 seconds')
+        for n in (20,45): x(.6,f'cc_call {TR} FF2R_OnBossRemoved i{b}',f'cc_call {TR} FF2R_OnAliveChanged2 A0,0,{n-1},1 A0,0,{n-1},1 i4',f'cc_call {TR} FF2R_OnBossCreated i{b} b{b} i0','cc_used rage_cc_timed 0'); print(f'   {n} players alive, after 38 and 44 seconds'); time.sleep(37); show(x(1,'cc_used rage_cc_timed')); time.sleep(5); show(x(1,'cc_used rage_cc_timed'))
+        return
     if when.startswith('late'):
         cc.make(b,'cc_late'); say('the boss kills A while its target is B, the picture comes 2 seconds later'); x(.2,f'cc_scr {A} none',f'cc_scr {B} none',f'cc_tgt {b} {B}'); x(.2,f'cc_kill {A} {b}'); time.sleep(1); show(x(.2,f'cc_scr {A}',f'cc_scr {B}')); time.sleep(1.5); show(x(.2,f'cc_scr {A}',f'cc_scr {B}'))
         time.sleep(5); D=red[2]; say('no kill, slot 12 for the normal target'); x(.2,f'cc_scr {B} none',f'cc_scr {D} none',f'cc_tgt {b} {B}'); show(x(.3,f'cc_slot {b} 12',f'cc_scr {B}',f'cc_scr {D}')); return
