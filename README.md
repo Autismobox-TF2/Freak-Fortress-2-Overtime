@@ -18,13 +18,20 @@ Recommended:
 
 Supported:
 
-- [TF2Items](https://github.com/nosoop/SMExt-TF2Items) (Improved Weapon Generation)
+- [TF2Items](https://github.com/nosoop/SMExt-TF2Items) (Improved Weapon Generation), read [the notes below](#tf2items) first
 - [TFOnTakeDamage](https://github.com/nosoop/SM-TFOnTakeDamage) (Native Mini-Crits)
 - [SteamWorks](https://github.com/ExperimentFailed/SteamWorks) (Server Game Description)
 - [File Network](https://github.com/Batfoxkid/File-Network) (Late Download Support)
 - [SM-TFCustomWeaponsX](https://github.com/nosoop/SM-TFCustomWeaponsX) (Weapon Config Section)
 - [Custom Weapons 3](https://forums.alliedmods.net/showthread.php?t=285258) (Weapon Config Section)
 - [Goomba](https://github.com/Flyflo/SM-Goomba-Stomp-Addons) (Boss Supported)
+
+### TF2Items
+
+TF2 crashes when players spawn if TF2Items is set up wrong. Two things cause it:
+
+- **Old game data.** The files in the newest download (r7) are outdated. Replace `tf2.items.txt` and `tf2.items.nosoop.txt` in `addons/sourcemod/gamedata` with the ones from the [main page of the repository](https://github.com/nosoop/SMExt-TF2Items).
+- **Old FF2 plugins.** Many plugins in `addons/sourcemod/plugins/freaks` load TF2Items a second time. Delete `addons/sourcemod/extensions/tf2items.autoload` if you have any of them. Keep it if you don't.
 
 ## Credits
 
