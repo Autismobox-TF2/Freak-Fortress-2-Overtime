@@ -1808,16 +1808,18 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 					int index = -1;
 					StringMapSnapshot snap = ability.Snapshot();
 					
-					int length = snap.Length - 1;
-					if(length > 0)
+					int length;
+					int found;
+					int keys = snap.Length;
+					for(int i; i < keys; i++)
 					{
-						int entry = GetURandomInt() % length;
-						
-						length = snap.KeyBufferSize(entry) + 1;
+						length = snap.KeyBufferSize(i) + 1;
 						char[] buffer = new char[length];
-						snap.GetKey(entry, buffer, length);
+						snap.GetKey(i, buffer, length);
 						
-						index = ability.GetInt(buffer, index);
+						// Skip "plugin_name" and such
+						if(IsCharNumeric(buffer[0]) && GetURandomInt() % ++found == 0)
+							index = ability.GetInt(buffer, index);
 					}
 					
 					delete snap;
