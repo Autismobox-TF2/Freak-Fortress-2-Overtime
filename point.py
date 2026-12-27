@@ -15,6 +15,11 @@ def few(m):
     print(f'== {m}  time "0"  alive "3", players die until 3 are left',time.strftime('%T'),flush=True); b,p=start(m,'0','3'); show(x(1,'cc_point'))
     for c in [c for c,(tm,g) in p.items() if g=='-'][:-2]: x(.5,f'cc_kill {c} {b}')
     show(x(3,'cc_point'),r'TEST\] (point|time|tf_)')
+def blitz(m,v):
+    global RAIDS
+    print(f'== {m}  Blitzkrieg with pointtime {v}',time.strftime('%T'),flush=True); cc.put(f'blitz_{v}.txt','configs/freak_fortress_2/cc_blitz.cfg'); cc.put('blitz_list.cfg',cc.L)
+    x(1,'ff2_game_raids 1'); b,p=start(m,'n*15 + 60','n/5'); show(x(.5,'cc_point')); show(x(12,'echo'))
+    m_=[c for c,(tm,g) in p.items() if g=='-' and tm==2][0]; print('   - a player stands on the point'); show(x(10,f'cc_stand {m_}')); show(x(1,'cc_point'))
 def run(m,t,a,wait=25):
     print(f'== {m}  time "{t}"  alive "{a}"',time.strftime('%T'),flush=True); b,p=start(m,t,a)
     show(x(.5,'cc_point')); m_=[c for c,(tm,g) in p.items() if g=='-' and tm==2][0]
@@ -24,15 +29,18 @@ if __name__=='__main__':
     lock=open(f'/tmp/boss-test-{C[:8]}.lock','a'); fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     smx=os.environ.get('SMX'); K='keep-point-'+C[:4]
     S.run(f"docker exec {C} cat {T}/{cc.P} > {K}",shell=True,check=True); assert os.path.getsize(K)>20
+    S.run(f'docker exec {C} cat {T}/{cc.L} > {K}-list',shell=True,check=True); assert os.path.getsize(K+'-list')>20
     try:
         cc.put('cc_test.smx','plugins/cc_test.smx')
         if smx: cc.put(smx,cc.P); x(2,'sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2')
         for m in sys.argv[1:]:
+            if m.startswith('blitz='): blitz(*m[6:].split(':')); continue
             if m=='dome': DOME=90; run('vsh_distillery','0','0',12); DOME=0; continue
             if m=='few': few('vsh_distillery'); continue
             run(m,'0','0'); smx or run(m,'20','0',30)
     finally:
         if smx: cc.put(K,cc.P)
-        S.run(['docker','exec',C,'sh','-c',f'rm -f {T}/plugins/cc_test.smx'])
+        cc.put(K+'-list',cc.L)
+        S.run(['docker','exec',C,'sh','-c',f'rm -f {T}/plugins/cc_test.smx {T}/configs/freak_fortress_2/cc_blitz.cfg'])
         x(3,'sm plugins unload cc_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','ff2_game_capture_time "n*15 + 60"','ff2_game_capture_alive "n/5"','ff2_game_raids 0.02','ff2_game_capture_dome 0','tf_bot_quota 0','bot_kick all','changelevel arena_lumberyard')
-        print(S.run(['docker','exec','-w',T,C,'md5sum',cc.P],capture_output=True,text=True).stdout,S.run(['md5sum',K],capture_output=True,text=True).stdout,'RESTORED',flush=True)
+        print(S.run(['docker','exec','-w',T,C,'md5sum',cc.P,cc.L],capture_output=True,text=True).stdout,S.run(['md5sum',K,K+'-list'],capture_output=True,text=True).stdout,'RESTORED',flush=True)
