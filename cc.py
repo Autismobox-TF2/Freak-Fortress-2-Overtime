@@ -30,7 +30,7 @@ def build(core='main',default='main-def',minion=None,map='arena_lumberyard',team
         for p in AB:
             if (p!='minion' or not minion): put(f'smx/{dict(ab).get(p,"main-"+p)}.smx',AB[p])
         x(2,'sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2'); now['b']=want
-    x(6,f'changelevel {map}'); time.sleep(5); x(1,'sm plugins unload cc_test','sm plugins load cc_test',f'ff2_game_bossteam {team}')
+    x(6,f'ff2_game_bossteam {team}',f'changelevel {map}'); time.sleep(5); x(1,'sm plugins unload cc_test','sm plugins load cc_test',f'ff2_game_bossteam {team}')
     if play: bots(); b=round()[0]; time.sleep(3); return b
 def idx(): return {b:int(i) for i,b in re.findall(r'index (\d+) (\S+)',x(1,'cc_bosses'))}
 def uid(c): return f'#{re.search(r"# *(\d+) +.*?", "")}'
@@ -62,7 +62,7 @@ def boss_name_language(b):
 def robots(b): o=others(b)[:2]; test(1,f'cc_lang {o[0]} de',f'cc_lang {o[1]} en','cc_text 1'); make(b,'cc_robot'); test(1,'cc_text 0')
 def robots(b): o=others(b)[:2]; n=re.search(rf'TEST\] {b} (.*?) class',players()[3])[1]; I=idx(); test(3,f'cc_lang {o[0]} de',f'cc_lang {o[1]} en','cc_text 1',f'ff2_makeboss "{n}" "#{I["cc_robot"]}"'); x(0,'cc_text 0')
 def health_bar_new_map(b):
-    test(1,f'cc_hurt {b} {others(b)[0]} 2500','cc_bar'); test(1,'cc_bar'); print('   - next map during the round, boss on the other team'); w=now['b']; b=build(*w[:3],team=2,ab=w[3]); test(1,f'cc_hurt {b} {others(b)[0]} 2500'); test(1,'cc_bar')
+    test(1,f'cc_hurt {b} {others(b)[0]} 2500','cc_bar'); test(1,'cc_bar'); print('   - next map during the round, boss on the other team'); w=now['b']; b=build(*w[:3],team=2,ab=w[3]); print('   the boss is on team',players()[2][b][0]); test(1,f'cc_hurt {b} {others(b)[0]} 2500'); test(1,'cc_bar')
 def companion_whitelist(b):
     I=idx(); a=others(b)[0]; x(1,bossmenu(a),f'cc_menu "{f("BossMenuH")}" {a} 0 {I["cc_lead"]}'); test(1,f'cc_menu "{f("BossMenuH")}" {a} 0 1')
     for c in others(b)[1:]: x(0,f'cc_as {c} "ff2_boss #{I["cc_multi"]}"')
