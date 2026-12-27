@@ -64,7 +64,7 @@
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
 	
-	"rage_class"	// Changes the class of players. Keeps their health
+	"rage_class"	// Changes the class of players. Keeps their health. Bosses and minions keep their weapons
 	{
 		"slot"			"0"			// Ability slot
 		"class"			"heavy"		// Class name
@@ -308,6 +308,17 @@ Handle SDKGiveNamedItem;
 Handle SDKSetSpeed;
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
+
+enum struct WeaponChange
+{
+	int Client;
+	int Slot;	// Slot that "rage_disarm" emptied, or -1
+	int Boss;
+	char Ability[64];	// The "rage_give_weapon" that gave a weapon
+}
+
+ArrayList WeaponChanges;	// What abilities did to weapons at WeaponChangesAt
+float WeaponChangesAt;
 
 TFClassType ClassOld[MAXTF2PLAYERS];	// Class to go back to, unknown when it didn't change
 int ClassBy[MAXTF2PLAYERS];
@@ -806,9 +817,33 @@ void Rage_Class(int client, TFClassType class, ConfigData cfg)
 			
 			TF2_SetPlayerClass(target, class, _, false);
 			if(FF2R_GetBossData(target))
+			{
 				FF2R_UpdateBossAttributes(target);
-			else if(SDKSetSpeed)
-				SDKCall(SDKSetSpeed, target);
+			}
+			else if(FF2R_GetClientMinion(target))
+			{
+				if(SDKSetSpeed)
+					SDKCall(SDKSetSpeed, target);
+			}
+			else
+			{
+				// FF2R takes the model away when a player gets their weapons
+				char model[PLATFORM_MAX_PATH];
+				GetEntPropString(target, Prop_Send, "m_iszCustomModel", model, sizeof(model));
+				bool animations = view_as<bool>(GetEntProp(target, Prop_Send, "m_bUseClassAnimations"));
+				
+				int health = GetClientHealth(target);
+				TF2Tools_RegeneratePlayer(target);
+				SetEntityHealth(target, health);
+				
+				if(model[0])
+				{
+					SetVariantString(model);
+					AcceptEntityInput(target, animations ? "SetCustomModelWithClassAnimations" : "SetCustomModel");
+				}
+				
+				ChangeWeaponsAgain(target);
+			}
 		}
 	}
 }
@@ -937,17 +972,10 @@ void Rage_Disarm(int client, ConfigData cfg)
 			for(int a; a < amount; a++)
 			{
 				TF2_RemoveWeaponSlot(target, order[a]);
+				RememberWeaponChange(target, order[a]);
 			}
 			
-			for(int slot; slot < 3; slot++)
-			{
-				int weapon = GetPlayerWeaponSlot(target, slot);
-				if(weapon != -1)
-				{
-					SetEntPropEnt(target, Prop_Send, "m_hActiveWeapon", weapon);
-					break;
-				}
-			}
+			SwitchToFirstWeapon(target);
 			
 			if(duration > 0.0 && !FF2R_GetBossData(target))
 			{
@@ -1007,6 +1035,69 @@ void Rage_GiveWeapon(int client, const char[] ability, ConfigData cfg)
 		for(int i; i < count; i++)
 		{
 			GiveWeapon(players[i], cfg, ability);
+			
+			RememberWeaponChange(players[i], -1, client, ability);
+		}
+	}
+}
+
+void RememberWeaponChange(int client, int slot, int boss = 0, const char[] ability = "")
+{
+	if(WeaponChangesAt != GetGameTime())
+	{
+		WeaponChangesAt = GetGameTime();
+		delete WeaponChanges;
+		WeaponChanges = new ArrayList(sizeof(WeaponChange));
+	}
+	
+	WeaponChange change;
+	change.Client = client;
+	change.Slot = slot;
+	change.Boss = boss;
+	strcopy(change.Ability, sizeof(change.Ability), ability);
+	WeaponChanges.PushArray(change);
+}
+
+// The abilities of a rage run in any order, so "rage_class" can come after "rage_give_weapon" and "rage_disarm"
+void ChangeWeaponsAgain(int client)
+{
+	if(!WeaponChanges || WeaponChangesAt != GetGameTime())
+		return;
+	
+	WeaponChange change;
+	int length = WeaponChanges.Length;
+	for(int i; i < length; i++)
+	{
+		WeaponChanges.GetArray(i, change);
+		if(change.Client != client)
+			continue;
+		
+		if(change.Slot != -1)
+		{
+			TF2_RemoveWeaponSlot(client, change.Slot);
+			SwitchToFirstWeapon(client);
+			continue;
+		}
+		
+		BossData boss = FF2R_GetBossData(change.Boss);
+		if(!boss)
+			continue;
+		
+		AbilityData cfg = boss.GetAbility(change.Ability);
+		if(cfg)
+			GiveWeapon(client, cfg, change.Ability);
+	}
+}
+
+void SwitchToFirstWeapon(int client)
+{
+	for(int slot; slot < 3; slot++)
+	{
+		int weapon = GetPlayerWeaponSlot(client, slot);
+		if(weapon != -1)
+		{
+			SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", weapon);
+			break;
 		}
 	}
 }
