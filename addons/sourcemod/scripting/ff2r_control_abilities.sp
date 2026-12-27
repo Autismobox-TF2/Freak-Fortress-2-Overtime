@@ -565,6 +565,8 @@ float DiveHitAt[MAXTF2PLAYERS];
 bool DiveArmed[MAXTF2PLAYERS];
 bool DiveHeld[MAXTF2PLAYERS];
 float DiveTextAt[MAXTF2PLAYERS];
+float DiveViewAt[MAXTF2PLAYERS];	// When the view may be turned back again
+bool DiveSteers[MAXTF2PLAYERS];
 float DiveBack[MAXTF2PLAYERS][3];
 float DivePos[MAXTF2PLAYERS][3];
 int DiveDecoy[MAXTF2PLAYERS] = { INVALID_ENT_REFERENCE, ... };
@@ -3012,6 +3014,8 @@ void StartDive(int client, const char[] ability, ConfigData cfg)
 	DiveArmed[client] = false;
 	DiveHeld[client] = true;
 	DiveTextAt[client] = 0.0;
+	DiveViewAt[client] = 0.0;
+	DiveSteers[client] = false;
 	strcopy(DiveAbility[client], sizeof(DiveAbility[]), ability);
 	
 	float ang[3];
@@ -3066,8 +3070,20 @@ void RunDive(int client, int buttons)
 	float ang[3], vec[3];
 	GetClientEyeAngles(client, ang);
 	float lowest = 90.0 - cfg.GetFloat("angle", 60.0);
-	bool wrong = ang[0] < lowest;
+	if(!DiveSteers[client])
+	{
+		// The game of the player takes a moment to look down
+		DiveSteers[client] = ang[0] >= lowest || time > DiveSince[client] + 0.5;
+		if(!DiveSteers[client])
+			ang[0] = 89.0;
+	}
+	
+	// Turning the view back every tick would hold it there, and the angle comes back slightly rounded
+	bool wrong = ang[0] < lowest - 1.0 && time >= DiveViewAt[client];
 	if(wrong)
+		DiveViewAt[client] = time + 0.1;
+	
+	if(ang[0] < lowest)
 		ang[0] = lowest;
 	
 	float duration = cfg.GetFloat("duration", 10.0);
