@@ -61,7 +61,8 @@ native bool FileStream_HasSet(int client, const char[] set, bool sounds = false)
 native bool FileStream_HasFile(int client, const char[] file);
 
 /**
- * Whether files are sent during play. If not, players get them with the normal download list.
+ * Whether files are sent during play. If not, players get them with the normal download list. Every map this is
+ * known from OnConfigsExecuted on, and false before that. Files can be added earlier.
  */
 native bool FileStream_Works();
 

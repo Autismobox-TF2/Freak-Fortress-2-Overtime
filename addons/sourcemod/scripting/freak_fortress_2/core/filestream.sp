@@ -11,7 +11,7 @@
 #define VISION_ROME		4
 
 static bool Loaded;
-static bool Checked, Used;		// Whether it sends the files of this map, decided once
+static bool Used;				// Whether it sends the files of this map
 static ArrayList Files;			// Files that something asked about, the number of a file is its place
 static StringMap FileNumbers;
 static StringMap Levels;		// Sets that are needed soon or now
@@ -30,8 +30,7 @@ void Stream_LibraryAdded(const char[] name)
 {
 	if(StrEqual(name, STREAM_LIBRARY))
 	{
-		Loaded = true;
-		Checked = false;
+		Loaded = true;	// Used from the next OnConfigsExecuted on, when the files are added
 		Levels.Clear();
 		Stream_Changed();
 	}
@@ -41,7 +40,7 @@ void Stream_LibraryRemoved(const char[] name)
 {
 	if(StrEqual(name, STREAM_LIBRARY))
 	{
-		Loaded = Checked = false;
+		Loaded = Used = false;
 
 		// Its vision goes away with it
 		for(int client = 1; client <= MaxClients; client++)
@@ -52,9 +51,15 @@ void Stream_LibraryRemoved(const char[] name)
 	}
 }
 
+// File Stream knows it from here on, not earlier
+void Stream_ConfigsExecuted()
+{
+	Used = Loaded && FileStream_Works();
+}
+
 void Stream_MapEnd()
 {
-	Checked = false;
+	Used = false;
 	Levels.Clear();
 }
 
@@ -66,11 +71,6 @@ void Stream_PrintStatus()
 // Stays the same for the whole map, also when sending stops halfway
 bool Stream_Used()
 {
-	if(!Checked)
-	{
-		Checked = true;
-		Used = Loaded && FileStream_Works();
-	}
 	return Used;
 }
 

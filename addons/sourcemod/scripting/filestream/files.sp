@@ -197,24 +197,34 @@ int Files_Replace(int file, const char[] raw)
 
 any Native_AddFile(Handle plugin, int params)
 {
-	char name[64], raw[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
+	char name[64], raw[PLATFORM_MAX_PATH];
 	GetNativeString(1, name, sizeof(name));
 	GetNativeString(2, raw, sizeof(raw));
-	Files_Clean(raw, path, sizeof(path));
+	if(Fallback_Decided())
+		Files_Add(name, raw);
+	else
+		Fallback_AddEarly(name, raw);
+	return 0;
+}
 
+void Files_Add(const char[] name, const char[] raw)
+{
 	if(!Fallback_AddFile(raw))
-		return 0;
+		return;
+
+	char path[PLATFORM_MAX_PATH];
+	Files_Clean(raw, path, sizeof(path));
 
 	// TF2 doesn't take these two while playing, and has no use for them
 	int length = strlen(path);
 	if(length > 9 && (StrEqual(path[length - 9], ".dx80.vtx") || StrEqual(path[length - 7], ".sw.vtx")))
-		return 0;
+		return;
 
 	int size = FileSize(raw, true);
 	if(size < 1)
 	{
 		Log(1, "not on this server: %s", raw);
-		return 0;
+		return;
 	}
 
 	int set = Files_FindSet(name, true);
@@ -226,7 +236,7 @@ any Native_AddFile(Handle plugin, int params)
 			Log(0, "too many files, so the rest goes in the normal download list, from %s on", raw);
 		told = true;
 		AddFileToDownloadsTable(raw);
-		return 0;
+		return;
 	}
 
 	ArrayList list = SetFiles.Get(set);
@@ -254,5 +264,4 @@ any Native_AddFile(Handle plugin, int params)
 		SetVersion++;
 		Packer_Add(file);
 	}
-	return 0;
 }

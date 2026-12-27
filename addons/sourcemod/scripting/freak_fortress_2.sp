@@ -307,6 +307,7 @@ public void OnConfigsExecuted()
 	char mapname[64];
 	GetCurrentMap(mapname, sizeof(mapname));
 	GetMapDisplayName(mapname, mapname, sizeof(mapname));
+	Stream_ConfigsExecuted();
 	if(Configs_SetMap(mapname))
 	{
 		Charset = Cvar[NextCharset].IntValue;

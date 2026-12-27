@@ -12,10 +12,14 @@ static bool EngineFits;
 static int RestMaps, Crashes;
 static char Why[128];
 static ArrayList AllFiles;	// Also the ones that streaming leaves out
+static ArrayList EarlySets, EarlyFiles;	// Added before it was decided
 
 void Fallback_PluginStart()
 {
 	AllFiles = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+	EarlySets = new ArrayList(ByteCountToCells(64));
+	EarlyFiles = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+	RegServerCmd("filestream_decide", Fallback_DecideCommand, "File Stream uses this itself, after the configs");
 	RegServerCmd("filestream_fallback", Fallback_Command, "Stop streaming and use the normal download list, for this map and the next ones");
 
 	// A new version of this plugin starts fresh
@@ -51,28 +55,62 @@ void Fallback_EngineFits(bool fits)
 	EngineFits = fits;
 }
 
-// Decided once per map, at the first moment someone wants to know
+// False until it's decided
 bool Fallback_Works()
 {
-	if(!Checked)
-	{
-		Checked = true;
-		Works = EngineFits && !RestMaps && CvarEnabled.BoolValue;
-		if(!Works)
-		{
-			if(!EngineFits)
-				strcopy(Why, sizeof(Why), "the engine looks different than expected, probably because of a TF2 update");
-			else if(!CvarEnabled.BoolValue)
-				strcopy(Why, sizeof(Why), "filestream_enabled is 0");
-			Log(CvarEnabled.BoolValue ? 0 : 1, "not streaming, files go through the normal download list: %s", Why);
-		}
-	}
-	return Works;
+	return Checked && Works;
 }
 
-void Fallback_MapStart()
+bool Fallback_Decided()
 {
-	Fallback_Works();
+	return Checked;
+}
+
+// Runs after all configs and before OnConfigsExecuted of any plugin, because those already add files
+void Fallback_ConfigsBuffered()
+{
+	ServerCommand("filestream_decide");
+}
+
+static Action Fallback_DecideCommand(int args)
+{
+	Fallback_Decide();
+	return Plugin_Handled;
+}
+
+// Once per map. Not before the configs, because filestream_enabled can be in there
+void Fallback_Decide()
+{
+	if(Checked)
+		return;
+
+	Checked = true;
+	Works = EngineFits && !RestMaps && CvarEnabled.BoolValue;
+	if(!Works)
+	{
+		if(!EngineFits)
+			strcopy(Why, sizeof(Why), "the engine looks different than expected, probably because of a TF2 update");
+		else if(!CvarEnabled.BoolValue)
+			strcopy(Why, sizeof(Why), "filestream_enabled is 0");
+		Log(CvarEnabled.BoolValue ? 0 : 1, "not streaming, files go through the normal download list: %s", Why);
+	}
+
+	Players_Decided();
+	char name[64], path[PLATFORM_MAX_PATH];
+	for(int i; i < EarlyFiles.Length; i++)
+	{
+		EarlySets.GetString(i, name, sizeof(name));
+		EarlyFiles.GetString(i, path, sizeof(path));
+		Files_Add(name, path);
+	}
+	EarlySets.Clear();
+	EarlyFiles.Clear();
+}
+
+void Fallback_AddEarly(const char[] name, const char[] path)
+{
+	EarlySets.PushString(name);
+	EarlyFiles.PushString(path);
 }
 
 void Fallback_MapEnd()
@@ -83,6 +121,8 @@ void Fallback_MapEnd()
 	Checked = false;
 	Sending = false;
 	AllFiles.Clear();
+	EarlySets.Clear();
+	EarlyFiles.Clear();
 	Fallback_Save();
 }
 
@@ -156,7 +196,7 @@ static Action Fallback_Command(int args)
 
 void Fallback_GetWhy(char[] buffer, int length)
 {
-	strcopy(buffer, length, Works ? "works" : Why);
+	strcopy(buffer, length, !Checked ? "the configs didn't run yet" : Works ? "works" : Why);
 }
 
 any Native_Works(Handle plugin, int params)

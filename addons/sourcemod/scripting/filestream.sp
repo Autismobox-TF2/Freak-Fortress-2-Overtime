@@ -20,7 +20,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION	"0.1.9"
+#define PLUGIN_VERSION	"0.1.10"
 
 #define MAX_FILES	32768	// More go in the normal download list
 #define MAX_SETS	1024	// In one map. The files of more go in the normal download list
@@ -105,12 +105,17 @@ public void OnPluginEnd()
 public void OnMapStart()
 {
 	Files_MapStart();
-	Fallback_MapStart();
 	StandIns_MapStart();
+}
+
+public void OnAutoConfigsBuffered()
+{
+	Fallback_ConfigsBuffered();
 }
 
 public void OnConfigsExecuted()
 {
+	Fallback_Decide();
 	Files_Settings();
 }
 

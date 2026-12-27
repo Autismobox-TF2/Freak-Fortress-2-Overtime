@@ -109,7 +109,7 @@ void Players_PutInServer(int link)
 			Load(link);
 	}
 
-	HasAll[link] = !Fallback_Works();
+	HasAll[link] = Fallback_Decided() && !Fallback_Works();
 	Sender_Attach(link);
 	ModelsChanged();
 	if(link <= MAXPLAYERS)
@@ -120,6 +120,16 @@ void Players_PutInServer(int link)
 		QueryClientConVar(link, "cl_allowdownload", Players_Setting);
 		QueryClientConVar(link, "cl_downloadfilter", Players_Setting);
 	}
+}
+
+// Whoever came before the configs ran
+void Players_Decided()
+{
+	for(int link; link < LINKS; link++)
+	{
+		HasAll[link] = !Fallback_Works();
+	}
+	ModelsChanged();
 }
 
 void Players_Disconnect(int client)
