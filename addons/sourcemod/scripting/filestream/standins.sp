@@ -55,7 +55,8 @@ static bool Late[MAXPLAYERS + 1];			// Has the vision
 static float SafeAt[MAXPLAYERS + 1];		// From then on the player's game surely knows
 
 static ArrayList Watch;						// New entities: reference, until when
-static ArrayList Shown;						// Entities with a model of ours: reference, file, leave out, what was in our place, ours, what was in 1 and 2
+static int Normal[2048];						// World model of a weapon before a plugin gave it another
+static ArrayList Shown;						// Entities with a model of ours: reference, file, leave out, what was in our place, ours, what was in 1 and 2, in the world model, in 0
 
 #if defined LAB
 static bool LabLate[MAXPLAYERS + 1];
@@ -65,7 +66,7 @@ static int LabHoliday = -1;
 void StandIns_PluginStart()
 {
 	Watch = new ArrayList(2);
-	Shown = new ArrayList(7);
+	Shown = new ArrayList(9);
 	NameOffset = FindSendPropInfo("CTFPlayer", "m_iszCustomModel");
 	HookEvent("player_death", StandIns_Death, EventHookMode_Pre);
 	CreateTimer(1.0, StandIns_Timer, _, TIMER_REPEAT);
@@ -536,12 +537,23 @@ void StandIns_EntityCreated(int entity, const char[] classname)
 		return;
 	}
 
+	Normal[entity] = 0;
+	if(!StrContains(classname, "tf_weapon") || StrEqual(classname, "saxxy"))
+		SDKHook(entity, SDKHook_SpawnPost, StandIns_Weapon);
+
 	int index = Watch.Push(EntIndexToEntRef(entity));
 	Watch.Set(index, GetGameTime() + WATCH_TIME, 1);
 
 	// These have another look on Halloween, which players with our vision shouldn't see
 	if(Flag == 2 && !StrContains(classname, "item_healthkit"))
 		SDKHook(entity, SDKHook_SpawnPost, StandIns_Healthkit);
+}
+
+static void StandIns_Weapon(int entity)
+{
+	int model = GetEntProp(entity, Prop_Send, "m_iWorldModelIndex");
+	if(FileOf(model) == -1)
+		Normal[entity] = model;
 }
 
 static void StandIns_Healthkit(int entity)
@@ -575,8 +587,12 @@ static bool Look(int entity)
 		return true;
 
 	int file = -1, own = FileOf(GetEntProp(entity, Prop_Send, "m_nModelIndex"));
+	bool leave = own != -1;
 	if(HasEntProp(entity, Prop_Send, "m_iWorldModelIndex"))
+	{
 		own = FileOf(GetEntProp(entity, Prop_Send, "m_iWorldModelIndex"));
+		leave = own != -1 && !Normal[entity];
+	}
 
 	for(int mode; mode < MODES && file == -1; mode++)
 	{
@@ -593,14 +609,14 @@ static bool Look(int entity)
 	if(i == -1)
 	{
 		i = Shown.Push(ref);
-		for(int place = 3; place < 7; place++)
+		for(int place = 3; place < 9; place++)
 		{
 			Shown.Set(i, 0, place);
 		}
 		SDKHook(entity, SDKHook_SetTransmit, StandIns_Entity);
 	}
 	Shown.Set(i, file, 1);
-	Shown.Set(i, own != -1, 2);
+	Shown.Set(i, leave, 2);
 	return true;
 }
 
@@ -613,6 +629,12 @@ static void PutBack(int i, int entity)
 	if(GetOverride(entity, Mode) == ours)
 		SetOverride(entity, Mode, Shown.Get(i, 3));
 	Shown.Set(i, 0, 4);
+	if(Shown.Get(i, 7))
+	{
+		SetEntProp(entity, Prop_Send, "m_iWorldModelIndex", Shown.Get(i, 7));
+		SetOverride(entity, 0, Shown.Get(i, 8));
+		Shown.Set(i, 0, 7);
+	}
 	for(int mode = 1; mode < 3; mode++)
 	{
 		if(Shown.Get(i, 4 + mode))
@@ -645,7 +667,26 @@ static void ShowEntity(int i, const bool late[MAXPLAYERS + 1])
 	if(Shown.Get(i, 2))
 		return;		// Has no normal model, so it's left out
 
-	int normal = GetEntProp(entity, Prop_Send, HasEntProp(entity, Prop_Send, "m_iWorldModelIndex") ? "m_iWorldModelIndex" : "m_nModelIndex");
+	int normal;
+	if(HasEntProp(entity, Prop_Send, "m_iWorldModelIndex"))
+	{
+		normal = GetEntProp(entity, Prop_Send, "m_iWorldModelIndex");
+		if(FileOf(normal) != -1)
+		{
+			// The game looks at this one whatever the vision is, so it moves to where the others see it
+			Shown.Set(i, normal, 7);
+			Shown.Set(i, GetOverride(entity, 0), 8);
+			if(!GetOverride(entity, 0))
+				SetOverride(entity, 0, normal);
+			normal = Normal[entity];
+			SetEntProp(entity, Prop_Send, "m_iWorldModelIndex", normal);
+		}
+	}
+	else
+	{
+		normal = GetEntProp(entity, Prop_Send, "m_nModelIndex");
+	}
+
 	int now = GetOverride(entity, Mode);
 	if(now != normal)
 	{
