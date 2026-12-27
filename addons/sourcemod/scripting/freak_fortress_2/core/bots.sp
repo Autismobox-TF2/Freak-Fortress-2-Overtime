@@ -43,6 +43,7 @@ static int TargetRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 static float ThinkAt[MAXTF2PLAYERS];
 static float NoWayFor[MAXTF2PLAYERS];
 static float NoSentriesFor[MAXTF2PLAYERS];
+static bool Waiting[MAXTF2PLAYERS];
 static float Steps[MAXTF2PLAYERS][BOT_STEPS][3];
 static int StepCount[MAXTF2PLAYERS];
 static int StepAt[MAXTF2PLAYERS];
@@ -89,6 +90,7 @@ static void Bots_Reset(int client)
 	ThinkAt[client] = 0.0;
 	NoWayFor[client] = 0.0;
 	NoSentriesFor[client] = 0.0;
+	Waiting[client] = false;
 	StepCount[client] = 0;
 	StepAt[client] = 0;
 	MovedAt[client] = 0.0;
@@ -261,6 +263,15 @@ bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 			return false;
 	}
 	
+	if(Waiting[client])
+	{
+		// TF2's own bot code still aims and shoots
+		vel[0] = 0.0;
+		vel[1] = 0.0;
+		buttons &= ~(IN_FORWARD|IN_BACK|IN_MOVELEFT|IN_MOVERIGHT|IN_JUMP);
+		return true;
+	}
+	
 	int target = EntRefToEntIndex(TargetRef[client]);
 	if(target == INVALID_ENT_REFERENCE)
 		return false;
@@ -385,6 +396,7 @@ static void Bots_FindTarget(int client, float time)
 	if(!UpdateDoorsLast)
 		Bots_UpdateDoors(time);
 	
+	Waiting[client] = false;
 	int last = EntRefToEntIndex(TargetRef[client]);
 	
 	int target = Bots_PickTarget(client, pos, last, time);
@@ -431,8 +443,9 @@ static void Bots_FindTarget(int client, float time)
 		}
 		else
 		{
-			// Don't walk straight into a pit when an enemy is in or above it
+			// Don't walk into a pit when an enemy is in or above it, TF2's own bot code would
 			TargetRef[client] = INVALID_ENT_REFERENCE;
+			Waiting[client] = true;
 		}
 		
 		// Try the next best soon
