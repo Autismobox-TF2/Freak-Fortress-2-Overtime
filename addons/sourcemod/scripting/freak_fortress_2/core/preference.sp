@@ -1486,7 +1486,7 @@ static bool InviteMenu(int client)
 			SetGlobalTransTarget(client);
 			int lang = GetClientLanguage(client);
 			
-			int special = PartyMainBoss[PartyLeader[client]];
+			int special = PartyMainBoss[target];
 			
 			char buffer1[64], buffer2[128];
 			if(!Bosses_GetBossName(special, buffer1, sizeof(buffer1), lang, "group"))
