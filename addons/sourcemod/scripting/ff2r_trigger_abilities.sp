@@ -2557,7 +2557,7 @@ void Rage_Dice(int client, const char[] ability, ConfigData cfg)
 {
 	int low = cfg.GetInt("low", cfg.GetInt("high", 10));
 	int high = cfg.GetInt("high", low);
-	bool everyone;
+	bool everyone, rolled[MAXTF2PLAYERS];
 	
 	for(int group = Group_Enemies; group < Group_MAX; group++)
 	{
@@ -2570,8 +2570,11 @@ void Rage_Dice(int client, const char[] ability, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			if(!IsPlayerAlive(players[i]))	// A roll before this one can kill
+			// A roll before this one can kill, and two groups can have the same player
+			if(rolled[players[i]] || !IsPlayerAlive(players[i]))
 				continue;
+			
+			rolled[players[i]] = true;
 			
 			int slot = GetRandomInt(low, high);
 			char name[128];
