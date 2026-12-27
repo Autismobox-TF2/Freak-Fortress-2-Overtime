@@ -13,6 +13,7 @@
 	What happens when something breaks:
 	- A program isn't running: the kernel passes everything on as it is ("bypass" in the rules).
 	- The VPS doesn't answer for a second: home stops making notes.
+	- The notes don't get to the program on the VPS, for example because its rule is wrong: home stops after 2 seconds.
 	- A note that isn't put back is thrown away by the player's computer, because its checksum is wrong on purpose.
 	  The plugin sends that part again.
 	- A rebuilt packet that differs is thrown away, and home doesn't use that file any more.
@@ -113,6 +114,7 @@ typedef struct
 static Index *Current;
 static int Home, Checking, Session, Wrongs;
 static uint64_t AliveUntil;		// In milliseconds. No notes after this
+static int Lost;				// The notes don't arrive, so no more of them until the line opens again
 
 static int Queue = -1, Line = -1;
 static double HeardAt, NotesAt[FLOWS];
@@ -513,7 +515,7 @@ static int HomePacket(const uint8_t *ip, uint32_t size, uint8_t *out)
 	BytesOut += size;
 
 	double now = Now();
-	if(!GET(Session) || Millis() > GET(AliveUntil))
+	if(!GET(Session) || GET(Lost) || Millis() > GET(AliveUntil))
 		return 0;
 
 	uint32_t flow = (Take(ip + 16, 4) * 2654435761u ^ Take(ip + header, 4) * 40503u) >> 20;
@@ -693,7 +695,7 @@ static void *PacketThread(void *nothing)
 }
 
 /* The line between the two programs. Home: 'F' number size hash, 'D' number size bytes. VPS: 'S' session, 'P' every
-   quarter of a second, 'W' number (send it), 'H' number (have it), 'X' number (differs) */
+   quarter of a second with how many notes it saw, 'W' number (send it), 'H' number (have it), 'X' number (differs) */
 
 static uint8_t *OutBuffer, InBuffer[1 << 17];
 static uint32_t OutUsed, OutSize, InUsed;
@@ -948,6 +950,27 @@ static void HomeSay(void)
 	}
 }
 
+// Compares the notes that left with those that the VPS saw
+static void HomeCompare(uint32_t seen, int start)
+{
+	static uint32_t last;
+	static unsigned long long left;
+	static double since;
+	unsigned long long made = GET(Notes) + GET(Empty);
+	double now = Now();
+	if(start || seen != last || made == left)
+	{
+		last = seen;
+		left = made;
+		since = now;
+	}
+	else if(!Lost && made - left >= 50 && now - since > 2)
+	{
+		Log("%llu notes left and the other side saw none of them, so no more notes. Look at its rule", made - left);
+		SET(Lost, 1);
+	}
+}
+
 static void HomeHear(void)
 {
 	while(ReadLine())
@@ -962,10 +985,17 @@ static void HomeHear(void)
 			at += 5;
 			if(kind == 'S')
 			{
+				HomeCompare(0, 1);
+				SET(Lost, 0);
 				SET(Session, (int)number);
 				continue;
 			}
-			if(kind == 'P' || number >= FileCount || !Files[number].data)
+			if(kind == 'P')
+			{
+				HomeCompare(number, 0);
+				continue;
+			}
+			if(number >= FileCount || !Files[number].data)
 				continue;
 			if(kind == 'W')
 			{
@@ -1366,7 +1396,7 @@ int main(int count, char **args)
 		if(Line != -1 && now - beat > 0.25)
 		{
 			beat = now;
-			SayNumber('P', 0);
+			SayNumber('P', home ? 0 : (uint32_t)GET(Packets));
 		}
 		if(Line != -1 && now - HeardAt > 10)
 			Hang("nothing heard");
