@@ -529,11 +529,18 @@ float HazardReadyAt[MAXTF2PLAYERS];
 int HitCount[MAXTF2PLAYERS];
 char HitAbility[MAXTF2PLAYERS][MAX_HITS][64];
 float HitReadyAt[MAXTF2PLAYERS][MAX_HITS];
-bool HitTargetFits[MAXTF2PLAYERS][MAX_HITS];	// By victim, before the hit that they are taking
+ArrayList HitChecks;	// Hits that are being taken now, the innermost one last
 int HitStreak[MAXTF2PLAYERS][MAX_HITS];	// Hits for "every"
 float HitStreakAt[MAXTF2PLAYERS][MAX_HITS];
 
 #define MASK_WALLS		(CONTENTS_SOLID|CONTENTS_WINDOW|CONTENTS_GRATE)
+
+enum struct HitCheck
+{
+	int victim;
+	int attacker;
+	bool fits[MAX_HITS];	// If the victim had the right conditions before the hit
+}
 
 enum struct Jar
 {
@@ -637,6 +644,7 @@ public void OnPluginStart()
 	SyncButtonsRed = CreateHudSynchronizer();
 
 	JarList = new ArrayList(sizeof(Jar));
+	HitChecks = new ArrayList(sizeof(HitCheck));
 
 	SyncCountdown = CreateHudSynchronizer();
 	SyncPower = CreateHudSynchronizer();
@@ -1821,19 +1829,51 @@ Action HitTakeDamage(int victim, int &attacker, int &inflictor, float &damage, i
 	if(!boss)
 		return Plugin_Continue;
 	
+	// Nothing is left from an earlier tick, unless a hit never ended
+	static int tick;
+	if(tick != GetGameTickCount())
+	{
+		tick = GetGameTickCount();
+		HitChecks.Clear();
+	}
+	
+	HitCheck check;
+	check.victim = victim;
+	check.attacker = attacker;
+	
 	int hits = HitCount[attacker];
 	for(int i; i < hits; i++)
 	{
 		AbilityData cfg = boss.GetAbility(HitAbility[attacker][i]);
-		HitTargetFits[victim][i] = cfg && TargetFits(victim, cfg);
+		check.fits[i] = cfg && TargetFits(victim, cfg);
 	}
+	
+	HitChecks.PushArray(check);
 	return Plugin_Continue;
+}
+
+// Another plugin can hurt the same enemy in the middle of a hit, so every hit has its own check
+bool EndHitCheck(int victim, int attacker, HitCheck check)
+{
+	for(int i = HitChecks.Length - 1; i >= 0; i--)
+	{
+		HitChecks.GetArray(i, check);
+		if(check.victim == victim && check.attacker == attacker)
+		{
+			HitChecks.Erase(i);
+			return true;
+		}
+	}
+	return false;
 }
 
 void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype)
 {
+	HitCheck check;
+	bool checked = EndHitCheck(victim, attacker, check);
+	
 	static bool active;	// What this activates can hurt players too
-	if(active || damage <= 0.0 || attacker < 1 || attacker > MaxClients || attacker == victim || !HitCount[attacker] || !IsPlayerAlive(victim))
+	if(!checked || active || damage <= 0.0 || attacker < 1 || attacker > MaxClients || attacker == victim || !HitCount[attacker] || !IsPlayerAlive(victim))
 		return;
 	
 	if(GetClientTeam(attacker) == GetClientTeam(victim))
@@ -1849,7 +1889,7 @@ void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage,
 	for(int i; i < hits; i++)
 	{
 		AbilityData cfg = boss.GetAbility(HitAbility[attacker][i]);
-		counts[i] = cfg && HitTargetFits[victim][i] && HitReadyAt[attacker][i] <= GetGameTime() && HitCounts(attacker, damagetype, cfg);
+		counts[i] = cfg && check.fits[i] && HitReadyAt[attacker][i] <= GetGameTime() && HitCounts(attacker, damagetype, cfg);
 		
 		int every = counts[i] ? cfg.GetInt("every", 1) : 1;
 		if(every > 1)
