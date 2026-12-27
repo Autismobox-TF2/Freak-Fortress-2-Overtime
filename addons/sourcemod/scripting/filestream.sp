@@ -20,7 +20,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION	"0.1.14"
+#define PLUGIN_VERSION	"0.1.15"
 
 #define MAX_FILES	32768	// More go in the normal download list
 #define MAX_SETS	1024	// In one map. The files of more go in the normal download list
@@ -79,7 +79,7 @@ public void OnPluginStart()
 	CvarEnabled = CreateConVar("filestream_enabled", "0", "1: send files while people play, 0: use the normal download list. Works from the next map on", _, true, 0.0, true, 1.0);
 	CvarRate = CreateConVar("filestream_rate", "1500", "KB per second for one player, for files that are needed now", _, true, 10.0, true, 2500.0);
 	CvarLater = CreateConVar("filestream_rate_later", "750", "KB per second for one player, for files that aren't needed yet", _, true, 0.0, true, 2500.0);
-	CvarTotal = CreateConVar("filestream_rate_total", "12000", "KB per second for all players together", _, true, 10.0);
+	CvarTotal = CreateConVar("filestream_rate_total", "12000", "KB per second for all players together. Keep this below the upload speed of the server", _, true, 10.0);
 	CvarPackets = CreateConVar("filestream_packets", "14", "Packets per tick for one player", _, true, 1.0, true, 28.0);
 	CvarTime = CreateConVar("filestream_time", "3.0", "Milliseconds per tick that sending may take", _, true, 0.5, true, 10.0);
 	CvarEnding = CreateConVar("filestream_ending", "1", "How to keep a walking player from jerking. 1: end our packets with an unknown message number, which writes lines in the player's console. 0: send slowly while the player walks. 2: do nothing about it", _, true, 0.0, true, 2.0);
