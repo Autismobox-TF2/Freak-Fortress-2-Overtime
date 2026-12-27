@@ -33,4 +33,5 @@ Supported:
 - [Artvin](https://github.com/artvin01) - Boss vs Boss testing and support
 - [Marxvee](https://github.com/Marxvee) - HUDs, scores, disguises, menu abilities
 - [Kirillian](https://github.com/KirillianAmu) - Dome model from [VSH Rewrite](https://github.com/redsunservers/VSH-Rewrite)
+- Authors of the older ability plugins that many of our abilities were modelled on. They are named in [Old plugins behind our abilities](docs/old-plugin-credits.md)
 - Contributors to the [classic](https://github.com/Steell/Freak-Fortress-2), [better](https://github.com/50DKP/FF2-Official), [spicy](https://github.com/shadow93/FreakFortressBBG), and [crazy](https://github.com/Batfoxkid/FreakFortressBat) versions of FF2.
