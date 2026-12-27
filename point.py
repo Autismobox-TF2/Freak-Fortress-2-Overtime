@@ -12,7 +12,7 @@ def start(m,t,a):
     return b,p
 def few(m):
     print(f'== {m}  time "0"  alive "3", players die until 3 are left',time.strftime('%T'),flush=True); b,p=start(m,'0','3'); show(x(1,'cc_point'))
-    for c in [c for c,(tm,g) in p.items() if g=='-'][:-2]: x(.5,f'cc_kill {c}')
+    for c in [c for c,(tm,g) in p.items() if g=='-'][:-2]: x(.5,f'cc_kill {c} {b}')
     show(x(3,'cc_point'),r'TEST\] (point|time|tf_)')
 def run(m,t,a,wait=25):
     print(f'== {m}  time "{t}"  alive "{a}"',time.strftime('%T'),flush=True); b,p=start(m,t,a)
