@@ -2,11 +2,12 @@
 import cc,os,re,subprocess as S,sys,time,fcntl
 x=cc.x; C=cc.C; T=cc.T
 def show(o,pat=r'\[TEST\]'): print('  ','\n   '.join(l[:200] for l in o.split('\n') if re.search(pat,l)),flush=True)
-DOME=0
+DOME=0; RAIDS=0
 def start(m,t,a):
     x(6,'tf_bot_quota 0',f'changelevel {m}'); time.sleep(4)
     x(1,'sm plugins unload cc_test','sm plugins load cc_test',f'ff2_game_capture_time "{t}"',f'ff2_game_capture_alive "{a}"',f'ff2_game_capture_dome {DOME}','ff2_game_capture_dome','ff2_game_capture_time','ff2_game_capture_alive')
     cc.bots(6)
+    if RAIDS: x(1,'ff2_game_raids 1')
     for _ in range(4):
         b,p=cc.round()
         if b: break
@@ -18,7 +19,7 @@ def few(m):
 def blitz(m,v):
     global RAIDS
     print(f'== {m}  Blitzkrieg with pointtime {v}',time.strftime('%T'),flush=True); cc.put(f'blitz_{v}.txt','configs/freak_fortress_2/cc_blitz.cfg'); cc.put('blitz_list.cfg',cc.L)
-    x(1,'ff2_game_raids 1'); b,p=start(m,'n*15 + 60','n/5'); show(x(.5,'cc_point')); show(x(12,'echo'))
+    RAIDS=1; b,p=start(m,'n*15 + 60','n/5'); RAIDS=0; show(x(.5,'cc_point')); show(x(12,'echo'))
     m_=[c for c,(tm,g) in p.items() if g=='-' and tm==2][0]; print('   - a player stands on the point'); show(x(10,f'cc_stand {m_}')); show(x(1,'cc_point'))
 def run(m,t,a,wait=25):
     print(f'== {m}  time "{t}"  alive "{a}"',time.strftime('%T'),flush=True); b,p=start(m,t,a)
