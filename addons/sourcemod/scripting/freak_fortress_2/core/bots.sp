@@ -44,7 +44,7 @@ static float LastPos[MAXTF2PLAYERS][3];
 static float MovedAt[MAXTF2PLAYERS];
 static int StuckCount[MAXTF2PLAYERS];
 static float DodgeFor[MAXTF2PLAYERS];
-static float DodgeSide[MAXTF2PLAYERS];
+static float DodgeAngle[MAXTF2PLAYERS];
 static float JumpFor[MAXTF2PLAYERS];
 static float ChargeSince[MAXTF2PLAYERS];
 static float AimAngles[MAXTF2PLAYERS][2];
@@ -214,7 +214,7 @@ bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 		StepAt[client]++;
 	}
 	
-	Bots_CheckStuck(client, target, pos, distance, time);
+	Bots_CheckStuck(client, target, pos, goal, distance, time);
 	Bots_CheckChase(client, target, distance, time);
 	
 	float direction[3], move[3];
@@ -226,11 +226,9 @@ bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 	// Walk around what is in the way
 	if(DodgeFor[client] > time)
 	{
-		float side = DodgeSide[client];
 		float x = direction[0];
-		direction[0] = x * 0.4 - direction[1] * side;
-		direction[1] = direction[1] * 0.4 + x * side;
-		NormalizeVector(direction, direction);
+		direction[0] = x * Cosine(DodgeAngle[client]) - direction[1] * Sine(DodgeAngle[client]);
+		direction[1] = direction[1] * Cosine(DodgeAngle[client]) + x * Sine(DodgeAngle[client]);
 	}
 	
 	// Look at the target when it's near, and ahead when it isn't
@@ -477,20 +475,21 @@ static int Bots_FindPath(int client, int target)
 	return FoundType;
 }
 
-static void Bots_CheckStuck(int client, int target, const float pos[3], float distance, float time)
+static void Bots_CheckStuck(int client, int target, const float pos[3], const float goal[3], float distance, float time)
 {
 	if(MovedAt[client] > time)
 		return;
 	
-	if(MovedAt[client] && distance > 100.0 && GetVectorDistance(pos, LastPos[client]) < 25.0)
+	if(MovedAt[client] && distance > 100.0 && (FloatAbs(pos[0] - LastPos[client][0]) + FloatAbs(pos[1] - LastPos[client][1])) < 25.0)
 	{
 		StuckCount[client]++;
 		JumpFor[client] = time + 0.4;
 		
 		if(StuckCount[client] > 1)
 		{
-			DodgeFor[client] = time + 0.6;
-			DodgeSide[client] = GetURandomInt() % 2 ? 1.0 : -1.0;
+			// Every third time it tries the other side first
+			DodgeFor[client] = time + 0.4;
+			DodgeAngle[client] = Bots_FindOpening(client, pos, goal, (StuckCount[client] / 3) % 2 ? -1.0 : 1.0);
 		}
 		
 		if(StuckCount[client] > 12)
@@ -508,6 +507,39 @@ static void Bots_CheckStuck(int client, int target, const float pos[3], float di
 	
 	LastPos[client] = pos;
 	MovedAt[client] = time + 0.3;
+}
+
+/**
+ * How far to turn away from the goal to get past what's in between, in radians
+ */
+static float Bots_FindOpening(int client, const float pos[3], const float goal[3], float side)
+{
+	float mins[3], maxs[3], start[3], end[3];
+	GetClientMins(client, mins);
+	GetClientMaxs(client, maxs);
+	
+	// What's lower can be stepped on
+	start = pos;
+	start[2] += 20.0;
+	maxs[2] -= 20.0;
+	
+	float yaw = ArcTangent2(goal[1] - pos[1], goal[0] - pos[0]);
+	for(float turn = 0.5; turn < 2.6; turn += 0.5)
+	{
+		for(int i; i < 2; i++)
+		{
+			float angle = i ? -turn * side : turn * side;
+			end = start;
+			end[0] += Cosine(yaw + angle) * 60.0;
+			end[1] += Sine(yaw + angle) * 60.0;
+			
+			TR_TraceHullFilter(start, end, mins, maxs, MASK_PLAYERSOLID, Bots_TraceFilter, client);
+			if(!TR_DidHit())
+				return angle;
+		}
+	}
+	
+	return FLOAT_PI;
 }
 
 /**

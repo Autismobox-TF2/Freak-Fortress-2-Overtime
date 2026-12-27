@@ -88,6 +88,34 @@ function _FF2_CallPawn(strEvent, tTable)
 	SendGlobalGameEvent("tf_map_time_remaining", tTable)
 }
 
+// The nearest point on the edge between two areas that isn't too close to a corner
+function _FF2_BotStep(hFrom, hTo, iDir, vecFrom)
+{
+	local vecMin = hFrom.GetCorner(0)
+	local vecMax = hFrom.GetCorner(2)
+	local vecMin2 = hTo.GetCorner(0)
+	local vecMax2 = hTo.GetCorner(2)
+	local strAcross = iDir == 0 || iDir == 2 ? "x" : "y"
+	local flMin = (vecMin[strAcross] > vecMin2[strAcross] ? vecMin[strAcross] : vecMin2[strAcross]) + 40.0
+	local flMax = (vecMax[strAcross] < vecMax2[strAcross] ? vecMax[strAcross] : vecMax2[strAcross]) - 40.0
+	local flValue = vecFrom[strAcross]
+
+	if(flMin > flMax)
+		flValue = (flMin + flMax) / 2.0
+	else if(flValue < flMin)
+		flValue = flMin
+	else if(flValue > flMax)
+		flValue = flMax
+
+	if(iDir == 0)
+		return Vector(flValue, vecMin.y, 0.0)
+	if(iDir == 1)
+		return Vector(vecMax.x, flValue, 0.0)
+	if(iDir == 2)
+		return Vector(flValue, vecMax.y, 0.0)
+	return Vector(vecMin.x, flValue, 0.0)
+}
+
 // Finds the way from a bot (the activator) to a position over the navigation mesh
 // "type" is 0 if it isn't a TFBot, 1 without a navigation mesh, 2 if there's no way, 3 if there is
 function _FF2_BotPath(flX, flY, flZ)
@@ -126,7 +154,7 @@ function _FF2_BotPath(flX, flY, flZ)
 	{
 		local hArea = tAreas["area" + i]
 		local iHow = hArea.GetParentHow()
-		local vecStep = iHow < 4 ? hLast.ComputeClosestPointInPortal(hArea, iHow, vecFrom) : hArea.GetCenter()
+		local vecStep = iHow < 4 ? _FF2_BotStep(hLast, hArea, iHow, vecFrom) : hArea.GetCenter()
 		strPath += format("%.0f %.0f %.0f ", vecStep.x, vecStep.y, hArea.GetZ(vecStep))
 		vecFrom = vecStep
 		hLast = hArea
