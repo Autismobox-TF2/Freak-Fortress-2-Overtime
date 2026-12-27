@@ -28,7 +28,8 @@ enum
 	BotPath_NotTFBot,
 	BotPath_NoMesh,
 	BotPath_NoWay,
-	BotPath_Found
+	BotPath_Found,
+	BotPath_Danger
 }
 
 static int FoundType;
@@ -421,10 +422,18 @@ static void Bots_FindTarget(int client, float time)
 		NotTFBot[client] = true;
 		Bots_Reset(client);
 	}
-	else if(type == BotPath_NoWay)
+	else if(type == BotPath_NoWay || type == BotPath_Danger)
 	{
-		Bots_UpdateDoors(time);
-		NoWayFor[client] = time + 2.0;
+		if(type == BotPath_NoWay)
+		{
+			Bots_UpdateDoors(time);
+			NoWayFor[client] = time + 2.0;
+		}
+		else
+		{
+			// Don't walk straight into a pit when an enemy is in or above it
+			TargetRef[client] = INVALID_ENT_REFERENCE;
+		}
 		
 		// Try the next best soon
 		if(reachable)

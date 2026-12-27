@@ -216,6 +216,7 @@ function _FF2_IsBotDanger(hTrigger, iTeam)
 }
 
 // Finds the areas between two areas, around places where the map hurts players
+// Returns a type of _FF2_BotPath
 function _FF2_BotAreas(hStart, hGoal, vecGoal, iTeam, tAreas)
 {
 	local iBlocked = 1	// TF_NAV_BLOCKED
@@ -228,7 +229,7 @@ function _FF2_BotAreas(hStart, hGoal, vecGoal, iTeam, tAreas)
 			continue
 
 		if(tDanger.areas.find(hGoal) != null)
-			return false
+			return 4
 
 		foreach(hArea in tDanger.areas)
 		{
@@ -246,11 +247,11 @@ function _FF2_BotAreas(hStart, hGoal, vecGoal, iTeam, tAreas)
 	foreach(hArea in aMarked)
 		hArea.ClearAttributeTF(iBlocked)
 
-	return bResult
+	return bResult ? 3 : 2
 }
 
 // Finds the way from a bot (the activator) to a position over the navigation mesh
-// "type" is 0 if it isn't a TFBot, 1 without a navigation mesh, 2 if there's no way, 3 if there is
+// "type" is 0 if it isn't a TFBot, 1 without a navigation mesh, 2 if there's no way, 3 if there is, 4 if the position is where the map hurts
 function _FF2_BotPath(flX, flY, flZ)
 {
 	if(!activator.IsBotOfType(1337))
@@ -273,9 +274,15 @@ function _FF2_BotPath(flX, flY, flZ)
 
 	local hGoal = NavMesh.GetNearestNavArea(vecGoal, 512.0, false, true)
 	local tAreas = {}
-	if(hStart == null || hGoal == null || (hStart != hGoal && !_FF2_BotAreas(hStart, hGoal, vecGoal, activator.GetTeam(), tAreas)))
+	local iType = 3
+	if(hStart == null || hGoal == null)
+		iType = 2
+	else if(hStart != hGoal)
+		iType = _FF2_BotAreas(hStart, hGoal, vecGoal, activator.GetTeam(), tAreas)
+
+	if(iType != 3)
 	{
-		_FF2_CallPawn("botpath", {type = 2, path = ""})
+		_FF2_CallPawn("botpath", {type = iType, path = ""})
 		return
 	}
 
