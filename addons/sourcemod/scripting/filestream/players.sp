@@ -234,6 +234,7 @@ static void LoadedFiles(Database db, DBResultSet results, const char[] error, in
 		return;
 
 	Known[client] = Dirty[client] = true;
+	Log(1, "%N should have %d files of the last visit, not checked", client, count);
 	ModelsChanged();
 }
 
@@ -344,6 +345,10 @@ static void MarkerDone(int client, bool there)
 		{
 			Log(1, "%N doesn't have the files of the last visit any more", client);
 			Forget(client);
+		}
+		else
+		{
+			Log(1, "%N still has the files of the last visit, %d missing now", client, Players_Missing(client));
 		}
 		ModelsChanged();
 		return;
