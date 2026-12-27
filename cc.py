@@ -62,7 +62,7 @@ def boss_name_language(b):
 def robots(b): o=others(b)[:2]; test(1,f'cc_lang {o[0]} de',f'cc_lang {o[1]} en','cc_text 1'); make(b,'cc_robot'); test(1,'cc_text 0')
 def robots(b): o=others(b)[:2]; n=re.search(rf'TEST\] {b} (.*?) class',players()[3])[1]; I=idx(); test(3,f'cc_lang {o[0]} de',f'cc_lang {o[1]} en','cc_text 1',f'ff2_makeboss "{n}" "#{I["cc_robot"]}"'); x(0,'cc_text 0')
 def health_bar_new_map(b):
-    test(1,f'cc_hurt {b} {others(b)[0]} 2500','cc_bar'); test(1,'cc_bar'); print('   - next map during the round, boss on the other team'); w=now['b']; b=build(*w[:3],team=2,ab=w[3]); print('   the boss is on team',players()[2][b][0]); test(1,f'cc_hurt {b} {others(b)[0]} 2500'); test(1,'cc_bar')
+    print('   the boss is on team',players()[2][b][0]); test(1,f'cc_hurt {b} {others(b)[0]} 2500'); test(1,'cc_bar'); print('   - mp_restartgame during the round, the next boss is on the other team'); x(8,'ff2_game_bossteam 2','mp_restartgame 1'); b=round()[0]; time.sleep(3); print('   the boss is on team',players()[2][b][0]); test(1,f'cc_hurt {b} {others(b)[0]} 2500'); test(1,'cc_bar'); x(0,'ff2_game_bossteam 3'); now.clear()
 def companion_whitelist(b):
     I=idx(); a=others(b)[0]; x(1,bossmenu(a),f'cc_menu "{f("BossMenuH")}" {a} 0 {I["cc_lead"]}'); test(1,f'cc_menu "{f("BossMenuH")}" {a} 0 1')
     for c in others(b)[1:]: x(0,f'cc_as {c} "ff2_boss #{I["cc_multi"]}"')
@@ -75,7 +75,7 @@ def ending_music(b):
 def remove_500_points(b): test(1,f'cc_call freak_fortress_2.smx "{f("Client.Queue.set")}" i{B} i1000','cc_pages 1',f'cc_menu "{f("Menu_AddPointsActionH")}" {A} 6 u{B} u{B} u{B} u{B} u{B} u{B} u{B}',f'cc_call freak_fortress_2.smx "{f("Client.Queue.get")}" i{B}')
 def database_leftovers(b): test(3,'ff2_query "select 11, 22, 33"',also=r"0-\d '"); kick(A); x(3,'bot -team red -class scout'); print('   - a new player in the place of who left, no change to their ranking'); test(1,f'cc_call freak_fortress_2.smx "{f("Ranking_ShouldUpdate")}" i{A}')
 def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; test(1,'cc_watch happy_birthday',*[f'cc_hurt {b} {a} 250']*4,f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0','cc_watch')
-def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; x(0,'cc_watch happy_birthday'); test(1,*[f'cc_hurt {b} {a} 250']*4,f'ff2test_rage {b}',f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0'); print(re.findall(r"heard.*",x(1,'cc_watch happy_birthday')))
+def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; x(0,'cc_watch happy_birthday'); test(1,*[f'cc_hurt {b} {a} 250']*4,f'ff2test_rage {b}',f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0'); test(1,'cc_watch')
 def spy_boss_voice(b): make(b,'cc_lead'); a=others(b)[0]; x(3,f'cc_class {a} 8'); print('   not disguised (1 = not replaced)'); test(1,f'cc_voice {a}'); x(4,f'cc_spy {a} {b}'); test(3,f'cc_voice {a}'); print('   server runs:',alive())
 def many_buildings(b): make(b,'cc_lead'); test(3,f'cc_build {b} 2 40',f'cc_slot {b} 11'); test(1,'cc_builds')
 def multimelee(b): make(b,'cc_multi'); test(1,f'cc_multi {b} {others(b)[0]} 200')
