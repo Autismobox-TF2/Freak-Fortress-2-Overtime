@@ -32,6 +32,12 @@ cp -r addons/sourcemod/translations Update-Package/addons/sourcemod
 cp -r addons/sourcemod/gamedata Update-Package/addons/sourcemod
 cp -r scripts Update-Package
 
+# Ability Plugins Package, for servers with Batfoxkid's version. It leaves out the plugins that come with that version
+mkdir -p Ability-Plugins/addons/sourcemod/plugins
+cp addons/sourcemod/scripting/plugins/ff2r_*_abilities.smx Ability-Plugins/addons/sourcemod/plugins
+rm Ability-Plugins/addons/sourcemod/plugins/ff2r_default_abilities.smx
+rm Ability-Plugins/addons/sourcemod/plugins/ff2r_menu_abilities.smx
+
 # Full Package
 rmdir addons/sourcemod/configs/freak_fortress_2/non-default
 mkdir -p New-Install-Package/addons/sourcemod

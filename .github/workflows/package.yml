@@ -64,6 +64,11 @@ jobs:
         with:
           args: zip -qq -r Update-Package-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip Update-Package
       
+      - name: Package Ability Plugins
+        uses: montudor/action-zip@v1.0.0
+        with:
+          args: zip -qq -r Ability-Plugins-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip Ability-Plugins
+      
       - name: Package Epic Scout
         uses: montudor/action-zip@v1.0.0
         with:
@@ -87,6 +92,7 @@ jobs:
           files: |
             Update-Package-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip
             New-Install-Package-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip
+            Ability-Plugins-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip
             Epic-Scout-DLC.zip
             Gray-Mann-DLC.zip
             Blitzkrieg-DLC.zip
@@ -148,3 +154,9 @@ jobs:
         with:
           name: Update-Package-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}
           path: ./Update-Package
+      
+      - name: Upload Ability Plugins
+        uses: actions/upload-artifact@master
+        with:
+          name: Ability-Plugins-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}
+          path: ./Ability-Plugins
