@@ -483,7 +483,7 @@ static Action Gamemode_SetControlPoint(Handle timer)
 	}
 	else if(time > -0.001)
 	{
-		SetArenaCapEnableTime(0.0);
+		SetArenaCapEnableTime(999999.0);	// With 0, the game opens the point when the round starts
 		SetControlPoint(false);
 	}
 	return Plugin_Continue;
