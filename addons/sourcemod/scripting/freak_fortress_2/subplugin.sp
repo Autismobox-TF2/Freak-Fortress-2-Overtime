@@ -43,6 +43,15 @@ stock bool Subplugin_Enabled()
 	return FF2REnabled;
 }
 
+// Also for when the plugin ends. Freak Fortress can be gone by then, and has removed its bosses
+stock BossData Subplugin_GetBossData(int client)
+{
+	if(GetFeatureStatus(FeatureType_Native, "FF2R_GetBossData") != FeatureStatus_Available)
+		return view_as<BossData>(null);
+	
+	return FF2R_GetBossData(client);
+}
+
 // For FF2R_PluginLoaded: sets up the bosses that were there before this plugin
 stock void Subplugin_CreateBosses()
 {

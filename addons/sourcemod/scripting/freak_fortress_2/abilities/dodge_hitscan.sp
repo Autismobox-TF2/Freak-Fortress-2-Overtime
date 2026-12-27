@@ -144,7 +144,7 @@ static Action Timer_RestoreTime(Handle timer, int userid)
 	UnhookEvent("teamplay_round_win", OnDodgeRoundEnd, EventHookMode_PostNoCopy);
 	
 	int client = GetClientOfUserId(userid);
-	if(client && !FF2R_GetBossData(client))
+	if(client && !Subplugin_GetBossData(client))
 		client = 0;
 	
 	TimescaleSound(client, CvarTimeScale.FloatValue, 1.0);

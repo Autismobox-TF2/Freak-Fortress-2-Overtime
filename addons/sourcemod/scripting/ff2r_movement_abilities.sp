@@ -1292,7 +1292,7 @@ void UndoGravity(int client, bool removed = false)
 // The gravity a player has when nothing is changing it
 float GetSpecialGravity(int client)
 {
-	BossData boss = FF2R_GetBossData(client);
+	BossData boss = Subplugin_GetBossData(client);
 	if(boss)
 	{
 		AbilityData cfg = boss.GetAbility("special_gravity");
