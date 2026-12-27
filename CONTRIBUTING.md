@@ -168,8 +168,11 @@ When you add or change an ability:
    - the code reads a setting that the ability doesn't list
    - an ability or setting has no description, or one of more than 200 characters
    - `docs/parts.json` is out of date
+4. Make or update its animation. Every ability is a card on the [boss creator website](https://autismobox-tf2.github.io/FF2-Boss-Creator/), and every card has a small animation of what it does. The [guide for the animations](https://github.com/Autismobox-TF2/FF2-Boss-Creator/blob/main/demos/README.md) is in the repository of the site.
+   - **A new ability** needs one. Merge it into the site first, since `tools/check_animations.py` fails on a pull request here while the site doesn't have it.
+   - **A changed ability** needs a look at the one it has. The same check lists the abilities whose description or settings changed. It can't see a change that is only in the code, so look at the animation then too. Say in the pull request if it's still right.
 
-The check reads the code as text, so it can miss a setting. When it can't tell which ability a setting belongs to, it accepts the setting if the comment has it anywhere. It also can't tell if a description is right or reads well. The reviewer looks at both.
+The check reads the code as text, so it can miss a setting. When it can't tell which ability a setting belongs to, it accepts the setting if the comment has it anywhere. It also can't tell if a description is right or reads well, or if an animation shows what the ability does. The reviewer looks at all of these.
 
 A setting that works for every ability of a plugin can be explained once, above the first ability. The check then accepts that name for all abilities of that plugin, so still list it at an ability where it matters. An old name that still works gets a line of its own that starts with `//`.
 

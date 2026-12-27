@@ -13,6 +13,11 @@ jobs:
     steps:
       - name: Install Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Check Abilities and Settings
         run: python3 tools/check_parts.py
+
+      - name: Check Animations of New and Changed Abilities
+        run: python3 tools/check_animations.py HEAD^1

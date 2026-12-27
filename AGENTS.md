@@ -39,6 +39,7 @@ This is a fork of its own. You may change code from the original when that makes
 - When an ability moves to another plugin, add it to the table in `core/moved.sp`, so that bosses that name the old plugin keep working.
 - Our plugins must also work on Batfoxkid's version, so they can't need a native or forward that only this fork has.
 - Describe every new or changed ability and setting in the opening comment of its plugin, in the style of "Writing a description" in `CONTRIBUTING.md`. Then run `python3 tools/list_parts.py` and `python3 tools/check_parts.py`. Don't change a description only to get past the check: read the code and write what the setting does.
+- Give every new ability an animation on the boss creator website, and watch the one of every ability you change, also when only its code changed. See "Documenting an ability" in `CONTRIBUTING.md`.
 - When a port needs an engine change, add it to `docs/porting-todo.md` with the boss's name. Do not work around it silently in the boss.
 - Do not extend the compatibility layer. Add the functionality to FF2R itself.
 - Check for every pull request whether it would break old bosses, configs or plugins, and say the outcome in its text. Avoid a break when you can, and call it out clearly when you can't. A review checks this separately. See "Old bosses" in `CONTRIBUTING.md`.
