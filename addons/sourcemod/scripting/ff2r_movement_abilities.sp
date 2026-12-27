@@ -456,7 +456,7 @@ Handle SyncFlight;
 float Places[MAXTF2PLAYERS][MAXPLACES][3];
 int Place[MAXTF2PLAYERS];
 bool HasPlaces[MAXTF2PLAYERS];
-Handle GhostTimer[MAXTF2PLAYERS];	// While the boss doesn't touch players after a teleport
+Handle GhostTimer[MAXTF2PLAYERS];	// While a player doesn't touch other players after a teleport
 
 public Plugin myinfo =
 {
@@ -2319,11 +2319,9 @@ void TeleportToPlayer(int client, int target, ConfigData cfg)
 	GetClientAbsOrigin(target, to);
 	GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
 	
-	if(!GhostTimer[client])
-		SetEntityCollisionGroup(client, 2);
-	
-	delete GhostTimer[client];
-	GhostTimer[client] = CreateTimer(2.0, Timer_EndGhost, client);
+	// The boss can't leave an enemy who still touches players, so that goes for both
+	StartGhost(client, 2.0);
+	StartGhost(target, 0.2);
 	
 	TF2Tools_AddCondition(target, TFCond_UberchargedHidden, 0.2, client);	// Landing on someone's head hurts them
 	MoveDucked(client, to);
@@ -2333,11 +2331,20 @@ void TeleportToPlayer(int client, int target, ConfigData cfg)
 	AfterTeleport(client, cfg, from, to);
 }
 
+void StartGhost(int client, float time)
+{
+	if(!GhostTimer[client])
+		SetEntityCollisionGroup(client, 2);
+	
+	delete GhostTimer[client];
+	GhostTimer[client] = CreateTimer(time, Timer_EndGhost, client);
+}
+
 Action Timer_EndGhost(Handle timer, int client)
 {
 	GhostTimer[client] = null;
 	
-	// Both stood still, so they would get stuck after all
+	// Not while they are still in each other
 	if(IsClientInGame(client) && IsPlayerAlive(client) && IsInsideEnemy(client))
 	{
 		GhostTimer[client] = CreateTimer(0.2, Timer_EndGhost, client);
