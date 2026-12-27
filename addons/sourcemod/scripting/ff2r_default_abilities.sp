@@ -170,7 +170,7 @@
 		// 256: Stun sound
 		"slowdown"		"0.34"		// Stun slowdown
 		"sound"			"false"		// Stun sound
-		"particle"		"yikes_fx"	// Stun particle effect
+		"particle"		"yikes_fx"	// Stun particle effect. No effect if left blank
 		"uber"			"0"			// Penerate Uber (1 = Uber, 2 = Quick-Fix, 3 = Both)
 		"friendly"		""			// Friendly fire (Auto detects if removed)
 		"basejumper"	"false"		// Removes base jumper effect
@@ -191,7 +191,7 @@
 		"health"		"0.6"		// Building health multiplier
 		"ammo"			"0.5"		// Building ammo/metal multiplier
 		"rocket"		"0.4"		// Sentry rocket multiplier
-		"particle"		"yikes_fx"	// Stun particle effect
+		"particle"		"yikes_fx"	// Stun particle effect. No effect if left blank
 		"building"		"1"			// Building types (1 = Sentry, 2 = Dispenser, 4 = Teleporter)
 		"friendly"		""			// Friendly fire (Auto detects if removed)
 		"add"			"1.0"		// Duration added per building hit
@@ -2054,7 +2054,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 		float soloduration = GetFormula(cfg, "solo", alive, duration);
 		
 		char particle[48];
-		cfg.GetString("particle", particle, sizeof(particle), "yikes_fx");
+		GetStringOrBlank(cfg, "particle", particle, sizeof(particle), "yikes_fx");
 		
 		TF2U_StartLagCompensation(client);
 		
@@ -2178,7 +2178,7 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 		float soloduration = GetFormula(cfg, "solo", alive, duration);
 		
 		char particle[48];
-		cfg.GetString("particle", particle, sizeof(particle), "yikes_fx");
+		GetStringOrBlank(cfg, "particle", particle, sizeof(particle), "yikes_fx");
 		
 		float pos1[3], pos2[3];
 		GetClientEyePosition(client, pos1);

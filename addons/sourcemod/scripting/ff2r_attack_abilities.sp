@@ -98,7 +98,7 @@
 		"push"			"1000.0"	// Knockback away from the center. Below 0 pulls players in
 		"color"			"0 ; 255 ; 255 ; 255"	// Red, green, blue and alpha of the beams
 		"beams"			"true"		// If to show the beams and the ring
-		"particle"		"asplode_hoodoo"		// Particle effect on hit
+		"particle"		"asplode_hoodoo"		// Particle effect on hit. No effect if left blank
 		"particle2"		""			// Second particle effect on hit
 		"curve"			"1.0"		// Damage falloff curve. Above 1.0 drops faster near the center
 		"buildings"		"0.0"		// Damage multiplier against enemy buildings (0.0=None)
@@ -625,6 +625,7 @@
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
 #include "freak_fortress_2/aim.sp"
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/te_particle.sp"
@@ -1836,7 +1837,7 @@ void StrikeHit(int client, int entity, ConfigData cfg, const float pos[3], const
 		ShakeGround(pos, radius * 2.0);
 	
 	char effect[64];
-	if(cfg.GetString("particle", effect, sizeof(effect), "asplode_hoodoo"))
+	if(GetStringOrBlank(cfg, "particle", effect, sizeof(effect), "asplode_hoodoo"))
 		AttachParticle(entity, effect, 5.0, 0.0);
 	
 	if(cfg.GetString("particle2", effect, sizeof(effect)))

@@ -423,7 +423,7 @@
 				{
 					"name": "particle",
 					"example": "asplode_hoodoo",
-					"description": "Particle effect on hit",
+					"description": "Particle effect on hit. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -5269,7 +5269,7 @@
 				{
 					"name": "particle",
 					"example": "yikes_fx",
-					"description": "Stun particle effect",
+					"description": "Stun particle effect. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -5375,7 +5375,7 @@
 				{
 					"name": "particle",
 					"example": "yikes_fx",
-					"description": "Stun particle effect",
+					"description": "Stun particle effect. No effect if left blank",
 					"type": "text"
 				},
 				{
