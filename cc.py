@@ -139,7 +139,7 @@ def announcer_another(b):
 def player_count_formula(b):
     print('   mana starts with "n*10", the timer runs "n" seconds,',len(players()[2]),'players are alive'); make(b,'cc_menu'); test(1,f'cc_key {b} charge9'); make(b,'cc_spell'); test(1,f'cc_key {b} charge9'); make(b,'cc_timed'); x(1,'cc_used rage_cc_timed 0'); time.sleep(2); test(1,'cc_used rage_cc_timed'); print('   - ten seconds later'); time.sleep(10); test(1,'cc_used rage_cc_timed')
 def partner_spells(b):
-    make(b,'cc_menu'); x(1,'cc_used rage_cc_together 0'); go=f'cc_menup ff2r_menu_abilities.smx {ab("menu","ShowMenuH")} {b} 0'; print('   alone'); test(1,go,'cc_used rage_cc_together 0'); make(A,'cc_multi',clear=False); time.sleep(1); print('   with another boss in the team',{k:v for k,v in players()[2].items() if v[1]!='-'}); test(1.5,go,'cc_used rage_cc_together 0')
+    make(b,'cc_menu'); x(1,'cc_used rage_cc_together 0'); go=f'cc_menup ff2r_menu_abilities.smx {ab("menu","ShowMenuH")} {b} 0'; print('   alone'); test(1,go,'cc_used rage_cc_together 0'); n=dict(re.findall(r'TEST\] (\d+) (.*?) class',players()[3]))[str(A)]; x(1,f'ff2_makeboss "{n}" "#{idx()["cc_multi"]}" 3'); time.sleep(1); print('   with another boss in the team',{k:v for k,v in players()[2].items() if v[1]!='-'}); test(1.5,go,'cc_used rage_cc_together 0')
 def heal_over_lives(b):
     make(b,'cc_heal'); print('   boss with 2 lives of 5000 health'); s=f'cc_state {b}'; test(1,s); print('   - rage_damage that heals, at 2000 and at full health'); x(.5,f'cc_hp {b} 2000'); test(1,s,f'cc_slot {b} 15'); test(.5,s); x(.5,f'cc_hp {b} 5000',f'cc_slot {b} 15'); test(.5,s)
     print('   - a shield that heals'); x(1,f'cc_hp {b} 4000',f'cc_slot {b} 16'); test(1,*[f'cc_hurt {b} {A} 700']*4); test(.5,s)
