@@ -2,7 +2,7 @@
 
 Many abilities of this fork do what an ability of an older FF2 plugin did, so that old bosses can be played on FF2 Rewrite. This page names those plugins and their authors. Without them, these abilities wouldn't exist.
 
-The new versions were written by AI agents. The authors below had no part in them, except Batfoxkid, whose code is still in seven of our ability plugins. So report a fault to this repository and not to them.
+The new versions were written by AI agents. The authors below had no part in them, except Batfoxkid, whose code is still in most of our ability plugins. So report a fault to this repository and not to them.
 
 The authors are written as each plugin names them, so one person can be here under more than one name. When versions of a plugin name different people, all of them are here. The abilities have the names that bosses use for them. If a name is wrong or missing, please open an issue.
 
