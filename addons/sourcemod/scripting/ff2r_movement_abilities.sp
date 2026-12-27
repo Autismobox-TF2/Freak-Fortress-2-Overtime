@@ -2302,20 +2302,13 @@ void Rage_TeleportAim(int client, ConfigData cfg)
 	ScaleVector(mins, size);
 	ScaleVector(maxs, size);
 	
-	// In a narrow place, the boss lands a bit closer by
 	float spot[3];
-	bool found;
-	for(float back; !found && back <= maxs[2] && back < length; back += 8.0)
+	for(int i; i < 3; i++)
 	{
-		for(int i; i < 3; i++)
-		{
-			point[i] = eyes[i] + dir[i] * (length - back);
-		}
-		
-		found = FindRoom(client, point, mins, maxs, dir[2] > 0.0, spot);
+		point[i] = eyes[i] + dir[i] * length;
 	}
 	
-	if(!found)
+	if(!FindRoom(client, eyes, point, mins, maxs, spot))
 		return;
 	
 	TeleportEntity(client, spot, _, cfg.GetBool("preserve") ? NULL_VECTOR : {0.0, 0.0, 0.0});
@@ -2409,52 +2402,34 @@ void AfterTeleport(int client, ConfigData cfg, const float from[3], const float 
 		SetEntPropFloat(client, Prop_Send, "m_flNextAttack", next);
 }
 
-// Finds a place for the boss's box at the point: on top of what is in the way (below it when the boss looks up), or away from the walls around it. False when it doesn't fit there
-bool FindRoom(int client, const float point[3], const float mins[3], const float maxs[3], bool up, float spot[3])
+// Finds a place for the boss's box at the point: right there, or up to the size of the box closer to where the boss came from. Height goes first
+bool FindRoom(int client, const float from[3], const float point[3], const float mins[3], const float maxs[3], float spot[3])
 {
-	spot = point;
-	spot[2] += up ? -maxs[2] : maxs[2];
-	TR_TraceHullFilter(spot, point, mins, maxs, MASK_PLAYERSOLID, TraceRay_NoAllies, client);
-	if(!TR_StartSolid())
+	float half[3];	// Half the way from the middle of the box to its side, and a bit more
+	for(int axis; axis < 3; axis++)
 	{
-		TR_GetEndPosition(spot);
+		half[axis] = maxs[axis] * (axis == 2 ? 41.5 / 82.0 : 12.5 / 24.0);
+		if(from[axis] < point[axis])
+			half[axis] = -half[axis];
+	}
+	
+	for(int i; i < 27; i++)
+	{
+		spot[0] = point[0] + half[0] * (i / 9);
+		spot[1] = point[1] + half[1] * (i / 3 % 3);
+		spot[2] = point[2] + half[2] * (i % 3);
+		
+		// Not on the other side of a wall
 		TR_TraceRayFilter(point, spot, MASK_PLAYERSOLID, RayType_EndPoint, TraceNoEntities);
+		if(TR_DidHit())
+			continue;
+		
+		TR_TraceHullFilter(spot, spot, mins, maxs, MASK_PLAYERSOLID, TraceRay_NoAllies, client);
 		if(!TR_DidHit())
 			return true;
 	}
 	
-	spot = point;
-	for(int i; i < 3; i++)
-	{
-		float above = GetRoom(client, point, i, maxs[i] + 1.0);
-		float below = GetRoom(client, point, i, mins[i] - 1.0);
-		if(above < maxs[i] + 1.0)
-		{
-			spot[i] -= maxs[i] + 1.0 - above;
-		}
-		else if(below < 1.0 - mins[i])
-		{
-			spot[i] += 1.0 - mins[i] - below;
-		}
-	}
-	
-	// Not on the other side of a wall
-	TR_TraceRayFilter(point, spot, MASK_PLAYERSOLID, RayType_EndPoint, TraceNoEntities);
-	if(TR_DidHit())
-		return false;
-	
-	TR_TraceHullFilter(spot, spot, mins, maxs, MASK_PLAYERSOLID, TraceRay_NoAllies, client);
-	return !TR_DidHit();
-}
-
-// How far it is to the next wall along an axis, up to the given distance. Below 0 looks the other way
-float GetRoom(int client, const float point[3], int axis, float distance)
-{
-	float end[3];
-	end = point;
-	end[axis] += distance;
-	TR_TraceRayFilter(point, end, MASK_PLAYERSOLID, RayType_EndPoint, TraceRay_NoAllies, client);
-	return TR_GetFraction() * FloatAbs(distance);
+	return false;
 }
 
 // Puts the loaded ammo back, so the weapon has to be reloaded
