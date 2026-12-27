@@ -6,6 +6,9 @@
 #define FILENET_LIBRARY	"filenetwork"
 
 #if defined _filenetwork_included
+#define RETRY_DELAY	10.0
+#define RETRY_MAX	3
+
 static bool Loaded;
 
 static bool StartedQueue[MAXTF2PLAYERS];
@@ -13,6 +16,7 @@ static bool Downloading[MAXTF2PLAYERS];
 
 static ArrayList FileList;
 static int FileProgress[MAXTF2PLAYERS];
+static int Retries[MAXTF2PLAYERS];
 #endif
 
 void FileNet_PluginStart()
@@ -86,6 +90,7 @@ public void FileNet_ClientDisconnect(int client)
 	StartedQueue[client] = false;
 	Downloading[client] = false;
 	FileProgress[client] = 0;
+	Retries[client] = 0;
 	#endif
 }
 
@@ -221,6 +226,27 @@ static void SendNextFile(int client)
 	}
 }
 
+// The next file can't go first: FileProgress counts the files that the client has
+static void RetryLater(int client)
+{
+	Downloading[client] = false;
+
+	if(Retries[client] < RETRY_MAX)
+	{
+		Retries[client]++;
+		CreateTimer(RETRY_DELAY, Timer_RetryFile, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	}
+}
+
+static Action Timer_RetryFile(Handle timer, int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if(client && StartedQueue[client] && !Downloading[client])
+		SendNextFile(client);
+	
+	return Plugin_Continue;
+}
+
 static void FileNetwork_RequestResults(int client, const char[] file, int id, bool success, DataPack pack)
 {
 	if(success)
@@ -256,7 +282,10 @@ static void FileNetwork_RequestResults(int client, const char[] file, int id, bo
 	{
 		// Not found, send the actual file
 		if(!FileNet_SendFile(client, download, FileNetwork_SendResults))
+		{
 			LogError("Failed to queue file \"%s\" to client", download);
+			RetryLater(client);
+		}
 	}
 }
 
@@ -282,11 +311,13 @@ static void FileNetwork_SendResults(int client, const char[] file, bool success)
 
 			// Move on to the next file
 			FileProgress[client]++;
+			Retries[client] = 0;
 			SendNextFile(client);
 		}
 		else
 		{
 			LogError("Failed to send file \"%s\" to client", file);
+			RetryLater(client);
 		}
 	}
 }
