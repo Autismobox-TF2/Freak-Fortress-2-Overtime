@@ -15,7 +15,7 @@ You need SourceMod 1.12 or newer.
 5. In your server's `tf/addons/sourcemod/plugins` folder, delete `ff2r_epic_abilities.smx`, `ff2r_gray_abilities.smx` and `ff2r_danmaku_abilities.smx`. Freak Fortress 2: Overtime has their abilities in other plugins, so your bosses keep working.
 6. Start the server.
 
-`sm plugins list` in the server console now shows `Freak Fortress 2: Rewrite` with the version you downloaded.
+`sm plugins list` in the server console now shows `Freak Fortress 2: Overtime` with the version you downloaded.
 
 ## Crashes
 

@@ -14,7 +14,7 @@ You need SourceMod 1.12 or newer.
 4. Copy everything inside the `Ability-Plugins` folder of the zip to your `tf` folder.
 5. Restart the server.
 
-`sm plugins list` in the server console now shows ten new plugins, such as `Freak Fortress 2: Rewrite - Movement Abilities`.
+`sm plugins list` in the server console now shows ten new plugins, such as `Freak Fortress 2: Overtime - Movement Abilities`.
 
 ## Add a boss
 
