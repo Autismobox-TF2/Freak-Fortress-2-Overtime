@@ -8,6 +8,9 @@
 Use `New Install Package` for installing for the first time  
 Use `Update Package` to update your current version of Rewrite
 
+Coming from Batfoxkid's version? See [Switching from Batfoxkid's version](docs/switching.md)  
+Want to keep it? See [Our bosses and abilities on Batfoxkid's version](docs/bosses-on-the-original.md)
+
 Recommended:
 
 - **[SM-TFEconData](https://github.com/nosoop/SM-TFEconData)**
