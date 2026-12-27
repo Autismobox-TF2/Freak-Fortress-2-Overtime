@@ -2218,10 +2218,10 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 		GetClientEyePosition(client, pos1);
 		
 		int victims;
-		int[] victim = new int[MaxClients - 1];
+		int victim[256];
 		
 		int entity = MaxClients + 1;
-		while((entity = FindEntityByClassname(entity, "obj_*")) != -1)
+		while(victims < sizeof(victim) && (entity = FindEntityByClassname(entity, "obj_*")) != -1)
 		{
 			GetEntityClassname(entity, buffer, sizeof(buffer));
 			if(!StrContains(buffer, "obj_sentrygun"))
