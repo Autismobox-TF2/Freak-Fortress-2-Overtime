@@ -5,11 +5,15 @@ def show(o,pat=r'\[TEST\]'): print('  ','\n   '.join(l[:200] for l in o.split('\
 def start(m,t,a):
     x(6,'tf_bot_quota 0',f'changelevel {m}'); time.sleep(4)
     x(1,'sm plugins unload cc_test','sm plugins load cc_test',f'ff2_game_capture_time "{t}"',f'ff2_game_capture_alive "{a}"','ff2_game_capture_time','ff2_game_capture_alive')
-    cc.bots(4); b,p=cc.round(); return b,p
+    cc.bots(6)
+    for _ in range(4):
+        b,p=cc.round()
+        if b: break
+    return b,p
 def run(m,t,a,wait=25):
     print(f'== {m}  time "{t}"  alive "{a}"',time.strftime('%T'),flush=True); b,p=start(m,t,a)
     show(x(.5,'cc_point')); m_=[c for c,(tm,g) in p.items() if g=='-' and tm==2][0]
-    o=x(wait,'cc_point'); show(o); print('   - a player stands on the point'); show(x(8,f'cc_stand {m_}')); show(x(1,'cc_point'))
+    show(x(wait,'echo')); show(x(.5,'cc_point')); print('   - a player stands on the point'); show(x(8,f'cc_stand {m_}')); show(x(1,'cc_point'))
 if __name__=='__main__':
     lock=open(f'/tmp/boss-test-{C[:8]}.lock','a'); fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     smx=os.environ.get('SMX'); K='keep-point-'+C[:4]
