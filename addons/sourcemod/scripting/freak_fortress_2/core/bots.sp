@@ -35,7 +35,7 @@ static int FoundType;
 static char FoundPath[512];
 
 static float UpdateDoorsAt;
-static float UpdateDoorsWait = BOT_DOORS_TIME;
+static int UpdateDoorsLast;
 
 static bool NotTFBot[MAXTF2PLAYERS];
 static int TargetRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
@@ -66,7 +66,7 @@ void Bots_PluginStart()
 void Bots_RoundStart()
 {
 	UpdateDoorsAt = 0.0;
-	UpdateDoorsWait = BOT_DOORS_TIME;
+	UpdateDoorsLast = 0;
 }
 
 void Bots_ClientDisconnect(int client)
@@ -405,9 +405,14 @@ static void Bots_UpdateDoors(float time)
 	if(UpdateDoorsAt > time)
 		return;
 	
-	// Look less often when it doesn't help
-	UpdateDoorsAt = time + UpdateDoorsWait;
-	UpdateDoorsWait *= 2.0;
+	UpdateDoorsAt = time + BOT_DOORS_TIME;
+	
+	// This can stop the game for a moment on a large map, so only do it when a door changed
+	int doors = Bots_GetOpenDoors();
+	if(!doors || doors == UpdateDoorsLast)
+		return;
+	
+	UpdateDoorsLast = doors;
 	
 	int entity = CreateEntityByName("tf_point_nav_interface");
 	if(entity != -1)
@@ -416,6 +421,32 @@ static void Bots_UpdateDoors(float time)
 		AcceptEntityInput(entity, "RecomputeBlockers");
 		RemoveEntity(entity);
 	}
+}
+
+/**
+ * A number for which doors and walls are open, 0 if none are
+ */
+static int Bots_GetOpenDoors()
+{
+	int result;
+	
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "func_door*")) != -1)
+	{
+		// 1 is closed, 3 is closing
+		int state = GetEntProp(entity, Prop_Data, "m_toggle_state");
+		if(state != 1 && state != 3)
+			result = result * 31 + entity;
+	}
+	
+	entity = -1;
+	while((entity = FindEntityByClassname(entity, "func_brush")) != -1)
+	{
+		if(GetEntProp(entity, Prop_Send, "m_usSolidFlags") & FSOLID_NOT_SOLID)
+			result = result * 31 + entity;
+	}
+	
+	return result;
 }
 
 static int Bots_PickTarget(int client, const float pos[3], int last, float time)
