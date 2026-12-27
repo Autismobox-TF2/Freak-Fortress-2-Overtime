@@ -442,7 +442,8 @@ static int Bots_GetOpenDoors()
 	entity = -1;
 	while((entity = FindEntityByClassname(entity, "func_brush")) != -1)
 	{
-		if(GetEntProp(entity, Prop_Send, "m_usSolidFlags") & FSOLID_NOT_SOLID)
+		// FSOLID_NOT_SOLID
+		if(GetEntProp(entity, Prop_Send, "m_usSolidFlags") & 0x0004)
 			result = result * 31 + entity;
 	}
 	
