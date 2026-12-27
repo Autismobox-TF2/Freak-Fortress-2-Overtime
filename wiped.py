@@ -32,7 +32,8 @@ def go(when):
         return
     if when.startswith('late'):
         cc.make(b,'cc_late'); say('the boss kills A while its target is B, the picture comes 2 seconds later'); x(.2,f'cc_scr {A} none',f'cc_scr {B} none',f'cc_tgt {b} {B}'); x(.2,f'cc_kill {A} {b}'); time.sleep(1); show(x(.2,f'cc_scr {A}',f'cc_scr {B}')); time.sleep(1.5); show(x(.2,f'cc_scr {A}',f'cc_scr {B}'))
-        time.sleep(5); D=red[2]; say('no kill, slot 12 for the normal target'); x(.2,f'cc_scr {B} none',f'cc_scr {D} none',f'cc_tgt {b} {B}'); show(x(.3,f'cc_slot {b} 12',f'cc_scr {B}',f'cc_scr {D}')); return
+        time.sleep(5); D,G=red[2:4]; say('the killed player leaves during the delay'); x(.2,f'cc_scr {B} none',f'cc_tgt {b} {B}'); x(.2,f'cc_kill {G} {b}'); cc.kick(G); time.sleep(1); show(x(.2,f'cc_scr {B}')); time.sleep(1); show(x(.2,f'cc_scr {B}'))
+        time.sleep(4); say('no kill, slot 12 for the normal target'); x(.2,f'cc_scr {B} none',f'cc_scr {D} none',f'cc_tgt {b} {B}'); show(x(.3,f'cc_slot {b} 12',f'cc_scr {B}',f'cc_scr {D}')); return
     both(cc.minion_refund,'cc_gray') if when=='refund' else None
     if when=='refund': return
     weak=[n for n in pubs(f"smx/{BUILD[when]['status']}.smx") if n.endswith('.CheckWaterWeakness')][0]
