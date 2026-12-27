@@ -12,7 +12,7 @@
 2. Copy everything inside the folder of the zip to your server's `tf` folder.
 3. Restart the server.
 
-Coming from Batfoxkid's version? See [Switching from FF2R to FF2C](docs/switching-from-ff2r-to-ff2c.md)  
+Coming from Batfoxkid's version? See [Switching from FF2R to Freak Fortress 2: Overtime](docs/switching-from-ff2r-to-overtime.md)  
 Want to keep it? See [Our bosses and abilities on Batfoxkid's version](docs/bosses-on-the-original.md)
 
 Recommended:
