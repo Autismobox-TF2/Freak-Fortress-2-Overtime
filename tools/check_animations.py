@@ -21,6 +21,7 @@ import list_parts
 
 SITE = "https://raw.githubusercontent.com/Autismobox-TF2/FF2-Boss-Creator/main/"
 HOW = "https://github.com/Autismobox-TF2/FF2-Boss-Creator/blob/main/demos/README.md"
+ERROR = "::error::" if "GITHUB_ACTIONS" in os.environ else ""
 
 
 def fetch(path):
@@ -31,7 +32,9 @@ def fetch(path):
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None
-        raise
+        sys.exit(f"{ERROR}The boss creator website answered with error {error.code}. Run this check again later")
+    except (OSError, ValueError):
+        sys.exit(f"{ERROR}Couldn't reach the boss creator website on GitHub. Run this check again later")
 
 
 def abilities(text):
@@ -58,19 +61,22 @@ def main():
     base = sys.argv[1] if len(sys.argv) > 1 else "origin/main"
     root = list_parts.ROOT
     before = subprocess.run(["git", "show", f"{base}:docs/parts.json"], cwd=root, capture_output=True, text=True, check=True).stdout
+    before, now = abilities(before), abilities((root / "docs/parts.json").read_text(encoding="utf-8"))
+    # Without a new or changed ability, the site doesn't matter
+    if all(before.get(key) == part for key, part in now.items()):
+        print("No ability is new or changed")
+        return
     animated = fetch("demos/index.json")
     if animated is None:
         print("The site has no animations yet, so there is nothing to check")
         return
     looks = fetch("data/block-looks.json") or {}
-    now = (root / "docs/parts.json").read_text(encoding="utf-8")
-    missing, changed = compare(abilities(before), abilities(now), animated, looks.get("hidden", ()))
+    missing, changed = compare(before, now, animated, looks.get("hidden", ()))
 
-    github = "GITHUB_ACTIONS" in os.environ
     for name in changed:
-        print(f'{"::warning::" if github else ""}"{name}" changed. Watch its animation on the site, and change it if it\'s wrong. See {HOW}')
+        print(f'{"::warning::" if ERROR else ""}"{name}" changed. Watch its animation on the site, and change it if it\'s wrong. See {HOW}')
     for name in missing:
-        print(f'{"::error::" if github else ""}"{name}" is new and has no animation. Add one to the site first. See {HOW}')
+        print(f'{ERROR}"{name}" is new and has no animation. Add one to the site first. See {HOW}')
     if missing:
         sys.exit(1)
     print("Every new ability has an animation")
