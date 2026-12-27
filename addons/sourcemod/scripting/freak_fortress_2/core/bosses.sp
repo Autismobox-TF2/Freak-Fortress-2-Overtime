@@ -2213,6 +2213,7 @@ void Bosses_OnConditonAdded(int client, TFCond cond)
 void Bosses_ClientDisconnect(int client)
 {
 	Client(client).Index = -1;
+	SlowUntil[client] = 0.0;
 	if(Client(client).IsBoss)
 	{
 		Ranking_BossRemoved(client, true);
