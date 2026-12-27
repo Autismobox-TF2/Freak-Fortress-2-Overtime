@@ -510,6 +510,18 @@ static void AddAttributes()
 	attrib.SetCustom("description_ff2_string", "mod stun boss on hit");
 	attrib.Register();
 
+	attrib.SetName("mod slow on hit");
+	attrib.SetClass("ff2.mod_slow_on_hit");
+	attrib.SetDescriptionFormat("additive");
+	attrib.SetCustom("description_ff2_string", "");
+	attrib.Register();
+
+	attrib.SetName("mod slow duration");
+	attrib.SetClass("ff2.mod_slow_duration");
+	attrib.SetDescriptionFormat("additive");
+	attrib.SetCustom("description_ff2_string", "");
+	attrib.Register();
+
 	attrib.SetName("mod rage loss on hit");
 	attrib.SetClass("ff2.mod_rage_on_hit");
 	attrib.SetDescriptionFormat("additive");
@@ -813,6 +825,29 @@ void CustomAttrib_OnHitBossPre(int attacker, int victim, float &damage, int &dam
 	{
 		critType = 1;
 	}
+}
+
+/**
+ * "mod slow on hit" is the part of the speed that a hit takes away, 0.5 for half.
+ * "mod slow duration" is the time that each hit adds, up to a second in total.
+ */
+void CustomAttrib_OnHitSlow(int attacker, int victim, int weapon, int damagecustom)
+{
+	if(damagecustom == TF_CUSTOM_BURNING || damagecustom == TF_CUSTOM_BLEEDING)
+		return;
+	
+	float slow = CustomAttrib_FindOnWeapon(attacker, weapon, "mod slow on hit");
+	if(slow <= 0.0)
+		return;
+	
+	float duration = CustomAttrib_FindOnWeapon(attacker, weapon, "mod slow duration");
+	if(duration <= 0.0)
+		duration = 1.0;
+	
+	if(Client(victim).IsBoss)
+		Bosses_AddSlow(victim, slow, duration);
+	else
+		TF2Tools_StunPlayer(victim, duration, slow, TF_STUNFLAG_SLOWDOWN, attacker);
 }
 
 void CustomAttrib_OnHitBossPost(int attacker, int newPlayerDamage, int lastPlayerDamage)

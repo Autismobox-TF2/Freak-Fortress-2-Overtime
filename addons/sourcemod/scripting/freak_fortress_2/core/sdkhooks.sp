@@ -455,9 +455,13 @@ public Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float 
 
 static void SDKHook_TakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
+	bool hit = victim != attacker && attacker > 0 && attacker <= MaxClients && !IsInvuln(victim) && !Client(attacker).IsBoss;
+	if(hit)
+		CustomAttrib_OnHitSlow(attacker, victim, weapon, damagecustom);
+	
 	if(Client(victim).IsBoss)
 	{
-		if(victim != attacker && attacker > 0 && attacker <= MaxClients && !IsInvuln(victim) && !Client(attacker).IsBoss)
+		if(hit)
 			Attributes_OnHitBoss(attacker, victim, inflictor, damage, damagetype, weapon, damagecustom);
 		
 		Bosses_SetSpeed(victim);

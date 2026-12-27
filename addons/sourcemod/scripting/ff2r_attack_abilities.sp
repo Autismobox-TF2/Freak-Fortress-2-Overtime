@@ -598,8 +598,8 @@
 	{
 		"slot"			"0"	// Ability slot
 		
-		"death"			"true"	// Use ability on death
-		"thirdperson"	"true"	// Spawn in thirdperson
+		"death"			"false"	// If the boss also explodes on death. True if left blank
+		"thirdperson"	"false"	// If the boss plays in third person
 		"magnitude"		"750"	// Explosion magnitude
 		"radius"		"300"	// Explosion radius
 		"force"			"200.0"	// Explosion push force
