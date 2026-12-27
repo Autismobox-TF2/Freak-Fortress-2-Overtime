@@ -32,9 +32,9 @@ TF2's own bots (`tf_bot_add` or `tf_bot_quota`) go after the nearest enemy, as t
 
 1. Load the map on a server without players.
 2. Type `sv_cheats 1` and then `nav_generate` in the server console.
-3. Wait three to five minutes. The map loads again when `maps/MAPNAME.nav` is ready.
+3. Wait three to twelve minutes, depending on the map. The map loads again when `maps/MAPNAME.nav` is ready.
 
-Without the file, bots only walk straight at an enemy. `ff2_boss_bots` is the setting: `0` turns this off, `1` is only for bosses and their minions, and `2` is for all bots.
+Without the file, bots only walk straight at an enemy. `ff2_boss_bots` is the setting: `0` leaves everything to TF2's own bots, `1` helps only bosses and their minions, and `2` helps all bots.
 
 ## Credits
 
