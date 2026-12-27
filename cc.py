@@ -1,7 +1,7 @@
 """cc.py [case...]: tests the fixes of "Check FF2R code for bugs" on server #5, on main and on the branch's own build. Start through using.py. Puts the server back."""
 import os,re,signal,subprocess as S,sys,time,json
 os.chdir(os.path.expanduser('~/ff2-staging/codecheck')); C=os.environ['FF2_SERVER']; T='/home/container/tf/addons/sourcemod'
-P='plugins/freak_fortress_2.smx'; D='plugins/ff2r_default_abilities.smx'; M='plugins/ff2r_minion_abilities.smx'; L='data/freak_fortress_2/characters.cfg'
+P='plugins/freak_fortress_2.smx'; D='plugins/ff2r_default_abilities.smx'; M='plugins/ff2r_minion_abilities.smx'; AB={p:f'plugins/ff2r_{p}_abilities.smx' for p in 'weapon minion menu spellmenu trigger'.split()}; L='data/freak_fortress_2/characters.cfg'
 FN=json.load(open('fn.json')); BOSS=[f[:-4] for f in os.listdir('cfg') if f.startswith('cc_')]
 def put(src,dst): S.run(f"docker exec -i {C} sh -c 'cat > {T}/{dst}.t && mv {T}/{dst}.t {T}/{dst}' < {src}",shell=True,check=True)
 def x(t,*c): return S.run(['python3','../con.py',str(t),*c],capture_output=True,text=True,timeout=120).stdout
@@ -22,11 +22,13 @@ def round():
         if r==7 and b: break
         time.sleep(1)
     print('   round',r,'boss',b,{k:v[1] for k,v in p.items() if v[1]!='-'},flush=True); return b,p
-def build(core='main',default='main-def',minion=None,map='arena_lumberyard',team=3,play=True):
-    global F,now; F=FN[core]; want=(core,default,minion)
+def build(core='main',default='main-def',minion=None,map='arena_lumberyard',team=3,play=True,ab=()):
+    global F,now; F=FN[core]; want=(core,default,minion,ab)
     if now.get('b')!=want:
         put(f'smx/{core}.smx',P); put(f'smx/{default}.smx',D)
         if minion: put(f'smx/{minion}.smx',M)
+        for p in AB:
+            if (p!='minion' or not minion): put(f'smx/{dict(ab).get(p,"main-"+p)}.smx',AB[p])
         x(2,'sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2'); now['b']=want
     x(6,f'changelevel {map}'); time.sleep(5); x(1,'sm plugins unload cc_test','sm plugins load cc_test',f'ff2_game_bossteam {team}')
     if play: bots(); b=round()[0]; time.sleep(3); return b
@@ -60,7 +62,7 @@ def boss_name_language(b):
 def robots(b): o=others(b)[:2]; test(1,f'cc_lang {o[0]} de',f'cc_lang {o[1]} en','cc_text 1'); make(b,'cc_robot'); test(1,'cc_text 0')
 def robots(b): o=others(b)[:2]; n=re.search(rf'TEST\] {b} (.*?) class',players()[3])[1]; I=idx(); test(3,f'cc_lang {o[0]} de',f'cc_lang {o[1]} en','cc_text 1',f'ff2_makeboss "{n}" "#{I["cc_robot"]}"'); x(0,'cc_text 0')
 def health_bar_new_map(b):
-    test(1,'cc_bar'); print('   - next map during the round, boss on the other team'); build(now['b'][0],team=2); test(1,'cc_bar')
+    test(1,f'cc_hurt {b} {others(b)[0]} 2500','cc_bar'); test(1,'cc_bar'); print('   - next map during the round, boss on the other team'); w=now['b']; b=build(*w[:3],team=2,ab=w[3]); test(1,f'cc_hurt {b} {others(b)[0]} 2500'); test(1,'cc_bar')
 def companion_whitelist(b):
     I=idx(); a=others(b)[0]; x(1,bossmenu(a),f'cc_menu "{f("BossMenuH")}" {a} 0 {I["cc_lead"]}'); test(1,f'cc_menu "{f("BossMenuH")}" {a} 0 1')
     for c in others(b)[1:]: x(0,f'cc_as {c} "ff2_boss #{I["cc_multi"]}"')
@@ -68,8 +70,8 @@ def companion_whitelist(b):
     for i in range(6):
         make(b,'cc_multi'); make(b,'cc_lead'); print('   companion:',[k for k,v in players()[2].items() if v[1]=='cc_second'],flush=True)
 def ending_music(b):
-    make(b,'cc_lead'); x(0,f'cc_call freak_fortress_2.smx "{f("Client.MusicShuffle.set")}" i1 i1'); print('   - the round ends (this boss has halloween_boss_defeated, another one halloween_boss_escape)')
-    a=others(b)[0]; bs=[k for k,v in players()[2].items() if v[1]!='-']; test(4,*[f'cc_kill {k} {a}' for k in bs for _ in range(3)])
+    x(0,f'cc_call freak_fortress_2.smx "{f("Client.MusicShuffle.set")}" i{A} i1'); print(f'   client {A} has shuffle on'); I=idx(); print('   numbers of the bosses:',I,'boss is client',b); make(b,'cc_multi'); test(2,f'cc_as {A} "ff2_music off"',f'cc_as {B} "ff2_music off"',f'cc_as {A} "ff2_music on"',f'cc_as {B} "ff2_music on"'); n=re.search(rf'TEST\] {b} (.*?) class',players()[3])[1]
+    test(2,f'ff2_makeboss "{n}"',f'ff2_makeboss "{n}" "#{I["cc_lead"]}"'); print('   - the round ends (this boss has halloween_boss_defeated, another one halloween_boss_escape)'); test(3,'cc_win 2'); now.clear()
 def remove_500_points(b): test(1,f'cc_call freak_fortress_2.smx "{f("Client.Queue.set")}" i{B} i1000','cc_pages 1',f'cc_menu "{f("Menu_AddPointsActionH")}" {A} 6 u{B} u{B} u{B} u{B} u{B} u{B} u{B}',f'cc_call freak_fortress_2.smx "{f("Client.Queue.get")}" i{B}')
 def database_leftovers(b): test(3,'ff2_query "select 11, 22, 33"',f'cc_call freak_fortress_2.smx "{f("Ranking_ShouldUpdate")}" i{A}',also=r"0-\d '")
 def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; test(1,'cc_watch happy_birthday',*[f'cc_hurt {b} {a} 250']*4,f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0','cc_watch')
@@ -85,10 +87,58 @@ def folder_handle(b):
     print('   open folders:',n()); x(3,*['ff2_unloadsubplugins','ff2_loadsubplugins']*3); print('   after loading the abilities 3 more times:',n())
 CV=['tf_arena_first_blood','tf_arena_use_queue','mp_forcecamera','mp_humans_must_join_team','mp_teams_unbalance_limit','mp_waitingforplayers_time']
 def cvs(): return re.findall(r'"((?:tf_|mp_)\w+)" (?:=|is) "([^"]*)"',x(1,*CV))
-def normal_map_settings(b): print('   on the arena map:',cvs()); x(6,'changelevel cp_badlands'); time.sleep(4); print('   on a normal map:',cvs())
+def normal_map_settings(b): print('   on the arena map:',cvs()); x(6,'changelevel cp_badlands'); time.sleep(9); print('   on a normal map:',cvs())
 def dome_next_map(b):
     make(b,'cc_multi'); test(6,'ff2_game_capture_dome 1','ff2_game_capture_dome_time 2',f'cc_call freak_fortress_2.smx "{f("Dome_Start")}"'); print('   - next map, a normal one'); x(6,'changelevel cp_badlands'); time.sleep(4)
     x(1,'ff2_game_capture_dome 0','ff2_game_capture_dome_time 0','sm plugins unload cc_test','sm plugins load cc_test'); bots(4); x(1,'mp_waitingforplayers_cancel 1'); time.sleep(8); o=[c for c in players()[2]]; test(0,f'cc_build {o[0]} 2 3'); test(1,'cc_who'); test(3,'cc_builds'); test(1,'cc_who')
+# ---- abilities
+WE,MI='ff2r_weapon_abilities.smx','ff2r_minion_abilities.smx'
+def ab(p,k): return FN[now['b'][2] if p=='minion' and now['b'][2] else dict(now['b'][3]).get(p,'main-'+p)][k]
+def stolen_weapon_body(b):
+    make(b,'cc_steal'); x(1,'cc_state 1'); test(1,f'cc_weapons {b}',f'cc_active {b} 0',f'cc_wear {b}'); print('   - takes the shield in hand'); test(1,f'cc_active {b} 1'); test(1,f'cc_wear {b}'); print('   - and the first weapon again'); test(1,f'cc_active {b} 0'); test(1,f'cc_wear {b}'); print('   - three more times'); 
+    for _ in range(3): x(.5,f'cc_active {b} 1'); x(.5,f'cc_active {b} 0')
+    test(1,f'cc_wear {b}'); print('   - the danmaku boss: gets its weapons three times'); make(b,'cc_dmk'); test(1,f'cc_wear {b}')
+    for _ in range(3): x(.6,f'cc_call {WE} FF2R_OnBossEquipped i{b} i1')
+    test(1,f'cc_wear {b}')
+def weapon_swap_leftovers(b):
+    make(b,'cc_multi'); make(A,'cc_steal',clear=False); test(1,f'cc_active {A} 2',f'cc_state {A}'); test(1,f'cc_active {A} 0',f'cc_state {A}'); print('   - this boss leaves, a new player in the same place becomes it'); kick(A); x(2,'bot -team red -class soldier'); x(1,f'cc_class {A} 3'); make(A,'cc_steal',clear=False)
+    test(1,f'cc_active {A} 2',f'cc_state {A}'); test(1,f'cc_active {A} 0',f'cc_state {A}')
+def danmaku_old_hats(b):
+    make(b,'cc_multi'); I=idx(); x(1,f'cc_hat {A}',f'cc_hat {B}'); make(b,'cc_dmk'); x(1,f'cc_call {WE} FF2R_OnBossRemoved i{b}'); x(1,f'cc_hat {b}',f'cc_hat {A}',f'cc_hat {B}'); test(1,*[f'cc_wear {k}' for k in (b,A,B)]); print('   - the ability starts'); test(1,f'cc_call {WE} FF2R_OnBossCreated i{b} b{b} i0'); test(1,*[f'cc_wear {k}' for k in (b,A,B)])
+def danmaku_rank_loss(b):
+    q='ff2_query "select rank from ff2_danmaku_v1 where boss=\'cc_dmk\'"'; x(1,'ff2_query "delete from ff2_danmaku_v1 where boss=\'cc_dmk\'"'); x(0,'sm_cvar ff2_game_ranks_lose 1')
+    make(b,'cc_multi'); I=idx(); x(1,f'cc_call {WE} FF2R_OnBossPrecached b{b}'); make(b,'cc_dmk'); x(1,f'cc_call {WE} FF2R_OnBossCreated i{b} b{b} i1'); test(1,q,also=r"0-0 '"); print('   - the boss wins'); test(2,'cc_win 3'); test(1,q,also=r"0-0 '"); x(1,'ff2_query "delete from ff2_danmaku_v1 where boss=\'cc_dmk\'"','sm_cvar ff2_game_ranks_lose 0'); now.clear()
+def danmaku_difficulty_text(b): make(b,'cc_dmk'); print('   boss is client',b); test(2,f'cc_slot {b} 21')
+def medic_revives(b):
+    make(b,'cc_wave'); x(2,f'cc_class {B} 5'); test(1,f'cc_state {B}','cc_markers')
+    for i in range(3):
+        print(f'   - {A} dies, time {i+1}, one revive for the whole team'); test(1,f'cc_kill {A} {b}'); test(1,'cc_markers',f'cc_medic {B} {A}'); test(.3,'cc_state 1')
+        for _ in range(12):
+            if 'alive 1' in x(.5,f'cc_state {A}').split(f'TEST]')[-1]: break
+        test(1,f'cc_state {A}','cc_medic 0 0')
+def revive_in_hazard(b):
+    make(b,'cc_wave'); m=[c for c in others(b) if c!=A]; x(0,f'cc_call {MI} "{ab("minion","RevivePlayer")}" i{A} i1 i0',f'cc_move {A} 300'); o=[f'cc_state {k}' for k in (A,max(m))]; test(.3,*o,f'cc_zap {A}',*o)
+def minion_refund(b):
+    I=idx(); make(b,'cc_gray'); x(2,f'cc_minion {A} {I["cc_robot"]} 3'); 
+    for h in (5000,500):
+        x(2,f'cc_minion {A} {I["cc_robot"]} 3'); x(.5,f'cc_set {b} charge0 0.0'); test(1,f'cc_hp {A} {h}',f'cc_call {MI} "{ab("minion","OnTraceAttack")}" i{A} r{b} r{b} R50.0 r128 r0 i0 i0',f'cc_key {b} charge0')
+def bomb_return(b):
+    I=idx(); make(b,'cc_gray'); x(2,f'cc_minion {A} {I["cc_robot"]} 3'); test(2,'cc_flag enable'); test(1,f'cc_flag touch {A}'); test(1,'cc_flag show'); print('   - drops it, and the bomb returns'); test(1,'cc_flag drop'); test(2,'cc_flag reset')
+def announce(b,n): return f'cc_call {MI} "{ab("minion","RequestAnnouncement")}" i{n} f0.2 i0'
+def engineer_robot_teleporter(b): make(b,'cc_gray'); time.sleep(4); x(0,'cc_sounds 1','cc_watch mvm_'); print('   an Engineer robot dies, there is no teleporter'); test(6,announce(b,1)); x(0,'cc_sounds 0','cc_watch @')
+def announcer_another(b):
+    make(b,'cc_gray'); time.sleep(4); x(0,'cc_sounds 1')
+    for i in range(2): x(0,'cc_watch mvm_'); print(f'   Engineer robot {i+1} arrives'); test(9,announce(b,0))
+    x(0,'cc_sounds 0','cc_watch @')
+def player_count_formula(b):
+    print('   mana starts with "n*10", the timer runs "n" seconds,',len(players()[2]),'players are alive'); make(b,'cc_menu'); test(1,f'cc_key {b} charge9'); make(b,'cc_spell'); test(1,f'cc_key {b} charge9'); make(b,'cc_timed'); x(1,'cc_used rage_cc_timed 0'); time.sleep(2); test(0,'cc_used rage_cc_timed')
+def partner_spells(b):
+    make(b,'cc_menu'); x(1,'cc_used rage_cc_together 0'); go=f'cc_menup ff2r_menu_abilities.smx {ab("menu","ShowMenuH")} {b} 0'; print('   alone'); test(1,go,'cc_used rage_cc_together 0'); make(A,'cc_multi',clear=False); test(0,'cc_who'); print('   with another boss in the team'); test(1.5,go,'cc_used rage_cc_together 0')
+ABI={'stolen-weapon-body':'weapon','weapon-swap-leftovers':'weapon','danmaku-old-hats':'weapon','danmaku-rank-loss':'weapon','danmaku-difficulty-text':'weapon','medic-revives':'minion','revive-in-hazard':'minion','minion-refund':'minion','bomb-return':'minion','engineer-robot-teleporter':'minion','announcer-another':'minion','player-count-formula':'','partner-spells':'menu'}
+def abi(c,when):
+    if when=='before': return (('weapon','text-main'),) if c=='danmaku-difficulty-text' else ()
+    if c=='player-count-formula': return tuple((p,f'{c}-{p}') for p in ('menu','spellmenu','trigger'))
+    return ((ABI[c],('text-' if c=='danmaku-difficulty-text' else '')+c),)
 CORE=['modifier-by-name','modifier-chance','remove-500-points','database-leftovers','boss-commands','weapon-attribute-list','full-rage-sound','companion-whitelist','new-player-settings','folder-handle','party-leader-left','ending-music','health-bar-new-map','normal-map-settings','dome-next-map']
 DEF=['multimelee','remove-only-weapon','many-buildings']; BOTS=['boss-name-language','party-invite-boss','old-party-invites']; ROB=['robots']; CRASH=['spy-boss-voice','unlisted-models']
 def hold(b):
@@ -103,7 +153,7 @@ def do(case,b):
     except Exception as e: print('   FAILED',repr(e)[:300],flush=True)
     l=[re.sub(r'^L \S+ - \S+ ','',l)[:190] for l in errs()[n:] if l.strip() and 'issing file' not in l and 'Info (map' not in l and 'session' not in l]; print('   error log:',l[:9],flush=True)
 def fresh(b,**k):
-    r,b2,p,_=players(); return b2 if r==7 and b2 and len(p)>4 else build(*now['b'],**k)
+    r,b2,p,_=players(); w=now['b']; return b2 if r==7 and b2 and len(p)>4 else build(*w[:3],ab=w[3],**k)
 def main(want,when):
     if 'hold' in want: hold(build(*[a for a in want if a!='hold'])); return
     w=lambda l:[c for c in l if not want or c in want]
@@ -115,8 +165,11 @@ def main(want,when):
                 if b is None: b=build(core,'main-def',mi)
                 else: b=fresh(b)
                 do(c,b)
+        for c in w(list(ABI)):
+            q=('main','main-def',None,abi(c,'before')); do(c,fresh(0) if now.get('b')==q else build(*q[:3],ab=q[3]))
         for c in w(CRASH): now.clear(); b=build(); do(c,b); up()
     if 'after' in when:
+        for c in w(list(ABI)): print('##### AFTER',c,flush=True); do(c,build(ab=abi(c,'after')))
         for c in w(CORE+DEF+BOTS+ROB+CRASH):
             print('##### AFTER',c,flush=True)
             a=('main',c) if c in DEF+['unlisted-models'] else ('bots-'+c,'main-def') if c in BOTS else ('boss-name-language','main-def','robot-boss-name-language') if c in ROB else (c,'main-def')
@@ -127,7 +180,7 @@ def up():
         time.sleep(3)
     print('   server is down, starting it'); S.run(['docker','start',C]); time.sleep(40)
 if __name__=='__main__':
-    keep={P:'k_core',D:'k_def',M:'k_min',L:'k_list','plugins/ff2r_weapon_abilities.smx':'k_wep'}
+    keep={P:'k_core',D:'k_def',L:'k_list',**{v:'k_'+k for k,v in AB.items()}}
     for k,v in keep.items(): S.run(f"docker exec {C} cat {T}/{k} > {v}",shell=True,check=True); assert os.path.getsize(v)>20
     signal.signal(signal.SIGTERM,signal.default_int_handler); a=sys.argv[1:]; when=[z for z in a if z in('before','after')] or ['before','after']
     try:
@@ -137,5 +190,5 @@ if __name__=='__main__':
         up()
         for k,v in keep.items(): put(v,k)
         S.run(['docker','exec',C,'sh','-c',f'cd {T}; rm -f plugins/cc_test.smx configs/freak_fortress_2/cc_*.cfg'])
-        x(3,'sm plugins unload cc_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','ff2_game_capture_dome 0','ff2_game_capture_dome_time 0','ff2_game_bossteam 3','sm_cvar ff2_pref_special 0','ff2_game_raids 0.02','tf_bot_quota 0','bot_kick all','changelevel arena_lumberyard')
+        x(3,'sm plugins unload cc_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','ff2_game_capture_dome 0','ff2_game_capture_dome_time 0','ff2_game_bossteam 3','sm_cvar ff2_pref_special 0','sm_cvar ff2_game_ranks_lose 0','ff2_game_raids 0.02','tf_bot_quota 0','bot_kick all','changelevel arena_lumberyard')
         print(S.run(['docker','exec','-w',T,C,'md5sum',*keep],capture_output=True,text=True).stdout,S.run(['md5sum',*keep.values()],capture_output=True,text=True).stdout,'RESTORED',flush=True)

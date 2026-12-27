@@ -1,6 +1,6 @@
 import json,glob,os
 exec(open('pubs.inc').read())
-want=set('BossMenuH PartyMenuH PartyInviteH CreatePartyH Preference_FinishParty Preference_ApplyDifficulty AddPointsMenu Menu_AddPointsActionH Client.Queue.get Client.Queue.set Client.NoChanges.get Client.NoChanges.set Client.GetLoadout Client.SetLoadout Client.MusicShuffle.set Client.GetCharge Ranking_ShouldUpdate Dome_Start Preference_BossMenu Preference_DifficultyMenu'.split())
+want=set('BossMenuH PartyMenuH PartyInviteH CreatePartyH Preference_FinishParty Preference_ApplyDifficulty AddPointsMenu Menu_AddPointsActionH Client.Queue.get Client.Queue.set Client.NoChanges.get Client.NoChanges.set Client.GetLoadout Client.SetLoadout Client.MusicShuffle.set Client.GetCharge Ranking_ShouldUpdate Dome_Start Preference_BossMenu Preference_DifficultyMenu FF2R_OnBossCreated RevivePlayer OnTraceAttack RequestAnnouncement ShowMenuH'.split())
 m={}
 for f in glob.glob('smx/*.smx'):
     d={}
