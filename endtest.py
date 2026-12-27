@@ -15,7 +15,7 @@ def up():
     print('NOT UP')
 def play():
     x(6,'tf_bot_quota 0','changelevel arena_lumberyard'); time.sleep(5); x(1,'sm plugins unload cc_test','sm plugins load cc_test'); cc.bots(6); b,p=cc.round(); time.sleep(3); return b
-def look(b): print('  ','\n   '.join(l[:150] for l in x(.6,f'cc_look {b}').split('\n') if '[TEST]' in l),flush=True)
+def look(b): print('  ','\n   '.join(l[:150] for l in x(.6,f'el_look {b}').split('\n') if '[TEST]' in l),flush=True)
 AB=[f for f in F if f!='freak_fortress_2.smx']
 def go(b):
     print('#####',b,time.strftime('%T'),flush=True)
@@ -33,10 +33,10 @@ lock=open(f'/tmp/boss-test-{C[:8]}.lock','a'); fcntl.flock(lock,fcntl.LOCK_EX); 
 for f in F: S.run(f'docker exec {C} cat {T}/plugins/{f} > {K}{f}',shell=True,check=True); assert os.path.getsize(K+f)>1000
 S.run(f'docker exec {C} cat {T}/{cc.L} > keep-end-list',shell=True,check=True); assert os.path.getsize('keep-end-list')>20
 try:
-    cc.put('cc_test.smx','plugins/cc_test.smx')
+    cc.put('cc_test.smx','plugins/cc_test.smx'); cc.put('smx/end_look.smx','plugins/end_look.smx'); x(1,'sm plugins load end_look')
     for b in sys.argv[1:]: go(b)
 finally:
     for f in F: cc.put(K+f,'plugins/'+f)
-    sh(f'rm -f {T}/plugins/cc_test.smx {T}/configs/freak_fortress_2/cc_end.cfg')
-    cc.put('keep-end-list',cc.L); x(3,'host_timescale 1','sm plugins unload cc_test',*[f'sm plugins unload {f[:-4]}' for f in F],*[f'sm plugins load {f[:-4]}' for f in F],'ff2_game_raids 0.02','bot_kick all','changelevel arena_lumberyard')
+    sh(f'rm -f {T}/plugins/cc_test.smx {T}/plugins/end_look.smx {T}/configs/freak_fortress_2/cc_end.cfg')
+    cc.put('keep-end-list',cc.L); x(3,'host_timescale 1','sm plugins unload cc_test','sm plugins unload end_look',*[f'sm plugins unload {f[:-4]}' for f in F],*[f'sm plugins load {f[:-4]}' for f in F],'ff2_game_raids 0.02','bot_kick all','changelevel arena_lumberyard')
     a=sh(f'cd {T}/plugins; md5sum '+' '.join(F)); k=S.run('cd keep-end; md5sum '+' '.join(F),shell=True,capture_output=True,text=True).stdout; print('list',sh(f'cat {T}/{cc.L}')==open('keep-end-list').read(),'same files:',a==k,'RESTORED',flush=True)
