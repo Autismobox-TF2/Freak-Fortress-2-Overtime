@@ -1,7 +1,7 @@
 # Our bosses and abilities on Batfoxkid's version
 
-A guide on how to use Freak Fortress 2: Overtime bosses and abilities in Batfoxkid's FF2 Rewrite.  
-This is NOT how to install Freak Fortress 2: Overtime. For that, see the [install guide](../README.md#installation).  
+A guide on how to use Freak Fortress 2: Overtime (FF2OT) bosses and abilities in Batfoxkid's FF2 Rewrite.  
+This is NOT how to install FF2OT. For that, see the [install guide](../README.md#installation).  
 Tested on 1.3.320.
 
 You need SourceMod 1.12 or newer.
