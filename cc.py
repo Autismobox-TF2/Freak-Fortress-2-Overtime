@@ -140,8 +140,12 @@ def heal_over_lives(b):
     print('   - a shield that heals'); x(1,f'cc_hp {b} 4000',f'cc_slot {b} 16'); test(1,*[f'cc_hurt {b} {A} 700']*4); test(.5,s)
 # ---- File Network, with cc_files.smx in its place
 def filenet_command_twice(b):
-    for _ in range(2): x(7,'changelevel arena_lumberyard')
-    print('   ff2_filenetwork after two map changes answers',(time.sleep(6),x(3,'ff2_filenetwork'))[1].count('Listing'),'times')
+    for _ in range(2):
+        x(9,'changelevel arena_lumberyard')
+        for _ in range(20):
+            if alive(): break
+            time.sleep(1)
+    time.sleep(3); o=x(3,'ff2_filenetwork','cc_who'); print('   ff2_filenetwork after two map changes prints its list',len(re.findall('Listing',o)),'times; console:',[l for l in o.split('\n') if 'cc_' not in l and 'TEST' not in l][:9])
 def filenet(files,fail,t):
     s=open('cfg/cc_second.cfg').read().rstrip(); open('cc_net.cfg','w').write(s[:s.rindex('}')]+'"filenetwork"\n{\n'+''.join(f'"{i+1}" "{f}"\n' for i,f in enumerate(files))+'}\n}\n')
     put('cc_net.cfg','configs/freak_fortress_2/cc_second.cfg'); put('smx/cc_files.smx','plugins/cc_files.smx'); x(2,'sm plugins load cc_files',f'cc_files_fail {fail}'); x(6,'changelevel arena_lumberyard'); time.sleep(4); test(t,'tf_allow_server_hibernation 0','sv_cheats 1','tf_bot_quota 0','bot -team red -class scout')
