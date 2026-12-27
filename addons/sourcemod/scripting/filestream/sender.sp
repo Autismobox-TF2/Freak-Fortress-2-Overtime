@@ -865,8 +865,8 @@ static float Work(int link)
 
 	if(L[link].Stopping[0] || L[link].Drop)
 	{
-		// Only stop when it's known what the player got
-		if(L[link].InFlight && ++L[link].Quiet <= 132)
+		// Only stop when it's known what the player got. Any later answer tells that, and without one the player times out
+		if(L[link].InFlight)
 			return 0.0;
 
 		if(L[link].Stopping[0])
@@ -874,13 +874,6 @@ static float Work(int link)
 			char reason[64];
 			strcopy(reason, sizeof(reason), L[link].Stopping);
 			Release(link, reason);
-			return 0.0;
-		}
-
-		if(L[link].InFlight)
-		{
-			// What is still on its way would be counted for the next file
-			strcopy(L[link].Stopping, sizeof(Link::Stopping), "no answer");
 			return 0.0;
 		}
 

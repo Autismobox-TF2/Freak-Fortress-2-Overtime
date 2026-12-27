@@ -685,7 +685,7 @@ void Players_Stopped(int link, int file, const char[] reason, bool ended = true)
 		return;
 	}
 
-	bool failed = StrEqual(reason, "nothing arrived for ten seconds") || StrEqual(reason, "too many restarts") || StrEqual(reason, "no answer") || StrEqual(reason, "the engine keeps the last file");
+	bool failed = StrEqual(reason, "nothing arrived for ten seconds") || StrEqual(reason, "too many restarts") || StrEqual(reason, "the engine keeps the last file");
 	if(!failed || (link <= MAXPLAYERS && (!IsClientInGame(link) || IsClientTimingOut(link))))
 		return;
 
