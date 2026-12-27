@@ -30,7 +30,7 @@
 		"delay"			"10.0"		// Respawn time
 		"place"			"2"			// Respawn location (0=Where they died, 1=At a random teammate, 2=At their spawn)
 		"uber"			"5.0"		// Invulnerability duration after respawning
-		"model"			"models/props_mvm/mvm_revive_tombstone.mdl"	// Model left where they died until they respawn
+		"model"			""			// Model left where they died until they respawn, such as "models/props_mvm/mvm_revive_tombstone.mdl". No model if left blank
 		"text"			"You will be back in %d seconds. Lives left: %d"	// Text shown to the dead player
 		
 		"plugin_name"	"ff2r_minion_abilities"

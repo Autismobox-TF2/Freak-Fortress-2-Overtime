@@ -2509,14 +2509,14 @@
 				},
 				{
 					"name": "death",
-					"example": "true",
-					"description": "Use ability on death",
+					"example": "false",
+					"description": "If the boss also explodes on death. True if left blank",
 					"type": "boolean"
 				},
 				{
 					"name": "thirdperson",
-					"example": "true",
-					"description": "Spawn in thirdperson",
+					"example": "false",
+					"description": "If the boss plays in third person",
 					"type": "boolean"
 				},
 				{
@@ -7318,9 +7318,9 @@
 				},
 				{
 					"name": "model",
-					"example": "models/props_mvm/mvm_revive_tombstone.mdl",
-					"description": "Model left where they died until they respawn",
-					"type": "model"
+					"example": "",
+					"description": "Model left where they died until they respawn, such as \"models/props_mvm/mvm_revive_tombstone.mdl\". No model if left blank",
+					"type": "text"
 				},
 				{
 					"name": "text",
