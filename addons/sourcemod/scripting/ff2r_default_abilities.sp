@@ -2045,7 +2045,10 @@ public void Hook_ProjectileSpawned(int entity)
 					char buffer[64];
 					GetEntityClassname(entity, buffer, sizeof(buffer));
 					if(ability.GetString(buffer, buffer, sizeof(buffer)))
+					{
+						PrecacheModel(buffer);
 						SetEntityModel(entity, buffer);
+					}
 				}
 			}
 		}
@@ -2902,6 +2905,7 @@ void SpawnManyObjects(int client, int target, ConfigData cfg)
 		int entity = CreateEntityByName("tf_ammo_pack");
 		if(entity != -1)
 		{
+			PrecacheModel(model);
 			SetEntityModel(entity, model);
 			DispatchKeyValue(entity, "OnPlayerTouch", "!self,Kill,,0,-1");
 			
