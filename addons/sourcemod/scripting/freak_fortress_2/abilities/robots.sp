@@ -664,21 +664,18 @@ static Action OnTraceAttack(int victim, int &attacker, int &inflictor, float &da
 					float refund = ability.GetFloat("boss refund");
 					if(refund > 0.0)
 					{
-						int health = GetClientHealth(victim);
-						int maxhealth = minion.GetInt("maxhealth");
-
-						health += maxhealth * (minion.GetInt("livesleft", 1) - 1);
-						maxhealth *= minion.GetInt("lives", 1);
-
-						if(health > 0 && maxhealth > 0)
+						if(ability.GetBool("refund by health", false))
 						{
-							if(health > maxhealth)
-								health = maxhealth;
+							int maxhealth = minion.GetInt("maxhealth");
+							int health = GetClientHealth(victim) + maxhealth * (minion.GetInt("livesleft", 1) - 1);
+							maxhealth *= minion.GetInt("lives", 1);
 							
-							refund *= float(health) / float(maxhealth);
-							SetBossCharge(boss, "0", GetBossCharge(boss, "0") + refund);
-							PrintHintText(attacker, "%t", "Gray Mann Refund", RoundFloat(refund));
+							if(maxhealth > 0 && health < maxhealth)
+								refund *= float(health > 0 ? health : 0) / float(maxhealth);
 						}
+						
+						SetBossCharge(boss, "0", GetBossCharge(boss, "0") + refund);
+						PrintHintText(attacker, "%t", "Gray Mann Refund", RoundFloat(refund));
 					}
 				}
 

@@ -7733,6 +7733,12 @@
 					"example": "40.0",
 					"description": "RAGE refund for killing a boss minion",
 					"type": "number"
+				},
+				{
+					"name": "refund by health",
+					"example": "false",
+					"description": "If a hurt boss minion gives less refund, by the health and lives it has left",
+					"type": "boolean"
 				}
 			]
 		},
