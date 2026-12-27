@@ -10,7 +10,9 @@
 
 	The player's game must not even look at the real model before it has the files, because then it shows an ERROR
 	until the next map. It looks at a custom model that has a name, so the name is left out for as long as someone waits.
-	And it learns about its vision one frame later than about the model, so the vision has to be there first.
+	And it learns about its vision one frame later than about the model, so the vision has to be there first. Of itself
+	a player's game also loads the server's own model, because it predicts its own player. So for as long as a player
+	waits for their own model, the normal one stands there while the update is made.
 
 	The server's list of models can also tell the player's game to load a model at once. A custom model always gets that
 	mark, so it's taken off again before the list goes out. Without it a model loads when it's first seen.
@@ -52,6 +54,9 @@ static int ModelFile[MAXPLAYERS + 1];		// -1 for a model that isn't ours
 static int LastName[MAXPLAYERS + 1];		// Pointer to the name
 static int LastIndex[MAXPLAYERS + 1];		// The server's own model
 static bool Hidden[MAXPLAYERS + 1];			// Someone waits, so the name is left out
+static int Swapped[MAXPLAYERS + 1];		// The server's own model, while the update is made
+static int SeenName[MAXPLAYERS + 1];		// To see when a model is new
+static bool Fresh[MAXPLAYERS + 1];
 static bool Delayed[MAXPLAYERS + 1];		// Gets the model once the player's own game has the vision
 static bool Disguise[MAXPLAYERS + 1];		// Only looks like a player with a model of ours
 static int Before[MAXPLAYERS + 1];			// What another plugin put in our place
@@ -117,6 +122,7 @@ static void Forget(int client)
 	if(!Disguise[client])
 		Before[client] = 0;
 	Hidden[client] = Delayed[client] = false;
+	Swapped[client] = 0;
 }
 
 void StandIns_MapStart()
@@ -266,6 +272,13 @@ static void DontPreloadAny()
 // Without anyone in the game there are no updates, but someone can be joining
 void StandIns_Frame()
 {
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(Swapped[client] && IsClientInGame(client))
+			SetEntProp(client, Prop_Data, "m_nModelIndex", Swapped[client]);
+		Swapped[client] = 0;
+	}
+
 	if(LastScan < GetGameTickCount() - 1 || LastScan > GetGameTickCount())
 		DontPreloadAny();
 }
@@ -310,11 +323,11 @@ static void Scan()
 		return;
 	}
 
-	// The vision goes first, so whatever is needed now can be shown at any moment
+	// The vision goes first, so whatever is needed soon can be shown at any moment
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(IsClientInGame(client) && !IsFakeClient(client))
-			late[client] = Active && Players_LacksModels(client, FileStream_Now);
+			late[client] = Active && Players_LacksModels(client, FileStream_Soon);
 		#if defined LAB
 		if(LabLate[client])
 			late[client] = true;
@@ -446,6 +459,37 @@ static int ClassModel(int client)
 	return PrecacheModel(ClassModels[class < 1 || class >= sizeof(ClassModels) ? 1 : class]);
 }
 
+static void FindFresh()
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		Fresh[client] = false;
+		if(!IsClientInGame(client) || Hidden[client])
+			continue;
+
+		int name = GetEntData(client, NameOffset);
+		Fresh[client] = name && (Delayed[client] || name != SeenName[client]);
+		SeenName[client] = name;
+	}
+}
+
+// Whether someone who has to see the normal model may not know about the vision yet
+static bool TooEarly(int client)
+{
+	if(Late[client] && SafeAt[client] > GetGameTime())
+		return true;
+
+	if(!Fresh[client] && !Delayed[client])
+		return false;
+
+	for(int other = 1; other <= MaxClients; other++)
+	{
+		if(IsClientInGame(other) && Late[other] && SafeAt[other] > GetGameTime() && Waits(other, ModelFile[client]))
+			return true;
+	}
+	return false;
+}
+
 // Which model of ours a player has now, whoever gave it
 static void FindModel(int client)
 {
@@ -519,9 +563,9 @@ static void ShowHidden(int client)
 		return;
 	}
 
-	if(Late[client] && SafeAt[client] > GetGameTime())
+	if(TooEarly(client))
 	{
-		// A player's own game can't be kept from seeing itself, so the model comes a moment later
+		// Better a moment later than a moment without the player
 		if(!Delayed[client])
 		{
 			SetVariantString("");
@@ -548,6 +592,11 @@ static void ShowHidden(int client)
 	if(GetEntData(client, NameOffset))
 		SetEntData(client, NameOffset, 0, 4, true);
 	Hidden[client] = true;
+	if(Waits(client, ModelFile[client]))
+	{
+		Swapped[client] = GetEntProp(client, Prop_Data, "m_nModelIndex");
+		SetEntProp(client, Prop_Send, "m_nModelIndex", model);
+	}
 }
 
 // The first call before every update looks at everything
@@ -556,13 +605,14 @@ static Action StandIns_Player(int entity, int client)
 	if(LastScan != GetGameTickCount())
 	{
 		LastScan = GetGameTickCount();
+		FindFresh();
 		if(Active || Changed)
 			Scan();
 		DontPreloadAny();
 	}
 
 	return Active && entity != client && client > 0 && client <= MaxClients && Late[client] && SafeAt[client] > GetGameTime()
-		&& ModelFile[entity] != -1 && Waits(client, ModelFile[entity]) ? Plugin_Handled : Plugin_Continue;
+		&& !Delayed[entity] && ModelFile[entity] != -1 && Waits(client, ModelFile[entity]) ? Plugin_Handled : Plugin_Continue;
 }
 
 // The ragdoll takes the model by its name

@@ -794,7 +794,9 @@ static float Work(int link)
 		return 0.0;
 	}
 
-	float cap = (Players_Urgent(link) ? CvarRate.FloatValue : CvarLater.FloatValue) * 1024.0 * L[link].Share;
+	// Without files for later, what is on its way still has to arrive
+	float cap = Players_Urgent(link) || CvarLater.FloatValue < 1.0 ? CvarRate.FloatValue : CvarLater.FloatValue;
+	cap *= 1024.0 * L[link].Share;
 	L[link].Budget += cap * GetTickInterval();
 	if(L[link].Budget > cap / 20.0)
 		L[link].Budget = cap / 20.0;
