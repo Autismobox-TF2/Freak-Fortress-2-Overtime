@@ -20,7 +20,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION	"0.1.13"
+#define PLUGIN_VERSION	"0.1.14"
 
 #define MAX_FILES	32768	// More go in the normal download list
 #define MAX_SETS	1024	// In one map. The files of more go in the normal download list
@@ -76,7 +76,7 @@ public void OnPluginStart()
 	ForwardVisionUsed = new GlobalForward("FileStream_OnVisionUsed", ET_Ignore, Param_Cell, Param_Cell);
 
 	CreateConVar("filestream_version", PLUGIN_VERSION, "File Stream version", FCVAR_NOTIFY|FCVAR_DONTRECORD);
-	CvarEnabled = CreateConVar("filestream_enabled", "1", "0: use the normal download list. Works from the next map on", _, true, 0.0, true, 1.0);
+	CvarEnabled = CreateConVar("filestream_enabled", "0", "1: send files while people play, 0: use the normal download list. Works from the next map on", _, true, 0.0, true, 1.0);
 	CvarRate = CreateConVar("filestream_rate", "1500", "KB per second for one player, for files that are needed now", _, true, 10.0, true, 2500.0);
 	CvarLater = CreateConVar("filestream_rate_later", "750", "KB per second for one player, for files that aren't needed yet", _, true, 0.0, true, 2500.0);
 	CvarTotal = CreateConVar("filestream_rate_total", "12000", "KB per second for all players together", _, true, 10.0);
