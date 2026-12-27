@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tarfile
 import threading
+import time
 import urllib.request
 import zipfile
 
@@ -137,13 +138,29 @@ def download_sourcemod(server, minimal, only_compiler=False):
     return sm
 
 
-def compile_plugins(work, compiler):
-    """The plugins of this checkout, with the tests inside the core. Works in a copy, because setup.sh edits the source"""
-    shutil.rmtree(work, ignore_errors=True)
-    shutil.copytree(REPO, work, ignore=shutil.ignore_patterns(".git", "custom", "*.smx"))
+def download_includes(work):
+    """Returns the output when a download fails. The scripts go on after one, so wget has to stop them"""
     settings = {**os.environ, "GITHUB_ENV": "/dev/null", "PLUGIN_VERSION_REVISION": "tests"}
     for script in ("setup.sh", "optional.sh"):
-        subprocess.run(["bash", f".github/{script}"], cwd=work, env=settings, check=True, stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+        done = subprocess.run(["bash", "-c", f'wget() {{ command wget "$@" || exit; }}; . .github/{script}'], cwd=work, env=settings, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        if done.returncode:
+            return f"{script} ended with exit code {done.returncode}\n{done.stdout[-3000:]}"
+    return None
+
+
+def compile_plugins(work, compiler):
+    """The plugins of this checkout, with the tests inside the core. Works in a copy, because setup.sh edits the source"""
+    for attempt in range(1, 5):
+        # A new copy each time, because a failed download can leave half a file
+        shutil.rmtree(work, ignore_errors=True)
+        shutil.copytree(REPO, work, ignore=shutil.ignore_patterns(".git", "custom", "*.smx"))
+        failed = download_includes(work)
+        if not failed:
+            break
+        print(f"Downloading the includes failed, attempt {attempt} of 4:\n{failed}", flush=True)
+        time.sleep(attempt * 10)
+    else:
+        sys.exit("Could not download the includes. This is about the network, not about the plugins")
 
     scripting = work / "addons/sourcemod/scripting"
     tests = work / "tests/scripting"

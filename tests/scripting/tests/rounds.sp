@@ -77,6 +77,7 @@ bool Rounds_Frame()
 		// When not a single round begins, the other bosses would only wait as long
 		if(Step == 1)
 		{
+			Check(false, "the round didn't begin, so the %d bosses after this one aren't tested", Bosses_GetConfigLength() - Special - 1);
 			Test_End();
 			Special = Bosses_GetConfigLength();
 			return false;
