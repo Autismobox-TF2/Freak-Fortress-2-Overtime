@@ -79,11 +79,18 @@ jobs:
         with:
           args: zip -qq -r Blitzkrieg-DLC.zip Blitzkrieg
       
+      # Without the list of pull requests when GitHub can't make it
+      - name: Write Release Notes
+        run: gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" --jq .body > release-notes.md || echo > release-notes.md
+        env:
+          GH_TOKEN: ${{github.token}}
+          TAG: ${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}
+      
       - name: Release
         uses: softprops/action-gh-release@master
         with:
           tag_name: ${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}
-          generate_release_notes: true
+          body_path: release-notes.md
           files: |
             Update-Package-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip
             New-Install-Package-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip
