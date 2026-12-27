@@ -592,7 +592,7 @@ static void SendMarker(int client)
 		return;
 
 	NextFile[client] = id;
-	NextLevel[client] = FileStream_Later;
+	NextLevel[client] = FileStream_Soon;	// Files for later can be turned off, but not this one
 	Dirty[client] = false;
 }
 
