@@ -7287,7 +7287,8 @@
 				{
 					"name": "needs teammate",
 					"example": "false",
-					"description": "If a teammate has to be alive to respawn. The round goes on without one if false",
+					"description": "If a teammate has to be alive to respawn. The round goes on without one if false. Uses \"true\" if left blank",
+					"default": "\"true\"",
 					"type": "boolean"
 				},
 				{

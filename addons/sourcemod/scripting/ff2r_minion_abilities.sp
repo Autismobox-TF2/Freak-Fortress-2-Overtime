@@ -27,7 +27,7 @@
 	"special_respawn"	// Enemies respawn a limited number of times
 	{
 		"lives"			"2"			// Respawns per enemy
-		"needs teammate"	"false"	// If a teammate has to be alive to respawn. The round goes on without one if false
+		"needs teammate"	"false"	// If a teammate has to be alive to respawn. The round goes on without one if false. Uses "true" if left blank
 		"delay"			"10.0"		// Respawn time
 		"place"			"2"			// Respawn location (0=Where they died, 1=At a random teammate, 2=At their spawn)
 		"uber"			"5.0"		// Invulnerability duration after respawning
@@ -561,7 +561,7 @@ void StartRespawn(int client)
 		return;
 	
 	LivesUsed[client]++;
-	RespawnBoss[client] = cfg.GetBool("needs teammate", false) ? 0 : by;
+	RespawnBoss[client] = cfg.GetBool("needs teammate", true) ? 0 : by;
 	float delay = cfg.GetFloat("delay", 10.0);
 	
 	char buffer[PLATFORM_MAX_PATH];
