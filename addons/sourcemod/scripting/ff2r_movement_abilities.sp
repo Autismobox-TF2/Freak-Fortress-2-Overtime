@@ -2410,7 +2410,13 @@ bool FindRoom(int client, const float from[3], const float point[3], const float
 	{
 		half[axis] = maxs[axis] * (axis == 2 ? 41.5 / 82.0 : 12.5 / 24.0);
 		if(from[axis] < point[axis])
+		{
 			half[axis] = -half[axis];
+		}
+		else if(from[axis] == point[axis])
+		{
+			half[axis] = 0.0;
+		}
 	}
 	
 	for(int i; i < 27; i++)
