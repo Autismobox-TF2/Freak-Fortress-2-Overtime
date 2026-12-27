@@ -87,3 +87,51 @@ function _FF2_CallPawn(strEvent, tTable)
 	tTable.event <- strEvent
 	SendGlobalGameEvent("tf_map_time_remaining", tTable)
 }
+
+// Finds the way from a bot (the activator) to a position over the navigation mesh
+// "type" is 0 if it isn't a TFBot, 1 without a navigation mesh, 2 if there's no way, 3 if there is
+function _FF2_BotPath(flX, flY, flZ)
+{
+	if(!activator.IsBotOfType(1337))
+	{
+		_FF2_CallPawn("botpath", {type = 0, path = ""})
+		return
+	}
+
+	if(NavMesh.GetNavAreaCount() < 1)
+	{
+		_FF2_CallPawn("botpath", {type = 1, path = ""})
+		return
+	}
+
+	local vecGoal = Vector(flX, flY, flZ)
+	local vecFrom = activator.GetOrigin()
+	local hStart = activator.GetLastKnownArea()
+	if(hStart == null)
+		hStart = NavMesh.GetNearestNavArea(vecFrom, 512.0, false, true)
+
+	local hGoal = NavMesh.GetNearestNavArea(vecGoal, 512.0, false, true)
+	local tAreas = {}
+	if(hStart == null || hGoal == null || (hStart != hGoal && !NavMesh.GetNavAreasFromBuildPath(hStart, hGoal, vecGoal, 0.0, activator.GetTeam(), false, tAreas)))
+	{
+		_FF2_CallPawn("botpath", {type = 2, path = ""})
+		return
+	}
+
+	// The areas go from the goal back to the bot, only the first few steps are needed
+	local strPath = ""
+	local hLast = hStart
+	local iCount = 0
+	for(local i = tAreas.len() - 1; i >= 0 && iCount < 8; i--)
+	{
+		local hArea = tAreas["area" + i]
+		local iHow = hArea.GetParentHow()
+		local vecStep = iHow < 4 ? hLast.ComputeClosestPointInPortal(hArea, iHow, vecFrom) : hArea.GetCenter()
+		strPath += format("%.0f %.0f %.0f ", vecStep.x, vecStep.y, hArea.GetZ(vecStep))
+		vecFrom = vecStep
+		hLast = hArea
+		iCount++
+	}
+
+	_FF2_CallPawn("botpath", {type = 3, path = strPath})
+}
