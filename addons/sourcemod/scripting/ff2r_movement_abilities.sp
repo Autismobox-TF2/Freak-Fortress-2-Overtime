@@ -2312,7 +2312,7 @@ void Rage_TeleportAim(int client, ConfigData cfg)
 			point[i] = eyes[i] + dir[i] * (length - back);
 		}
 		
-		found = FindRoom(client, point, mins, maxs, spot);
+		found = FindRoom(client, point, mins, maxs, dir[2] > 0.0, spot);
 	}
 	
 	if(!found)
@@ -2409,9 +2409,20 @@ void AfterTeleport(int client, ConfigData cfg, const float from[3], const float 
 		SetEntPropFloat(client, Prop_Send, "m_flNextAttack", next);
 }
 
-// Moves the boss's box away from the walls around the point. False when it doesn't fit there
-bool FindRoom(int client, const float point[3], const float mins[3], const float maxs[3], float spot[3])
+// Finds a place for the boss's box at the point: on top of what is in the way (below it when the boss looks up), or away from the walls around it. False when it doesn't fit there
+bool FindRoom(int client, const float point[3], const float mins[3], const float maxs[3], bool up, float spot[3])
 {
+	spot = point;
+	spot[2] += up ? -maxs[2] : maxs[2];
+	TR_TraceHullFilter(spot, point, mins, maxs, MASK_PLAYERSOLID, TraceRay_NoAllies, client);
+	if(!TR_StartSolid())
+	{
+		TR_GetEndPosition(spot);
+		TR_TraceRayFilter(point, spot, MASK_PLAYERSOLID, RayType_EndPoint, TraceNoEntities);
+		if(!TR_DidHit())
+			return true;
+	}
+	
 	spot = point;
 	for(int i; i < 3; i++)
 	{
