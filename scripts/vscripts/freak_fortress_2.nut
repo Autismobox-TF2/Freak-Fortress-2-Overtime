@@ -112,20 +112,7 @@ function _FF2_BotPath(flX, flY, flZ)
 
 	local hGoal = NavMesh.GetNearestNavArea(vecGoal, 512.0, false, true)
 	local tAreas = {}
-	local bFound = hStart != null && hGoal != null
-	if(bFound && hStart != hGoal)
-	{
-		// Arena doors can stay marked as blocked after they open, so look through them when there's no other way
-		local iTeam = activator.GetTeam()
-		bFound = NavMesh.GetNavAreasFromBuildPath(hStart, hGoal, vecGoal, 0.0, iTeam, false, tAreas)
-		if(!bFound)
-		{
-			tAreas = {}
-			bFound = NavMesh.GetNavAreasFromBuildPath(hStart, hGoal, vecGoal, 0.0, iTeam, true, tAreas)
-		}
-	}
-
-	if(!bFound)
+	if(hStart == null || hGoal == null || (hStart != hGoal && !NavMesh.GetNavAreasFromBuildPath(hStart, hGoal, vecGoal, 0.0, activator.GetTeam(), false, tAreas)))
 	{
 		_FF2_CallPawn("botpath", {type = 2, path = ""})
 		return
