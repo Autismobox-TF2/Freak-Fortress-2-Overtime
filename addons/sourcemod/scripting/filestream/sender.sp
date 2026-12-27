@@ -141,6 +141,18 @@ void Sender_PluginStart()
 	#endif
 }
 
+// Numbers of the next packet to a player, of the last one that arrived there, and of the last one from the player
+bool Sender_GetNumbers(int link, int &next, int &arrived, int &last)
+{
+	if(!L[link].Chan)
+		return false;
+
+	next = Get(L[link].Chan, NET_OUTSEQ);
+	arrived = Get(L[link].Chan, NET_OUTACK);
+	last = Get(L[link].Chan, NET_INSEQ);
+	return true;
+}
+
 static bool Sender_Load()
 {
 	GameData gamedata = new GameData("filestream");

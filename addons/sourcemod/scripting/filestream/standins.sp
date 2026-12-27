@@ -14,6 +14,10 @@
 	a player's game also loads the server's own model, because it predicts its own player. So for as long as a player
 	waits for their own model, the normal one stands there while the update is made.
 
+	A player who just joined has a busy game, which can read many updates in one frame. So nothing with a model that the
+	player misses goes out until the game has answered in a few frames after the vision was sent. A game that sees a
+	player for the first time also loads that player's own model number, so while someone waits this is a normal one too.
+
 	The server's list of models can also tell the player's game to load a model at once. A custom model always gets that
 	mark, so it's taken off again before the list goes out. Without it a model loads when it's first seen.
 
@@ -24,6 +28,9 @@
 #define PRELOAD				2		// The mark in the list of models
 #define TAUNT_WAIT			10.0
 #define WATCH_TIME			0.5		// Plugins give a new entity its model a little later
+#define VISION_UPDATES		3		// So many updates carry the vision before an answer counts
+#define VISION_ANSWERS		3		// So many frames of the player's game after that
+#define VISION_WAIT			10.0	// Longer than this nobody has to miss a boss
 
 static const char ClassModels[][] =
 {
@@ -65,7 +72,13 @@ static bool Disguise[MAXPLAYERS + 1];		// Only looks like a player with a model 
 static int Before[MAXPLAYERS + 1];			// What another plugin put in our place
 
 static bool Late[MAXPLAYERS + 1];			// Has the vision
-static float SafeAt[MAXPLAYERS + 1];		// From then on the player's game surely knows
+static float SafeAt[MAXPLAYERS + 1];		// Not before then
+static float PlaysSince[MAXPLAYERS + 1];	// When the player's game sent its first move, 0 for not yet
+static float VisionSince[MAXPLAYERS + 1];
+static int Updates[MAXPLAYERS + 1];			// Sent since the player got the vision
+static int UpdateSeq[MAXPLAYERS + 1];		// Number of the last one that has to arrive
+static int Answers[MAXPLAYERS + 1];			// Packets of the player's game after it, at most one per frame
+static int LastPacket[MAXPLAYERS + 1];		// Of the player's game
 
 static ArrayList Watch;						// New entities: reference, until when
 static int Normal[2048];						// World model of a weapon before a plugin gave it another
@@ -192,6 +205,7 @@ void StandIns_PluginEnd()
 void StandIns_PutInServer(int client)
 {
 	Forget(client);
+	PlaysSince[client] = 0.0;
 	SDKHook(client, SDKHook_SpawnPost, StandIns_SpawnPost);
 	SDKHook(client, SDKHook_SetTransmit, StandIns_Player);
 	StandIns_Changed();
@@ -201,6 +215,7 @@ void StandIns_Left(int client)
 {
 	Forget(client);
 	Late[client] = Disguise[client] = false;
+	PlaysSince[client] = 0.0;
 	#if defined LAB
 	LabLate[client] = false;
 	#endif
@@ -410,7 +425,7 @@ static void Scan()
 
 		Late[client] = late[client];
 		if(Late[client])
-			SafeAt[client] = GetGameTime() + 0.25 + Trip(client);
+			Unsafe(client, 0.25);
 		SetVision(client);
 		Log(2, "%N %s", client, late[client] ? "sees stand-ins" : "sees the real models");
 	}
@@ -448,6 +463,58 @@ static void SetUsed(bool used)
 	Call_PushCell(Flag);
 	Call_PushCell(used);
 	Call_Finish();
+}
+
+static void Unsafe(int client, float time)
+{
+	VisionSince[client] = GetGameTime();
+	SafeAt[client] = VisionSince[client] + time + Trip(client);
+	Updates[client] = Answers[client] = 0;
+}
+
+// Whether the game of a player with the vision surely knows about it
+static bool IsSafe(int client)
+{
+	return SafeAt[client] <= GetGameTime() && (IsFakeClient(client) || Answers[client] >= VISION_ANSWERS);
+}
+
+void StandIns_Moves(int client)
+{
+	if(!PlaysSince[client])
+		PlaysSince[client] = GetGameTime();
+}
+
+static void CountAnswers()
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!Late[client] || Answers[client] >= VISION_ANSWERS || !IsClientInGame(client))
+			continue;
+
+		int next, arrived, last;
+		if(!Sender_GetNumbers(client, next, arrived, last))
+		{
+			// Without the numbers there's only the time
+			Answers[client] = VISION_ANSWERS;
+			continue;
+		}
+
+		// Without a team there may be no attributes yet
+		if(PlaysSince[client] && GetClientTeam(client) > 0)
+		{
+			float now = GetGameTime();
+			if(now > SafeAt[client] + VISION_WAIT && now > PlaysSince[client] + VISION_WAIT)
+			{
+				Answers[client] = VISION_ANSWERS;
+				Log(1, "%N doesn't answer about the vision", client);
+			}
+			else if(last != LastPacket[client] && Updates[client] >= VISION_UPDATES && arrived >= UpdateSeq[client] && ++Answers[client] == VISION_ANSWERS)
+			{
+				Log(2, "%N knows about the vision, after %.2f s", client, now - (PlaysSince[client] > VisionSince[client] ? PlaysSince[client] : VisionSince[client]));
+			}
+		}
+		LastPacket[client] = last;
+	}
 }
 
 static float Trip(int client)
@@ -547,7 +614,7 @@ static void FindFresh()
 // Whether someone who has to see the normal model may not know about the vision yet
 static bool TooEarly(int client)
 {
-	if(Late[client] && SafeAt[client] > GetGameTime())
+	if(Late[client] && !IsSafe(client))
 		return true;
 
 	if(!Fresh[client] && !Delayed[client])
@@ -615,7 +682,16 @@ static void GiveModel(int client)
 static void Swap(int client, int model)
 {
 	int now = GetEntProp(client, Prop_Data, "m_nModelIndex");
-	if(Swapped[client] || !Late[client] || FileOf(now) == -1)
+	int file = FileOf(now);
+	if(Swapped[client] || file == -1)
+		return;
+
+	bool any;
+	for(int other = 1; other <= MaxClients && !any; other++)
+	{
+		any = IsClientInGame(other) && Late[other] && Waits(other, file);
+	}
+	if(!any)
 		return;
 
 	Swapped[client] = now;
@@ -688,13 +764,22 @@ static Action StandIns_Player(int entity, int client)
 	if(LastScan != GetGameTickCount())
 	{
 		LastScan = GetGameTickCount();
+		CountAnswers();
 		FindFresh();
 		if(Active || Changed)
 			Scan();
 		DontPreloadAny();
 	}
 
-	return Active && entity != client && client > 0 && client <= MaxClients && Late[client] && SafeAt[client] > GetGameTime()
+	// An update for this player is being made
+	if(entity == client && Late[client] && Updates[client] < VISION_UPDATES)
+	{
+		int arrived, last;
+		Updates[client]++;
+		Sender_GetNumbers(client, UpdateSeq[client], arrived, last);
+	}
+
+	return Active && entity != client && client > 0 && client <= MaxClients && Late[client] && !IsSafe(client)
 		&& !Delayed[entity] && ModelFile[entity] != -1 && Waits(client, ModelFile[entity]) ? Plugin_Handled : Plugin_Continue;
 }
 
@@ -715,7 +800,7 @@ static Action StandIns_Death(Event event, const char[] name, bool dontBroadcast)
 	if(Late[client] && !Stays())
 	{
 		// The vision goes away in this tick, so it starts over
-		SafeAt[client] = GetGameTime() + 0.5 + Trip(client);
+		Unsafe(client, 0.5);
 		RequestFrame(StandIns_AfterDeath, GetClientUserId(client));
 	}
 	return Plugin_Continue;
@@ -920,7 +1005,7 @@ static Action StandIns_Entity(int entity, int client)
 	if(i == -1 || !Waits(client, Shown.Get(i, 1)))
 		return Plugin_Continue;
 
-	return Shown.Get(i, 2) || SafeAt[client] > GetGameTime() ? LeaveOut(entity) : Plugin_Continue;
+	return Shown.Get(i, 2) || !IsSafe(client) ? LeaveOut(entity) : Plugin_Continue;
 }
 
 static Action StandIns_Ragdoll(int entity, int client)
