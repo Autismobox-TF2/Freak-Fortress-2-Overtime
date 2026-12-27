@@ -41,7 +41,7 @@ void ConVar_PluginStart()
 	Cvar[SubpluginFolder] = CreateConVar("ff2_plugin_subplugins", "freaks", "Folder to load/unload when bosses are at play relative to the plugins folder");
 	Cvar[FileCheck] = CreateConVar("ff2_plugin_checkfiles", "1", "If to check and warn about missing files from bosses (Disabling this can help load times)", _, true, 0.0, true, 1.0);
 	Cvar[PackVotes] = CreateConVar("ff2_plugin_packvotes", "1", "If to host a boss pack vote when the next map is set", _, true, 0.0, true, 1.0);
-	Cvar[StreakDamage] = CreateConVar("ff2_game_streakdamage", "400", "Amount of damage against a boss to display as a kill", _, true, 1.0);
+	Cvar[StreakDamage] = CreateConVar("ff2_game_streakdamage", "400", "Amount of damage against a boss to display as a kill, for weapons without their own killstreak from damage", _, true, 1.0);
 	Cvar[Teutons] = CreateConVar("ff2_game_teutons", "0", "If to enable dead roaming players when possible", _, true, 0.0, true, 1.0);
 	Cvar[CaptureDome] = CreateConVar("ff2_game_capture_dome", "0.0", "How much time until a dome closes in onto the control point, 0 to disabled", _, true, 0.0);
 	Cvar[RankingStyle] = CreateConVar("ff2_game_ranks", "0", "Show ranks based on wins as a boss, 1 = Personal Only, 2 = Display To All", FCVAR_NOTIFY, true, 0.0, true, 2.0);
