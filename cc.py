@@ -62,7 +62,7 @@ def robots(b): o=others(b)[:2]; n=re.search(rf'TEST\] {b} (.*?) class',players()
 def health_bar_new_map(b):
     test(1,'cc_bar'); print('   - next map during the round, boss on the other team'); build(now['b'][0],team=2); test(1,'cc_bar')
 def companion_whitelist(b):
-    I=idx(); a=others(b)[0]; x(1,f'cc_as {a} "ff2_boss #{I["cc_lead"]}"')
+    I=idx(); a=others(b)[0]; x(1,bossmenu(a),f'cc_menu "{f("BossMenuH")}" {a} 0 {I["cc_lead"]}'); test(1,f'cc_menu "{f("BossMenuH")}" {a} 0 1')
     for c in others(b)[1:]: x(0,f'cc_as {c} "ff2_boss #{I["cc_multi"]}"')
     print(f'   only {a} chose this boss')
     for i in range(6):
