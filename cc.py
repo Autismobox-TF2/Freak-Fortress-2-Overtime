@@ -173,7 +173,7 @@ def do(case,b):
     except Exception as e: print('   FAILED',repr(e)[:300],flush=True)
     l=[re.sub(r'^L \S+ - \S+ ','',l)[:190] for l in errs()[n:] if l.strip() and 'issing file' not in l and 'Info (map' not in l and 'session' not in l]; print('   error log:',l[:9],flush=True)
 def fresh(b,**k):
-    r,b2,p,_=players(); w=now['b']; return b2 if r==7 and b2 and len(p)>4 else build(*w[:3],ab=w[3],**k)
+    r,b2,p,_=players(); w=now.get('b',('main','main-def',None,())); return b2 if now and r==7 and b2 and len(p)>4 else build(*w[:3],ab=w[3],**k)
 def main(want,when):
     if 'hold' in want: hold(build(*[a for a in want if a!='hold'])); return
     w=lambda l:[c for c in l if not want or c in want]

@@ -106,7 +106,7 @@ Action C_Diff(int args)
 	{
 		BossData b = FF2R_GetBossData(c); b.SetString("name", "X"); b.SetInt("maxhealth", 1000); SetEntityHealth(c, 1000); int len = Mods;
 		for(int k = 1; k >= 0; k--) { Call_StartFunction(Core(), f); Call_PushCell(c); Call_PushCell(c); Call_PushCell(k); Call_Finish(); }
-		if(Mods != len) n++;
+		char nm[64]; b.GetString("name", nm, sizeof(nm)); if(Mods != len || !StrEqual(nm, "X")) n++;
 	}
 	PrintToServer("[TEST] %d of %d rounds had a modifier", n, t); return Plugin_Handled;
 }
