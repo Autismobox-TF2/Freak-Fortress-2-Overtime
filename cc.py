@@ -42,7 +42,7 @@ def others(b): return [i for i,(t,g) in players()[2].items() if g=='-' and i!=b]
 # ---- cases, each gets a running round with boss b
 def bossmenu(c): return f'cc_call freak_fortress_2.smx "{f("Preference_BossMenu")}" i{c}'
 def modifier_by_name(b): print('   client 2 types ff2_modifier Lunatic'); test(2,'cc_as 2 "ff2_modifier Lunatic"',f'cc_call freak_fortress_2.smx "{f("Preference_DifficultyMenu")}" i2')
-def modifier_chance(b): make(b,'cc_multi'); test(2,'ff2_pref_special 0.3',f'cc_diff {b} 400 "{f("Preference_ApplyDifficulty")}"','ff2_pref_special 0')
+def modifier_chance(b): make(b,'cc_multi'); test(2,'sm_cvar ff2_pref_special 0.3',f'cc_diff {b} 400 "{f("Preference_ApplyDifficulty")}"','sm_cvar ff2_pref_special 0')
 def party(b,I): # client 2 starts a party for cc_lead
     x(1,bossmenu(2),f'cc_menu "{f("BossMenuH")}" 2 0 {I["cc_lead"]}',f'cc_menu "{f("BossMenuH")}" 2 0 2',f'cc_menu "{f("CreatePartyH")}" 2 0 {I["cc_lead"]}',f'cc_menu "{f("PartyMenuH")}" 2 0 {I["cc_second"]}')
 def kick(c): o=players()[3]; n=re.search(rf'TEST\] {c} (.*?) class',o)[1]; x(2,f'kick "{n}"')
@@ -136,5 +136,5 @@ if __name__=='__main__':
         up()
         for k,v in keep.items(): put(v,k)
         S.run(['docker','exec',C,'sh','-c',f'cd {T}; rm -f plugins/cc_test.smx configs/freak_fortress_2/cc_*.cfg'])
-        x(3,'sm plugins unload cc_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','ff2_game_capture_dome 0','ff2_game_capture_dome_time 0','ff2_game_bossteam 3','ff2_pref_special 0','ff2_game_raids 0.02','tf_bot_quota 0','bot_kick all','changelevel arena_lumberyard')
+        x(3,'sm plugins unload cc_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','ff2_game_capture_dome 0','ff2_game_capture_dome_time 0','ff2_game_bossteam 3','sm_cvar ff2_pref_special 0','ff2_game_raids 0.02','tf_bot_quota 0','bot_kick all','changelevel arena_lumberyard')
         print(S.run(['docker','exec','-w',T,C,'md5sum',*keep],capture_output=True,text=True).stdout,S.run(['md5sum',*keep.values()],capture_output=True,text=True).stdout,'RESTORED',flush=True)

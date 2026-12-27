@@ -62,7 +62,7 @@ Action C_Menu(int args)
 }
 Action C_As(int args) { char s[256]; int c = GetCmdArgInt(1); GetCmdArg(2, s, sizeof(s)); FakeClientCommand(c, "%s", s); return Plugin_Handled; }
 Action C_Pages(int args) { ShowPages = GetCmdArgInt(1) != 0; return Plugin_Handled; }
-public void FF2R_OnMenuPagePost(int client, const char[] name, Menu menu)
+public void FF2R_OnMenuOpenPost(int client, const char[] name, Menu menu)
 {
 	if(!ShowPages) return;
 	char t[512], i[64], d[128], line[900]; menu.GetTitle(t, sizeof(t)); ReplaceString(t, sizeof(t), "\n", " / ");
