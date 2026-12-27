@@ -120,6 +120,7 @@ _FF2_BotDangers <- []
 _FF2_BotDangerShapes <- {}
 _FF2_BotDangersAt <- -1.0
 _FF2_BotInside <- 0
+_FF2_BotInDanger <- false
 
 // The areas in which the map hurts players a lot, such as pits, by trigger
 function _FF2_GetBotDangers()
@@ -225,8 +226,14 @@ function _FF2_BotAreas(hStart, hGoal, vecGoal, iTeam, tAreas)
 	foreach(tDanger in _FF2_GetBotDangers())
 	{
 		// A bot that is already in it has to get out
-		if(!_FF2_IsBotDanger(tDanger.trigger, iTeam) || tDanger.areas.find(hStart) != null)
+		if(!_FF2_IsBotDanger(tDanger.trigger, iTeam))
 			continue
+
+		if(tDanger.areas.find(hStart) != null)
+		{
+			_FF2_BotInDanger = true
+			continue
+		}
 
 		if(tDanger.areas.find(hGoal) != null)
 			return 4
@@ -252,6 +259,7 @@ function _FF2_BotAreas(hStart, hGoal, vecGoal, iTeam, tAreas)
 
 // Finds the way from a bot (the activator) to a position over the navigation mesh
 // "type" is 0 if it isn't a TFBot, 1 without a navigation mesh, 2 if there's no way, 3 if there is, 4 if the position is where the map hurts
+// "danger" is if the bot itself is where the map hurts
 function _FF2_BotPath(flX, flY, flZ)
 {
 	if(!activator.IsBotOfType(1337))
@@ -275,6 +283,7 @@ function _FF2_BotPath(flX, flY, flZ)
 	local hGoal = NavMesh.GetNearestNavArea(vecGoal, 512.0, false, true)
 	local tAreas = {}
 	local iType = 3
+	_FF2_BotInDanger = false
 	if(hStart == null || hGoal == null)
 		iType = 2
 	else if(hStart != hGoal)
@@ -282,7 +291,7 @@ function _FF2_BotPath(flX, flY, flZ)
 
 	if(iType != 3)
 	{
-		_FF2_CallPawn("botpath", {type = iType, path = ""})
+		_FF2_CallPawn("botpath", {type = iType, path = "", danger = _FF2_BotInDanger})
 		return
 	}
 
@@ -301,5 +310,5 @@ function _FF2_BotPath(flX, flY, flZ)
 		iCount++
 	}
 
-	_FF2_CallPawn("botpath", {type = 3, path = strPath})
+	_FF2_CallPawn("botpath", {type = 3, path = strPath, danger = _FF2_BotInDanger})
 }

@@ -33,6 +33,7 @@ enum
 }
 
 static int FoundType;
+static bool FoundDanger;
 static char FoundPath[512];
 
 static float UpdateDoorsAt;
@@ -44,6 +45,7 @@ static float ThinkAt[MAXTF2PLAYERS];
 static float NoWayFor[MAXTF2PLAYERS];
 static float NoSentriesFor[MAXTF2PLAYERS];
 static bool Waiting[MAXTF2PLAYERS];
+static bool InDanger[MAXTF2PLAYERS];
 static float Steps[MAXTF2PLAYERS][BOT_STEPS][3];
 static int StepCount[MAXTF2PLAYERS];
 static int StepAt[MAXTF2PLAYERS];
@@ -91,6 +93,7 @@ static void Bots_Reset(int client)
 	NoWayFor[client] = 0.0;
 	NoSentriesFor[client] = 0.0;
 	Waiting[client] = false;
+	InDanger[client] = false;
 	StepCount[client] = 0;
 	StepAt[client] = 0;
 	MovedAt[client] = 0.0;
@@ -130,6 +133,7 @@ static Action Bots_VScriptEvent(Event event, const char[] name, bool dontBroadca
 		return Plugin_Continue;
 	
 	FoundType = event.GetInt("type");
+	FoundDanger = event.GetBool("danger");
 	event.GetString("path", FoundPath, sizeof(FoundPath));
 	return Plugin_Handled;
 }
@@ -429,6 +433,7 @@ static void Bots_FindTarget(int client, float time)
 	}
 	
 	int type = Bots_FindPath(client, target);
+	InDanger[client] = FoundDanger;
 	if(type == BotPath_NotTFBot)
 	{
 		NotTFBot[client] = true;
@@ -613,6 +618,7 @@ static int Bots_FindPath(int client, int target)
 	StepCount[client] = 0;
 	StepAt[client] = 0;
 	FoundType = BotPath_Unknown;
+	FoundDanger = false;
 	
 	float goal[3];
 	GetEntPropVector(target, Prop_Data, "m_vecAbsOrigin", goal);
@@ -751,7 +757,7 @@ static bool Bots_UseMobility(int client, int &buttons, float angles[3], bool vis
 	{
 		// A jump only goes towards where the boss is walking, so it needs a clear view
 		bool far = distance > BOT_JUMP_DISTANCE;
-		if((teleport && far) || (jump && ((far && visible) || height > 100.0 || StuckCount[client] > 3)))
+		if((teleport && far) || (jump && ((far && visible) || height > 100.0 || StuckCount[client] > 3 || InDanger[client])))
 			ChargeSince[client] = time;
 		else
 			return false;
