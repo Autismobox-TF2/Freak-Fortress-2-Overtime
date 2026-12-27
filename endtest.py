@@ -15,8 +15,13 @@ def up():
         if 'hostname' in x(1,'status'): return
         time.sleep(3)
     print('NOT UP')
+def ready(n=60):
+    for _ in range(n):
+        if 'Filename' in x(2,'sm plugins info end_look'): return
+        time.sleep(3)
+    sys.exit('the server does not answer')
 def play():
-    x(6,'tf_bot_quota 0','changelevel arena_lumberyard'); time.sleep(5); x(1,'sm plugins unload cc_test','sm plugins load cc_test'); cc.bots(6); b,p=cc.round(); time.sleep(3); return b
+    x(6,'tf_bot_quota 0','changelevel arena_lumberyard'); ready(); x(1,'sm plugins unload cc_test','sm plugins load cc_test'); cc.bots(6); b,p=cc.round(); time.sleep(3); return b
 def look(b): print('  ','\n   '.join(l[:150] for l in x(.6,f'el_look {b}').split('\n') if '[TEST]' in l),flush=True)
 AB=[f for f in F if f!='freak_fortress_2.smx']
 def go(b):
@@ -37,6 +42,7 @@ for f in F: S.run(f'docker exec {C} cat {T}/plugins/{f} > {K}{f}',shell=True,che
 S.run(f'docker exec {C} cat {T}/{cc.L} > keep-endlist-{C[:4]}',shell=True,check=True); assert os.path.getsize(f'keep-endlist-{C[:4]}')>20
 try:
     cc.put('cc_test.smx','plugins/cc_test.smx'); cc.put('smx/end_look.smx','plugins/end_look.smx'); x(1,'sm plugins load end_look')
+    ready()
     for b in sys.argv[1:]: go(b)
 finally:
     for f in F: cc.put(K+f,'plugins/'+f)
