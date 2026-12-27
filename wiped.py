@@ -12,6 +12,7 @@ def say(s): print('--',s,flush=True)
 def go(when):
     print('#####',when,time.strftime('%T'),flush=True)
     for k,n in BUILD[when].items(): cc.put(f'smx/{n}.smx',AB[k])
+    if when=='medic2': cc.put('pcfg/list_wave2.cfg',cc.L)
     x(2,'sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2'); x(6,'changelevel arena_lumberyard'); time.sleep(4); x(1,'sm plugins unload cc_test','sm plugins load cc_test')
     cc.bots(6)
     for _ in range(4):
