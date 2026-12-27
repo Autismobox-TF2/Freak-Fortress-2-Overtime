@@ -22,6 +22,7 @@
 #define VISION_ATTRIBUTE	406
 #define MODES				4
 #define PRELOAD				2		// The mark in the list of models
+#define TAUNT_WAIT			10.0
 #define WATCH_TIME			0.5		// Plugins give a new entity its model a little later
 
 static const char ClassModels[][] =
@@ -55,6 +56,7 @@ static int LastName[MAXPLAYERS + 1];		// Pointer to the name
 static int LastIndex[MAXPLAYERS + 1];		// The server's own model
 static bool Hidden[MAXPLAYERS + 1];			// Someone waits, so the name is left out
 static int Swapped[MAXPLAYERS + 1];		// The server's own model, while the update is made
+static float TauntUntil[MAXPLAYERS + 1];
 static int SeenName[MAXPLAYERS + 1];		// To see when a model is new
 static bool Fresh[MAXPLAYERS + 1];
 static bool Delayed[MAXPLAYERS + 1];		// Gets the model once the player's own game has the vision
@@ -323,26 +325,40 @@ static void Scan()
 		return;
 	}
 
-	// The vision goes first, so whatever is needed soon can be shown at any moment
+	// The vision goes first, so whatever is needed now can be shown at any moment. Not earlier, because with it
+	// a player sees the normal model of everyone somebody else waits for
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(IsClientInGame(client) && !IsFakeClient(client))
-			late[client] = Active && Players_LacksModels(client, FileStream_Soon);
+			late[client] = Active && Players_LacksModels(client, FileStream_Now);
 		#if defined LAB
 		if(LabLate[client])
 			late[client] = true;
 		#endif
 	}
 
-	bool any[MAXPLAYERS + 1];
+	bool any[MAXPLAYERS + 1], taunt;
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(IsClientInGame(client) && IsPlayerAlive(client))
 		{
 			FindModel(client);
 			any[client] = ModelFile[client] != -1 && AnyWaits(ModelFile[client], late);
+			if(any[client] || !Hidden[client])
+				TauntUntil[client] = GetGameTime() + TAUNT_WAIT;
+			else if(TF2_IsPlayerInCondition(client, TFCond_Taunting) && TauntUntil[client] > GetGameTime())
+				any[client] = taunt = true;
 		}
 	}
+
+	// Another model would break off the movements of a taunt, so whoever is about to see it waits until the end
+	for(int client = 1; client <= MaxClients && taunt; client++)
+	{
+		if(Late[client])
+			late[client] = true;
+	}
+	if(taunt)
+		Changed = true;		// So it's looked at again in the next tick
 
 	FindEntities();
 	for(int i = Shown.Length - 1; i >= 0; i--)
@@ -550,7 +566,7 @@ static void GiveModel(int client)
 static void Swap(int client, int model)
 {
 	int now = GetEntProp(client, Prop_Data, "m_nModelIndex");
-	if(Swapped[client] || FileOf(now) == -1 || !Waits(client, FileOf(now)))
+	if(Swapped[client] || !Late[client] || FileOf(now) == -1)
 		return;
 
 	Swapped[client] = now;
