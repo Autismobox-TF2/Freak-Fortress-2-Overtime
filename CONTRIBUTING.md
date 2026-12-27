@@ -25,6 +25,8 @@ The boss creator website shows every ability as a card, so an ability should do 
 
 - **Don't add a second effect as a setting.** Flooding the map and changing how much damage weapons do are two abilities.
 - **Use the shared target settings** in `freak_fortress_2/parts.sp` to choose who is hit. Don't make one ability for enemies and another for every player.
+- **Don't write an ability for the boss alone** if it could work on any player, such as a shield or a skin.
+- **Don't tie an ability to a button.** `special_button` activates any ability, and so do the other triggers.
 - **Use the shared `"where"` setting** to choose the place, such as where the boss looks, on the target or on every enemy.
 - **Don't add settings to repeat an ability.** `rage_repeat` repeats any ability.
 - **Old settings keep working.** Move them below a line that says `// Old settings that still work` in the comment at the top of the plugin. The website then leaves them out of new cards.

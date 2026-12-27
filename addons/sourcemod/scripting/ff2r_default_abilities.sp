@@ -60,13 +60,20 @@
 	}
 	
 	
-	"rage_tradespam"	// Covers enemy screens with pictures at an increasing speed
+	"rage_tradespam"	// Covers screens with pictures at an increasing speed
 	{	
 		"slot"			"0"									// Ability slot
 		"path"			"freak_fortress_2/demopan/trade_"	// Filepath (Numbers are added to the end with the count)
 		"duration"		"6.0"								// Overlay duration
 		"blind"			"0"									// If to blind the player (1 = Last Only, 2 = All)
 		"muffle"		"1"									// If to confuse the player (1 = Last Only, 2 = All)
+		"boss"			"false"								// If to show them to the boss
+		"target"		"false"								// If to show them to the target
+		"enemies"		"true"								// If to show them to enemies
+		"allies"		"false"								// If to show them to allies
+		"nearest enemy"	"false"								// If to show them to the nearest enemy
+		"random enemy"	"false"								// If to show them to a random enemy. Another one with each picture
+		"aimed enemy"	"false"								// If to show them to the enemy under the crosshair
 		"distance"		"600.0"								// Max distance. No max range if removed, but Batfoxkid's version reaches nobody then
 		
 		"count"			"12"		// Amount of phases
@@ -453,6 +460,7 @@ ConVar CvarTimeScale;
 #include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/item_tools.sp"
+#include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2attributes.sp"
 #include "freak_fortress_2/tf2items.sp"
@@ -2134,7 +2142,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 				TF2Tools_StunPlayer(victim[i], duration * GetPlayerStunMulti(victim[i]), slowdown, flags, sound ? client : 0);
 				
 				if(particle[0])
-					AttachParticle(victim[i], particle, duration);
+					AttachParticle(victim[i], particle, duration, 75.0);
 			}
 		}
 	}
@@ -2267,7 +2275,7 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 			}
 			
 			if(particle[0] && duration > 0.0)
-				AttachParticle(victim[i], particle, duration);
+				AttachParticle(victim[i], particle, duration, 75.0);
 		}
 	}
 	return Plugin_Continue;
@@ -2307,39 +2315,44 @@ void Rage_TradeSpam(int client, ConfigData cfg, const char[] ability, int phase)
 	int blind = cfg.GetInt("blind");
 	int muffle = cfg.GetInt("muffle", 1);
 	float distance = cfg.GetFloat("distance", 99999.9);
-	distance = distance * distance;
-	
-	float pos1[3], pos2[3];
-	GetClientEyePosition(client, pos1);
-	
 	int victims;
-	int[] victim = new int[MaxClients - 1];
+	int[] victim = new int[MaxClients];
 
 	char temp[128];
 	FormatEx(temp, sizeof(temp), "%s%d", file, phase);
-	for(int target = 1; target <= MaxClients; target++)
+	bool[] chosen = new bool[MaxClients + 1];
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
 	{
-		if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
+		// Teammates are enemies too with friendly fire
+		if(!IsChosen(cfg, group, Group_Enemies) && !(team == -1 && group == Group_Allies && IsChosen(cfg, Group_Enemies, Group_Enemies)))
+			continue;
+		
+		int count = GetGroupWithin(client, group, distance, 0.0, players);
+		for(int i; i < count; i++)
 		{
-			GetClientEyePosition(target, pos2);
-			if(GetVectorDistance(pos1, pos2, true) > distance)
-				continue;
-			
-			delete OverlayTimer[target];
-
-			SetVariantString(temp);
-			AcceptEntityInput(target, "SetScriptOverlayMaterial", target, target);
-			
-			OverlayTimer[target] = CreateTimer(duration, Timer_RemoveOverlay, target);
-			OverlayBy[target] = client;
-			strcopy(OverlayFile[target], sizeof(OverlayFile[]), temp);
-			
-			victim[victims++] = target;
-			
-			OverlayMuffled[target] = (muffle > 1 || (!more && muffle));
+			chosen[players[i]] = true;
 		}
 	}
 	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!chosen[target])
+			continue;
+		
+		delete OverlayTimer[target];
+		
+		SetVariantString(temp);
+		AcceptEntityInput(target, "SetScriptOverlayMaterial", target, target);
+		
+		OverlayTimer[target] = CreateTimer(duration, Timer_RemoveOverlay, target);
+		OverlayBy[target] = client;
+		strcopy(OverlayFile[target], sizeof(OverlayFile[]), temp);
+		
+		victim[victims++] = target;
+		
+		OverlayMuffled[target] = (muffle > 1 || (!more && muffle));
+	}
 	
 	if(victims)
 	{
@@ -2649,7 +2662,7 @@ void Rage_MatrixAttack(int client, ConfigData cfg, const char[] ability)
 	
 	char particle[48];
 	if(cfg.GetString("particle", particle, sizeof(particle), team % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
-		AttachParticle(client, particle, duration);
+		AttachParticle(client, particle, duration, 75.0);
 	
 	float gameTime = GetGameTime();
 	MatrixFor[client] = gameTime + duration;
@@ -2893,7 +2906,7 @@ void Rage_TeleportToTarget(int client, int target, ConfigData cfg)
 
 		char particle[48];
 		if(cfg.GetString("particle", particle, sizeof(particle)))
-			AttachParticle(client, particle, stun);
+			AttachParticle(client, particle, stun, 75.0);
 
 		DataPack pack;
 		CreateDataTimer(stun, Timer_RestoreCollision, pack, TIMER_FLAG_NO_MAPCHANGE);
@@ -3089,35 +3102,6 @@ bool IsInvuln(int client)
 		TF2_IsPlayerInCondition(client, TFCond_Bonked) ||
 		TF2_IsPlayerInCondition(client, TFCond_HalloweenGhostMode) ||
 		!GetEntProp(client, Prop_Data, "m_takedamage"));
-}
-
-int AttachParticle(int entity, const char[] name, float lifetime)
-{
-	int particle = CreateEntityByName("info_particle_system");
-	if(particle != -1)
-	{
-		float position[3];
-		GetEntPropVector(entity, Prop_Send, "m_vecOrigin", position);
-		position[2] += 75.0;
-		TeleportEntity(particle, position);
-		
-		DispatchKeyValue(particle, "effect_name", name);
-		DispatchSpawn(particle);
-		
-		SetVariantString("!activator");
-		AcceptEntityInput(particle, "SetParent", entity);
-		SetEntPropEnt(particle, Prop_Send, "m_hOwnerEntity", entity);
-		
-		ActivateEntity(particle);
-		AcceptEntityInput(particle, "start");
-		
-		char buffer[64];
-		FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", lifetime);
-		SetVariantString(buffer);
-		AcceptEntityInput(particle, "AddOutput");
-		AcceptEntityInput(particle, "FireUser1");
-	}
-	return particle;
 }
 
 void ConstrainDistance(const float[] startPoint, float[] endPoint, float distance, float maxDistance)

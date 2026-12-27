@@ -153,6 +153,16 @@
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
+	"special_land"	// Activates slots when the boss lands on the ground after a jump or fall
+	{
+		"height"		"100.0"		// Minimum height of the fall
+		"cooldown"		"0.0"		// Cooldown
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
+		
+		"plugin_name"	"ff2r_trigger_abilities"
+	}
+	
 	"special_hazard"	// Activates slots when the map hurts the boss, such as falling in a pit
 	{
 		"damage"		"50.0"		// Minimum damage
@@ -421,11 +431,14 @@
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_water"	// Repeatedly activates slots while the boss is in water
+	"special_water"	// Repeatedly activates slots while a player is in water. Another player than the boss becomes the target
 	{
+		"boss"			"true"		// If it works for the boss
+		"enemies"		"false"		// If it works for enemies
+		"allies"		"false"		// If it works for allies
 		"interval"		"1.0"		// Time between activations
 		"depth"			"1"			// Minimum depth (1=Feet, 2=Half, 3=Under water)
-		"damage"		"0.0"		// Damage to the boss each time
+		"damage"		"0.0"		// Damage to each player each time
 		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
 		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
@@ -609,6 +622,11 @@ Handle SyncPower;
 int TimerCount[MAXTF2PLAYERS];
 char TimerAbility[MAXTF2PLAYERS][MAX_TIMERS][64];
 float TimerAt[MAXTF2PLAYERS][MAX_TIMERS];
+
+bool HasLand[MAXTF2PLAYERS];
+float LandReadyAt[MAXTF2PLAYERS];
+float LandHighest[MAXTF2PLAYERS];
+bool LandInAir[MAXTF2PLAYERS];
 
 bool HasWater[MAXTF2PLAYERS];
 float WaterAt[MAXTF2PLAYERS];
@@ -795,6 +813,10 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	}
 	delete snap;
 
+	HasLand[client] = cfg.GetAbility("special_land").IsMyPlugin();
+	LandReadyAt[client] = 0.0;
+	LandInAir[client] = false;
+	
 	HasWater[client] = cfg.GetAbility("special_water").IsMyPlugin();
 	WaterAt[client] = 0.0;
 	HasSense[client] = cfg.GetAbility("special_sense").IsMyPlugin();
@@ -823,6 +845,7 @@ public void FF2R_OnBossRemoved(int client)
 	HasSwing[client] = false;
 	HitCount[client] = 0;
 	HasHazard[client] = false;
+	HasLand[client] = false;
 	
 	NextHitUntil[client] = 0.0;
 
@@ -1002,6 +1025,9 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 
 	if(HasWater[client])
 		CheckWater(client);
+	
+	if(HasLand[client])
+		CheckLand(client);
 	
 	if(HasSense[client])
 		CheckAim(client);
@@ -1312,6 +1338,43 @@ void Rage_ButtonUses(int client, ConfigData cfg)
 	}
 	
 	LogError("[Boss] rage_button_uses found no button called '%s'", ability);
+}
+
+void CheckLand(int client)
+{
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	
+	// Water and flying aren't falls
+	if(!IsPlayerAlive(client) || (GetEntityFlags(client) & FL_INWATER) || GetEntityMoveType(client) != MOVETYPE_WALK)
+	{
+		LandInAir[client] = false;
+		return;
+	}
+	
+	if(!(GetEntityFlags(client) & FL_ONGROUND))
+	{
+		if(!LandInAir[client] || pos[2] > LandHighest[client])
+			LandHighest[client] = pos[2];
+		
+		LandInAir[client] = true;
+		return;
+	}
+	
+	if(!LandInAir[client])
+		return;
+	
+	LandInAir[client] = false;
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_land");
+	
+	if(!cfg || LandReadyAt[client] > GetGameTime() || LandHighest[client] - pos[2] < cfg.GetFloat("height", 100.0))
+		return;
+	
+	LandReadyAt[client] = GetGameTime() + cfg.GetFloat("cooldown");
+	DoSlots(client, cfg, "low", "high");
 }
 
 Action HazardTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
@@ -2977,19 +3040,57 @@ void RunTimers(int client)
 void CheckWater(int client)
 {
 	float time = GetGameTime();
-	if(time < WaterAt[client] || !IsPlayerAlive(client) || !GetEntProp(client, Prop_Send, "m_nWaterLevel"))
+	if(time < WaterAt[client] || !IsPlayerAlive(client))
 		return;
 	
 	AbilityData cfg = FF2R_GetBossData(client).GetAbility("special_water");
-	if(!cfg || GetEntProp(client, Prop_Send, "m_nWaterLevel") < cfg.GetInt("depth", 1))
+	if(!cfg)
+		return;
+	
+	int depth = cfg.GetInt("depth", 1);
+	if(depth < 1)
+		depth = 1;
+	
+	int players[MAXTF2PLAYERS], found[MAXTF2PLAYERS], amount;
+	for(int group; group < Group_MAX; group++)
+	{
+		if((group != Group_Boss && group != Group_Enemies && group != Group_Allies) || !IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, null, players);
+		for(int i; i < count; i++)
+		{
+			if(GetEntProp(players[i], Prop_Send, "m_nWaterLevel") >= depth)
+				found[amount++] = players[i];
+		}
+	}
+	
+	if(!amount)
 		return;
 	
 	WaterAt[client] = time + cfg.GetFloat("interval", 1.0);
-	DoSlots(client, cfg, "low", "high");
-	
 	float damage = cfg.GetFloat("damage");
-	if(damage > 0.0)
-		SDKHooks_TakeDamage(client, 0, 0, damage, DMG_DROWN|DMG_PREVENT_PHYSICS_FORCE);
+	for(int i; i < amount; i++)
+	{
+		// The slots of an earlier player can end the boss
+		if(i)
+		{
+			BossData boss = FF2R_GetBossData(client);
+			cfg = boss ? boss.GetAbility("special_water") : null;
+			if(!cfg)
+				return;
+		}
+		
+		if(!IsClientInGame(found[i]))
+			continue;
+		
+		if(found[i] != client)
+			SetTarget(client, found[i]);
+		
+		DoSlots(client, cfg, "low", "high");
+		if(damage > 0.0 && IsPlayerAlive(found[i]))
+			SDKHooks_TakeDamage(found[i], 0, 0, damage, DMG_DROWN|DMG_PREVENT_PHYSICS_FORCE);
+	}
 }
 
 public void TF2_OnConditionAdded(int client, TFCond condition)

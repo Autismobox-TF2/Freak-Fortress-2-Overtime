@@ -11,16 +11,18 @@
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
 	
-	"rage_lunge"	// Dashes in the direction the boss looks. Use "rage_touch" in the same slot to hurt players
+	"rage_lunge"	// Dashes where the boss looks or to a player. Use "rage_touch" in the same slot to hurt players
 	{
 		"slot"			"0"			// Ability slot
+		"where"			"look"		// Where to dash. "look" is where the boss looks. Also "target", "allies", "enemies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the player from "where". No dash if nobody is that close. No max range if left blank
 		"speed"			"1100.0"	// Dash speed
 		"duration"		"1.0"		// Max duration
 		"up"			"45.0"		// Max upward angle (0-90)
 		"down"			"45.0"		// Max downward angle (0-90)
 		"upward"		""			// Fixed upward speed. The dash ignores the vertical aim when set
-		"steer"			"false"		// If the boss can steer during the dash
-		"land"			"true"		// If it ends when the boss lands on the ground or in water
+		"steer"			"false"		// If the boss can steer during the dash. A dash to a player follows them
+		"land"			"true"		// If it ends when the boss lands on the ground or in water. A dash to a player also ends when it reaches them
 		"conditions"	"28 ; 83"	// Conditions during the dash
 		"low"			""			// Lowest slot to activate when it ends. Uses "high" if left blank
 		"high"			""			// Highest slot to activate when it ends. Uses "low" if left blank
@@ -53,6 +55,53 @@
 		"vo/halloween_boss/knight_alert.mp3"	""
 	}
 	
+	"rage_launch"	// Launches players into the air. "boss" with "forward" is a Super Jump
+	{
+		"slot"			"0"			// Ability slot
+		"boss"			"1000.0"	// Upward speed of the boss
+		"target"		""			// Upward speed of the target
+		"enemies"		""			// Upward speed of enemies
+		"allies"		""			// Upward speed of allies
+		"aimed enemy"	""			// Upward speed of the enemy under the crosshair
+		"nearest enemy"	""			// Upward speed of the nearest enemy
+		"random enemy"	""			// Upward speed of a random enemy
+		"distance"		""			// Max distance of enemies and allies
+		"forward"		"1.0"		// Multiplier of the speed they already have in other directions. 0 launches them straight up
+		"push"			"0.0"		// Speed added where they look
+		
+		"plugin_name"	"ff2r_movement_abilities"
+	}
+
+	"sound_launch"
+	{
+		"weapons/barret_arm_shot.wav"	""
+	}
+	
+	"rage_drop"	// Players in midair fall fast until they land
+	{
+		"slot"			"0"			// Ability slot
+		"boss"			"true"		// If the boss drops
+		"target"		"false"		// If the target drops
+		"enemies"		"false"		// If enemies drop
+		"allies"		"false"		// If allies drop
+		"aimed enemy"	"false"		// If the enemy under the crosshair drops
+		"nearest enemy"	"false"		// If the nearest enemy drops
+		"random enemy"	"false"		// If a random enemy drops
+		"distance"		""			// Max distance of enemies and allies
+		"speed"			"1000.0"	// Downward speed at the start
+		"gravity"		"6.0"		// Gravity until they land. 1.0 is normal
+		"fall damage"	"false"		// If the landing hurts players other than the boss
+		"low"			""			// Lowest slot to activate when they land. Another player who lands becomes the target. A boss who is already on the ground lands at once. Uses "high" if left blank
+		"high"			""			// Highest slot to activate when they land. Uses "low" if left blank
+		
+		"plugin_name"	"ff2r_movement_abilities"
+	}
+
+	"sound_drop"
+	{
+		"misc/halloween/strongman_fast_whoosh_01.wav"	""
+	}
+	
 	"special_flap"	// Hold jump in midair to fly up. Costs rage
 	{
 		"upward"		"750.0"		// Upward speed per flap
@@ -78,6 +127,7 @@
 		"aimed enemy"	""			// Speed of the enemy under the crosshair
 		"nearest enemy"	""			// Speed of the nearest enemy
 		"random enemy"	""			// Speed of a random enemy
+		"no health"		""			// Speed near death. The speeds above are for full health then, and health decides what is in between. No change if left blank
 		"distance"		"500.0"		// Max distance of enemies and allies
 		"duration"		"10.0"		// Duration
 		
@@ -379,12 +429,17 @@ int SpeedBy[MAXTF2PLAYERS];
 float SpeedValue[MAXTF2PLAYERS];
 float SpeedUntil[MAXTF2PLAYERS];
 float SpeedBase[MAXTF2PLAYERS];	// What it was before
+float SpeedNoHealth[MAXTF2PLAYERS];	// Speed near death, 0.0 if health changes nothing
 bool HasSpecialSpeed[MAXTF2PLAYERS];
 bool SpeedHooked[MAXTF2PLAYERS];
 float WatchedAt[MAXTF2PLAYERS];	// When "special_speed" last counted who looks at the boss
 float WatchedPart[MAXTF2PLAYERS];
 int GravityBy[MAXTF2PLAYERS];
+float GravityValue[MAXTF2PLAYERS];
 Handle GravityTimer[MAXTF2PLAYERS];
+
+int DropBy[MAXTF2PLAYERS];	// Boss that made this player drop, 0 if nobody did
+char DropAbility[MAXTF2PLAYERS][64];
 
 bool HasFlap[MAXTF2PLAYERS];
 float FlapAt[MAXTF2PLAYERS];
@@ -402,6 +457,7 @@ int MoveState[MAXTF2PLAYERS];	// What "rage_lunge" and "rage_slam" are doing
 char MoveAbility[MAXTF2PLAYERS][64];
 float MoveSince[MAXTF2PLAYERS];
 float MoveAngles[MAXTF2PLAYERS][3];
+int MoveTarget[MAXTF2PLAYERS];	// User id of the player that "rage_lunge" goes to, 0 for where the boss looks
 bool MoveThirdPerson[MAXTF2PLAYERS];
 
 bool HasClimb[MAXTF2PLAYERS];
@@ -647,6 +703,7 @@ public void FF2R_OnBossRemoved(int client)
 	HasFlap[client] = false;
 	HasSpecialSpeed[client] = false;
 
+	EndDrop(client);
 	if(GetSpecialGravity(client) != 1.0)
 		SetEntityGravity(client, 1.0);
 	
@@ -660,6 +717,9 @@ public void FF2R_OnBossRemoved(int client)
 
 		if(GravityBy[target] == client || target == client)
 			UndoGravity(target, target == client);
+		
+		if(DropBy[target] == client)
+			EndDrop(target);
 	}
 
 	EndRope(client);
@@ -701,6 +761,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		Rage_Speed(client, cfg);
 	else if(!StrContains(ability, "rage_lunge", false))
 		Rage_Lunge(client, ability, cfg);
+	else if(!StrContains(ability, "rage_launch", false))
+		Rage_Launch(client, cfg);
+	else if(!StrContains(ability, "rage_drop", false))
+		Rage_Drop(client, ability, cfg);
 	else if(!StrContains(ability, "rage_slam", false))
 		Rage_Slam(client, ability, cfg);
 	else if(!StrContains(ability, "rage_gravity", false))
@@ -765,6 +829,9 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	
 	if(MoveState[client])
 		CheckMove(client);
+	
+	if(DropBy[client])
+		CheckDrop(client);
 
 	if(NoclipUntil[client])
 		CheckNoclip(client);
@@ -895,6 +962,9 @@ void SetConditions(int client, ConfigData cfg, bool on, const char[] key = "alwa
 void Rage_Speed(int client, ConfigData cfg)
 {
 	float until = GetGameTime() + cfg.GetFloat("duration", 10.0);
+	char noHealth[32];
+	cfg.GetString("no health", noHealth, sizeof(noHealth));
+	TrimString(noHealth);
 	
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
@@ -903,35 +973,51 @@ void Rage_Speed(int client, ConfigData cfg)
 		cfg.GetString(GroupNames[group], value, sizeof(value));
 		TrimString(value);
 		
-		bool relative = value[0] == '*' || value[0] == '+';
-		float amount = StringToFloat(value[relative ? 1 : 0]);
-		if(amount <= 0.0)
+		if(StringToFloat(value[IsRelative(value) ? 1 : 0]) <= 0.0)
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
 			int target = players[i];
-			float speed = amount;
-			if(relative)
-			{
-				// Another change that still runs doesn't add up
-				if(SpeedUntil[target] < GetGameTime() || SpeedBase[target] <= 0.0)
-					SpeedBase[target] = GetEntPropFloat(target, Prop_Send, "m_flMaxspeed");
-				
-				speed = value[0] == '*' ? SpeedBase[target] * amount : SpeedBase[target] + amount;
-			}
-			else if(SpeedUntil[target] < GetGameTime())
-			{
+			
+			// Another change that still runs doesn't add up
+			if(SpeedUntil[target] < GetGameTime() || (IsRelative(value) && SpeedBase[target] <= 0.0))
 				SpeedBase[target] = GetEntPropFloat(target, Prop_Send, "m_flMaxspeed");
-			}
 			
 			HookSpeed(target);
 			SpeedBy[target] = client;
-			SpeedValue[target] = speed;
+			SpeedValue[target] = ReadSpeed(value, SpeedBase[target]);
+			SpeedNoHealth[target] = ReadSpeed(noHealth, SpeedBase[target]);
 			SpeedUntil[target] = until;
 		}
 	}
+}
+
+bool IsRelative(const char[] value)
+{
+	return value[0] == '*' || value[0] == '+';
+}
+
+// "400" is a speed, "* 0.5" and "+ 100" change the usual one
+float ReadSpeed(const char[] value, float base)
+{
+	if(value[0] == '*')
+		return base * StringToFloat(value[1]);
+	
+	return value[0] == '+' ? base + StringToFloat(value[1]) : StringToFloat(value);
+}
+
+// From 0.0 near death to 1.0 at full health
+float GetHealthPart(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	int most = boss ? boss.MaxHealth : GetEntProp(GetPlayerResourceEntity(), Prop_Send, "m_iMaxHealth", _, client);
+	if(most < 1)
+		return 1.0;
+	
+	float part = float(GetClientHealth(client)) / float(most);
+	return part > 1.0 ? 1.0 : part;
 }
 
 void HookSpeed(int client)
@@ -961,7 +1047,12 @@ void SpeedThink(int client)
 		return;
 	
 	float speed = SpeedValue[client];
-	if(!SpeedBy[client])
+	if(SpeedBy[client])
+	{
+		if(SpeedNoHealth[client] > 0.0)
+			speed += (SpeedNoHealth[client] - speed) * (1.0 - GetHealthPart(client));
+	}
+	else
 	{
 		BossData boss = FF2R_GetBossData(client);
 		AbilityData cfg;
@@ -975,12 +1066,8 @@ void SpeedThink(int client)
 		if(condition >= 0 && !TF2_IsPlayerInCondition(client, view_as<TFCond>(condition)))
 			return;
 		
-		float health = float(GetClientHealth(client)) / float(boss.MaxHealth);
-		if(health > 1.0)
-			health = 1.0;
-		
 		float slowest = cfg.GetFloat("full health", 340.0);
-		speed = slowest + (cfg.GetFloat("no health", 410.0) - slowest) * (1.0 - health);
+		speed = slowest + (cfg.GetFloat("no health", 410.0) - slowest) * (1.0 - GetHealthPart(client));
 		
 		float watched = cfg.GetFloat("watched");
 		if(watched > 0.0)
@@ -1042,6 +1129,17 @@ void UndoSpeed(int client)
 
 Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
+	if(DropBy[victim] && (damagetype & DMG_FALL) && DropBy[victim] != victim)
+	{
+		BossData boss = FF2R_GetBossData(DropBy[victim]);
+		AbilityData cfg;
+		if(boss)
+			cfg = boss.GetAbility(DropAbility[victim]);
+		
+		if(!cfg || !cfg.GetBool("fall damage", false))
+			return Plugin_Handled;
+	}
+	
 	if(HasSteady[victim] && !(damagetype & DMG_PREVENT_PHYSICS_FORCE) && IsSteady(victim, attacker, inflictor))
 	{
 		// The rest still has to see this hit, so this only changes what it does
@@ -1132,7 +1230,27 @@ void EndMove(int client, bool land = false)
 
 void LungeAngles(int client, ConfigData cfg, float ang[3])
 {
-	GetClientEyeAngles(client, ang);
+	int target = GetClientOfUserId(MoveTarget[client]);
+	if(target && IsClientInGame(target) && IsPlayerAlive(target))
+	{
+		float pos[3], vec[3];
+		GetClientAbsOrigin(client, pos);
+		GetClientAbsOrigin(target, vec);
+		SubtractVectors(vec, pos, vec);
+		GetVectorAngles(vec, ang);
+		if(ang[0] > 180.0)
+			ang[0] -= 360.0;
+	}
+	else if(MoveTarget[client])
+	{
+		ang = MoveAngles[client];	// The player is gone, so go on in the same direction
+		return;
+	}
+	else
+	{
+		GetClientEyeAngles(client, ang);
+	}
+	
 	if(cfg.GetFloat("upward"))
 	{
 		ang[0] = 0.0;
@@ -1150,7 +1268,20 @@ void LungeAngles(int client, ConfigData cfg, float ang[3])
 
 void Rage_Lunge(int client, const char[] ability, ConfigData cfg)
 {
+	int target;
+	int where = GetWhere(cfg);
+	if(where != -1 && where != WHERE_LOOK)
+	{
+		int players[MAXTF2PLAYERS];
+		int count = where == Group_Boss ? 0 : GetGroupWithin(client, where, GetWhereDistance(cfg), 0.0, players);
+		if(!count)
+			return;
+		
+		target = GetClientUserId(players[GetURandomInt() % count]);
+	}
+	
 	StartMove(client, ability, cfg, Move_Lunge);
+	MoveTarget[client] = target;
 	
 	float ang[3];
 	LungeAngles(client, cfg, ang);
@@ -1220,6 +1351,13 @@ void CheckMove(int client)
 				return;
 			}
 			
+			int target = GetClientOfUserId(MoveTarget[client]);
+			if(target && IsClientInGame(target) && IsPlayerAlive(target) && cfg.GetBool("land", true) && AreTouching(client, target))
+			{
+				EndMove(client, true);
+				return;
+			}
+			
 			if(cfg.GetBool("steer", false))
 			{
 				LungeAngles(client, cfg, MoveAngles[client]);
@@ -1278,6 +1416,135 @@ void CheckMove(int client)
 	}
 }
 
+// Close enough that one of them can't walk on
+bool AreTouching(int client, int target)
+{
+	float pos1[3], pos2[3], mins1[3], mins2[3], maxs1[3], maxs2[3];
+	GetClientAbsOrigin(client, pos1);
+	GetClientAbsOrigin(target, pos2);
+	GetClientMins(client, mins1);
+	GetClientMins(target, mins2);
+	GetClientMaxs(client, maxs1);
+	GetClientMaxs(target, maxs2);
+	for(int i; i < 3; i++)
+	{
+		if(pos1[i] + mins1[i] > pos2[i] + maxs2[i] + 8.0 || pos2[i] + mins2[i] > pos1[i] + maxs1[i] + 8.0)
+			return false;
+	}
+	return true;
+}
+
+void Rage_Launch(int client, ConfigData cfg)
+{
+	float forwards = cfg.GetFloat("forward", 1.0);
+	float push = cfg.GetFloat("push");
+	bool sound;
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		float upward = cfg.GetFloat(GroupNames[group]);
+		if(!upward)
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			float vel[3], ang[3], dir[3];
+			GetEntPropVector(players[i], Prop_Data, "m_vecVelocity", vel);
+			GetClientEyeAngles(players[i], ang);
+			ang[0] = 0.0;
+			GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
+			vel[0] = vel[0] * forwards + dir[0] * push;
+			vel[1] = vel[1] * forwards + dir[1] * push;
+			vel[2] = upward;
+			SetEntPropEnt(players[i], Prop_Send, "m_hGroundEntity", -1);
+			SetEntityFlags(players[i], GetEntityFlags(players[i]) & ~FL_ONGROUND);
+			TeleportEntity(players[i], NULL_VECTOR, NULL_VECTOR, vel);
+			sound = true;
+		}
+	}
+	
+	if(sound)
+		FF2R_EmitBossSoundToAll("sound_launch", client, _, client, _, SNDLEVEL_TRAFFIC);
+}
+
+void Rage_Drop(int client, const char[] ability, ConfigData cfg)
+{
+	bool sound;
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			bool ground = view_as<bool>(GetEntityFlags(target) & (FL_ONGROUND|FL_INWATER));
+			if(ground)
+			{
+				if(target == client)
+					DoSlots(client, cfg, "low", "high");
+				
+				continue;
+			}
+			
+			EndDrop(target);
+			DropBy[target] = client;
+			strcopy(DropAbility[target], sizeof(DropAbility[]), ability);
+			SetEntityGravity(target, cfg.GetFloat("gravity", 6.0));
+			
+			float vel[3];
+			GetEntPropVector(target, Prop_Data, "m_vecVelocity", vel);
+			vel[2] = -cfg.GetFloat("speed", 1000.0);
+			TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, vel);
+			sound = true;
+		}
+	}
+	
+	if(sound)
+		FF2R_EmitBossSoundToAll("sound_drop", client, _, client, _, SNDLEVEL_TRAFFIC);
+}
+
+void CheckDrop(int client)
+{
+	if(!IsPlayerAlive(client))
+	{
+		EndDrop(client);
+		return;
+	}
+	
+	if(!(GetEntityFlags(client) & (FL_ONGROUND|FL_INWATER)))
+		return;
+	
+	int by = DropBy[client];
+	EndDrop(client);
+	
+	BossData boss = FF2R_GetBossData(by);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(DropAbility[client]);
+	
+	if(!cfg)
+		return;
+	
+	if(client != by)
+		SetTarget(by, client);
+	
+	DoSlots(by, cfg, "low", "high");
+}
+
+void EndDrop(int client)
+{
+	if(!DropBy[client])
+		return;
+	
+	DropBy[client] = 0;
+	SetEntityGravity(client, GravityBy[client] ? GravityValue[client] : GetSpecialGravity(client));
+}
+
 void Rage_Gravity(int client, ConfigData cfg)
 {
 	float duration = cfg.GetFloat("duration", 10.0);
@@ -1298,9 +1565,11 @@ void Rage_Gravity(int client, ConfigData cfg)
 		{
 			int target = players[i];
 			GravityBy[target] = client;
+			GravityValue[target] = gravity;
 			delete GravityTimer[target];
 			GravityTimer[target] = CreateTimer(duration, Timer_UndoGravity, target);
-			SetEntityGravity(target, gravity);
+			if(!DropBy[target])
+				SetEntityGravity(target, gravity);
 		}
 	}
 }
@@ -1318,7 +1587,8 @@ void UndoGravity(int client, bool removed = false)
 	{
 		GravityBy[client] = 0;
 		delete GravityTimer[client];
-		SetEntityGravity(client, removed ? 1.0 : GetSpecialGravity(client));
+		if(removed || !DropBy[client])
+			SetEntityGravity(client, removed ? 1.0 : GetSpecialGravity(client));
 	}
 }
 
@@ -1338,6 +1608,7 @@ float GetSpecialGravity(int client)
 void UndoChanges(int client)
 {
 	UndoSpeed(client);
+	EndDrop(client);
 	UndoGravity(client);
 }
 
@@ -1348,6 +1619,7 @@ void ForgetChanges(int client)
 	SpeedHooked[client] = false;
 	HasSpecialSpeed[client] = false;
 	GravityBy[client] = 0;
+	DropBy[client] = 0;
 	delete GravityTimer[client];
 }
 

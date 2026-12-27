@@ -205,6 +205,12 @@
 					"type": "slot"
 				},
 				{
+					"name": "boss",
+					"example": "",
+					"description": "Damage to the boss",
+					"type": "number"
+				},
+				{
 					"name": "target",
 					"example": "",
 					"description": "Damage to the target",
@@ -214,6 +220,12 @@
 					"name": "enemies",
 					"example": "25.0",
 					"description": "Damage to enemies",
+					"type": "number"
+				},
+				{
+					"name": "allies",
+					"example": "",
+					"description": "Damage to allies",
 					"type": "number"
 				},
 				{
@@ -249,7 +261,7 @@
 				{
 					"name": "distance",
 					"example": "500.0",
-					"description": "Max distance of enemies",
+					"description": "Max distance of enemies and allies",
 					"type": "number"
 				},
 				{
@@ -774,6 +786,18 @@
 					"type": "number"
 				},
 				{
+					"name": "steepness",
+					"example": "50.0",
+					"description": "Lowest angle they fall at with \"sky\", in degrees. 90.0 is straight down",
+					"type": "number"
+				},
+				{
+					"name": "homing",
+					"example": "0.0",
+					"description": "Turn speed towards the closest enemy in view, in degrees per second. 0 means no homing. Not for pipes",
+					"type": "number"
+				},
+				{
 					"name": "spread",
 					"example": "0.0",
 					"description": "Spread in degrees with \"eyes\"",
@@ -814,6 +838,20 @@
 					"example": "0.0",
 					"description": "Stun duration on hit",
 					"type": "number"
+				},
+				{
+					"name": "hit low",
+					"example": "",
+					"description": "Lowest slot to activate for every enemy a projectile touches, who becomes the target. Uses \"hit high\" if left blank",
+					"default": "\"hit high\"",
+					"type": "text"
+				},
+				{
+					"name": "hit high",
+					"example": "",
+					"description": "Highest slot to activate for every enemy a projectile touches. Uses \"hit low\" if left blank",
+					"default": "\"hit low\"",
+					"type": "text"
 				},
 				{
 					"name": "blast",
@@ -2705,6 +2743,12 @@
 					"name": "health",
 					"example": "0",
 					"description": "Health cost. Never kills the boss",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "0.0",
+					"description": "Time before it breaks. 0 means never",
 					"type": "number"
 				},
 				{
@@ -5196,7 +5240,7 @@
 			"name": "rage_tradespam",
 			"plugin": "ff2r_default_abilities",
 			"kind": "action",
-			"description": "Covers enemy screens with pictures at an increasing speed",
+			"description": "Covers screens with pictures at an increasing speed",
 			"settings": [
 				{
 					"name": "slot",
@@ -5247,6 +5291,48 @@
 						}
 					],
 					"type": "choice"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to show them to the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to show them to the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to show them to enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to show them to allies",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to show them to the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to show them to a random enemy. Another one with each picture",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to show them to the enemy under the crosshair",
+					"type": "boolean"
 				},
 				{
 					"name": "distance",
@@ -6443,6 +6529,54 @@
 					"type": "number"
 				},
 				{
+					"name": "boss",
+					"example": "true",
+					"description": "If to change the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to change the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to change enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to change allies",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to change the enemy under the crosshair",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to change the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to change a random enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				},
+				{
 					"name": "duration",
 					"example": "0.0",
 					"description": "Duration. 0 lasts until changed again",
@@ -7008,13 +7142,31 @@
 			"name": "special_hud_text",
 			"plugin": "ff2r_effect_abilities",
 			"kind": "passive",
-			"description": "Always shows a text to the boss",
+			"description": "Always shows a text",
 			"settings": [
 				{
 					"name": "text",
 					"example": "HELLO",
 					"description": "Text. Can use \"text_en\", etc.",
 					"type": "text"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If the boss sees it",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies see it",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies see it",
+					"type": "boolean"
 				},
 				{
 					"name": "x",
@@ -7092,7 +7244,7 @@
 				{
 					"name": "type",
 					"example": "ice",
-					"description": "Ragdoll type. \"ice\", \"gold\", \"ash\", \"fire\", \"electro\", \"gibs\", \"cloak\" or \"none\"",
+					"description": "Ragdoll type. \"ice\", \"gold\", \"ash\", \"fire\", \"electro\", \"gibs\", \"cloak\", \"dissolve\" or \"none\"",
 					"type": "text"
 				}
 			],
@@ -7102,13 +7254,61 @@
 			"name": "rage_disguise",
 			"plugin": "ff2r_effect_abilities",
 			"kind": "action",
-			"description": "Disguises the boss as an enemy",
+			"description": "Disguises players as one of their enemies",
 			"settings": [
 				{
 					"name": "slot",
 					"example": "0",
 					"description": "Ability slot",
 					"type": "slot"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If to disguise the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to disguise the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to disguise enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to disguise allies",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to disguise the enemy under the crosshair",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to disguise the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to disguise a random enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
 				},
 				{
 					"name": "delay",
@@ -7125,7 +7325,7 @@
 				{
 					"name": "class",
 					"example": "random",
-					"description": "Class name. \"random\" copies the class of a random enemy, \"target\" copies the target",
+					"description": "Class name. \"random\" copies the class of a random enemy, \"target\" copies the boss's target",
 					"type": "text"
 				}
 			]
@@ -8441,13 +8641,25 @@
 			"name": "rage_lunge",
 			"plugin": "ff2r_movement_abilities",
 			"kind": "action",
-			"description": "Dashes in the direction the boss looks. Use \"rage_touch\" in the same slot to hurt players",
+			"description": "Dashes where the boss looks or to a player. Use \"rage_touch\" in the same slot to hurt players",
 			"settings": [
 				{
 					"name": "slot",
 					"example": "0",
 					"description": "Ability slot",
 					"type": "slot"
+				},
+				{
+					"name": "where",
+					"example": "look",
+					"description": "Where to dash. \"look\" is where the boss looks. Also \"target\", \"allies\", \"enemies\", \"aimed enemy\", \"nearest enemy\" and \"random enemy\"",
+					"type": "text"
+				},
+				{
+					"name": "where distance",
+					"example": "",
+					"description": "Max distance of the player from \"where\". No dash if nobody is that close. No max range if left blank",
+					"type": "text"
 				},
 				{
 					"name": "speed",
@@ -8482,13 +8694,13 @@
 				{
 					"name": "steer",
 					"example": "false",
-					"description": "If the boss can steer during the dash",
+					"description": "If the boss can steer during the dash. A dash to a player follows them",
 					"type": "boolean"
 				},
 				{
 					"name": "land",
 					"example": "true",
-					"description": "If it ends when the boss lands on the ground or in water",
+					"description": "If it ends when the boss lands on the ground or in water. A dash to a player also ends when it reaches them",
 					"type": "boolean"
 				},
 				{
@@ -8604,6 +8816,200 @@
 			]
 		},
 		{
+			"name": "rage_launch",
+			"plugin": "ff2r_movement_abilities",
+			"kind": "action",
+			"description": "Launches players into the air. \"boss\" with \"forward\" is a Super Jump",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "boss",
+					"example": "1000.0",
+					"description": "Upward speed of the boss",
+					"type": "number"
+				},
+				{
+					"name": "target",
+					"example": "",
+					"description": "Upward speed of the target",
+					"type": "number"
+				},
+				{
+					"name": "enemies",
+					"example": "",
+					"description": "Upward speed of enemies",
+					"type": "number"
+				},
+				{
+					"name": "allies",
+					"example": "",
+					"description": "Upward speed of allies",
+					"type": "number"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "",
+					"description": "Upward speed of the enemy under the crosshair",
+					"type": "text"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "",
+					"description": "Upward speed of the nearest enemy",
+					"type": "text"
+				},
+				{
+					"name": "random enemy",
+					"example": "",
+					"description": "Upward speed of a random enemy",
+					"type": "text"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				},
+				{
+					"name": "forward",
+					"example": "1.0",
+					"description": "Multiplier of the speed they already have in other directions. 0 launches them straight up",
+					"type": "number"
+				},
+				{
+					"name": "push",
+					"example": "0.0",
+					"description": "Speed added where they look",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_launch",
+					"example": [
+						{
+							"name": "weapons/barret_arm_shot.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_drop",
+			"plugin": "ff2r_movement_abilities",
+			"kind": "action",
+			"description": "Players in midair fall fast until they land",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If the boss drops",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If the target drops",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies drop",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies drop",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair drops",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy drops",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy drops",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "1000.0",
+					"description": "Downward speed at the start",
+					"type": "number"
+				},
+				{
+					"name": "gravity",
+					"example": "6.0",
+					"description": "Gravity until they land. 1.0 is normal",
+					"type": "number"
+				},
+				{
+					"name": "fall damage",
+					"example": "false",
+					"description": "If the landing hurts players other than the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "low",
+					"example": "",
+					"description": "Lowest slot to activate when they land. Another player who lands becomes the target. A boss who is already on the ground lands at once. Uses \"high\" if left blank",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "",
+					"description": "Highest slot to activate when they land. Uses \"low\" if left blank",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_drop",
+					"example": [
+						{
+							"name": "misc/halloween/strongman_fast_whoosh_01.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "special_flap",
 			"plugin": "ff2r_movement_abilities",
 			"kind": "passive",
@@ -8701,6 +9107,12 @@
 					"name": "random enemy",
 					"example": "",
 					"description": "Speed of a random enemy",
+					"type": "text"
+				},
+				{
+					"name": "no health",
+					"example": "",
+					"description": "Speed near death. The speeds above are for full health then, and health decides what is in between. No change if left blank",
 					"type": "text"
 				},
 				{
@@ -10756,15 +11168,39 @@
 					"type": "boolean"
 				},
 				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get it",
+					"type": "boolean"
+				},
+				{
 					"name": "allies",
 					"example": "false",
 					"description": "If allies get it",
 					"type": "boolean"
 				},
 				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets it",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets it",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets it",
+					"type": "boolean"
+				},
+				{
 					"name": "distance",
 					"example": "",
-					"description": "Max distance of allies",
+					"description": "Max distance of enemies and allies",
 					"type": "number"
 				},
 				{
@@ -11998,6 +12434,41 @@
 			"single": true
 		},
 		{
+			"name": "special_land",
+			"plugin": "ff2r_trigger_abilities",
+			"kind": "passive",
+			"description": "Activates slots when the boss lands on the ground after a jump or fall",
+			"settings": [
+				{
+					"name": "height",
+					"example": "100.0",
+					"description": "Minimum height of the fall",
+					"type": "number"
+				},
+				{
+					"name": "cooldown",
+					"example": "0.0",
+					"description": "Cooldown",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. Uses \"high\" if left blank",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. Uses \"low\" if left blank",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			],
+			"single": true
+		},
+		{
 			"name": "special_hazard",
 			"plugin": "ff2r_trigger_abilities",
 			"kind": "passive",
@@ -13127,8 +13598,26 @@
 			"name": "special_water",
 			"plugin": "ff2r_trigger_abilities",
 			"kind": "passive",
-			"description": "Repeatedly activates slots while the boss is in water",
+			"description": "Repeatedly activates slots while a player is in water. Another player than the boss becomes the target",
 			"settings": [
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If it works for the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If it works for enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If it works for allies",
+					"type": "boolean"
+				},
 				{
 					"name": "interval",
 					"example": "1.0",
@@ -13158,7 +13647,7 @@
 				{
 					"name": "damage",
 					"example": "0.0",
-					"description": "Damage to the boss each time",
+					"description": "Damage to each player each time",
 					"type": "number"
 				},
 				{
@@ -13489,6 +13978,12 @@
 					"type": "number"
 				},
 				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to affect the boss",
+					"type": "boolean"
+				},
+				{
 					"name": "target",
 					"example": "false",
 					"description": "If to affect the target",
@@ -13498,6 +13993,12 @@
 					"name": "enemies",
 					"example": "true",
 					"description": "If to affect enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to affect allies",
 					"type": "boolean"
 				},
 				{
@@ -13521,7 +14022,7 @@
 				{
 					"name": "distance",
 					"example": "500.0",
-					"description": "Max distance of enemies",
+					"description": "Max distance of enemies and allies",
 					"type": "number"
 				}
 			]
@@ -13784,13 +14285,31 @@
 			"name": "rage_restore_loadout",
 			"plugin": "ff2r_weapon_abilities",
 			"kind": "action",
-			"description": "Resets the boss's class, model and weapons to the config. Keeps health and lives",
+			"description": "Resets the boss's class, model or weapons to the config. Keeps health and lives",
 			"settings": [
 				{
 					"name": "slot",
 					"example": "0",
 					"description": "Ability slot",
 					"type": "slot"
+				},
+				{
+					"name": "class",
+					"example": "true",
+					"description": "If to reset the class",
+					"type": "boolean"
+				},
+				{
+					"name": "model",
+					"example": "true",
+					"description": "If to reset the model",
+					"type": "boolean"
+				},
+				{
+					"name": "weapons",
+					"example": "true",
+					"description": "If to give the weapons back",
+					"type": "boolean"
 				}
 			]
 		},
