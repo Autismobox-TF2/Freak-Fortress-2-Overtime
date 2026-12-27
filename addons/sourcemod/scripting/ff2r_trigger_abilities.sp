@@ -455,8 +455,8 @@
 
 	"special_interval"	// Repeatedly activates slots
 	{
-		"mintime"	"20.0"	// Minimum time between activations. Uses "maxtime" if left blank. Formulas supported
-		"maxtime"	"20.0"	// Maximum time between activations. Uses "mintime" if left blank. Formulas supported
+		"mintime"	"20.0"	// Minimum time between activations. Uses "maxtime" if left blank. Formulas supported, "n" is the amount of living players, at most 32
+		"maxtime"	"20.0"	// Maximum time between activations. Uses "mintime" if left blank. Formulas supported, "n" is the amount of living players, at most 32
 
 		"low"		"6"		// Lowest slot to activate. Uses "high" if left blank
 		"high"		"6"		// Highest slot to activate. Uses "low" if left blank

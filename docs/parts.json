@@ -12425,14 +12425,14 @@
 				{
 					"name": "mintime",
 					"example": "20.0",
-					"description": "Minimum time between activations. Uses \"maxtime\" if left blank. Formulas supported",
+					"description": "Minimum time between activations. Uses \"maxtime\" if left blank. Formulas supported, \"n\" is the amount of living players, at most 32",
 					"default": "\"maxtime\"",
 					"type": "number"
 				},
 				{
 					"name": "maxtime",
 					"example": "20.0",
-					"description": "Maximum time between activations. Uses \"mintime\" if left blank. Formulas supported",
+					"description": "Maximum time between activations. Uses \"mintime\" if left blank. Formulas supported, \"n\" is the amount of living players, at most 32",
 					"default": "\"mintime\"",
 					"type": "number"
 				},
