@@ -27,10 +27,11 @@ if __name__=='__main__':
         cc.put('cc_test.smx','plugins/cc_test.smx')
         if smx: cc.put(smx,cc.P); x(2,'sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2')
         for m in sys.argv[1:]:
+            if m=='dome': x(1,'ff2_game_capture_dome 90'); run('vsh_distillery','0','0',12); x(1,'ff2_game_capture_dome 0'); continue
             if m=='few': few('vsh_distillery'); continue
             run(m,'0','0'); smx or run(m,'20','0',30)
     finally:
         if smx: cc.put(K,cc.P)
         S.run(['docker','exec',C,'sh','-c',f'rm -f {T}/plugins/cc_test.smx'])
-        x(3,'sm plugins unload cc_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','ff2_game_capture_time "n*15 + 60"','ff2_game_capture_alive "n/5"','ff2_game_raids 0.02','tf_bot_quota 0','bot_kick all','changelevel arena_lumberyard')
+        x(3,'sm plugins unload cc_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','ff2_game_capture_time "n*15 + 60"','ff2_game_capture_alive "n/5"','ff2_game_raids 0.02','ff2_game_capture_dome 0','tf_bot_quota 0','bot_kick all','changelevel arena_lumberyard')
         print(S.run(['docker','exec','-w',T,C,'md5sum',cc.P],capture_output=True,text=True).stdout,S.run(['md5sum',K],capture_output=True,text=True).stdout,'RESTORED',flush=True)

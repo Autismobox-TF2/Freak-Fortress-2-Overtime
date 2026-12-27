@@ -195,6 +195,7 @@ Action C_Point(int args)
 {
 	int e = -1; char n[64]; float t = GameRules_GetPropFloat("m_flCapturePointEnableTime");
 	while((e = FindEntityByClassname(e, "team_control_point")) != -1) { GetEntPropString(e, Prop_Data, "m_iName", n, sizeof(n)); PrintToServer("[TEST] point '%s' locked %d, hidden %d", n, GetEntProp(e, Prop_Data, "m_bLocked"), (GetEntProp(e, Prop_Send, "m_fEffects") & 32) != 0); }
+	e = -1; while((e = FindEntityByClassname(e, "prop_dynamic")) != -1) { char d[64]; GetEntPropString(e, Prop_Data, "m_ModelName", d, sizeof(d)); if(StrContains(d, "brsphere") != -1) PrintToServer("[TEST] the dome is there"); }
 	PrintToServer("[TEST] time %.1f, point opens at %.1f, state %d, arena logic %d", GetGameTime(), t, GameRules_GetRoundState(), FindEntityByClassname(-1, "tf_logic_arena")); return Plugin_Handled;
 }
 Action C_Stand(int args)
