@@ -79,7 +79,8 @@ def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; x(0,'cc_watch happy_b
 def spy_boss_voice(b): make(b,'cc_lead'); a=others(b)[0]; x(3,f'cc_class {a} 8'); print('   not disguised (1 = not replaced)'); test(1,f'cc_voice {a}'); x(4,f'cc_spy {a} {b}'); test(3,f'cc_voice {a}'); print('   server runs:',alive())
 def many_buildings(b): make(b,'cc_lead'); test(3,f'cc_build {b} 2 40',f'cc_slot {b} 11'); test(1,'cc_builds')
 def multimelee(b): make(b,'cc_multi'); test(1,f'cc_multi {b} {others(b)[0]} 200')
-def unlisted_models(b): make(b,'cc_model'); test(3,f'cc_fire {b}'); print('   server runs:',alive()); test(3,f'cc_kill {others(b)[0]} {b}'); print('   server runs:',alive())
+def unlisted_models(b): make(b,'cc_model'); test(3,f'cc_kill {others(b)[0]} {b}'); print('   server runs:',alive())
+def unlisted_projectile(b): make(b,'cc_model'); test(3,f'cc_fire {b}'); print('   server runs:',alive())
 def remove_only_weapon(b): make(b,'cc_lead'); test(3,f'cc_weapons {b}',f'cc_slot {b} 12'); test(1.6,f'cc_slot {b} 13',f'cc_slot {b} 14',f'cc_weapons {b}'); test(4,f'cc_weapons {b}'); test(1,f'cc_weapons {b}')
 def boss_commands(b): n=re.search(rf'TEST\] {b} (.*?) class',players()[3])[1]; test(1,'ff2_checkboss #999',f'ff2_makeboss "{n}" #999',also='Invalid|Created|Exported|created|made')
 def folder_handle(b):
@@ -144,7 +145,7 @@ def abi(c,when):
     if c=='heal-over-lives': return tuple((p,f'{c}-{p}') for p in ('attack','status'))
     return ((ABI[c],('text-' if c=='danmaku-difficulty-text' else '')+c),)
 CORE=['modifier-by-name','modifier-chance','remove-500-points','database-leftovers','boss-commands','weapon-attribute-list','full-rage-sound','companion-whitelist','new-player-settings','folder-handle','party-leader-left','ending-music','health-bar-new-map','normal-map-settings','dome-next-map']
-DEF=['multimelee','remove-only-weapon','many-buildings']; BOTS=['boss-name-language','party-invite-boss','old-party-invites']; ROB=['robots']; CRASH=['spy-boss-voice','unlisted-models']
+DEF=['multimelee','remove-only-weapon','many-buildings']; BOTS=['boss-name-language','party-invite-boss','old-party-invites']; ROB=['robots']; CRASH=['spy-boss-voice','unlisted-models','unlisted-projectile']
 def hold(b):
     print('HOLD',b,flush=True)
     for _ in range(600):
@@ -176,7 +177,7 @@ def main(want,when):
         for c in w(list(ABI)): print('##### AFTER',c,flush=True); do(c,build(ab=abi(c,'after')))
         for c in w(CORE+DEF+BOTS+ROB+CRASH):
             print('##### AFTER',c,flush=True)
-            a=('main',c) if c in DEF+['unlisted-models'] else ('bots-'+c,'main-def') if c in BOTS else ('boss-name-language','main-def','robot-boss-name-language') if c in ROB else (c,'main-def')
+            a=('main','unlisted-models' if c=='unlisted-projectile' else c) if c in DEF+['unlisted-models','unlisted-projectile'] else ('bots-'+c,'main-def') if c in BOTS else ('boss-name-language','main-def','robot-boss-name-language') if c in ROB else (c,'main-def')
             do(c,build(*a))
 def up():
     for i in range(30):
