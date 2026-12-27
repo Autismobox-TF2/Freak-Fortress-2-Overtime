@@ -39,6 +39,7 @@ def go(when):
     cc.make(b,'cc_pic')
     for new in ('',NEW):
         say('water weakness'+(', with a newer picture' if new else '')); show(x(1,f'cc_scr {b} none',f'cc_wet {b} "{weak}" {new}'))
+    if os.environ.get('ONLY')=='weak': return
     for new in ('',NEW):
         say('picture of a sound, 3 seconds'+(', with a newer picture' if new else '')); show(x(.5,f'cc_scr {A} none',f'cc_snd {b} sound_pic',f'cc_scr {A}')); new and show(x(.2,f'cc_scr {A} {new}')); time.sleep(4); show(x(.3,f'cc_scr {A}'))
     for new in ('',NEW):
