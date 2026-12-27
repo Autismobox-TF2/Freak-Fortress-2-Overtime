@@ -252,7 +252,7 @@ Look especially at changed defaults, at natives, forwards, settings and plugins 
 
 ## Automated tests
 
-Every pull request also runs the [automated tests](tests/README.md). They start a TF2 server on GitHub and play a round with bots for every boss that comes with FF2 Rewrite. That takes about four minutes.
+Every pull request also runs the [automated tests](tests/README.md). They start a TF2 server on GitHub and play a round with bots for every boss that comes with FF2 Overtime. That takes about four minutes.
 
 - **They must pass** before a pull request is merged. The log says what failed.
 - **When you fix a bug** that these tests could have found, add a test that fails without your fix.

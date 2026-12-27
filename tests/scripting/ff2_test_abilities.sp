@@ -23,7 +23,7 @@
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Test Abilities",
+	name		=	"Freak Fortress 2: Overtime - Test Abilities",
 	author		=	"Autismobox",
 	description	=	"Counts abilities for the tests",
 	version		=	"1.0.0"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests FF2 Rewrite on a TF2 server of its own. See tests/README.md.
+"""Tests FF2 Overtime on a TF2 server of its own. See tests/README.md.
 
 Usage: python3 tests/run.py FOLDER [--minimal] [--compile]
 
@@ -53,7 +53,7 @@ OPTIONAL = {
 EXPECTED_MINIMAL = re.compile(r"\[\w+\.smx\] ('(tf2attributes|tf_econ_data)' is not loaded|\[!!!\] Could not set attribute using definition index \d+, use named attributes or add missing dependencies)$")
 
 SETTINGS = """\
-hostname "FF2 Rewrite tests"
+hostname "FF2 Overtime tests"
 sv_lan 1
 rcon_password ""
 sv_cheats 1
