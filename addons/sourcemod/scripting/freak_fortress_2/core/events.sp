@@ -483,7 +483,7 @@ static Action Events_PlayerHurt(Event event, const char[] name, bool dontBroadca
 						Client(victim).RageDebuff = 1.0;
 					
 					rage += (damage * 100.0 * debuff / ragedmg);
-					if(rage > maxrage)
+					if(rage >= maxrage)
 					{
 						Bosses_PlaySoundToAll(victim, "sound_full_rage", _, victim, SNDCHAN_AUTO, SNDLEVEL_AIRCRAFT, _, SNDVOL_BOSS);
 						rage = maxrage;
