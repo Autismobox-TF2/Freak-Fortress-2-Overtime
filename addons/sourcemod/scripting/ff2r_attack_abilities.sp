@@ -614,7 +614,7 @@
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 
-	"special_damage_multi"	// Changes the damage the boss deals
+	"special_damage_multi"	// Changes the damage the boss deals. Other names, such as "special_damage_multi_2", multiply on top of each other
 	{
 		"players"	"2.0"	// Damage against players
 		"buildings"	"2.0"	// Damage against buildings

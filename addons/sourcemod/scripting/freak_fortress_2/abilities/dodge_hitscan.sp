@@ -73,6 +73,10 @@ void DodgeHitscan_Rage(int client, AbilityData cfg)
 	DodgeFor[client] = GetGameTime() + duration;
 	DodgeSpeed[client] = cfg.GetFloat("speed");
 	
+	// Another ability can be slowing down time
+	if(timescale == 1.0)
+		return;
+	
 	TimescaleSound(client, CvarTimeScale.FloatValue, timescale);
 	
 	CvarTimeScale.FloatValue = timescale;

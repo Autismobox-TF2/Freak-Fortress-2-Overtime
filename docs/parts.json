@@ -2593,7 +2593,7 @@
 			"name": "special_damage_multi",
 			"plugin": "ff2r_attack_abilities",
 			"kind": "passive",
-			"description": "Changes the damage the boss deals",
+			"description": "Changes the damage the boss deals. Other names, such as \"special_damage_multi_2\", multiply on top of each other",
 			"settings": [
 				{
 					"name": "players",
@@ -5297,7 +5297,7 @@
 				{
 					"name": "timescale",
 					"example": "0.1",
-					"description": "Server timescale",
+					"description": "Server timescale. 1.0 leaves it alone",
 					"type": "number"
 				},
 				{

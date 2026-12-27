@@ -65,14 +65,36 @@ void DamageMulti_LibraryRemoved(const char[] name)
 
 void DamageMulti_BossCreated(int client, BossData boss)
 {
-	if(!PlayerDamageMulti[client] && !BuildingDamageMulti[client])
+	if(PlayerDamageMulti[client] || BuildingDamageMulti[client])
+		return;
+	
+	// Other names, such as "special_damage_multi_2", multiply on top of each other
+	bool found;
+	float players = 1.0, buildings = 1.0;
+	StringMapSnapshot snap = boss.Snapshot();
+	int entries = snap.Length;
+	for(int i; i < entries; i++)
 	{
-		AbilityData ability = boss.GetAbility("special_damage_multi");
+		int length = snap.KeyBufferSize(i) + 1;
+		char[] key = new char[length];
+		snap.GetKey(i, key, length);
+		if(StrContains(key, "special_damage_multi", false))
+			continue;
+		
+		AbilityData ability = boss.GetAbility(key);
 		if(ability.IsMyPlugin())
 		{
-			PlayerDamageMulti[client] = ability.GetFloat("players", 1.0);
-			BuildingDamageMulti[client] = ability.GetFloat("buildings", 1.0);
+			found = true;
+			players *= ability.GetFloat("players", 1.0);
+			buildings *= ability.GetFloat("buildings", 1.0);
 		}
+	}
+	delete snap;
+	
+	if(found)
+	{
+		PlayerDamageMulti[client] = players;
+		BuildingDamageMulti[client] = buildings;
 	}
 }
 

@@ -89,7 +89,7 @@
 	"rage_matrix_attack"	// Slows down time. Attacks dash to an enemy and hit them
 	{
 		"slot"			"0"			// Ability slot
-		"timescale"		"0.1"		// Server timescale
+		"timescale"		"0.1"		// Server timescale. 1.0 leaves it alone
 		"duration"		"6.0"		// Ability duration (Timescale taken into account)
 		"initial"		"0.5"		// Initial delay between strikes (Timescale taken into account)
 		"delay"			"2.0"		// Delay between strikes (Timescale taken into account)
@@ -2654,6 +2654,10 @@ void Rage_MatrixAttack(int client, ConfigData cfg, const char[] ability)
 	MatrixFor[client] = gameTime + duration;
 	MatrixDelay[client] = gameTime + (GetFormula(cfg, "initial", alive, 0.5) * timescale);
 	strcopy(MatrixName[client], sizeof(MatrixName[]), ability);
+	
+	// Another ability can be slowing down time
+	if(timescale == 1.0)
+		return;
 	
 	TimescaleSound(client, CvarTimeScale.FloatValue, timescale);
 	
