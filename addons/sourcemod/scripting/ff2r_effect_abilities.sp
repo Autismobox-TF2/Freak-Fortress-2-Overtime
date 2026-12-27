@@ -284,6 +284,30 @@
 	{
 		"replay/exitperformancemode.wav"	""
 	}
+
+	"rage_dodge_hitscan"	// Slows down time and lets the boss dodge attacks
+	{
+		"slot"			"0"	// Ability slot
+		
+		"duration"		"7.5"	// Duration (Timescale taken into account)
+		"timescale"		"0.5"	// Server timescale
+		"speed"			"520.0"	// Movement speed (Capped at 520 HU/s by default TF2)
+		"particle"		"scout_dodge_blue"	// Particle effect on the boss. Also turns the boss invisible. Neither if left blank
+		
+		"plugin_name"	"ff2r_effect_abilities"
+	}
+
+
+	"sound_time_speedup"
+	{
+		"replay/exitperformancemode.wav"	""
+	}
+
+
+	"sound_time_speeddown"
+	{
+		"replay/enterperformancemode.wav"	""
+	}
 */
 
 #include <sourcemod>
@@ -308,6 +332,7 @@
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
 #include "freak_fortress_2/player_count.sp"
+#include "freak_fortress_2/abilities/dodge_hitscan.sp"
 
 Handle PictureTimer[MAXTF2PLAYERS];
 int PictureBy[MAXTF2PLAYERS];	// The boss whose picture this player sees
@@ -403,6 +428,8 @@ public void OnPluginStart()
 			OnClientPutInServer(client);
 	}
 
+	DodgeHitscan_PluginStart();
+	
 	Subplugin_PluginStart();
 }
 
@@ -421,6 +448,8 @@ void FF2R_PluginLoaded()
 
 public void OnPluginEnd()
 {
+	DodgeHitscan_MapEnd();
+	
 	if(SlowTimer)
 		TriggerTimer(SlowTimer);
 	
@@ -449,12 +478,15 @@ public void OnPluginEnd()
 
 public void OnMapStart()
 {
+	DodgeHitscan_MapStart();
 	PrecacheSound("replay/enterperformancemode.wav");
 	PrecacheSound("replay/exitperformancemode.wav");
 }
 
 public void OnMapEnd()
 {
+	DodgeHitscan_MapEnd();
+	
 	if(SlowTimer)
 		TriggerTimer(SlowTimer);
 	
@@ -477,6 +509,8 @@ public void OnMapEnd()
 
 public void OnClientPutInServer(int client)
 {
+	DodgeHitscan_PutInServer(client);
+	
 	SDKHook(client, SDKHook_SetTransmit, PlayerTransmit);
 	if(SlowTimer && !IsFakeClient(client))
 		CvarCheats.ReplicateToClient(client, "1");
@@ -486,6 +520,7 @@ public void OnClientPutInServer(int client)
 
 public void OnClientDisconnect(int client)
 {
+	DodgeHitscan_Disconnect(client);
 	PictureMuffled[client] = false;
 	delete PictureTimer[client];
 	ForgetChanges(client);
@@ -521,6 +556,8 @@ public void FF2R_OnBossEquipped(int client, bool weapons)
 
 public void FF2R_OnBossRemoved(int client)
 {
+	DodgeHitscan_BossRemoved(client);
+	
 	EndParticles(client);
 	EndMusic(client);
 	EndPictures(client);
@@ -562,6 +599,12 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
+	if(!StrContains(ability, "rage_dodge_hitscan", false))
+	{
+		DodgeHitscan_Rage(client, cfg);
+		return;
+	}
+	
 	if(!StrContains(ability, "rage_slow_time", false))
 	{
 		Rage_SlowTime(client, cfg);
@@ -630,6 +673,12 @@ public void OnLibraryRemoved(const char[] name)
 {
 	Subplugin_LibraryRemoved(name);
 	TF2Tools_LibraryRemoved(name);
+}
+
+public Action OnPlayerRunCmd(int client)
+{
+	DodgeHitscan_RunCmd(client);
+	return Plugin_Continue;
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons)

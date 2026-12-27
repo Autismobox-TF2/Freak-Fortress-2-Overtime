@@ -125,12 +125,154 @@
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
+
+	"rage_weapon_steal"	// Lets the boss pick up and use dropped weapons
+	{
+		"slot"			"0"	// Ability slot
+		
+		"pickups"		"true"										// Can passively pick up weapons
+		"classswap"		"true"										// If to swap to the correct class
+		"animswap"		"true"										// If to swap animations to the correct class
+		"hands"			"models/weapons/c_models/c_scout_arms.mdl"	// Arm model for the class swap. Uses the default model if left blank
+		
+		"plugin_name"	"ff2r_weapon_abilities"
+	}
+
+
+	"special_razorback_shield"	// A Razorback that absorbs damage until it breaks
+	{
+		"secondary"		"false"	// Use secondary weapon slot instead of primary
+		"durability"	"2250"	// Damage that can be absorbed before breaking
+		
+		"plugin_name"	"ff2r_weapon_abilities"
+	}
+
+	"special_danmaku_soul"	// Changes class and weapons during the round. For projectile bosses
+	{
+		"projectiles"	"true"		// If to remove all owned projectiles on swap
+		"killmelee"		"sawblade"	// Kill feed for melee
+		"killrange"		"firedeath"	// Kill feed for ranged
+		"rageonkill"	"5.0"		// RAGE gain on kill
+		"critmulti"		"0.5"		// Crit damage multiplier
+
+		"classes"	// Class to randomly swap to and their model. Uses bonemerge if the model is blank
+		{
+			"soldier"	""
+			"medic"		""
+		}
+
+		"weapons"	// Weapons to swap to, either randomly or based on class
+		{
+			"0"
+			{
+				"1"
+				{
+					"name"	"tf_weapon_rocketlauncher"
+					"index"	"205"
+				}
+			}
+			"2"
+			{
+				"medic"
+				{
+					"name"	"tf_weapon_knife"
+					"index"	"1003"
+				}
+			}
+		}
+
+		"difficulty"	// Difficulty levels and modifiers to weapons
+		{
+			"basediff"	"1"		// Default starting difficulty
+			"tracker"	"1"		// Raise and decrease difficulty per map with wins/losses (2 for mapless)
+
+			"1"
+			{
+				"name"		"Normal"	// Display difficulty (support languages)
+				"name_en"	"Normal"
+				"health"	"1.0"	// Health multiplier
+
+				"tf_weapon_rocketlauncher"
+				{
+					"attributes"
+					{
+						"fire rate bonus"	"0.9"
+					}
+				}
+			}
+			"2"
+			{
+				"name"		"Hard"
+				"name_en"	"Hard"
+
+				"tf_weapon_rocketlauncher"
+				{
+					"attributes"
+					{
+						"fire rate bonus"	"0.8"
+					}
+				}
+			}
+		}
+		
+		"plugin_name"	"ff2r_weapon_abilities"
+	}
+
+
+	"sound_danmaku_difficulty"
+	{
+		"mvm/mvm_warning.wav"	""
+	}
+
+
+	"rage_danmaku_resupply"	// Gives new weapons and can raise the difficulty
+	{
+		"slot"			"0"			// Ability slot
+		"difficulty"	"0"			// Difficulty increase
+		"section"		"weapons"	// Section in special_danmaku_soul to give weapons
+		"reequip"		"15.0"		// Equip again after time
+		
+		"plugin_name"	"ff2r_weapon_abilities"
+	}
+
+
+	"sound_danmaku_resupply"
+	{
+		"vo/medic_taunts08.mp3"		"medic"
+		"vo/soldier_taunts16.mp3"	"soldier"
+	}
+
+
+	"special_danmaku_changes"	// Changes the weapon attributes of players
+	{
+		// If a weapon is found, it will override the specific attribute (over FF2 weapon changes)
+		// If "strip" is on, it will remove ALL attributes including FF2 weapon changes
+		"CWX"	// Weapons from Custom Weapons X
+		{
+		}
+		"Indexes"	// Weapons by item index
+		{
+		}
+		"Classnames"	// Weapons by classname
+		{
+		}
+		
+		"plugin_name"	"ff2r_weapon_abilities"
+	}
+
+
+	"special_danmaku_killtrack"	// Tracks the boss's kills between rounds
+	{
+		"plugin_name"	"ff2r_weapon_abilities"
+	}
 */
 
 #include <sourcemod>
 #include <sdkhooks>
 #include <sdktools>
 #include <tf2_stocks>
+#include <morecolors>
+#include <adt_trie_sort>
 #include <cfgmap>
 #undef REQUIRE_EXTENSIONS
 #undef REQUIRE_PLUGIN
@@ -155,6 +297,11 @@
 #include "freak_fortress_2/tf2items.sp"
 #include "freak_fortress_2/tf2utils.sp"
 #include "freak_fortress_2/vscript.sp"
+#include "freak_fortress_2/abilities/danmaku_changes.sp"
+#include "freak_fortress_2/abilities/danmaku_projectiles.sp"
+#include "freak_fortress_2/abilities/danmaku_records.sp"
+#include "freak_fortress_2/abilities/danmaku_soul.sp"
+#include "freak_fortress_2/abilities/weapon_steal.sp"
 
 GlobalForward EquippedForward;
 Handle SDKGiveNamedItem;
@@ -191,6 +338,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 
 public void OnPluginStart()
 {
+	LoadTranslations("ff2_rewrite.phrases");
+	
 	SDKGiveNamedItem = PrepGiveNamedItem();
 	SDKSetSpeed = PrepSetSpeed();
 
@@ -206,6 +355,10 @@ public void OnPluginStart()
 	TF2U_PluginStart();
 	TFED_PluginStart();
 	VScript_PluginStart();
+	WeaponSteal_PluginStart();
+	DanmakuChanges_PluginStart();
+	DanmakuRecords_PluginStart();
+	DanmakuSoul_PluginStart();
 
 	for(int client = 1; client <= MaxClients; client++)
 	{
@@ -229,8 +382,15 @@ void FF2R_PluginLoaded()
 	}
 }
 
+public void OnMapStart()
+{
+	DanmakuProjectiles_MapStart();
+}
+
 public void OnMapEnd()
 {
+	DanmakuRecords_MapEnd();
+	
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		ForgetChanges(client);
@@ -240,6 +400,8 @@ public void OnMapEnd()
 
 public void OnClientPutInServer(int client)
 {
+	WeaponSteal_PutInServer(client);
+	
 	SDKHook(client, SDKHook_WeaponCanSwitchTo, PlayerSwitchWeapon);
 	BlockedUntil[client] = 0.0;
 
@@ -257,18 +419,61 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 
 public void OnClientDisconnect(int client)
 {
+	WeaponSteal_Disconnect(client);
 	ForgetChanges(client);
 	delete DisarmTimer[client];
 }
 
+public void FF2R_OnBossPrecached(BossData boss, bool enabled, int index)
+{
+	if(enabled)
+	{
+		DanmakuSoul_BossPrecached(boss);
+		DanmakuRecords_BossPrecached(boss);
+	}
+}
+
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	WeaponSteal_BossCreated(client, cfg);
+	DanmakuSoul_BossCreated(client, cfg, setup);
+	DanmakuRecords_BossCreated(client, cfg);
+	DanmakuChanges_BossCreated(client, cfg, setup);
+	DanmakuProjectiles_BossCreated();
+}
 
+public void FF2R_OnBossEquipped(int client, bool weapons)
+{
+	WeaponSteal_BossEquipped(client, weapons);
+	DanmakuSoul_BossEquipped(client, weapons);
+}
+
+public Action FF2R_OnPickupDroppedWeapon(int client, int weapon)
+{
+	return WeaponSteal_PickupDroppedWeapon(client, weapon);
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	DanmakuChanges_EntityCreated(entity, classname);
+	DanmakuProjectiles_EntityCreated(entity, classname);
+	DanmakuRecords_EntityCreated(entity, classname);
+}
+
+public Action OnClientCommandKeyValues(int client, KeyValues kv)
+{
+	char command[64];
+	kv.GetSectionName(command, sizeof(command));
+	return WeaponSteal_CommandKeyValues(client, command) ? Plugin_Handled : Plugin_Continue;
 }
 
 public void FF2R_OnBossRemoved(int client)
 {
 	BossLife[client]++;
+	WeaponSteal_BossRemoved(client);
+	DanmakuSoul_BossRemoved(client);
+	DanmakuChanges_BossRemoved(client);
+	DanmakuRecords_BossRemoved(client);
 
 	for(int target = 1; target <= MaxClients; target++)
 	{
@@ -284,6 +489,18 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
+	if(!StrContains(ability, "rage_danmaku_resupply", false))
+	{
+		DanmakuSoul_Resupply(client, ability, cfg);
+		return;
+	}
+	
+	if(!StrContains(ability, "rage_weapon_steal", false))
+	{
+		WeaponSteal_Rage(client);
+		return;
+	}
+	
 	if(!StrContains(ability, "rage_give_weapon", false))
 	{
 		Rage_GiveWeapon(client, ability, cfg);
@@ -357,6 +574,7 @@ Handle PrepSetSpeed()
 
 public void OnLibraryAdded(const char[] name)
 {
+	DanmakuChanges_LibraryAdded(name);
 	Subplugin_LibraryAdded(name);
 	TF2Tools_LibraryAdded(name);
 	Attrib_LibraryAdded(name);
@@ -368,6 +586,7 @@ public void OnLibraryAdded(const char[] name)
 
 public void OnLibraryRemoved(const char[] name)
 {
+	DanmakuChanges_LibraryRemoved(name);
 	Subplugin_LibraryRemoved(name);
 	TF2Tools_LibraryRemoved(name);
 	Attrib_LibraryRemoved(name);
@@ -384,6 +603,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	{
 		UndoChanges(client);
 		delete DisarmTimer[client];
+		WeaponSteal_PlayerDeath(client);
 	}
 }
 

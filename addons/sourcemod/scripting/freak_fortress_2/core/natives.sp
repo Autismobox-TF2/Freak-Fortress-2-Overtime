@@ -52,7 +52,10 @@ static any Native_SetBossData(Handle plugin, int params)
 	{
 		cfg = GetNativeCell(2);
 		if(cfg)
+		{
 			cfg = cfg.Clone(ThisPlugin);
+			Moved_UpdateConfig(cfg);
+		}
 		
 		forwards = GetNativeCell(3);
 	}

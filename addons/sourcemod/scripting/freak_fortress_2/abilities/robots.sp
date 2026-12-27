@@ -1,114 +1,26 @@
 /*
-	"rage_random_slot"	// Activates random slots
-	{
-		"slot"			"0"	// Ability slot
-		
-		"low"			"10"	// Lowest slot to activate
-		"high"			"14"	// Highest slot to activate
-		"count"			"1"		// Amount of unique slots to activate
-		"repeat"		"false"	// If can cast the same slot when count is enabled
-		
-		"plugin_name"	"ff2r_gray_abilities"
-	}
+	What Mann vs. Machine robots have:
+	"special_robot": robot sounds, and announcing who arrives
+	"special_announcer": the Mann vs. Machine announcer
+	"special_bomb_point": a bomb that has to be carried to the control point
+	"special_minion_master": hits its own minions to get rage back, and stuns them when it dies
+	"special_mvm_teleporter": minions spawn at the teleporter of an Engineer
 
+	They are in one file because the announcer tells what happens to the others.
+	Goes in a plugin that has tf2attributes.sp, morecolors and the optional native FF2_SetClientGlow
 
-	"rage_sentry_buster"	// Explodes like a Sentry Buster
-	{
-		"slot"			"0"	// Ability slot
-		
-		"death"			"true"	// Use ability on death
-		"thirdperson"	"true"	// Spawn in thirdperson
-		"magnitude"		"750"	// Explosion magnitude
-		"radius"		"300"	// Explosion radius
-		"force"			"200.0"	// Explosion push force
-
-		"plugin_name"	"ff2r_gray_abilities"
-	}
-
-
-	"special_announcer"	// Plays the Mann vs. Machine announcer's lines
-	{
-		"plugin_name"	"ff2r_gray_abilities"
-	}
-
-
-	"special_bomb_point"	// A bomb that can be carried to the control point
-	{
-		"minions"	"true"	// If only minions can pick up the bomb
-
-		"plugin_name"	"ff2r_gray_abilities"
-	}
-
-	"sound_bomb_spawn"
-	{
-	}
-
-	"special_interval"	// Repeatedly activates slots
-	{
-		"mintime"	"20.0"	// Minimum time between activations. Uses "maxtime" if left blank. Formulas supported
-		"maxtime"	"20.0"	// Maximum time between activations. Uses "mintime" if left blank. Formulas supported
-
-		"low"		"6"		// Lowest slot to activate. Uses "high" if left blank
-		"high"		"6"		// Highest slot to activate. Uses "low" if left blank
-		
-		"rand"		"false"	// If to randomly pick one ability slot instead of all
-
-		"plugin_name"	"ff2r_gray_abilities"
-	}
-
-
-	"special_minion_master"	// Stuns minions when the boss dies
-	{
-		"stun on death"	"20.0"	// Time to stun team's minions on death
-		"boss refund"	"40.0"	// RAGE refund for killing a boss minion
-
-		"plugin_name"	"ff2r_gray_abilities"
-	}
-
-
-	"special_mvm_teleporter"	// Minions spawn at the Engineer minion's teleporter
-	{
-		"plugin_name"	"ff2r_gray_abilities"
-	}
-
-
-	"special_robot"	// Gives the boss robot sounds
-	{
-		"giant"	"0"	// If to use giant sound variants (2 for Sentry Buster)
-		"vip"	"0"	// Announce their arrival (1 is Engineer, 2 is Spy, 3 is Sentry Buster, 4 is Boss Bot)
-
-		"plugin_name"	"ff2r_gray_abilities"
-	}
-
-	"sound_mega_spawn"
-	{
-	}
-	
-	
-	"ff2r_gray_abilities"
-	{
-		"nopassive"	"0"
-	}
+	void Robots_PluginStart()
+	void Robots_MapStart()
+	void Robots_MapEnd()
+	void Robots_BossCreated(int client, BossData boss)
+	void Robots_BossEquipped(int client, BossData boss, bool weapons)
+	void Robots_BossRemoved(int client)
+	void Robots_EntityCreated(int entity, const char[] classname)
+	void Robots_ConditionRemoved(int client, TFCond condition)
 */
-
-#include <sourcemod>
-#include <sdkhooks>
-#include <sdktools>
-#include <morecolors>
-#include <cfgmap>
-#undef REQUIRE_EXTENSIONS
-#undef REQUIRE_PLUGIN
-#include <ff2r>
 
 #pragma semicolon 1
 #pragma newdecls required
-
-#define PLUGIN_VERSION	"Custom"
-
-#define MAXTF2PLAYERS	MAXPLAYERS+1
-#define FAR_FUTURE		100000000.0
-
-#include "freak_fortress_2/tf2tools.sp"
 
 enum
 {
@@ -171,142 +83,41 @@ static const char LoopingRawSounds[][] =
 	""
 };
 
-native void FF2_SetClientGlow(int client, float add, float set=-1.0);
+static ConVar CvarFriendlyFire;
+static ConVar CvarTags;
 
-Handle SDKEquipWearable;
-int PlayersAlive[TFTeam_MAXLimit];
+static int RobotSounds[MAXTF2PLAYERS];
+static int RobotVIP[MAXTF2PLAYERS];
+static Handle RobotRemoveTimer[MAXTF2PLAYERS];
+static int PlayingRobotLoop[MAXTF2PLAYERS] = {-1, ...};
+static bool Teleporters[MAXTF2PLAYERS];
+static ArrayList TeleporterList;
+static int BombEnabled[TFTeam_MAXLimit];
+static int BombRef = -1;
+static int BombCarrier;
+static int BombLevel;
+static float BombNextAt;
+static Handle BombTimer;
+static int PointsCapping;
+static int TheAnnouncer = -1;
+static int AnnouncedBefore[Announce_MAX];
+static Handle AnnounceTimer;
+static ArrayList AnnounceList;
 
-ConVar CvarFriendlyFire;
-ConVar CvarTags;
-ConVar CvarDebug;
-
-Handle IntervalTimer[MAXTF2PLAYERS];
-int RobotSounds[MAXTF2PLAYERS];
-int RobotVIP[MAXTF2PLAYERS];
-Handle RobotRemoveTimer[MAXTF2PLAYERS];
-int PlayingRobotLoop[MAXTF2PLAYERS] = {-1, ...};
-bool Teleporters[MAXTF2PLAYERS];
-ArrayList TeleporterList;
-int BombEnabled[TFTeam_MAXLimit];
-int BombRef = -1;
-int BombCarrier;
-int BombLevel;
-float BombNextAt;
-Handle BombTimer;
-int PointsCapping;
-int TheAnnouncer = -1;
-int AnnouncedBefore[Announce_MAX];
-Handle AnnounceTimer;
-ArrayList AnnounceList;
-
-#include "freak_fortress_2/econdata.sp"
-#include "freak_fortress_2/formula_parser.sp"
-#include "freak_fortress_2/subplugin.sp"
-#include "freak_fortress_2/tf2attributes.sp"
-#include "freak_fortress_2/tf2utils.sp"
-#include "freak_fortress_2/vscript.sp"
-
-public Plugin myinfo =
+void Robots_PluginStart()
 {
-	name		=	"Freak Fortress 2: Rewrite - Gray Abilities",
-	author		=	"Batfoxkid",
-	description	=	"I must I must I must",
-	version		=	PLUGIN_VERSION,
-	url		=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
-}
-
-public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
-{
-	TF2U_PluginLoad();
-	TFED_PluginLoad();
-	MarkNativeAsOptional("FF2_SetClientGlow");
-	return APLRes_Success;
-}
-
-public void OnPluginStart()
-{
-	LoadTranslations("ff2_rewrite.phrases");
-	if(!TranslationPhraseExists("Gray Mann Sentry Buster Spawned"))
-		SetFailState("Translation file \"ff2_rewrite.phrases\" is outdated");
-	
-	TF2Tools_PluginStart();
-	
-	if(TF2Tools_Loaded())
-	{
-		GameData gamedata = new GameData("sm-tf2.games");
-		
-		StartPrepSDKCall(SDKCall_Player);
-		PrepSDKCall_SetVirtual(gamedata.GetOffset("RemoveWearable") - 1);
-		PrepSDKCall_AddParameter(SDKType_CBaseEntity, SDKPass_Pointer);
-		SDKEquipWearable = EndPrepSDKCall();
-		if(!SDKEquipWearable)
-			LogError("[Gamedata] Could not find RemoveWearable");
-		
-		delete gamedata;
-	}
-	else
-	{
-		GameData gamedata = new GameData("ff2");
-		
-		StartPrepSDKCall(SDKCall_Player);
-		PrepSDKCall_SetVirtual(gamedata.GetOffset("CBasePlayer::EquipWearable"));
-		PrepSDKCall_AddParameter(SDKType_CBaseEntity, SDKPass_Pointer);
-		SDKEquipWearable = EndPrepSDKCall();
-		if(!SDKEquipWearable)
-			LogError("[Gamedata] Could not find CBasePlayer::EquipWearable");
-		
-		delete gamedata;
-	}
-	
-	Attrib_PluginStart();
-	TF2U_PluginStart();
-	TFED_PluginStart();
-	VScript_PluginStart();
-
 	CvarFriendlyFire = FindConVar("mp_friendlyfire");
 	CvarTags = FindConVar("sv_tags");
 	
-	AddNormalSoundHook(OnNormalSHook);
+	AddNormalSoundHook(OnRobotSound);
 
-	HookEvent("player_death", OnPlayerDeath, EventHookMode_Pre);
+	HookEvent("player_death", OnRobotDeath, EventHookMode_Pre);
 	HookEvent("post_inventory_application", OnInventoryApplication, EventHookMode_Post);
 	HookEvent("teamplay_flag_event", OnFlagEvent, EventHookMode_Pre);
-	HookEvent("teamplay_round_win", OnRoundEnd, EventHookMode_Post);
-
-	Subplugin_PluginStart();
+	HookEvent("teamplay_round_win", OnRobotRoundEnd, EventHookMode_Post);
 }
 
-void FF2R_PluginLoaded()
-{
-	CvarDebug = FindConVar("ff2_debug");
-	
-	// Lateload Support
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		if(IsClientInGame(client))
-		{
-			OnClientPutInServer(client);
-			
-			BossData cfg = FF2R_GetBossData(client);
-			if(cfg)
-				FF2R_OnBossCreated(client, cfg, false);
-		}
-	}
-}
-
-public void OnPluginEnd()
-{
-	if(Subplugin_Enabled())
-	{
-		for(int client = 1; client <= MaxClients; client++)
-		{
-			if(IsClientInGame(client) && FF2R_GetBossData(client))
-				FF2R_OnBossRemoved(client);
-		}
-	}
-}
-
-public void OnMapStart()
+void Robots_MapStart()
 {
 	PrecacheModel("models/props_td/atom_bomb.mdl");
 	
@@ -320,8 +131,6 @@ public void OnMapStart()
 	PrecacheScriptSound("MVM.GiantCommonExplodes");
 	PrecacheScriptSound("MVM.GiantHeavyExplodes");
 
-	PrecacheScriptSound("MVM.SentryBusterExplode");
-	PrecacheScriptSound("MVM.SentryBusterSpin");
 	PrecacheScriptSound("MVM.SentryBusterIntro");
 	PrecacheScriptSound("MVM.SentryBusterStep");
 
@@ -352,12 +161,12 @@ public void OnMapStart()
 	}
 }
 
-public void OnMapEnd()
+void Robots_MapEnd()
 {
-	OnRoundEnd(null, NULL_STRING, false);
+	OnRobotRoundEnd(null, NULL_STRING, false);
 }
 
-public void FF2R_OnBossCreated(int client, BossData boss, bool setup)
+void Robots_BossCreated(int client, BossData boss)
 {
 	if(FF2R_GetGamemodeType() == 2)
 	{
@@ -396,32 +205,10 @@ public void FF2R_OnBossCreated(int client, BossData boss, bool setup)
 				TeleporterList = new ArrayList();
 		}
 	}
-
-	if(!setup)
-	{
-		if(!IntervalTimer[client])
-		{
-			AbilityData ability = boss.GetAbility("special_interval");
-			if(ability.IsMyPlugin())
-			{
-				int players;
-				for(int i; i < TFTeam_MAX; i++)
-				{
-					players += PlayersAlive[i];
-				}
-				
-				float mintime, maxtime;
-				GetMinMaxFromFormula(mintime, maxtime, ability, "time", players, "0.2");
-				IntervalTimer[client] = CreateTimer(GetRandomFloat(mintime, maxtime), Interval_Timer, client);
-			}
-		}
-	}
 }
 
-public void FF2R_OnBossEquipped(int client, bool weapons)
+void Robots_BossEquipped(int client, BossData boss, bool weapons)
 {
-	BossData boss = FF2R_GetBossData(client);
-	
 	if((RobotRemoveTimer[client] || !RobotSounds[client]) && weapons)
 	{
 		AbilityData ability = boss.GetAbility("special_robot");
@@ -523,24 +310,10 @@ public void FF2R_OnBossEquipped(int client, bool weapons)
 			}
 		}
 	}
-
-	AbilityData ability = boss.GetAbility("rage_sentry_buster");
-	if(ability.IsMyPlugin())
-	{
-		if(ability.GetBool("death", true))
-			TF2Tools_AddCondition(client, TFCond_PreventDeath);
-
-		if(ability.GetBool("thirdperson"))
-		{
-			SetVariantInt(1);
-			AcceptEntityInput(client, "SetForcedTauntCam");
-		}
-	}
 }
 
-public void FF2R_OnBossRemoved(int client)
+void Robots_BossRemoved(int client)
 {
-	delete IntervalTimer[client];
 	Teleporters[client] = false;
 
 	// Intentionally leak, used for non-boss minions
@@ -548,102 +321,7 @@ public void FF2R_OnBossRemoved(int client)
 		StopRobotSound(client);
 }
 
-public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
-{
-	if(!StrContains(ability, "rage_random_slot", false))
-	{
-		int count = cfg.GetInt("count", 1);
-		int low = cfg.GetInt("low");
-		int high = cfg.GetInt("high");
-		
-		if(count < 2 || cfg.GetBool("repeat"))
-		{
-			for(int i; i < count; i++)
-			{
-				FF2R_DoBossSlot(client, GetRandomInt(low, high));
-			}
-		}
-		else
-		{
-			int range = high - low + 1;
-			int[] slots = new int[range];
-			
-			for(int i; i < range; i++)
-			{
-				slots[i] = low + i;
-			}
-			
-			SortIntegers(slots, range, Sort_Random);
-			
-			for(int i; i < count; i++)
-			{
-				FF2R_DoBossSlot(client, slots[i]);
-			}
-		}
-	}
-	else if(!StrContains(ability, "rage_sentry_buster", false))
-	{
-		DoSentryBuster(client);
-	}
-}
-
-public void FF2R_OnAliveChanged2(const int[] alive, const int[] total, int teams)
-{
-	for(int i; i < teams && i < sizeof(PlayersAlive); i++)
-	{
-		PlayersAlive[i] = alive[i];
-	}
-}
-
-public void FF2R_OnBossModifier(int client, ConfigData cfg)
-{
-	BossData boss = FF2R_GetBossData(client);
-	
-	if(boss.GetBool("nopassive"))
-	{
-		if(boss.GetAbility("special_interval").IsMyPlugin())
-			boss.Remove("special_interval");
-	}
-}
-
-public void OnLibraryAdded(const char[] name)
-{
-	Attrib_LibraryAdded(name);
-	Subplugin_LibraryAdded(name);
-	TF2Tools_LibraryAdded(name);
-	TF2U_LibraryAdded(name);
-	TFED_LibraryAdded(name);
-	VScript_LibraryAdded(name);
-}
-
-public void OnLibraryRemoved(const char[] name)
-{
-	Attrib_LibraryRemoved(name);
-	Subplugin_LibraryRemoved(name);
-	TF2Tools_LibraryRemoved(name);
-	TF2U_LibraryRemoved(name);
-	TFED_LibraryRemoved(name);
-	VScript_LibraryRemoved(name);
-}
-
-public void OnClientPutInServer(int client)
-{
-}
-
-public void OnClientDisconnect(int client)
-{
-}
-
-public Action OnPlayerRunCmd(int client, int &buttons)
-{
-	return Plugin_Continue;
-}
-
-public void OnPlayerRunCmdPost(int client, int buttons)
-{
-}
-
-public void OnEntityCreated(int entity, const char[] classname)
+void Robots_EntityCreated(int entity, const char[] classname)
 {
 	if(TeleporterList)
 	{
@@ -652,44 +330,33 @@ public void OnEntityCreated(int entity, const char[] classname)
 	}
 }
 
-public void TF2_OnConditionRemoved(int client, TFCond condition)
+void Robots_ConditionRemoved(int client, TFCond condition)
 {
-	switch(condition)
+	if(condition == TFCond_DisguisedAsDispenser)
 	{
-		case TFCond_DisguisedAsDispenser:
+		if(TeleporterList && FF2R_GetClientMinion(client) && !FF2R_GetBossData(client))
 		{
-			if(TeleporterList && FF2R_GetClientMinion(client) && !FF2R_GetBossData(client))
+			int length = TeleporterList.Length;
+			if(length > 0)
 			{
-				int length = TeleporterList.Length;
-				if(length > 0)
-				{
-					int entity = TeleporterList.Get(GetURandomInt() % length);
-					
-					float pos[3];
-					GetEntPropVector(entity, Prop_Data, "m_vecOrigin", pos);
-					pos[2] += 8.0;
-					TeleportEntity(client, pos);
-					SetEntProp(client, Prop_Send, "m_bDucked", 1);
-					SetEntityFlags(client, GetEntityFlags(client)|FL_DUCKING);
+				int entity = TeleporterList.Get(GetURandomInt() % length);
+				
+				float pos[3];
+				GetEntPropVector(entity, Prop_Data, "m_vecOrigin", pos);
+				pos[2] += 8.0;
+				TeleportEntity(client, pos);
+				SetEntProp(client, Prop_Send, "m_bDucked", 1);
+				SetEntityFlags(client, GetEntityFlags(client)|FL_DUCKING);
 
-					TF2Tools_RemoveCondition(client, TFCond_MegaHeal);
-					TF2Tools_RemoveCondition(client, TFCond_UberchargedOnTakeDamage);
-					EmitGameSoundToClient(client, "MVM.Robot_Teleporter_Deliver");
-				}
-			}
-		}
-		case TFCond_PreventDeath:
-		{
-			BossData boss = FF2R_GetBossData(client);
-			if(boss.GetAbility("rage_sentry_buster").IsMyPlugin())
-			{
-				DoSentryBuster(client);
+				TF2Tools_RemoveCondition(client, TFCond_MegaHeal);
+				TF2Tools_RemoveCondition(client, TFCond_UberchargedOnTakeDamage);
+				EmitGameSoundToClient(client, "MVM.Robot_Teleporter_Deliver");
 			}
 		}
 	}
 }
 
-Action OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
+static Action OnRobotDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int userid = event.GetInt("userid");
 	int victim = GetClientOfUserId(userid);
@@ -801,7 +468,7 @@ Action OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	return Plugin_Continue;
 }
 
-void OnInventoryApplication(Event event, const char[] name, bool dontBroadcast)
+static void OnInventoryApplication(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if(client)
@@ -811,7 +478,7 @@ void OnInventoryApplication(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
-Action OnFlagEvent(Event event, const char[] name, bool dontBroadcast)
+static Action OnFlagEvent(Event event, const char[] name, bool dontBroadcast)
 {
 	if(IsValidEntity(BombRef))
 	{
@@ -822,18 +489,13 @@ Action OnFlagEvent(Event event, const char[] name, bool dontBroadcast)
 	return Plugin_Continue;
 }
 
-void OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
+static void OnRobotRoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
 	delete TeleporterList;
 
 	for(int i; i < sizeof(AnnouncedBefore); i++)
 	{
 		AnnouncedBefore[i] = false;
-	}
-
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		delete IntervalTimer[client];
 	}
 
 	for(int i; i < sizeof(BombEnabled); i++)
@@ -865,7 +527,7 @@ void OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
-Action OnNormalSHook(int clients[MAXPLAYERS], int &numClients, char sample[PLATFORM_MAX_PATH], int &entity, int &channel, float &volume, int &level, int &pitch, int &flags, char soundEntry[PLATFORM_MAX_PATH], int &seed)
+static Action OnRobotSound(int clients[MAXPLAYERS], int &numClients, char sample[PLATFORM_MAX_PATH], int &entity, int &channel, float &volume, int &level, int &pitch, int &flags, char soundEntry[PLATFORM_MAX_PATH], int &seed)
 {
 	if(entity > 0 && entity <= MaxClients)
 	{
@@ -891,7 +553,6 @@ Action OnNormalSHook(int clients[MAXPLAYERS], int &numClients, char sample[PLATF
 			
 			if(StrContains(sample, "mvm/", false) != -1)
 			{
-
 			}
 			else if(StrContains(sample, "vo/", false) != -1)
 			{
@@ -980,7 +641,7 @@ Action OnNormalSHook(int clients[MAXPLAYERS], int &numClients, char sample[PLATF
 	return Plugin_Continue;
 }
 
-Action OnTraceAttack(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &ammotype, int hitbox, int hitgroup)
+static Action OnTraceAttack(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &ammotype, int hitbox, int hitgroup)
 {
 	if(attacker > 0 && attacker <= MaxClients && GetClientTeam(victim) == GetClientTeam(attacker) && !CvarFriendlyFire.BoolValue)
 	{
@@ -1043,7 +704,7 @@ Action OnTraceAttack(int victim, int &attacker, int &inflictor, float &damage, i
 	return Plugin_Continue;
 }
 
-void OnCapEnabled(const char[] output, int caller, int activator, float delay)
+static void OnCapEnabled(const char[] output, int caller, int activator, float delay)
 {
 	UnhookEntityOutput("tf_logic_arena", "OnCapEnabled", OnCapEnabled);
 	if(BombEnabled[0] || BombEnabled[1] || BombEnabled[2] || BombEnabled[3])
@@ -1136,7 +797,7 @@ void OnCapEnabled(const char[] output, int caller, int activator, float delay)
 	}
 }
 
-void OnBombPickup(const char[] output, int caller, int activator, float delay)
+static void OnBombPickup(const char[] output, int caller, int activator, float delay)
 {
 	delete BombTimer;
 	BombTimer = CreateTimer(1.0, Timer_BombThink, _, TIMER_REPEAT);
@@ -1164,7 +825,7 @@ void OnBombPickup(const char[] output, int caller, int activator, float delay)
 	}
 }
 
-void OnBombDropped(const char[] output, int caller, int activator, float delay)
+static void OnBombDropped(const char[] output, int caller, int activator, float delay)
 {
 	delete BombTimer;
 	BombCarrier = 0;
@@ -1180,7 +841,7 @@ void OnBombDropped(const char[] output, int caller, int activator, float delay)
 	}
 }
 
-void OnBombReturn(const char[] output, int caller, int activator, float delay)
+static void OnBombReturn(const char[] output, int caller, int activator, float delay)
 {
 	delete BombTimer;
 	BombCarrier = 0;
@@ -1192,7 +853,7 @@ void OnBombReturn(const char[] output, int caller, int activator, float delay)
 	ReactConceptEnemy(GetClientTeam(activator), "TLK_MVM_BOMB_DROPPED");
 }
 
-Action OnBombTouch(int entity, int client)
+static Action OnBombTouch(int entity, int client)
 {
 	if(client > 0 && client <= MaxClients)
 	{
@@ -1204,7 +865,7 @@ Action OnBombTouch(int entity, int client)
 	return Plugin_Continue;
 }
 
-Action Timer_BombThink(Handle timer)
+static Action Timer_BombThink(Handle timer)
 {
 	if(!IsValidEntity(BombRef) || !BombCarrier)
 	{
@@ -1262,7 +923,7 @@ Action Timer_BombThink(Handle timer)
 	return Plugin_Continue;
 }
 
-Action OnPointTouch(int entity, int client)
+static Action OnPointTouch(int entity, int client)
 {
 	if(client > 0 && client <= MaxClients)
 	{
@@ -1280,18 +941,18 @@ Action OnPointTouch(int entity, int client)
 	return Plugin_Continue;
 }
 
-void OnPointStartCap(const char[] output, int caller, int activator, float delay)
+static void OnPointStartCap(const char[] output, int caller, int activator, float delay)
 {
 	PointsCapping++;
 	RequestAnnouncement(Announce_BombNearby);
 }
 
-void OnPointBreakCap(const char[] output, int caller, int activator, float delay)
+static void OnPointBreakCap(const char[] output, int caller, int activator, float delay)
 {
 	PointsCapping--;
 }
 
-void StopRobotSound(int client)
+static void StopRobotSound(int client)
 {
 	delete RobotRemoveTimer[client];
 	RobotRemoveTimer[client] = CreateTimer(0.1, StopRobotSoundTimer, client);
@@ -1303,7 +964,7 @@ void StopRobotSound(int client)
 	}
 }
 
-Action StopRobotSoundTimer(Handle timer, int client)
+static Action StopRobotSoundTimer(Handle timer, int client)
 {
 	SDKUnhook(client, SDKHook_TraceAttack, OnTraceAttack);
 	RobotSounds[client] = 0;
@@ -1312,46 +973,7 @@ Action StopRobotSoundTimer(Handle timer, int client)
 	return Plugin_Continue;
 }
 
-Action Interval_Timer(Handle timer, int client)
-{
-	AbilityData ability = FF2R_GetBossData(client).GetAbility("special_interval");
-	if(ability)
-	{
-		if(IsPlayerAlive(client))
-		{
-			if(ability.GetBool("rand"))
-			{
-				int high = ability.GetInt("high", ability.GetInt("low"));
-				int low = ability.GetInt("low", high);
-				int slot = GetRandomInt(low, high);
-				FF2R_DoBossSlot(client, slot);
-			}
-			else
-			{
-				int slot = ability.GetInt("high", ability.GetInt("low"));
-				FF2R_DoBossSlot(client, ability.GetInt("low", slot), slot);
-			}
-		}
-
-		int players;
-		for(int i; i < TFTeam_MAX; i++)
-		{
-			players += PlayersAlive[i];
-		}
-		
-		float mintime, maxtime;
-		GetMinMaxFromFormula(mintime, maxtime, ability, "time", players, "0.2");
-		IntervalTimer[client] = CreateTimer(GetRandomFloat(mintime, maxtime), Interval_Timer, client);
-	}
-	else
-	{
-		IntervalTimer[client] = null;
-	}
-
-	return Plugin_Continue;
-}
-
-void OnTeleporterSpawn(int building)
+static void OnTeleporterSpawn(int building)
 {
 	if(TeleporterList)
 	{
@@ -1374,7 +996,7 @@ void OnTeleporterSpawn(int building)
 	}
 }
 
-Action Timer_ParticleWait(Handle timer, DataPack pack)
+static Action Timer_ParticleWait(Handle timer, DataPack pack)
 {
 	pack.Reset();
 	int ref = pack.ReadCell();
@@ -1410,7 +1032,7 @@ Action Timer_ParticleWait(Handle timer, DataPack pack)
 	return Plugin_Stop;
 }
 
-Action Timer_ParticleActive(Handle timer, DataPack pack)
+static Action Timer_ParticleActive(Handle timer, DataPack pack)
 {
 	pack.Reset();
 	int ref = pack.ReadCell();
@@ -1438,7 +1060,7 @@ Action Timer_ParticleActive(Handle timer, DataPack pack)
 	return Plugin_Stop;
 }
 
-Action Timer_ParticleRespawn(Handle timer, int ref)
+static Action Timer_ParticleRespawn(Handle timer, int ref)
 {
 	int particle = EntRefToEntIndex(ref);
 	if(particle != -1)
@@ -1452,77 +1074,7 @@ Action Timer_ParticleRespawn(Handle timer, int ref)
 	return Plugin_Stop;
 }
 
-void DoSentryBuster(int client)
-{
-	if(!IsInvuln(client))
-	{
-		TF2Tools_AddCondition(client, TFCond_UberchargedOnTakeDamage, 10.0);
-		TF2Tools_AddCondition(client, TFCond_HalloweenKartNoTurn, 15.0);
-
-		SetEntityHealth(client, 1);
-		SDKHook(client, SDKHook_PreThink, SentryBusterDelay);
-	}
-}
-
-void SentryBusterDelay(int client)
-{
-	if(GetEntPropEnt(client, Prop_Send, "m_hGroundEntity") == -1)
-		return;
-
-	SDKUnhook(client, SDKHook_PreThink, SentryBusterDelay);
-
-	EmitGameSoundToAll("MVM.SentryBusterSpin", client);
-	SetEntityMoveType(client, MOVETYPE_NONE);
-	FakeClientCommand(client, "taunt");
-	CreateTimer(2.1, SentryBusterExplode, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-}
-
-Action SentryBusterExplode(Handle timer, int userid)
-{
-	int client = GetClientOfUserId(userid);
-	if(client)
-	{
-		SetEntityMoveType(client, MOVETYPE_WALK);
-
-		float pos[3];
-		GetClientAbsOrigin(client, pos);
-
-		AbilityData ability = FF2R_GetBossData(client).GetAbility("rage_sentry_buster");
-
-		EmitGameSoundToAll("MVM.SentryBusterExplode", SOUND_FROM_WORLD, .origin = pos);
-		
-		int entity = CreateEntityByName("env_explosion");
-		if(entity != -1)
-		{
-			DispatchKeyValueFloat(entity, "DamageForce", ability.GetFloat("force", 200.0));
-			DispatchKeyValueInt(entity, "iMagnitude", ability.GetInt("magnitude", 750));
-			DispatchKeyValueInt(entity, "iRadiusOverride", ability.GetInt("radius", 300));
-			SetEntPropEnt(entity, Prop_Data, "m_hOwnerEntity", client);
-			DispatchSpawn(entity);
-			TeleportEntity(entity, pos, NULL_VECTOR, NULL_VECTOR);
-			AcceptEntityInput(entity, "Explode");
-			AcceptEntityInput(entity, "Kill");
-
-			TE_Particle("fluidSmokeExpl_ring_mvm", pos);
-			ForcePlayerSuicide(client);
-			RequestFrame(RemoveRagdollFrame, userid);
-		}
-	}
-	return Plugin_Continue;
-}
-
-void RemoveRagdollFrame(int userid)
-{
-	int client = GetClientOfUserId(userid);
-	if(client)
-	{
-		int ragdoll = GetEntPropEnt(client, Prop_Send, "m_hRagdoll");
-		if(ragdoll != -1)
-			AcceptEntityInput(ragdoll, "Kill");
-	}
-}
-
-void RequestAnnouncement(int sound, float delay = 0.2, bool override = false)
+static void RequestAnnouncement(int sound, float delay = 0.2, bool override = false)
 {
 	if(TheAnnouncer == -1)
 		return;
@@ -1542,7 +1094,7 @@ void RequestAnnouncement(int sound, float delay = 0.2, bool override = false)
 	AnnounceList.Push(sound);
 }
 
-Action AnnounceDelay(Handle timer)
+static Action AnnounceDelay(Handle timer)
 {
 	AnnounceTimer = null;
 
@@ -1682,37 +1234,7 @@ Action AnnounceDelay(Handle timer)
 	return Plugin_Continue;
 }
 
-void GetMinMaxFromFormula(float &minn, float &maxx, ConfigData cfg, const char[] key, int players, const char[] defaul = NULL_STRING)
-{
-	static char key2[64], buffer1[512], buffer2[512];
-
-	Format(key2, sizeof(key2), "min%s", key);
-	cfg.GetString(key2, buffer1, sizeof(buffer1), ";");
-
-	Format(key2, sizeof(key2), "max%s", key);
-	cfg.GetString(key2, buffer2, sizeof(buffer2), ";");
-
-	if(buffer1[0] == ';')
-	{
-		if(buffer2[0] == ';')
-			strcopy(buffer2, sizeof(buffer2), defaul);
-		
-		maxx = ParseExpr(buffer2, Formula_BasicValue, players);
-		minn = maxx;
-	}
-	else if(buffer2[0] == ';')
-	{
-		minn = ParseExpr(buffer1, Formula_BasicValue, players);
-		maxx = minn;
-	}
-	else
-	{
-		minn = ParseExpr(buffer1, Formula_BasicValue, players);
-		maxx = ParseExpr(buffer2, Formula_BasicValue, players);
-	}
-}
-
-float GetBossCharge(ConfigData cfg, const char[] slot, float defaul = 0.0)
+static float GetBossCharge(ConfigData cfg, const char[] slot, float defaul = 0.0)
 {
 	int length = strlen(slot)+7;
 	char[] buffer = new char[length];
@@ -1720,7 +1242,7 @@ float GetBossCharge(ConfigData cfg, const char[] slot, float defaul = 0.0)
 	return cfg.GetFloat(buffer, defaul);
 }
 
-void SetBossCharge(ConfigData cfg, const char[] slot, float amount)
+static void SetBossCharge(ConfigData cfg, const char[] slot, float amount)
 {
 	int length = strlen(slot)+7;
 	char[] buffer = new char[length];
@@ -1728,7 +1250,7 @@ void SetBossCharge(ConfigData cfg, const char[] slot, float amount)
 	cfg.SetFloat(buffer, amount);
 }
 
-bool GetBossNameCfg(ConfigData cfg, char[] buffer, int length, int lang = -1, const char[] string = "name")
+static bool GetBossNameCfg(ConfigData cfg, char[] buffer, int length, int lang = -1, const char[] string = "name")
 {
 	if(lang != -1)
 	{
@@ -1745,7 +1267,7 @@ bool GetBossNameCfg(ConfigData cfg, char[] buffer, int length, int lang = -1, co
 	return view_as<bool>(buffer[0]);
 }
 
-float Fabs(float value)
+static float Fabs(float value)
 {
 	if(value < 0.0)
 		return -value;
@@ -1753,91 +1275,7 @@ float Fabs(float value)
 	return value;
 }
 
-bool IsInvuln(int client)
-{
-	return (TF2_IsPlayerInCondition(client, TFCond_Ubercharged) ||
-		TF2_IsPlayerInCondition(client, TFCond_UberchargedCanteen) ||
-		TF2_IsPlayerInCondition(client, TFCond_UberchargedHidden) ||
-		TF2_IsPlayerInCondition(client, TFCond_UberchargedOnTakeDamage) ||
-		TF2_IsPlayerInCondition(client, TFCond_Bonked) ||
-		TF2_IsPlayerInCondition(client, TFCond_HalloweenGhostMode) ||
-		!GetEntProp(client, Prop_Data, "m_takedamage"));
-}
-
-int TF2_GetClassnameSlot(const char[] classname, bool econ = false)
-{
-	if(StrContains(classname, "tf_weapon_"))
-	{
-		return -1;
-	}
-	else if(!StrContains(classname, "tf_weapon_scattergun") ||
-	  !StrContains(classname, "tf_weapon_handgun_scout_primary") ||
-	  !StrContains(classname, "tf_weapon_soda_popper") ||
-	  !StrContains(classname, "tf_weapon_pep_brawler_blaster") ||
-	  !StrContains(classname, "tf_weapon_rocketlauncher") ||
-	  !StrContains(classname, "tf_weapon_particle_cannon") ||
-	  !StrContains(classname, "tf_weapon_flamethrower") ||
-	  !StrContains(classname, "tf_weapon_grenadelauncher") ||
-	  !StrContains(classname, "tf_weapon_cannon") ||
-	  !StrContains(classname, "tf_weapon_minigun") ||
-	  !StrContains(classname, "tf_weapon_shotgun_primary") ||
-	  !StrContains(classname, "tf_weapon_sentry_revenge") ||
-	  !StrContains(classname, "tf_weapon_drg_pomson") ||
-	  !StrContains(classname, "tf_weapon_shotgun_building_rescue") ||
-	  !StrContains(classname, "tf_weapon_syringegun_medic") ||
-	  !StrContains(classname, "tf_weapon_crossbow") ||
-	  !StrContains(classname, "tf_weapon_sniperrifle") ||
-	  !StrContains(classname, "tf_weapon_compound_bow"))
-	{
-		return TFWeaponSlot_Primary;
-	}
-	else if(!StrContains(classname, "tf_weapon_pistol") ||
-	  !StrContains(classname, "tf_weapon_lunchbox") ||
-	  !StrContains(classname, "tf_weapon_jar") ||
-	  !StrContains(classname, "tf_weapon_handgun_scout_secondary") ||
-	  !StrContains(classname, "tf_weapon_cleaver") ||
-	  !StrContains(classname, "tf_weapon_shotgun") ||
-	  !StrContains(classname, "tf_weapon_buff_item") ||
-	  !StrContains(classname, "tf_weapon_raygun") ||
-	  !StrContains(classname, "tf_weapon_flaregun") ||
-	  !StrContains(classname, "tf_weapon_rocketpack") ||
-	  !StrContains(classname, "tf_weapon_pipebomblauncher") ||
-	  !StrContains(classname, "tf_weapon_laser_pointer") ||
-	  !StrContains(classname, "tf_weapon_mechanical_arm") ||
-	  !StrContains(classname, "tf_weapon_medigun") ||
-	  !StrContains(classname, "tf_weapon_smg") ||
-	  !StrContains(classname, "tf_weapon_charged_smg"))
-	{
-		return TFWeaponSlot_Secondary;
-	}
-	else if(!StrContains(classname, "tf_weapon_r"))	// Revolver
-	{
-		return econ ? TFWeaponSlot_Secondary : TFWeaponSlot_Primary;
-	}
-	else if(!StrContains(classname, "tf_weapon_sa"))	// Sapper
-	{
-		return econ ? TFWeaponSlot_Building : TFWeaponSlot_Secondary;
-	}
-	else if(!StrContains(classname, "tf_weapon_i") || !StrContains(classname, "tf_weapon_pda_engineer_d"))	// Invis & Destory PDA
-	{
-		return econ ? TFWeaponSlot_Item1 : TFWeaponSlot_Building;
-	}
-	else if(!StrContains(classname, "tf_weapon_p"))	// Disguise Kit & Build PDA
-	{
-		return econ ? TFWeaponSlot_PDA : TFWeaponSlot_Grenade;
-	}
-	else if(!StrContains(classname, "tf_weapon_bu"))	// Builder Box
-	{
-		return econ ? TFWeaponSlot_Building : TFWeaponSlot_PDA;
-	}
-	else if(!StrContains(classname, "tf_weapon_sp"))	 // Spellbook
-	{
-		return TFWeaponSlot_Item1;
-	}
-	return TFWeaponSlot_Melee;
-}
-
-void ShowGameText(int client, const char[] icon = "leaderboard_streak", int color = 0, const char[] buffer, any ...)
+static void ShowGameText(int client, const char[] icon = "leaderboard_streak", int color = 0, const char[] buffer, any ...)
 {
 	BfWrite bf;
 	if(client)
@@ -1862,12 +1300,10 @@ void ShowGameText(int client, const char[] icon = "leaderboard_streak", int colo
 	}
 }
 
-void SetControlPoint(bool enable)
+static void SetControlPoint(bool enable)
 {
 	if(enable)
 	{
-		Debug("Unlocked Control Point");
-		
 		int entity = MaxClients + 1;
 		while((entity = FindEntityByClassname(entity, "team_control_point")) != -1)
 		{
@@ -1878,8 +1314,6 @@ void SetControlPoint(bool enable)
 	}
 	else
 	{
-		Debug("Locked Control Point");
-		
 		int entity = MaxClients + 1;
 		while((entity = FindEntityByClassname(entity, "team_control_point")) != -1)
 		{
@@ -1890,7 +1324,7 @@ void SetControlPoint(bool enable)
 	}
 }
 
-void ReactConcept(int client, const char[] string)
+static void ReactConcept(int client, const char[] string)
 {
 	SetVariantString("IsMvMDefender:1");
 	AcceptEntityInput(client, "AddContext");
@@ -1899,7 +1333,7 @@ void ReactConcept(int client, const char[] string)
 	AcceptEntityInput(client, "ClearContext");
 }
 
-void ReactConceptEnemy(int notTeam, const char[] string)
+static void ReactConceptEnemy(int notTeam, const char[] string)
 {
 	for(int target = 1; target <= MaxClients; target++)
 	{
@@ -1910,128 +1344,7 @@ void ReactConceptEnemy(int notTeam, const char[] string)
 	}
 }
 
-void SDKCall_EquipWearable(int client, int entity)
-{
-	if(SDKEquipWearable)
-	{
-		SDKCall(SDKEquipWearable, client, entity);
-	}
-	else
-	{
-		RemoveEntity(entity);
-	}
-}
-
-stock int SDKCall_GetMaxHealth(int client)
-{
-	return client;
-}
-
-bool TF2_GetItem(int client, int &weapon, int &pos)
-{
-	static int maxWeapons;
-	if(!maxWeapons)
-		maxWeapons = GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons");
-	
-	if(pos < 0)
-		pos = 0;
-	
-	while(pos < maxWeapons)
-	{
-		weapon = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", pos);
-		pos++;
-		
-		if(weapon != -1)
-		{
-			if(GetEntProp(weapon, Prop_Send, "m_bDisguiseWeapon"))
-				continue;
-			
-			return true;
-		}
-	}
-	return false;
-}
-
-void TE_Particle(const char[] Name, float origin[3]=NULL_VECTOR, float start[3]=NULL_VECTOR, float angles[3]=NULL_VECTOR, int entindex=-1, int attachtype=-1, int attachpoint=-1, bool resetParticles=true, int customcolors=0, float color1[3]=NULL_VECTOR, float color2[3]=NULL_VECTOR, int controlpoint=-1, int controlpointattachment=-1, float controlpointoffset[3]=NULL_VECTOR, float delay=0.0)
-{
-	// find string table
-	int tblidx = FindStringTable("ParticleEffectNames");
-	if(tblidx == INVALID_STRING_TABLE)
-	{
-		LogError("Could not find string table: ParticleEffectNames");
-		return;
-	}
-
-	// find particle index
-	static char tmp[256];
-	int count = GetStringTableNumStrings(tblidx);
-	int stridx = INVALID_STRING_INDEX;
-	for(int i; i<count; i++)
-	{
-		ReadStringTable(tblidx, i, tmp, sizeof(tmp));
-		if(StrEqual(tmp, Name, false))
-		{
-			stridx = i;
-			break;
-		}
-	}
-
-	if(stridx == INVALID_STRING_INDEX)
-	{
-		LogError("Could not find particle: %s", Name);
-		return;
-	}
-	
-	TE_Start("TFParticleEffect");
-	TE_WriteFloat("m_vecOrigin[0]", origin[0]);
-	TE_WriteFloat("m_vecOrigin[1]", origin[1]);
-	TE_WriteFloat("m_vecOrigin[2]", origin[2]);
-	TE_WriteFloat("m_vecStart[0]", start[0]);
-	TE_WriteFloat("m_vecStart[1]", start[1]);
-	TE_WriteFloat("m_vecStart[2]", start[2]);
-	TE_WriteVector("m_vecAngles", angles);
-	TE_WriteNum("m_iParticleSystemIndex", stridx);
-
-	if(entindex != -1)
-		TE_WriteNum("entindex", entindex);
-
-	if(attachtype != -1)
-		TE_WriteNum("m_iAttachType", attachtype);
-
-	if(attachpoint != -1)
-		TE_WriteNum("m_iAttachmentPointIndex", attachpoint);
-
-	TE_WriteNum("m_bResetParticles", resetParticles ? 1:0);
-	if(customcolors)
-	{
-		TE_WriteNum("m_bCustomColors", customcolors);
-		TE_WriteVector("m_CustomColors.m_vecColor1", color1);
-		if(customcolors == 2)
-			TE_WriteVector("m_CustomColors.m_vecColor2", color2);
-	}
-
-	if(controlpoint != -1)
-	{
-		TE_WriteNum("m_bControlPoint1", controlpoint);
-		if(controlpointattachment != -1)
-		{
-			TE_WriteNum("m_ControlPoint1.m_eParticleAttachment", controlpointattachment);
-			TE_WriteFloat("m_ControlPoint1.m_vecOffset[0]", controlpointoffset[0]);
-			TE_WriteFloat("m_ControlPoint1.m_vecOffset[1]", controlpointoffset[1]);
-			TE_WriteFloat("m_ControlPoint1.m_vecOffset[2]", controlpointoffset[2]);
-		}
-	}
-
-	TE_SendToAll(delay);
-}
-
-void Formula_BasicValue(const char[] var_name, int var_name_len, float &f, any data)
-{
-	if(CharToLower(var_name[0]) == 'n' || CharToLower(var_name[0]) == 'x')
-		f = data;
-}
-
-void FPrintToChatEx(int client, int author, const char[] message, any ...)
+static void FPrintToChatEx(int client, int author, const char[] message, any ...)
 {
 	CCheckTrie();
 	char buffer[MAX_BUFFER_LENGTH], buffer2[MAX_BUFFER_LENGTH];
@@ -2040,15 +1353,4 @@ void FPrintToChatEx(int client, int author, const char[] message, any ...)
 	VFormat(buffer2, sizeof(buffer2), buffer, 4);
 	CReplaceColorCodes(buffer2, author);
 	CSendMessage(client, buffer2, author);
-}
-
-stock void Debug(const char[] buffer, any ...)
-{
-	if(CvarDebug.BoolValue)
-	{
-		char message[192];
-		VFormat(message, sizeof(message), buffer, 2);
-		PrintToChatAll("[FF2 DEBUG] %s", message);
-		PrintToServer("[FF2 DEBUG] %s", message);
-	}
 }

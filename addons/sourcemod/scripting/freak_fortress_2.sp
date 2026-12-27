@@ -179,6 +179,7 @@ Handle ThisPlugin;
 #include "freak_fortress_2/core/gamemode.sp"
 #include "freak_fortress_2/core/goomba.sp"
 #include "freak_fortress_2/core/menu.sp"
+#include "freak_fortress_2/core/moved.sp"
 #include "freak_fortress_2/core/music.sp"
 #include "freak_fortress_2/core/natives.sp"
 #include "freak_fortress_2/core/natives_old.sp"

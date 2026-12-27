@@ -109,6 +109,43 @@
 		"nomana"	"0"
 		"nomenu"	"0"
 	}
+
+	"rage_ability_management"	// Gives a list of spells that cost rage and activate slots
+	{
+		"slot"		"0"			// Ability slot, if 0, will override "ragemode" and "ragemin" values
+		"altfire"	"false"		// Can use alt-fire to activate/cycle abilities
+		"reload"	"true"		// Can use reload to activate/cycle abilities
+		"special"	"true"		// Can use special attack to activate/cycle abilities
+		"cycler"	"false"		// Force to use a cycler regardless of other factors
+		
+		"spells"	// Spells to choose from
+		{
+			"0"	// Sorted in number and ABC order
+			{
+				"name"		"RAGE"				// Name. Can use "name_en", etc. Uses the section name if left blank
+				"desc"		"Use your magic"	// Description. Can use "desc_en", etc.
+				"delay"		"10.0"				// Initial cooldown
+				"cooldown"	"30.0"				// Cooldown on use
+				"cost"		"100.0"				// RAGE cost to use
+				"consume"	"true"				// Consumes RAGE on use
+				"flags"		"3"			// Casting flags
+				// 1: Magic (Sapper effect prevents casting)
+				// 2: Mind (Stun effects DOESN'T prevent casting)
+				// 4: Summon (Requires a dead summonable player to cast)
+				// 8: Partner (Requires a teammate boss alive to cast)
+				// 16: Last Life (Requires a single life left to cast)
+				// 32: Grounded (Requires being on the ground to cast)
+				
+				"cast_low"	"8"	// Lowest slot to activate on cast. Uses "cast_high" if left blank
+				"cast_high"	"8"	// Highest slot to activate on cast. Uses "cast_low" if left blank
+				
+				"nocast_low"	"9"	// Lowest slot to activate when unable to cast. Uses "nocast_high" if left blank
+				"nocast_high"	"9"	// Highest slot to activate when unable to cast. Uses "nocast_low" if left blank
+			}
+		}
+		
+		"plugin_name"	"ff2r_spellmenu_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -159,6 +196,8 @@ Handle HudSync;
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
 
+#include "freak_fortress_2/abilities/ability_list.sp"
+
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Rewrite - Spell Menu Abilities",
@@ -193,6 +232,7 @@ public void OnPluginStart()
 	
 	AddCommandListener(OnVoiceMenu, "voicemenu");
 	HudSync = CreateHudSynchronizer();
+	AbilityList_PluginStart();
 	
 	Subplugin_PluginStart();
 	TF2Tools_PluginStart();
@@ -225,6 +265,8 @@ public void OnLibraryRemoved(const char[] name)
 
 public void FF2R_OnBossCreated(int client, BossData boss, bool setup)
 {
+	AbilityList_BossCreated(client, boss, setup);
+	
 	if((!setup || FF2R_GetGamemodeType() != 2) && !MenuTimer[client])
 	{
 		AbilityData ability = boss.GetAbility(ABILITY_NAME);
@@ -365,6 +407,8 @@ float SetFloatFromFormula(ConfigData cfg, const char[] key, int players, const c
 
 public void FF2R_OnBossRemoved(int client)
 {
+	AbilityList_BossRemoved(client);
+	
 	if(MenuTimer[client])
 	{
 		KillTimer(MenuTimer[client]);
@@ -388,6 +432,12 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
+	if(!StrContains(ability, "rage_ability_management", false))
+	{
+		AbilityList_Rage(client, cfg);
+		return;
+	}
+	
 	if(!StrContains(ability, "rage_menu_mode", false))
 	{
 		Rage_MenuMode(client, cfg);
@@ -406,6 +456,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 
 public void FF2R_OnAliveChanged(const int alive[4], const int total[4])
 {
+	AbilityList_AliveChanged(alive);
+	
 	for(int i; i < 4; i++)
 	{
 		PlayersAlive[i] = alive[i];
@@ -415,6 +467,8 @@ public void FF2R_OnAliveChanged(const int alive[4], const int total[4])
 public void FF2R_OnBossModifier(int client, ConfigData cfg)
 {
 	BossData boss = FF2R_GetBossData(client);
+	
+	AbilityList_BossModifier(boss);
 	
 	if(boss.GetBool("nomenu"))
 	{
@@ -1104,8 +1158,17 @@ bool InMode(int client, ConfigData spell)
 	return false;
 }
 
+public Action OnClientCommandKeyValues(int client, KeyValues kv)
+{
+	char command[64];
+	kv.GetSectionName(command, sizeof(command));
+	return AbilityList_CommandKeyValues(client, command) ? Plugin_Handled : Plugin_Continue;
+}
+
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
+	AbilityList_RunCmdPost(client, buttons);
+	
 	if(!Enabled || !MenuTimer[client] || SetupMode[client])
 		return;
 	

@@ -1,0 +1,137 @@
+/*
+	"special_interval": activates slots again and again, with a random time in between
+
+	Goes in a plugin that has formula_parser.sp
+
+	void Interval_BossCreated(int client, BossData boss, bool setup)
+	void Interval_BossRemoved(int client)
+	void Interval_BossModifier(BossData boss)
+	void Interval_AliveChanged(const int[] alive, int teams)
+	void Interval_RoundEnd()
+*/
+
+#pragma semicolon 1
+#pragma newdecls required
+
+static Handle IntervalTimer[MAXTF2PLAYERS];
+static int IntervalAlive[TFTeam_MAXLimit];
+
+void Interval_BossCreated(int client, BossData boss, bool setup)
+{
+	if(setup || IntervalTimer[client])
+		return;
+	
+	AbilityData ability = boss.GetAbility("special_interval");
+	if(ability.IsMyPlugin())
+		StartInterval(client, ability);
+}
+
+void Interval_BossRemoved(int client)
+{
+	delete IntervalTimer[client];
+}
+
+void Interval_BossModifier(BossData boss)
+{
+	if(boss.GetBool("nopassive"))
+	{
+		if(boss.GetAbility("special_interval").IsMyPlugin())
+			boss.Remove("special_interval");
+	}
+}
+
+void Interval_AliveChanged(const int[] alive, int teams)
+{
+	for(int i; i < teams && i < sizeof(IntervalAlive); i++)
+	{
+		IntervalAlive[i] = alive[i];
+	}
+}
+
+void Interval_RoundEnd()
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		delete IntervalTimer[client];
+	}
+}
+
+static void StartInterval(int client, AbilityData ability)
+{
+	int players;
+	for(int i; i < TFTeam_MAX; i++)
+	{
+		players += IntervalAlive[i];
+	}
+	
+	float mintime, maxtime;
+	GetMinMaxFromFormula(mintime, maxtime, ability, "time", players, "0.2");
+	IntervalTimer[client] = CreateTimer(GetRandomFloat(mintime, maxtime), Interval_Timer, client);
+}
+
+static Action Interval_Timer(Handle timer, int client)
+{
+	AbilityData ability = FF2R_GetBossData(client).GetAbility("special_interval");
+	if(ability)
+	{
+		if(IsPlayerAlive(client))
+		{
+			if(ability.GetBool("rand"))
+			{
+				int high = ability.GetInt("high", ability.GetInt("low"));
+				int low = ability.GetInt("low", high);
+				int slot = GetRandomInt(low, high);
+				FF2R_DoBossSlot(client, slot);
+			}
+			else
+			{
+				int slot = ability.GetInt("high", ability.GetInt("low"));
+				FF2R_DoBossSlot(client, ability.GetInt("low", slot), slot);
+			}
+		}
+
+		StartInterval(client, ability);
+	}
+	else
+	{
+		IntervalTimer[client] = null;
+	}
+
+	return Plugin_Continue;
+}
+
+static void GetMinMaxFromFormula(float &minn, float &maxx, ConfigData cfg, const char[] key, int players, const char[] defaul = NULL_STRING)
+{
+	static char key2[64], buffer1[512], buffer2[512];
+
+	Format(key2, sizeof(key2), "min%s", key);
+	cfg.GetString(key2, buffer1, sizeof(buffer1), ";");
+
+	Format(key2, sizeof(key2), "max%s", key);
+	cfg.GetString(key2, buffer2, sizeof(buffer2), ";");
+
+	if(buffer1[0] == ';')
+	{
+		if(buffer2[0] == ';')
+			strcopy(buffer2, sizeof(buffer2), defaul);
+		
+		maxx = ParseExpr(buffer2, Formula_BasicValue, players);
+		minn = maxx;
+	}
+	else if(buffer2[0] == ';')
+	{
+		minn = ParseExpr(buffer1, Formula_BasicValue, players);
+		maxx = minn;
+	}
+	else
+	{
+		minn = ParseExpr(buffer1, Formula_BasicValue, players);
+		maxx = ParseExpr(buffer2, Formula_BasicValue, players);
+	}
+}
+
+static void Formula_BasicValue(const char[] var_name, int var_name_len, float &f, any data)
+{
+	if(CharToLower(var_name[0]) == 'n' || CharToLower(var_name[0]) == 'x')
+		f = data;
+}

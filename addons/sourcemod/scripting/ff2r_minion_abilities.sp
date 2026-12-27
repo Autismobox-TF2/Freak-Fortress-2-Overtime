@@ -130,12 +130,87 @@
 		
 		"plugin_name"		"ff2r_minion_abilities"
 	}
+
+	"special_robot"	// Gives the boss robot sounds
+	{
+		"giant"	"0"	// If to use giant sound variants (2 for Sentry Buster)
+		"vip"	"0"	// Announce their arrival (1 is Engineer, 2 is Spy, 3 is Sentry Buster, 4 is Boss Bot)
+
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+
+	"sound_mega_spawn"
+	{
+	}
+
+
+	"special_announcer"	// Plays the Mann vs. Machine announcer's lines
+	{
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+
+	"special_bomb_point"	// A bomb that can be carried to the control point
+	{
+		"minions"	"true"	// If only minions can pick up the bomb
+
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+
+	"sound_bomb_spawn"
+	{
+	}
+
+
+	"special_minion_master"	// Stuns minions when the boss dies
+	{
+		"stun on death"	"20.0"	// Time to stun team's minions on death
+		"boss refund"	"40.0"	// RAGE refund for killing a boss minion
+
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+
+	"special_mvm_teleporter"	// Minions spawn at the Engineer minion's teleporter
+	{
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+	"special_danmaku_waves"	// Players have to survive timed waves
+	{
+		"time"				"(15*w)+60"	// Time between waves, w being current wave ("Wave 1/5" = 0)
+		"maxwaves"			"5"			// Max number of waves, if over, boss loses
+		"resupply"			"true"		// Resupply bosses with danmaku souls on wave end
+		"revivewave"		"true"		// If to revive players on wave end
+		"revivemarkers"		"true"		// If to spawn revive markers
+		"reviveshared"		"n"			// Shared number of revives for all players
+		"revivepersonal"	"1"			// Max number of revives per player
+		
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+
+	"sound_danmaku_wave"
+	{
+		"misc/halloween/clock_tick.wav"			"tick"
+		"misc/halloween/strongman_bell_01.wav"	"end"
+	}
+
+
+	"sound_danmaku_killed"
+	{
+		"mvm/mvm_player_died.wav"	"revive"
+		"#music/mvm_lost_wave.wav"	"dead"
+	}
 */
 
 #include <sourcemod>
 #include <sdkhooks>
 #include <sdktools>
 #include <tf2_stocks>
+#include <morecolors>
 #include <cfgmap>
 #undef REQUIRE_EXTENSIONS
 #undef REQUIRE_PLUGIN
@@ -154,9 +229,15 @@
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/player_count.sp"
 #include "freak_fortress_2/subplugin.sp"
+#include "freak_fortress_2/te_particle.sp"
 #include "freak_fortress_2/tf2attributes.sp"
 #include "freak_fortress_2/tf2utils.sp"
 #include "freak_fortress_2/vscript.sp"
+
+native void FF2_SetClientGlow(int client, float add, float set=-1.0);
+
+#include "freak_fortress_2/abilities/danmaku_waves.sp"
+#include "freak_fortress_2/abilities/robots.sp"
 
 bool PlayerSuicide[MAXTF2PLAYERS];
 
@@ -201,11 +282,14 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	TF2U_PluginLoad();
+	MarkNativeAsOptional("FF2_SetClientGlow");
 	return APLRes_Success;
 }
 
 public void OnPluginStart()
 {
+	LoadTranslations("ff2_rewrite.phrases");
+	
 	HookEvent("player_death", OnPlayerKilled, EventHookMode_Pre);
 	HookEvent("player_upgradedobject", OnObjectUpgraded);
 	HookEvent("teamplay_round_win", OnRoundEnd, EventHookMode_PostNoCopy);
@@ -223,6 +307,8 @@ public void OnPluginStart()
 	Attrib_PluginStart();
 	TF2U_PluginStart();
 	VScript_PluginStart();
+	Robots_PluginStart();
+	DanmakuWaves_PluginStart();
 
 	for(int client = 1; client <= MaxClients; client++)
 	{
@@ -248,6 +334,8 @@ void FF2R_PluginLoaded()
 
 public void OnPluginEnd()
 {
+	DanmakuWaves_PluginEnd();
+	
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(CloneOwner[client] > 0 && IsClientInGame(client))
@@ -261,8 +349,15 @@ public void OnPluginEnd()
 	}
 }
 
+public void OnMapStart()
+{
+	Robots_MapStart();
+}
+
 public void OnMapEnd()
 {
+	Robots_MapEnd();
+	
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		SwitchedBy[client] = 0;
@@ -277,6 +372,7 @@ public void OnClientPutInServer(int client)
 
 public void OnClientDisconnect(int client)
 {
+	DanmakuWaves_Disconnect(client);
 	ForgetClone(client);
 	LivesUsed[client] = 0;
 	MarkersLeft[client] = 0;
@@ -295,6 +391,9 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	DanmakuWaves_BossCreated(client, cfg, setup);
+	Robots_BossCreated(client, cfg);
+	
 	AbilityData ability;
 
 	ability = cfg.GetAbility("special_rolling");
@@ -305,6 +404,9 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 
 public void FF2R_OnBossRemoved(int client)
 {
+	DanmakuWaves_BossRemoved(client);
+	Robots_BossRemoved(client);
+	
 	CloneRemoveCfg[client] = false;
 	KillClones(client);
 	
@@ -948,6 +1050,8 @@ Action OnSuicide(int client, const char[] command, int argc)
 
 public void FF2R_OnBossEquipped(int client, bool weapons)
 {
+	Robots_BossEquipped(client, FF2R_GetBossData(client), weapons);
+	
 	if(weapons && CloneRemoveCfg[client])
 		RequestFrame(RemoveCloneCfg, GetClientUserId(client));
 }
@@ -955,6 +1059,8 @@ public void FF2R_OnBossEquipped(int client, bool weapons)
 // Minions are hard to hurt until they move, or for 20 seconds at most
 public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float vel[3], const float angles[3])
 {
+	DanmakuWaves_RunCmdPost(client, buttons, vel);
+	
 	if(CloneIdle[client] && (buttons || vel[0] || vel[1] || vel[2]) && !TF2_IsPlayerInCondition(client, TFCond_HalloweenKartNoTurn))
 	{
 		TF2Tools_RemoveCondition(client, TFCond_DisguisedAsDispenser);
@@ -963,8 +1069,16 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 	}
 }
 
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	Robots_EntityCreated(entity, classname);
+}
+
 public void TF2_OnConditionRemoved(int client, TFCond cond)
 {
+	Robots_ConditionRemoved(client, cond);
+	DanmakuWaves_ConditionRemoved(client, cond);
+	
 	if(cond == TFCond_DisguisedAsDispenser)
 		CloneIdle[client] = false;
 }

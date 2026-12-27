@@ -585,6 +585,27 @@
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
+
+	"special_damage_multi"	// Changes the damage the boss deals
+	{
+		"players"	"2.0"	// Damage against players
+		"buildings"	"2.0"	// Damage against buildings
+		
+		"plugin_name"	"ff2r_attack_abilities"
+	}
+
+	"rage_sentry_buster"	// Explodes like a Sentry Buster
+	{
+		"slot"			"0"	// Ability slot
+		
+		"death"			"true"	// Use ability on death
+		"thirdperson"	"true"	// Spawn in thirdperson
+		"magnitude"		"750"	// Explosion magnitude
+		"radius"		"300"	// Explosion radius
+		"force"			"200.0"	// Explosion push force
+
+		"plugin_name"	"ff2r_attack_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -606,7 +627,10 @@
 #include "freak_fortress_2/aim.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
+#include "freak_fortress_2/te_particle.sp"
 #include "freak_fortress_2/tf2tools.sp"
+#include "freak_fortress_2/abilities/damage_multi.sp"
+#include "freak_fortress_2/abilities/sentry_buster.sp"
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 Handle HoldTimer[MAXTF2PLAYERS];
@@ -858,6 +882,8 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
+	DamageMulti_PluginStart();
+	
 	RocketList = new ArrayList(sizeof(Rocket));
 	BarrageList = new ArrayList(sizeof(Barrage));
 	BlastList = new ArrayList();
@@ -911,6 +937,8 @@ public void OnPluginEnd()
 
 public void OnMapStart()
 {
+	SentryBuster_MapStart();
+	
 	BeamSprite = PrecacheModel("materials/sprites/laserbeam.vmt");
 	LightningSprite = PrecacheModel("materials/sprites/lgtning.vmt");
 
@@ -959,6 +987,7 @@ public void OnClientPutInServer(int client)
 	SDKHook(client, SDKHook_OnTakeDamagePost, PlayerTakeDamagePost);
 
 	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeBossDamage);
+	DamageMulti_PutInServer(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -976,6 +1005,8 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	DamageMulti_BossCreated(client, cfg);
+	
 	HasDamageLimit[client] = cfg.GetAbility("special_damage_limit").IsMyPlugin();
 	if(cfg.GetAbility("special_black_hole").IsMyPlugin())
 		AnyBlackHole = true;
@@ -1002,6 +1033,8 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 
 public void FF2R_OnBossRemoved(int client)
 {
+	DamageMulti_BossRemoved(client);
+	
 	EndTouch(client);
 	AttackUntil[client] = 0.0;
 	
@@ -1022,8 +1055,24 @@ public void FF2R_OnBossRemoved(int client)
 	RemoveBall(client);
 }
 
+public void FF2R_OnBossEquipped(int client, bool weapons)
+{
+	SentryBuster_BossEquipped(client, FF2R_GetBossData(client));
+}
+
+public void TF2_OnConditionRemoved(int client, TFCond condition)
+{
+	SentryBuster_ConditionRemoved(client, condition);
+}
+
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
+	if(!StrContains(ability, "rage_sentry_buster", false))
+	{
+		SentryBuster_Rage(client);
+		return;
+	}
+	
 	if(!StrContains(ability, "rage_chain", false))
 		Rage_Chain(client, cfg);
 	else if(!StrContains(ability, "rage_damage", false))
@@ -1124,12 +1173,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 
 public void OnLibraryAdded(const char[] name)
 {
+	DamageMulti_LibraryAdded(name);
 	Subplugin_LibraryAdded(name);
 	TF2Tools_LibraryAdded(name);
 }
 
 public void OnLibraryRemoved(const char[] name)
 {
+	DamageMulti_LibraryRemoved(name);
 	Subplugin_LibraryRemoved(name);
 	TF2Tools_LibraryRemoved(name);
 }
@@ -2109,6 +2160,8 @@ void SetFuse(int entity, float time)
 
 public void OnEntityCreated(int entity, const char[] classname)
 {
+	DamageMulti_EntityCreated(entity, classname);
+	
 	if(!StrContains(classname, "tf_projectile_"))
 		SDKHook(entity, SDKHook_SpawnPost, ProjectileSpawnPost);
 
