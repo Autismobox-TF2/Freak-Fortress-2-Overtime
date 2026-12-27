@@ -1,9 +1,9 @@
-"""pics.py before|after... : pictures that end and wipe a newer one, and special_hit with a hit inside a hit. FF2_SERVER as in cc.py. Puts the server back"""
+"""wiped.py before|after... : pictures that end and wipe a newer one, and special_hit with a hit inside a hit. FF2_SERVER as in cc.py. Puts the server back"""
 import cc,os,re,subprocess as S,sys,time,fcntl,signal
 exec(open('pubs.inc').read())
 x=cc.x; C=cc.C; T=cc.T; NEW='effects/water_warp'
 AB={k:f'plugins/ff2r_{k}_abilities.smx' for k in('control','status','trigger')}; AB['core']=cc.P
-BUILD={'before':{'core':'main','control':'main-control','status':'main-status','trigger':'main-trigger'},'after':{'core':'pics-core','control':'pics-control','status':'pics-status','trigger':'hit-trigger'}}
+BUILD={'before':{'core':'main-now','control':'main-control','status':'main-status','trigger':'main-trigger'},'after':{'core':'pics-core','control':'pics-control','status':'pics-status','trigger':'hit-trigger'}}
 CFG=('cc_pic','cc_sea','cc_hit')
 def show(o): print('  ','\n   '.join(l[:200] for l in o.split('\n') if '[TEST]' in l),flush=True)
 def say(s): print('--',s,flush=True)
