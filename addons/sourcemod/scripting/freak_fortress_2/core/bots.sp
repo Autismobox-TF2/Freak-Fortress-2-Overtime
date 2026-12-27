@@ -3,7 +3,7 @@
 	
 	TF2's own bots stand still in arena, and one boss against many backs off from them.
 	The way to an enemy comes from the map's navigation mesh through VScript.
-	Without a navigation mesh, the bot walks straight at the enemy.
+	Without a navigation mesh, the bot walks straight at the enemy and along the walls in between.
 */
 
 #pragma semicolon 1
@@ -16,6 +16,10 @@
 #define BOT_JUMP_DISTANCE	900.0	// Bots use a Super Jump or teleport from this far
 #define BOT_TURN_SPEED		600.0	// Degrees per second
 #define BOT_JUMP_ANGLE		-45.0
+#define BOT_WALL_DISTANCE	70.0	// How far ahead bots look for a wall or ledge
+#define BOT_WALL_FALL		500.0
+#define BOT_WALL_TURN		0.35	// In radians
+#define BOT_WALL_TIME		12.0	// Seconds along a wall before trying the other way
 
 enum
 {
@@ -41,6 +45,9 @@ static int StuckCount[MAXTF2PLAYERS];
 static float DodgeFor[MAXTF2PLAYERS];
 static float DodgeSide[MAXTF2PLAYERS];
 static float JumpFor[MAXTF2PLAYERS];
+static float WallSide[MAXTF2PLAYERS];
+static float WallAngle[MAXTF2PLAYERS];
+static float WallSince[MAXTF2PLAYERS];
 static float ChargeSince[MAXTF2PLAYERS];
 static float AimAngles[MAXTF2PLAYERS][2];
 static float AimedAt[MAXTF2PLAYERS];
@@ -73,6 +80,7 @@ static void Bots_Reset(int client)
 	StuckCount[client] = 0;
 	DodgeFor[client] = 0.0;
 	JumpFor[client] = 0.0;
+	WallSide[client] = 0.0;
 	ChargeSince[client] = 0.0;
 	AimedAt[client] = 0.0;
 }
@@ -179,6 +187,15 @@ bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 	float height = direction[2];
 	direction[2] = 0.0;
 	float away = NormalizeVector(direction, direction);
+	
+	if(StepAt[client] >= StepCount[client] && !(visible && distance < BOT_ATTACK_DISTANCE))
+	{
+		Bots_FollowWall(client, pos, direction, time);
+	}
+	else
+	{
+		WallSide[client] = 0.0;
+	}
 	
 	// Walk around what is in the way
 	if(DodgeFor[client] > time)
@@ -434,6 +451,89 @@ static void Bots_CheckStuck(int client, int target, const float pos[3], float di
 	
 	LastPos[client] = pos;
 	MovedAt[client] = time + 0.3;
+}
+
+/**
+ * Turns the direction along a wall or ledge, for when there's no known way
+ */
+static void Bots_FollowWall(int client, const float pos[3], float direction[3], float time)
+{
+	float ahead = ArcTangent2(direction[1], direction[0]);
+	
+	if(!WallSide[client])
+	{
+		if(Bots_CanWalk(client, pos, ahead))
+			return;
+		
+		// Start on the side that opens up first
+		WallSide[client] = GetURandomInt() % 2 ? 1.0 : -1.0;
+		WallAngle[client] = 0.0;
+		WallSince[client] = time;
+		for(float turn = BOT_WALL_TURN; turn < FLOAT_PI; turn += BOT_WALL_TURN)
+		{
+			bool same = Bots_CanWalk(client, pos, ahead + turn * WallSide[client]);
+			if(same || Bots_CanWalk(client, pos, ahead - turn * WallSide[client]))
+			{
+				if(!same)
+					WallSide[client] = -WallSide[client];
+				
+				break;
+			}
+		}
+	}
+	else if((time - WallSince[client]) > BOT_WALL_TIME)
+	{
+		// Try the other way around
+		WallSide[client] = -WallSide[client];
+		WallAngle[client] = 0.0;
+		WallSince[client] = time;
+	}
+	
+	// Stay close to the wall by first turning back towards it
+	float turn = WallAngle[client] - BOT_WALL_TURN * 2.0;
+	if(turn < 0.0)
+		turn = 0.0;
+	
+	for(; turn < FLOAT_PI * 1.5; turn += BOT_WALL_TURN)
+	{
+		if(Bots_CanWalk(client, pos, ahead + turn * WallSide[client]))
+			break;
+	}
+	
+	WallAngle[client] = turn;
+	if(turn == 0.0)
+		WallSide[client] = 0.0;
+	
+	direction[0] = Cosine(ahead + turn * WallSide[client]);
+	direction[1] = Sine(ahead + turn * WallSide[client]);
+}
+
+/**
+ * If there's room to walk in a direction, with ground at the end that isn't a deep fall
+ */
+static bool Bots_CanWalk(int client, const float pos[3], float yaw)
+{
+	float mins[3], maxs[3], start[3], end[3];
+	GetClientMins(client, mins);
+	GetClientMaxs(client, maxs);
+	
+	// High enough to jump on
+	start = pos;
+	start[2] += 45.0;
+	maxs[2] -= 45.0;
+	
+	end = start;
+	end[0] += Cosine(yaw) * BOT_WALL_DISTANCE;
+	end[1] += Sine(yaw) * BOT_WALL_DISTANCE;
+	
+	TR_TraceHullFilter(start, end, mins, maxs, MASK_PLAYERSOLID, Bots_TraceFilter, client);
+	if(TR_DidHit())
+		return false;
+	
+	start = end;
+	end[2] -= BOT_WALL_FALL;
+	TR_TraceHullFilter(start, end, mins, maxs, MASK_PLAYERSOLID, Bots_TraceFilter, client);
+	return TR_DidHit();
 }
 
 /**
