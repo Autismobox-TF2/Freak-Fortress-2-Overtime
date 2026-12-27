@@ -132,13 +132,14 @@
 		"player/taunt_yeti_standee_engineer_kick.wav"	""
 	}
 	
-	"special_glide"	// Jump in midair to glide. Doesn't start while a super jump still goes up
+	"special_glide"	// Jump in midair to glide
 	{
 		"speed"			"50.0"		// Falling speed. 0.0 to disable, unless "decay" is below 0
 		"decay"			"0.0"		// Falling speed added per second. Below 0.0 makes the boss rise
 		"duration"		"5.0"		// Max duration. 0 means no limit
 		"cooldown"		"2.0"		// Cooldown after gliding
 		"hold"			"false"		// If jump has to be held. Jumping again stops the glide if false
+		"rising"		"false"		// If the glide can start while going up faster than a normal jump, such as right after a super jump. Uses "true" if left blank
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -1609,7 +1610,7 @@ void Glide(int client, int buttons)
 			return;
 		
 		// Jump is often pressed right after a super jump, which would start the glide at the top
-		if(cfg.GetFloat("decay") >= 0.0 && velocity[2] > GLIDE_MAX_RISE)
+		if(velocity[2] > GLIDE_MAX_RISE && !cfg.GetBool("rising", true))
 			return;
 		
 		GlideSince[client] = time;

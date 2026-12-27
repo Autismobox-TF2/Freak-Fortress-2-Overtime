@@ -8307,7 +8307,7 @@
 			"name": "special_glide",
 			"plugin": "ff2r_movement_abilities",
 			"kind": "passive",
-			"description": "Jump in midair to glide. Doesn't start while a super jump still goes up",
+			"description": "Jump in midair to glide",
 			"settings": [
 				{
 					"name": "speed",
@@ -8337,6 +8337,13 @@
 					"name": "hold",
 					"example": "false",
 					"description": "If jump has to be held. Jumping again stops the glide if false",
+					"type": "boolean"
+				},
+				{
+					"name": "rising",
+					"example": "false",
+					"description": "If the glide can start while going up faster than a normal jump, such as right after a super jump. Uses \"true\" if left blank",
+					"default": "\"true\"",
 					"type": "boolean"
 				}
 			],
