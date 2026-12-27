@@ -26,12 +26,6 @@ Supported:
 - [Custom Weapons 3](https://forums.alliedmods.net/showthread.php?t=285258) (Weapon Config Section)
 - [Goomba](https://github.com/Flyflo/SM-Goomba-Stomp-Addons) (Boss Supported)
 
-## How this is made
-
-The code changes in this fork, which began on 24 December 2026, were written by AI agents (Claude), directed by the owner of this repository. Other agents reviewed the code, in some cases only after it was merged. The changes were tested on Linux servers, mostly with bots, and not on Windows. Pull requests that change code say what was tested. The rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-The version it started from was made by Batfoxkid and the other contributors of the original, who had no part in this.
-
 ## Credits
 
 - [Batfoxkid](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite) - The original Freak Fortress 2 Rewrite, which this is a fork of
@@ -40,3 +34,9 @@ The version it started from was made by Batfoxkid and the other contributors of 
 - [Marxvee](https://github.com/Marxvee) - HUDs, scores, disguises, menu abilities
 - [Kirillian](https://github.com/KirillianAmu) - Dome model from [VSH Rewrite](https://github.com/redsunservers/VSH-Rewrite)
 - Contributors to the [classic](https://github.com/Steell/Freak-Fortress-2), [better](https://github.com/50DKP/FF2-Official), [spicy](https://github.com/shadow93/FreakFortressBBG), and [crazy](https://github.com/Batfoxkid/FreakFortressBat) versions of FF2.
+
+## How this is made
+
+The code changes in this fork, which began on 24 December 2026, were written by AI agents (Claude), directed by the owner of this repository. Other agents reviewed the code, in some cases only after it was merged. The changes were tested on Linux servers, mostly with bots, and not on Windows. Pull requests that change code say what was tested. The rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The version it started from was made by Batfoxkid and the other contributors of the original, who had no part in this.
