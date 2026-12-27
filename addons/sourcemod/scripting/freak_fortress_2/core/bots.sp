@@ -65,7 +65,8 @@ void Bots_PluginStart()
 
 void Bots_RoundStart()
 {
-	UpdateDoorsAt = 0.0;
+	// Soon enough to be the same moment as when TF2 looks at the map again
+	UpdateDoorsAt = GetGameTime() + 0.5;
 	UpdateDoorsLast = 0;
 }
 
@@ -309,6 +310,9 @@ static void Bots_FindTarget(int client, float time)
 {
 	float pos[3];
 	GetClientAbsOrigin(client, pos);
+	
+	if(!UpdateDoorsLast)
+		Bots_UpdateDoors(time);
 	
 	int last = EntRefToEntIndex(TargetRef[client]);
 	
