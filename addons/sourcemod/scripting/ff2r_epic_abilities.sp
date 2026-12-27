@@ -7,7 +7,7 @@
 		"special"	"true"		// Can use special attack to activate/cycle abilities
 		"cycler"	"false"		// Force to use a cycler regardless of other factors
 		
-		"spells"
+		"spells"	// Spells to choose from
 		{
 			"0"	// Sorted in number and ABC order
 			{
@@ -44,6 +44,7 @@
 		"duration"		"7.5"	// Duration (Timescale taken into account)
 		"timescale"		"0.5"	// Server timescale
 		"speed"			"520.0"	// Movement speed (Capped at 520 HU/s by default TF2)
+		"particle"		"scout_dodge_blue"	// Particle effect on the boss. Also turns the boss invisible. Neither if left blank
 		
 		"plugin_name"	"ff2r_epic_abilities"
 	}

@@ -11,7 +11,7 @@
 		"high prio"			"false"		// If the clone is NOT considered a minion
 		"weapons only"		"false"		// If the clone is NOT considered a boss (will use config to setup, then removed after)
 
-		"character"
+		"character"	// Boss config of the clones
 		{
 			// Boss Config
 		}
@@ -96,6 +96,7 @@
 		"speed"			"2012.0"	// Strike push force
 		"distance"		"1500.0"	// Max strike distance
 		"damage"		"850.0"		// Strike damage
+		"particle"		"scout_dodge_blue"	// Particle effect on the boss. Uses the dodge trail of the boss's team if removed
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -114,6 +115,7 @@
 	{
 		"slot"			"0"								// Ability slot
 		"classname"		"tf_weapon_compound_bow"		// Weapon classname
+		// "name" is the old name of "classname" and still works
 		"attributes"	"2 ; 3.0 ; 6 ; 0.5 ; 37 ; 0.0"	// Weapon attributes (Values can be formulas)
 		"weapon slot"	"0"								// Weapon slot (Auto detects if removed)
 		"index"			"1005"							// Weapon index
@@ -281,9 +283,10 @@
 	}
 	
 	
+	// "model_projectile_replace" is the old version of this and still works. It only has a model for each classname
 	"special_projectile_model"	// Changes the model of the boss's projectiles
 	{
-		"tf_projectile_pipe"
+		"tf_projectile_pipe"	// Classname of a projectile
 		{
 			"model"		"models/player/saxton_hale/w_easteregg.mdl"	// Model
 			"hitbox"	"true"										// If to replace hitbox

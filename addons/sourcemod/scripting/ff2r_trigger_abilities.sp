@@ -8,6 +8,7 @@
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
+	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
 	
 	"special_start"	// Activates slots when the round starts or the boss joins later. Use other names for more than one, such as "special_start_late"
 	{
@@ -435,7 +436,7 @@
 		"low"			"10"		// Lowest slot to activate if a target was found. Uses "high" if left blank
 		"high"			"10"		// Highest slot to activate if a target was found. Uses "low" if left blank
 		"miss_low"		""			// Lowest slot to activate without a target
-		"miss_high"		""
+		"miss_high"		""			// Highest slot to activate without a target. Uses "miss_low" if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}

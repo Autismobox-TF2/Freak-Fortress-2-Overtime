@@ -8,6 +8,7 @@
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
+	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
 	
 	"rage_model"	// Changes the model
 	{
@@ -156,8 +157,8 @@
 		"x"				"-1.0"	// Horizontal position (0.0 to 1.0). -1.0 is the center
 		"y"				"0.78"	// Vertical position (0.0 to 1.0). -1.0 is the center
 		"red"			"255"	// Text color
-		"green"			"255"
-		"blue"			"255"
+		"green"			"255"	// Text green
+		"blue"			"255"	// Text blue
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
