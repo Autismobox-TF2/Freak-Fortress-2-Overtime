@@ -6,7 +6,7 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
-	"aimed enemy", "nearest enemy" and "random enemy" are groups of one enemy, within "distance".
+	Most of these also have "aimed enemy", "nearest enemy" and "random enemy": groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	
@@ -801,7 +801,7 @@ void RunDispensers(float time)
 
 void Rage_Totem(int client, const char[] ability, ConfigData cfg)
 {
-	ArrayList places = GetPlaces(client, cfg);
+	ArrayList places = GetWhere(cfg) == WHERE_LOOK ? null : GetPlaces(client, cfg);
 	if(places)
 	{
 		for(int i; i < places.Length; i++)

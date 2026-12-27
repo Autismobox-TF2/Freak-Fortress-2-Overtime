@@ -6,7 +6,7 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
-	"aimed enemy", "nearest enemy" and "random enemy" are groups of one enemy, within "distance".
+	Most of these also have "aimed enemy", "nearest enemy" and "random enemy": groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
@@ -273,6 +273,9 @@
 		"boss"			"false"		// If to shuffle the boss
 		"enemies"		"true"		// If to shuffle enemies
 		"allies"		"false"		// If to shuffle allies
+		"aimed enemy"	"false"		// If to shuffle the enemy under the crosshair
+		"nearest enemy"	"false"		// If to shuffle the nearest enemy
+		"random enemy"	"false"		// If to shuffle a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_movement_abilities"
@@ -428,6 +431,9 @@ bool BhopJumped[MAXTF2PLAYERS];
 bool HasSteady[MAXTF2PLAYERS];
 
 Handle SyncText;
+
+#define COLLISION_PLAYER	5	// COLLISION_GROUP_PLAYER
+#define COLLISION_GHOST		17	// COLLISION_GROUP_PUSHAWAY
 
 #define ROPE_INTERVAL	0.05	// Time between changes of the speed on a rope
 #define ROPE_SLACK		100.0	// How much closer than its length the boss has to be for the rope to hang loose
@@ -789,6 +795,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 void Rage_Shuffle(int client, ConfigData cfg)
 {
 	int players[MAXTF2PLAYERS], all[MAXTF2PLAYERS], total;
+	bool chosen[MAXTF2PLAYERS];	// Two groups can have the same player
 	for(int group; group < Group_MAX; group++)
 	{
 		if(group == Group_Target || !IsChosen(cfg, group, Group_Enemies))
@@ -797,6 +804,10 @@ void Rage_Shuffle(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
+			if(chosen[players[i]])
+				continue;
+			
+			chosen[players[i]] = true;
 			all[total++] = players[i];
 		}
 	}
@@ -2333,9 +2344,7 @@ void TeleportToPlayer(int client, int target, ConfigData cfg)
 
 void StartGhost(int client, float time)
 {
-	if(!GhostTimer[client])
-		SetEntityCollisionGroup(client, 2);
-	
+	SetGhost(client);
 	delete GhostTimer[client];
 	GhostTimer[client] = CreateTimer(time, Timer_EndGhost, client);
 }
@@ -2347,12 +2356,20 @@ Action Timer_EndGhost(Handle timer, int client)
 	// Not while they are still in each other
 	if(IsClientInGame(client) && IsPlayerAlive(client) && IsInsideEnemy(client))
 	{
+		SetGhost(client);
 		GhostTimer[client] = CreateTimer(0.2, Timer_EndGhost, client);
 		return Plugin_Continue;
 	}
 	
 	EndGhost(client);
 	return Plugin_Continue;
+}
+
+// Players walk through, but shots still hit. Other abilities use other groups, so those stay as they are
+void SetGhost(int client)
+{
+	if(GetEntProp(client, Prop_Send, "m_CollisionGroup") == COLLISION_PLAYER)
+		SetEntityCollisionGroup(client, COLLISION_GHOST);
 }
 
 bool IsInsideEnemy(int client)
@@ -2369,8 +2386,8 @@ bool IsInsideEnemy(int client)
 void EndGhost(int client)
 {
 	delete GhostTimer[client];
-	if(IsClientInGame(client) && GetEntProp(client, Prop_Send, "m_CollisionGroup") == 2)
-		SetEntityCollisionGroup(client, 5);	// COLLISION_GROUP_PLAYER
+	if(IsClientInGame(client) && GetEntProp(client, Prop_Send, "m_CollisionGroup") == COLLISION_GHOST)
+		SetEntityCollisionGroup(client, COLLISION_PLAYER);
 }
 
 void AfterTeleport(int client, ConfigData cfg, const float from[3], const float to[3])

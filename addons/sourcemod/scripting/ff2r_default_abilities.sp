@@ -2898,7 +2898,8 @@ void Rage_TeleportToTarget(int client, int target, ConfigData cfg)
 		DataPack pack;
 		CreateDataTimer(stun, Timer_RestoreCollision, pack, TIMER_FLAG_NO_MAPCHANGE);
 		pack.WriteCell(GetClientUserId(client));
-		pack.WriteCell(GetEntProp(client, Prop_Send, "m_CollisionGroup"));
+		int group = GetEntProp(client, Prop_Send, "m_CollisionGroup");
+		pack.WriteCell(group == 17 ? 5 : group);	// 17 is only for a moment after "rage_teleport_aim"
 
 		SetEntityCollisionGroup(client, 2);
 	}

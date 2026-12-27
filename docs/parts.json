@@ -4442,6 +4442,24 @@
 					"type": "boolean"
 				},
 				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to stop the enemy under the crosshair",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to stop the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to stop a random enemy",
+					"type": "boolean"
+				},
+				{
 					"name": "projectiles",
 					"example": "true",
 					"description": "If to stop projectiles, including new ones",
@@ -9463,6 +9481,24 @@
 					"type": "boolean"
 				},
 				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to shuffle the enemy under the crosshair",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to shuffle the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to shuffle a random enemy",
+					"type": "boolean"
+				},
+				{
 					"name": "distance",
 					"example": "",
 					"description": "Max distance of enemies and allies",
@@ -12699,6 +12735,30 @@
 					"example": "false",
 					"description": "If every ally gets their own roll. Use a second \"rage_dice\" for the boss",
 					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets their own roll",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets their own roll",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets their own roll",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies. No max range if left blank",
+					"type": "number"
 				}
 			]
 		},

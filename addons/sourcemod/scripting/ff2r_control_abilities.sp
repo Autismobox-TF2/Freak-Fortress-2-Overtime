@@ -6,7 +6,7 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
-	"aimed enemy", "nearest enemy" and "random enemy" are groups of one enemy, within "distance".
+	Most of these also have "aimed enemy", "nearest enemy" and "random enemy": groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
@@ -349,6 +349,9 @@
 		"distance"		"0.0"		// Max distance (0=Everywhere)
 		"enemies"		"true"		// If to stop enemies
 		"allies"		"false"		// If to stop allies
+		"aimed enemy"	"false"		// If to stop the enemy under the crosshair
+		"nearest enemy"	"false"		// If to stop the nearest enemy
+		"random enemy"	"false"		// If to stop a random enemy
 		"projectiles"	"true"		// If to stop projectiles, including new ones
 		"buildings"		"true"		// If to stop buildings
 		"conditions"	""			// Players with any of these conditions are immune
@@ -433,7 +436,7 @@
 		"sound interval"	"4.75"	// Time between loops
 		"replace"		"true"		// If to replace flare guns, jetpacks and bows with shotguns and sniper rifles
 		
-		// Old settings that still work. Use "special_class_damage" and "rage_attributes" instead
+		// Old settings that still work. Use "special_class_damage" and "rage_attributes" instead, and turn these off with 1.0 and false
 		"pyro secondary"	"1.75"	// Damage multiplier of Pyro secondaries. Fire doesn't work underwater
 		"pyro melee"	"1.5"		// Damage multiplier of Pyro melee weapons
 		"minicrits"		"true"		// If Soldier rocket launchers mini-crit
@@ -2475,7 +2478,7 @@ void RunWater()
 		
 		if(!friendly && TF2_GetPlayerClass(target) == TFClass_Soldier)
 		{
-			bool minicrits = cfg.GetBool("minicrits", false) && weapon != -1 && !StrContains(classname, "tf_weapon_rocketlauncher") && !IsListed(cfg, "no minicrits", GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"));
+			bool minicrits = cfg.GetBool("minicrits", true) && weapon != -1 && !StrContains(classname, "tf_weapon_rocketlauncher") && !IsListed(cfg, "no minicrits", GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"));
 			if(minicrits)
 			{
 				TF2_AddCondition(target, TFCond_CritCola, 0.3);
@@ -2590,13 +2593,13 @@ Action WaterDamage(int client, ConfigData cfg, int attacker, float &damage, int 
 	
 	if(weapon == GetPlayerWeaponSlot(attacker, TFWeaponSlot_Secondary))
 	{
-		damage *= cfg.GetFloat("pyro secondary", 1.0);
+		damage *= cfg.GetFloat("pyro secondary", 1.75);
 		return Plugin_Changed;
 	}
 	
 	if(weapon == GetPlayerWeaponSlot(attacker, TFWeaponSlot_Melee))
 	{
-		damage *= cfg.GetFloat("pyro melee", 1.0);
+		damage *= cfg.GetFloat("pyro melee", 1.5);
 		return Plugin_Changed;
 	}
 	return Plugin_Continue;
@@ -3685,7 +3688,7 @@ void StopTime(int client, const char[] ability, ConfigData cfg)
 	
 	float distance = cfg.GetFloat("distance");
 	int players[MAXTF2PLAYERS];
-	for(int group = Group_Enemies; group <= Group_Allies; group++)
+	for(int group = Group_Enemies; group < Group_MAX; group++)
 	{
 		if(!IsChosen(cfg, group, Group_Enemies))
 			continue;
@@ -3694,7 +3697,7 @@ void StopTime(int client, const char[] ability, ConfigData cfg)
 		for(int i; i < count; i++)
 		{
 			int target = players[i];
-			bool skip = target == client;
+			bool skip = target == client || Stopped[target];	// Two groups can have the same player
 			for(int a; a < conditions && !skip; a++)
 			{
 				skip = TF2_IsPlayerInCondition(target, view_as<TFCond>(StringToInt(buffers[a])));

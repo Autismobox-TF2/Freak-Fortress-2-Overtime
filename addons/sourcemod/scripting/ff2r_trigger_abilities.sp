@@ -6,7 +6,7 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
-	"aimed enemy", "nearest enemy" and "random enemy" are groups of one enemy, within "distance".
+	Most of these also have "aimed enemy", "nearest enemy" and "random enemy": groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
@@ -330,6 +330,10 @@
 		"names"			"Snake eyes ; Nothing ; Full house"	// Name of each slot, from lowest to highest. Shown to the boss
 		"enemies"		"false"		// If every enemy gets their own roll and becomes the target. Can't be rerolled
 		"allies"		"false"		// If every ally gets their own roll. Use a second "rage_dice" for the boss
+		"aimed enemy"	"false"		// If the enemy under the crosshair gets their own roll
+		"nearest enemy"	"false"		// If the nearest enemy gets their own roll
+		"random enemy"	"false"		// If a random enemy gets their own roll
+		"distance"		""			// Max distance of enemies and allies. No max range if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
@@ -2555,7 +2559,7 @@ void Rage_Dice(int client, const char[] ability, ConfigData cfg)
 	int high = cfg.GetInt("high", low);
 	bool everyone;
 	
-	for(int group = Group_Enemies; group <= Group_Allies; group++)
+	for(int group = Group_Enemies; group < Group_MAX; group++)
 	{
 		if(!cfg.GetBool(GroupNames[group], false))
 			continue;
