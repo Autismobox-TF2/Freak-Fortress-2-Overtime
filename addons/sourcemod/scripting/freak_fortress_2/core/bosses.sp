@@ -3240,6 +3240,7 @@ static void EnableSubplugins()
 					}
 				}
 				
+				delete dir;
 				ServerExecute();
 			}
 		}
