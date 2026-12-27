@@ -71,7 +71,7 @@ def companion_whitelist(b):
         make(b,'cc_multi'); make(b,'cc_lead'); print('   companion:',[k for k,v in players()[2].items() if v[1]=='cc_second'],flush=True)
 def ending_music(b):
     x(0,f'cc_call freak_fortress_2.smx "{f("Client.MusicShuffle.set")}" i{A} i1'); print(f'   client {A} has shuffle on'); I=idx(); print('   numbers of the bosses:',I,'boss is client',b); make(b,'cc_multi'); test(2,f'cc_as {A} "ff2_music off"',f'cc_as {B} "ff2_music off"',f'cc_as {A} "ff2_music on"',f'cc_as {B} "ff2_music on"'); n=re.search(rf'TEST\] {b} (.*?) class',players()[3])[1]
-    test(2,f'ff2_makeboss "{n}"',f'ff2_makeboss "{n}" "#{I["cc_lead"]}"'); print('   - the round ends (this boss has halloween_boss_defeated, another one halloween_boss_escape)'); test(3,'cc_win 2'); now.clear()
+    test(2,f'ff2_makeboss "{n}"',f'ff2_makeboss "{n}" "#{I["cc_lead"]}"'); print('   - the round ends (this boss has gamestartup4, all others gamestartup5)'); test(3,'cc_win 2'); now.clear()
 def remove_500_points(b): test(1,f'cc_call freak_fortress_2.smx "{f("Client.Queue.set")}" i{B} i1000','cc_pages 1',f'cc_menu "{f("Menu_AddPointsActionH")}" {A} 6 u{B} u{B} u{B} u{B} u{B} u{B} u{B}',f'cc_call freak_fortress_2.smx "{f("Client.Queue.get")}" i{B}')
 def database_leftovers(b): test(3,'ff2_query "select 11, 22, 33"',also=r"0-\d '"); kick(A); x(3,'bot -team red -class scout'); print('   - a new player in the place of who left, no change to their ranking'); test(1,f'cc_call freak_fortress_2.smx "{f("Ranking_ShouldUpdate")}" i{A}')
 def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; test(1,'cc_watch happy_birthday',*[f'cc_hurt {b} {a} 250']*4,f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0','cc_watch')
@@ -94,7 +94,7 @@ def dome_next_map(b):
     x(1,'ff2_game_capture_dome 0','ff2_game_capture_dome_time 0','sm plugins unload cc_test','sm plugins load cc_test'); bots(4); x(1,'mp_waitingforplayers_cancel 1'); time.sleep(8); o=[c for c in players()[2]]; test(0,f'cc_build {o[0]} 2 3'); test(1,'cc_who'); test(3,'cc_builds'); test(1,'cc_who')
 # ---- abilities
 WE,MI='ff2r_weapon_abilities.smx','ff2r_minion_abilities.smx'
-def ab(p,k): return FN[now['b'][2] if p=='minion' and now['b'][2] else dict(now['b'][3]).get(p,'main-'+p)][k]
+def ab(p,k): return FN[now['b'][2] if p=='minion' and now['b'][2] else dict(now['b'][3]).get(p,'main-'+p)].get(k,k)
 def stolen_weapon_body(b):
     make(b,'cc_steal'); x(1,'cc_state 1'); test(1,f'cc_weapons {b}',f'cc_active {b} 0',f'cc_wear {b}'); print('   - takes the shield in hand'); test(1,f'cc_active {b} 1'); test(1,f'cc_wear {b}'); print('   - and the first weapon again'); test(1,f'cc_active {b} 0'); test(1,f'cc_wear {b}'); print('   - three more times'); 
     for _ in range(3): x(.5,f'cc_active {b} 1'); x(.5,f'cc_active {b} 0')
@@ -120,9 +120,9 @@ def medic_revives(b):
 def revive_in_hazard(b):
     make(b,'cc_wave'); m=[c for c in others(b) if c!=A]; x(0,f'cc_call {MI} "{ab("minion","RevivePlayer")}" i{A} i1 i0',f'cc_move {A} 300'); o=[f'cc_state {k}' for k in (A,max(m))]; test(.3,*o,f'cc_zap {A}',*o)
 def minion_refund(b):
-    I=idx(); make(b,'cc_gray'); x(2,f'cc_minion {A} {I["cc_robot"]} 3'); 
+    I=idx(); make(b,'cc_gray'); x(2,f'cc_minion {A} {I["cc_multi"]} 3'); 
     for h in (5000,500):
-        x(2,f'cc_minion {A} {I["cc_robot"]} 3'); x(.5,f'cc_set {b} charge0 0.0'); test(1,f'cc_hp {A} {h}',f'cc_call {MI} "{ab("minion","OnTraceAttack")}" i{A} r{b} r{b} R50.0 r128 r0 i0 i0',f'cc_key {b} charge0')
+        x(2,f'cc_minion {A} {I["cc_multi"]} 3'); x(.5,f'cc_set {b} charge0 0.0'); test(1,f'cc_hp {A} {h}',f'cc_call {MI} "{ab("minion","OnTraceAttack")}" i{A} r{b} r{b} R50.0 r128 r0 i0 i0',f'cc_key {b} charge0')
 def bomb_return(b):
     I=idx(); make(b,'cc_gray'); x(2,f'cc_minion {A} {I["cc_robot"]} 3'); test(2,'cc_flag enable'); test(1,f'cc_flag touch {A}'); test(1,'cc_flag show'); print('   - drops it, and the bomb returns'); test(1,'cc_flag drop'); test(2,'cc_flag reset')
 def announce(b,n): return f'cc_call {MI} "{ab("minion","RequestAnnouncement")}" i{n} f0.2 i0'
@@ -132,7 +132,7 @@ def announcer_another(b):
     for i in range(2): x(0,'cc_watch mvm_'); print(f'   Engineer robot {i+1} arrives'); test(9,announce(b,0))
     x(0,'cc_sounds 0','cc_watch @')
 def player_count_formula(b):
-    print('   mana starts with "n*10", the timer runs "n" seconds,',len(players()[2]),'players are alive'); make(b,'cc_menu'); test(1,f'cc_key {b} charge9'); make(b,'cc_spell'); test(1,f'cc_key {b} charge9'); make(b,'cc_timed'); x(1,'cc_used rage_cc_timed 0'); time.sleep(2); test(0,'cc_used rage_cc_timed')
+    print('   mana starts with "n*10", the timer runs "n" seconds,',len(players()[2]),'players are alive'); make(b,'cc_menu'); test(1,f'cc_key {b} charge9'); make(b,'cc_spell'); test(1,f'cc_key {b} charge9'); make(b,'cc_timed'); x(1,'cc_used rage_cc_timed 0'); time.sleep(2); test(1,'cc_used rage_cc_timed')
 def partner_spells(b):
     make(b,'cc_menu'); x(1,'cc_used rage_cc_together 0'); go=f'cc_menup ff2r_menu_abilities.smx {ab("menu","ShowMenuH")} {b} 0'; print('   alone'); test(1,go,'cc_used rage_cc_together 0'); make(A,'cc_multi',clear=False); test(0,'cc_who'); print('   with another boss in the team'); test(1.5,go,'cc_used rage_cc_together 0')
 def heal_over_lives(b):
@@ -155,12 +155,13 @@ def filenet_custom_folder(b):
 NET=['filenet-command-twice','filenet-retry','filenet-custom-folder']
 ABI={'heal-over-lives':'attack','stolen-weapon-body':'weapon','weapon-swap-leftovers':'weapon','danmaku-old-hats':'weapon','danmaku-rank-loss':'weapon','danmaku-difficulty-text':'weapon','medic-revives':'minion','revive-in-hazard':'minion','minion-refund':'minion','bomb-return':'minion','engineer-robot-teleporter':'minion','announcer-another':'minion','player-count-formula':'','partner-spells':'menu'}
 def abi(c,when):
+    if c in ('engineer-robot-teleporter','announcer-another'): return (('minion','sound-'+(c if when=='after' else 'main')),)
     if when=='before': return (('weapon','text-main'),) if c=='danmaku-difficulty-text' else ()
     if c=='player-count-formula': return tuple((p,f'{c}-{p}') for p in ('menu','spellmenu','trigger'))
     if c=='heal-over-lives': return tuple((p,f'{c}-{p}') for p in ('attack','status'))
     return ((ABI[c],('text-' if c=='danmaku-difficulty-text' else '')+c),)
-CORE=['modifier-by-name','modifier-chance','remove-500-points','database-leftovers','boss-commands','weapon-attribute-list','full-rage-sound','companion-whitelist','new-player-settings','folder-handle','party-leader-left','ending-music','health-bar-new-map','normal-map-settings','dome-next-map']
-DEF=['multimelee','remove-only-weapon','many-buildings']; BOTS=['boss-name-language','party-invite-boss','old-party-invites']; ROB=['robots']; CRASH=['spy-boss-voice','unlisted-models','unlisted-projectile']
+CORE=['modifier-by-name','modifier-chance','remove-500-points','database-leftovers','boss-commands','weapon-attribute-list','companion-whitelist','new-player-settings','folder-handle','party-leader-left','ending-music','health-bar-new-map','normal-map-settings','dome-next-map']
+DEF=['multimelee','remove-only-weapon','many-buildings']; BOTS=['boss-name-language','party-invite-boss','old-party-invites']; ROB=['robots']; SND=['full-rage-sound']; CRASH=['spy-boss-voice','unlisted-models','unlisted-projectile']
 def hold(b):
     print('HOLD',b,flush=True)
     for _ in range(600):
@@ -179,7 +180,7 @@ def main(want,when):
     w=lambda l:[c for c in l if not want or c in want]
     if 'before' in when:
         print('##### BEFORE',flush=True)
-        for core,mi,L_ in (('main',None,w(CORE)+w(DEF)),('bots-main',None,w(BOTS)),('main','robot-main',w(ROB))):
+        for core,mi,L_ in (('main',None,w(CORE)+w(DEF)),('bots-main',None,w(BOTS)),('sound-core-main',None,w(SND)),('main','robot-main',w(ROB))):
             b=None
             for c in L_:
                 if b is None: b=build(core,'main-def',mi)
@@ -192,9 +193,9 @@ def main(want,when):
     if 'after' in when:
         for c in w(NET): print('##### AFTER',c,flush=True); do(c,build('files-'+c))
         for c in w(list(ABI)): print('##### AFTER',c,flush=True); do(c,build(ab=abi(c,'after')))
-        for c in w(CORE+DEF+BOTS+ROB+CRASH):
+        for c in w(CORE+DEF+BOTS+ROB+SND+CRASH):
             print('##### AFTER',c,flush=True)
-            a=('main','unlisted-models' if c=='unlisted-projectile' else c) if c in DEF+['unlisted-models','unlisted-projectile'] else ('bots-'+c,'main-def') if c in BOTS else ('boss-name-language','main-def','robot-boss-name-language') if c in ROB else (c,'main-def')
+            a=('sound-core-'+c,'main-def') if c in SND else ('main','unlisted-models' if c=='unlisted-projectile' else c) if c in DEF+['unlisted-models','unlisted-projectile'] else ('bots-'+c,'main-def') if c in BOTS else ('boss-name-language','main-def','robot-boss-name-language') if c in ROB else (c,'main-def')
             do(c,build(*a))
 def up():
     for i in range(30):

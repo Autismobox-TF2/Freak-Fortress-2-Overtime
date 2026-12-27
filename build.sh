@@ -7,6 +7,7 @@ one(){ # tree ref plugin name patch
  rm -rf tree/$4; mkdir -p tree/$4; git -C src archive $2 addons/sourcemod/scripting | tar x -C tree/$4
  cd tree/$4/addons/sourcemod/scripting; cp -n $I/*.inc include/
  [ "$5" = n ] && sed -i 's/if(!IsFakeClient(client))/if(!IsClientSourceTV(client))/' freak_fortress_2/core/filenetwork.sp
+ [ "$5" = s ] && sed -i 's/EmitGameSound(targets, count, \("Announcer[^"]*"\));/& PrintToServer("[TEST] plays %s", \1);/' freak_fortress_2/abilities/robots.sp && sed -i 's/Bosses_PlaySoundToAll(victim, "sound_full_rage".*;/& PrintToServer("[TEST] plays sound_full_rage at %.0f%% rage", rage);/' freak_fortress_2/core/events.sp
  [ "$5" = p ] && sed -i 's/if(IsClientInGame(target) \&\& !IsFakeClient(target))/if(IsClientInGame(target))/' freak_fortress_2/abilities/robots.sp && sed -i 's/^\(\t*\)VFormat(message, sizeof(message), buffer, 5);/&PrintToServer("[TEST] text for %d: %s", client, message);/' freak_fortress_2/core/stocks.sp freak_fortress_2/abilities/robots.sp && sed -i 's/!IsFakeClient(i)/!IsClientSourceTV(i)/; s/^\(\t*\)VFormat(message, sizeof(message), buffer, 5);/&PrintToServer("[TEST] text for %d: %s", client, message);/' freak_fortress_2/abilities/danmaku_soul.sp && python3 - <<'P'
 p='freak_fortress_2/core/preference.sp'; r=open(p,newline='').read(); a='if(IsFakeClient(target))'; j=r.index(a,r.index('static int PartyInviteH')); open(p,'w',newline='').write(r[:j]+'if(IsClientSourceTV(target))'+r[j+len(a):])
 P
@@ -20,5 +21,6 @@ for b in stolen-weapon-body weapon-swap-leftovers danmaku-old-hats danmaku-rank-
 for b in medic-revives revive-in-hazard minion-refund bomb-return engineer-robot-teleporter announcer-another; do echo x $o$b ff2r_minion_abilities $b; done
 echo x ${o}partner-spells ff2r_menu_abilities partner-spells; for p in menu spellmenu trigger; do echo x ${o}player-count-formula ff2r_${p}_abilities player-count-formula-$p; done
 echo x origin/main $F files-main n; for b in filenet-command-twice filenet-retry filenet-custom-folder; do echo x $o$b $F files-$b n; done
+echo x origin/main $F sound-core-main s; echo x ${o}full-rage-sound $F sound-core-full-rage-sound s; echo x origin/main ff2r_minion_abilities sound-main s; for b in engineer-robot-teleporter announcer-another; do echo x $o$b ff2r_minion_abilities sound-$b s; done
 for b in party-invite-boss old-party-invites; do echo x $o$b $F bots-$b p; done; echo x ${o}boss-name-language ff2r_minion_abilities robot-boss-name-language p; echo x ${o}boss-name-language $F bots-boss-name-language p; } | xargs -P 6 -L 1 bash -c 'one "$@"' _ > log/build.txt 2>&1
 rm -rf tree; $S/spcomp64 -E -v0 -i $I -i $S/include -o cc_test.smx cc_test.sp && $S/spcomp64 -E -v0 -i $I -i $S/include -o smx/cc_files.smx cc_files.sp || echo FAILED test; grep -c ^ok log/build.txt; grep -v ^ok log/build.txt | head; python3 names.py; ls smx | wc -l
