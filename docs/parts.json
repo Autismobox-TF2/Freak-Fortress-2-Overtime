@@ -898,7 +898,7 @@
 				{
 					"name": "classname",
 					"example": "tf_projectile_rocket",
-					"description": "Projectile classname",
+					"description": "Projectile classname, such as \"tf_projectile_pipe\" for grenades",
 					"type": "text"
 				},
 				{
