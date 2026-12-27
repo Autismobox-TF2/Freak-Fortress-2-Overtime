@@ -1223,8 +1223,9 @@ static void Judge(int link)
 
 static MRESReturn Datagram_Pre(Address pThis, DHookReturn ret, DHookParam params)
 {
-	// The engine gives the game update to this function, so a packet without one has nothing here
-	if(Own || !Taken || !params.Get(1))
+	// Also when the engine sends a packet without a game update, which it does while a player asked for everything again.
+	// The player's game throws our packets away when they tell older numbers than the engine's
+	if(Own || !Taken)
 		return MRES_Ignored;
 
 	int link = FindLink(pThis);
