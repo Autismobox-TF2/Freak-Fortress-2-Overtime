@@ -168,7 +168,7 @@ When you add or change an ability:
    - the code reads a setting that the ability doesn't list
    - an ability or setting has no description, or one of more than 200 characters
    - `docs/parts.json` is out of date
-4. Make or update its animation. Every ability is a card on the [boss creator website](https://autismobox-tf2.github.io/FF2-Boss-Creator/), and every card has a small animation of what it does. The [guide for the animations](https://github.com/Autismobox-TF2/FF2-Boss-Creator/blob/main/demos/README.md) is in the repository of the site.
+4. Make or update its animation. Every ability is a card on the [boss creator website](https://autismobox-tf2.github.io/FF2-Boss-Creator/), and every card has a small animation of what it does. The [guide for the animations](https://github.com/Autismobox-TF2/FF2-Boss-Creator/blob/main/demos/README.md) is in the repository of the site. An animation made by a human can have any style. The style rules in the guide are only for the ones made with AI.
    - **A new ability** needs one. Merge it into the site first, since `tools/check_animations.py` fails on a pull request here while the site doesn't have it.
    - **A changed ability** needs a look at the one it has. The same check lists the abilities whose description or settings changed. It can't see a change that is only in the code, so look at the animation then too. Say in the pull request if it's still right.
 
