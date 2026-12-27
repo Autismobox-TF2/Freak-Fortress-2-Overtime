@@ -142,7 +142,7 @@ def interval_many_players(b):
     TR='ff2r_trigger_abilities.smx'; make(b,'cc_many'); print('   the time is "40-n" to "41-n"')
     for n in (20,33,45): x(.6,f'cc_call {TR} FF2R_OnBossRemoved i{b}',f'cc_call {TR} FF2R_OnAliveChanged2 A0,0,{n-1},1 A0,0,{n-1},1 i4',f'cc_call {TR} FF2R_OnBossCreated i{b} b{b} i0','cc_used rage_cc_timed 0'); print(f'   {n} players alive, 22 seconds'); time.sleep(22); test(1,'cc_used rage_cc_timed')
 def steal_weapon(b):
-    make(b,'cc_steal'); v=others(b)[0]; x(1,f'cc_class {v} 8'); test(1,f'cc_weapons {b}',f'cc_weapons {v}'); print('   - the boss uses its rage and hits a Spy who holds a revolver'); x(.5,f'cc_active {v} 0'); test(1,f'cc_slot {b} 0',f'cc_club {v} {b} 50'); test(1,f'cc_weapons {b}',f'cc_weapons {v}')
+    make(b,'cc_steal'); v=others(b)[0]; x(1,f'cc_class {v} 8'); print('   - the boss uses its rage and hits a Spy who holds a revolver'); x(.5,f'cc_active {v} 0',f'cc_active {b} 0'); test(1.5,f'cc_slot {b} 0',f'cc_swing {b} {v}'); test(1,f'cc_weapons {b}',f'cc_weapons {v}')
 def partner_spells(b):
     make(b,'cc_menu'); x(1,'cc_used rage_cc_together 0'); go=f'cc_menup ff2r_menu_abilities.smx {ab("menu","ShowMenuH")} {b} 0'; print('   alone'); test(1,go,'cc_used rage_cc_together 0'); n=dict(re.findall(r'TEST\] (\d+) (.*?) class',players()[3]))[str(A)]; x(1,f'ff2_makeboss "{n}" "#{idx()["cc_multi"]}" 3'); time.sleep(1); print('   with another boss in the team',{k:v for k,v in players()[2].items() if v[1]!='-'}); test(1.5,go,'cc_used rage_cc_together 0')
 def heal_over_lives(b):

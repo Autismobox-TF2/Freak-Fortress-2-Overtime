@@ -25,7 +25,7 @@ public void OnPluginStart()
 	RegServerCmd("cc_menup", C_MenuP); RegServerCmd("cc_used", C_Used); RegServerCmd("cc_wear", C_Wear); RegServerCmd("cc_hat", C_Hat);
 	RegServerCmd("cc_minion", C_Minion); RegServerCmd("cc_hp", C_Hp); RegServerCmd("cc_flag", C_Flag); RegServerCmd("cc_sounds", C_Sounds);
 	RegServerCmd("cc_medic", C_Medic); RegServerCmd("cc_state", C_State); RegServerCmd("cc_markers", C_Markers); RegServerCmd("cc_zap", C_Zap);
-	RegServerCmd("cc_move", C_Move); RegServerCmd("cc_club", C_Club); RegServerCmd("cc_win", C_Win); RegServerCmd("cc_active", C_Active);
+	RegServerCmd("cc_move", C_Move); RegServerCmd("cc_club", C_Club); RegServerCmd("cc_swing", C_Swing); RegServerCmd("cc_win", C_Win); RegServerCmd("cc_active", C_Active);
 	HookUserMessage(GetUserMessageId("HudNotifyCustom"), Msg_Hud);
 	HookUserMessage(GetUserMessageId("SayText2"), Msg_Say);
 	AddNormalSoundHook(Hook_Sound);
@@ -188,8 +188,17 @@ Action C_Flag(int args)
 Action C_Sounds(int args) { PrintSounds = GetCmdArgInt(1) != 0; return Plugin_Handled; }
 int Marker(int p) { int e = -1; while((e = FindEntityByClassname(e, "entity_revive_marker")) != -1) if(GetEntPropEnt(e, Prop_Send, "m_hOwner") == p) return e; return -1; }
 Action C_Medic(int args) { MedicOf = GetCmdArgInt(1); MedicWho = GetCmdArgInt(2); int w = MedicOf ? GetPlayerWeaponSlot(MedicOf, 1) : -1; if(w != -1) TF2Util_SetPlayerActiveWeapon(MedicOf, w); PrintToServer("[TEST] medic %d, marker %d", MedicOf, MedicWho ? Marker(MedicWho) : -1); return Plugin_Handled; }
+int SwingWho, SwingAt; float SwingEnd;
+Action C_Swing(int args)
+{
+	SwingWho = GetCmdArgInt(1); SwingAt = GetCmdArgInt(2); SwingEnd = GetGameTime() + 0.6;
+	float p[3], q[3]; GetClientAbsOrigin(SwingAt, p); q = p; q[0] += 60.0; TeleportEntity(SwingWho, q, {0.0, 180.0, 0.0}, {0.0, 0.0, 0.0});
+	SDKHook(SwingAt, SDKHook_OnTakeDamage, SwingHit); return Plugin_Handled;
+}
+Action SwingHit(int v, int &a, int &inf, float &d, int &t) { PrintToServer("[TEST] a real hit: damagetype %d", t); SDKUnhook(v, SDKHook_OnTakeDamage, SwingHit); return Plugin_Continue; }
 public Action OnPlayerRunCmd(int c, int &b, int &imp, float v[3], float a[3])
 {
+	if(c == SwingWho && GetGameTime() < SwingEnd) { b |= IN_ATTACK; a = view_as<float>({10.0, 180.0, 0.0}); return Plugin_Changed; }
 	if(c != MedicOf || !MedicWho) return Plugin_Continue;
 	int e = Marker(MedicWho); if(e == -1) return Plugin_Continue;
 	float p[3], q[3], d[3]; GetEntPropVector(e, Prop_Data, "m_vecAbsOrigin", p); q = p; q[0] += 90.0; GetClientEyePosition(c, d); SubtractVectors(p, d, d); d[2] += 30.0; GetVectorAngles(d, a);
