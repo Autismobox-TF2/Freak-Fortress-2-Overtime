@@ -1136,6 +1136,7 @@ bool Preference_ClientDisconnect(int client)
 	for(int i = 1; i <= MaxClients; i++)
 	{
 		PartyInvite[client][i] = -1;
+		PartyInvite[i][client] = -1;
 	}
 	
 	if(!PartyLeader[client])
@@ -1145,8 +1146,6 @@ bool Preference_ClientDisconnect(int client)
 	char buffer[64];
 	for(int target = 1; target <= MaxClients; target++)
 	{
-		PartyInvite[target][client] = -1;
-		
 		if(target != client && PartyLeader[client] == PartyLeader[target])
 		{
 			if(PartyLeader[client] == client)
@@ -1621,6 +1620,11 @@ int Preference_IsInParty(int client)
 
 void Preference_FinishParty(int client)
 {
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		PartyInvite[target][client] = -1;
+	}
+	
 	PartyLeader[client] = 0;
 	Client(client).Queue = 0;
 }
