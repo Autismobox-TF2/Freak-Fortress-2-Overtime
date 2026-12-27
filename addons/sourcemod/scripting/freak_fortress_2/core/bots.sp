@@ -356,7 +356,10 @@ static void Bots_FindTarget(int client, float time)
 		if(reachable)
 		{
 			Bots_GiveUp(client, target, time, 2.0);
-			ThinkAt[client] = time + 0.1;
+			
+			// It stays the target when it's this close
+			if(Bots_GetDistance(pos, target) > BOT_REACH_DISTANCE)
+				ThinkAt[client] = time + 0.1;
 		}
 	}
 }
