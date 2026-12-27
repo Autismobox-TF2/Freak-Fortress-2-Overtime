@@ -109,11 +109,14 @@ static Action Bots_VScriptEvent(Event event, const char[] name, bool dontBroadca
 	event.GetString("event", buffer, sizeof(buffer));
 	if(StrEqual(buffer, "botinside"))
 	{
-		char points[256];
+		static char points[2048];
 		event.GetString("points", points, sizeof(points));
-		if(Bots_IsInsideTrigger(event.GetInt("trigger"), points))
+		int bits = Bots_GetInsideTrigger(event.GetInt("trigger"), points);
+		if(bits)
 		{
-			SetVariantString("::_FF2_BotInside <- true");
+			char code[48];
+			FormatEx(code, sizeof(code), "::_FF2_BotInside <- %d", bits);
+			SetVariantString(code);
 			AcceptEntityInput(0, "RunScriptCode");
 		}
 		
@@ -129,11 +132,13 @@ static Action Bots_VScriptEvent(Event event, const char[] name, bool dontBroadca
 }
 
 /**
- * If someone who stands on most of the points would touch a trigger
+ * Checks if someone who stands on most of the points of an area would touch a trigger
+ * 
+ * @return	A bit for every area of five points
  */
-static bool Bots_IsInsideTrigger(int entity, const char[] points)
+static int Bots_GetInsideTrigger(int entity, const char[] points)
 {
-	int count, inside, pos;
+	int bits, count, inside, pos;
 	float start[3], end[3];
 	while((pos = Bots_ReadPoint(points, pos, start)) != -1)
 	{
@@ -146,10 +151,17 @@ static bool Bots_IsInsideTrigger(int entity, const char[] points)
 			inside++;
 		
 		delete trace;
-		count++;
+		
+		if(++count % 5 == 0)
+		{
+			if(inside > 2)
+				bits |= 1 << (count / 5 - 1);
+			
+			inside = 0;
+		}
 	}
 	
-	return inside * 2 > count;
+	return bits;
 }
 
 /**
