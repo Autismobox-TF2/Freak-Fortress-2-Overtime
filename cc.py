@@ -185,7 +185,9 @@ def up():
         time.sleep(3)
     print('   server is down, starting it'); S.run(['docker','start',C]); time.sleep(40)
 if __name__=='__main__':
-    keep={P:'k_core',D:'k_def',L:'k_list',**{v:'k_'+k for k,v in AB.items()}}
+    import fcntl; lock=open(f'/tmp/boss-test-{C[:8]}.lock','a'); fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)  # the same as boss-test.py
+    K='keep-'+C[:4]; os.makedirs(K,exist_ok=True); os.environ['PYTHONUNBUFFERED']='1'
+    keep={P:K+'/core',D:K+'/def',L:K+'/list',**{v:K+'/'+k for k,v in AB.items()}}
     for k,v in keep.items(): S.run(f"docker exec {C} cat {T}/{k} > {v}",shell=True,check=True); assert os.path.getsize(v)>20
     signal.signal(signal.SIGTERM,signal.default_int_handler); a=sys.argv[1:]; when=[z for z in a if z in('before','after')] or ['before','after']
     try:
