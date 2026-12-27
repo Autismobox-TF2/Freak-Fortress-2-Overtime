@@ -8,7 +8,7 @@ You don't need it for File Stream itself.
 
 ## Building
 
-`gcc -O2 -Wall -pthread -o relay relay.c`. It needs Linux 5.6 or newer and no libraries.
+`gcc -O2 -Wall -pthread -o relay relay.c`. It needs no libraries, and Linux 5.6 or newer on the side of the game servers. The VPS can be older, 5.4 works.
 
 ## Rules
 
