@@ -72,6 +72,8 @@ Someone other than the author reviews the code of every pull request before it i
 - **When changes are needed**, say for each fault in which file it is, what goes wrong and how to fix it. Keep remarks that don't block the pull request apart from the faults.
 - **It is only "Not needed" when the problem can never happen.** Say why it can't, and advise to close the pull request and its issue.
 - **Say what you only suspect.** If the code can't show whether something goes wrong, ask for a test.
+- **Name every text for players that an agent wrote or changed**, or say that there is none. See "Texts that players read".
+- **Small remarks get solved too**, also when the pull request is approved. The author does that without being asked again. When the pull request is already merged, the remarks go in a new small one. Only a choice for the owner waits, such as a change to how existing bosses play.
 - **Look again after new commits**, and leave a new comment. An approval counts only for the commit it names. The exception is a commit that only merges the base branch in: check that the pull request's own changes stayed the same, and leave the comment as it is.
 - **An agent's approval is not the owner's.** A pull request is merged only when the review says "Approved" and the owner agrees.
 
