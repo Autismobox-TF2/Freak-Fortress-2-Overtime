@@ -2006,7 +2006,7 @@ void Preference_ApplyDifficulty(int client, int leader, bool delay)
 			strcopy(choosen, sizeof(choosen), DiffOverride[client]);
 			DiffChosen[client] = false;
 		}
-		else if(Cvar[PrefSpecial].BoolValue && Cvar[PrefSpecial].FloatValue >= GetURandomFloat())
+		else if(Cvar[PrefSpecial].FloatValue > GetURandomFloat())
 		{
 			if(!DiffListing[leader])
 			{
@@ -2159,7 +2159,7 @@ static Action Preference_DifficultyMenuCmd(int client, int args)
 	
 	if(GetCmdReplySource() == SM_REPLY_TO_CONSOLE)
 	{
-		if(Cvar[PrefSpecial].BoolValue)
+		if(Cvar[PrefSpecial].FloatValue > 0.0)
 		{
 			if(DiffListing[client])
 			{
@@ -2299,7 +2299,7 @@ static void DifficultyMenu(int client, const char[] name = NULL_STRING)
 				menu.SetTitle("%t\n%t\n ", "Difficulty Menu", "No Description");
 			}
 			
-			if(Cvar[PrefSpecial].BoolValue)
+			if(Cvar[PrefSpecial].FloatValue > 0.0)
 			{
 				menu.AddItem(NULL_STRING, NULL_STRING, ITEMDRAW_NOTEXT);
 			}
@@ -2323,7 +2323,7 @@ static void DifficultyMenu(int client, const char[] name = NULL_STRING)
 		
 		menu.SetTitle("%t", "Difficulty Menu");
 		
-		bool random = Cvar[PrefSpecial].BoolValue;
+		bool random = Cvar[PrefSpecial].FloatValue > 0.0;
 		char buffer[64];
 		if(random)
 		{
