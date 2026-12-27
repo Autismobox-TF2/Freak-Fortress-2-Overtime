@@ -301,11 +301,10 @@ static void Events_ObjectHurt(Event event, const char[] name, bool dontBroadcast
 static void Events_PlayerSpawn(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if(client && Stream_DisguiseModels())
+	if(client && Cvar[DisguiseModels].BoolValue)
 	{
 		Stream_SetVision(client, GetClientTeam(client));
-		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 0);
-		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 3);
+		Gamemode_ClearDisguise(client);
 	}
 	
 	Events_CheckAlivePlayers();
@@ -314,11 +313,10 @@ static void Events_PlayerSpawn(Event event, const char[] name, bool dontBroadcas
 static void Events_PlayerTeam(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if(client && Stream_DisguiseModels())
+	if(client && Cvar[DisguiseModels].BoolValue)
 	{
 		Stream_SetVision(client, event.GetInt("team"));
-		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 0);
-		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 3);
+		Gamemode_ClearDisguise(client);
 	}
 	
 	Events_CheckAlivePlayers();

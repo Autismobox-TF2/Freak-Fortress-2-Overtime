@@ -6,7 +6,7 @@
 	without the files get that vision, and the other model for it is the normal one. A model that has no normal one
 	is left out for them. FF2 uses the vision of Rome for the models of disguised Spies, which goes together with this,
 	because the game looks at the one of Halloween first. On Halloween and at a full moon everyone has that one, so then
-	this takes the one of Rome too.
+	this takes the one of Rome too. FF2 only shares it then for as long as someone waits, see FileStream_OnVisionUsed.
 
 	The player's game must not even look at the real model before it has the files, because then it shows an ERROR
 	until the next map. It looks at a custom model that has a name, so the name is left out for as long as someone waits.
@@ -44,6 +44,7 @@ native bool TF2Attrib_RemoveByDefIndex(int entity, int index);
 
 static int Mode, Flag;						// The vision, as a place in m_nModelIndexOverrides and as a flag
 static bool Active;							// Some player doesn't have everything
+static bool Used;							// Some player has the vision
 static bool Changed;
 static int LastScan;						// Tick
 static int NameOffset = -1;
@@ -96,16 +97,36 @@ void StandIns_PluginStart()
 	#endif
 }
 
-static void Reset()
+// Whether everyone has the vision of Halloween. TF2_IsHolidayActive of SourceMod 1.12.0.7268 says yes on every day,
+// so this asks the game itself
+static bool IsHoliday()
 {
 	// While the server starts there's no game yet to ask. The map start comes here again
-	bool holiday = FindEntityByClassname(-1, "tf_gamerules") != -1 && TF2_IsHolidayActive(TFHoliday_HalloweenOrFullMoon);
+	if(FindEntityByClassname(-1, "tf_gamerules") == -1)
+		return false;
+
+	int entity = CreateEntityByName("info_target");
+	if(entity == -1)
+		return false;
+
+	SetEntProp(entity, Prop_Data, "m_iHammerID", 0);
+	SetVariantString("if(IsHolidayActive(Constants.EHoliday.kHoliday_HalloweenOrFullMoon)) NetProps.SetPropInt(self, `m_iHammerID`, 1)");
+	AcceptEntityInput(entity, "RunScriptCode");
+	bool holiday = GetEntProp(entity, Prop_Data, "m_iHammerID") == 1;
+	RemoveEntity(entity);
+	return holiday;
+}
+
+static void Reset()
+{
+	bool holiday = IsHoliday();
 	#if defined LAB
 	if(LabHoliday != -1)
 		holiday = view_as<bool>(LabHoliday);
 	#endif
 	Mode = holiday ? 3 : 2;
 	Flag = holiday ? 4 : 2;
+	Used = false;
 	Watch.Clear();
 	Shown.Clear();
 	StandIns_NewFiles();
@@ -366,6 +387,22 @@ static void Scan()
 		AnyWaits(Shown.Get(i, 1), late);
 	}
 
+	bool used;
+	for(int client = 1; client <= MaxClients && !used; client++)
+	{
+		used = late[client] && IsClientInGame(client);
+	}
+
+	if(used && !Used)
+	{
+		// Other plugins make room first. That can change which models there are, so everything is looked at again
+		SetUsed(true);
+		Scan();
+		return;
+	}
+
+	bool ended = Used && !used;
+	Used = used;
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(!IsClientInGame(client) || late[client] == Late[client])
@@ -399,6 +436,18 @@ static void Scan()
 	{
 		ShowEntity(i, late);
 	}
+
+	if(ended)
+		SetUsed(false);
+}
+
+static void SetUsed(bool used)
+{
+	Used = used;
+	Call_StartForward(ForwardVisionUsed);
+	Call_PushCell(Flag);
+	Call_PushCell(used);
+	Call_Finish();
 }
 
 static float Trip(int client)
@@ -443,7 +492,7 @@ static void SetVision(int client)
 
 int StandIns_Vision(int client)
 {
-	return client && !Late[client] ? 0 : Flag;
+	return (client ? Late[client] : Used) ? Flag : 0;
 }
 
 static void StandIns_SpawnPost(int client)

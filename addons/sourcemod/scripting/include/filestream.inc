@@ -70,7 +70,7 @@ native bool FileStream_Works();
  * Players who don't have the files of a model yet see a normal TF2 model, for which they get the attribute
  * "vision opt in flags". A plugin that uses this attribute too has to put the two together, here and in FileStream_OnVision.
  *
- * @param client		Player, 0 for the flag itself
+ * @param client		Player, 0 for any player
  *
  * @return				Flags that the player has to keep, 0 for none. The flag is 2, on Halloween and at a full moon 4
  */
@@ -90,6 +90,15 @@ forward void FileStream_OnWorksChanged(bool works);
  * "vision opt in flags" of a player is about to be set. Add your own flags to it.
  */
 forward void FileStream_OnVision(int client, int &flags);
+
+/**
+ * The first player is about to get the flag, or the last one just lost it. While it's used, its place in
+ * m_nModelIndexOverrides belongs to File Stream. So when this comes with true, take your own models out of it.
+ *
+ * @param flag			2, on Halloween and at a full moon 4
+ * @param used			Whether any player has it from now on
+ */
+forward void FileStream_OnVisionUsed(int flag, bool used);
 
 public SharedPlugin __pl_filestream =
 {

@@ -20,7 +20,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION	"0.1.10"
+#define PLUGIN_VERSION	"0.1.11"
 
 #define MAX_FILES	32768	// More go in the normal download list
 #define MAX_SETS	1024	// In one map. The files of more go in the normal download list
@@ -33,7 +33,7 @@
 #endif
 
 ConVar CvarRate, CvarLater, CvarTotal, CvarPackets, CvarTime, CvarEnding, CvarEnabled, CvarLog;
-GlobalForward ForwardReady, ForwardWorks, ForwardVision;
+GlobalForward ForwardReady, ForwardWorks, ForwardVision, ForwardVisionUsed;
 
 #include "filestream/log.sp"
 #include "filestream/database.sp"
@@ -73,6 +73,7 @@ public void OnPluginStart()
 	ForwardReady = new GlobalForward("FileStream_OnSetReady", ET_Ignore, Param_Cell, Param_String, Param_Cell);
 	ForwardWorks = new GlobalForward("FileStream_OnWorksChanged", ET_Ignore, Param_Cell);
 	ForwardVision = new GlobalForward("FileStream_OnVision", ET_Ignore, Param_Cell, Param_CellByRef);
+	ForwardVisionUsed = new GlobalForward("FileStream_OnVisionUsed", ET_Ignore, Param_Cell, Param_Cell);
 
 	CreateConVar("filestream_version", PLUGIN_VERSION, "File Stream version", FCVAR_NOTIFY|FCVAR_DONTRECORD);
 	CvarEnabled = CreateConVar("filestream_enabled", "1", "0: use the normal download list. Works from the next map on", _, true, 0.0, true, 1.0);

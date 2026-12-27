@@ -253,7 +253,7 @@ void SDKCall_ChangeClientTeam(int client, int newTeam)
 		SetEntProp(entity, Prop_Send, "m_iTeamNum", newTeam);
 	}
 	
-	if(Stream_DisguiseModels())
+	if(Cvar[DisguiseModels].BoolValue)
 		Stream_SetVision(client, newTeam);
 }
 

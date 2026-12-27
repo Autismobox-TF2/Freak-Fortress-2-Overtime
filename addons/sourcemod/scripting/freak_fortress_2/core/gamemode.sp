@@ -1321,7 +1321,7 @@ void Gamemode_PlayerRunCmd(int client, int buttons)
 
 void Gamemode_ConditionAdded(int client, TFCond cond)
 {
-	if(cond == TFCond_Disguised && Stream_DisguiseModels())
+	if(cond == TFCond_Disguised && Cvar[DisguiseModels].BoolValue)
 		TriggerTimer(CreateTimer(0.1, Gamemode_DisguiseTimer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE | TIMER_REPEAT));
 }
 
@@ -1332,31 +1332,53 @@ static Action Gamemode_DisguiseTimer(Handle timer, int userid)
 	{
 		if(TF2_IsPlayerInCondition(client, TFCond_Disguised))
 		{
-			int target = GetEntPropEnt(client, Prop_Send, "m_hDisguiseTarget");
-			if(target != -1 && GetEntProp(target, Prop_Send, "m_iClass") == GetEntProp(client, Prop_Send, "m_nDisguiseClass"))
-			{
-				bool team = view_as<bool>(GetClientTeam(client) % 2);
-				
-				static char model[PLATFORM_MAX_PATH];
-				GetEntPropString(team ? client : target, Prop_Data, "m_ModelName", model, sizeof(model));
-				if(model[0])
-					SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", PrecacheModel(model), _, 0);
-				
-				GetEntPropString(team ? target : client, Prop_Data, "m_ModelName", model, sizeof(model));
-				if(model[0])
-					SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", PrecacheModel(model), _, 3);
-			}
-			else
-			{
-				SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 0);
-				SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 3);
-			}
-
+			Gamemode_UpdateDisguise(client);
 			return Plugin_Continue;
 		}
 		
-		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 0);
-		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 3);
+		Gamemode_ClearDisguise(client);
 	}
 	return Plugin_Stop;
+}
+
+void Gamemode_UpdateDisguise(int client)
+{
+	int target = GetEntPropEnt(client, Prop_Send, "m_hDisguiseTarget");
+	if(target == -1 || GetEntProp(target, Prop_Send, "m_iClass") != GetEntProp(client, Prop_Send, "m_nDisguiseClass"))
+	{
+		Gamemode_ClearDisguise(client);
+		return;
+	}
+
+	bool team = view_as<bool>(GetClientTeam(client) % 2);
+	
+	static char model[PLATFORM_MAX_PATH], other[PLATFORM_MAX_PATH];
+	GetEntPropString(client, Prop_Data, "m_ModelName", model, sizeof(model));
+	GetEntPropString(target, Prop_Data, "m_ModelName", other, sizeof(other));
+	if(Stream_NeedsRome())
+	{
+		// Without a boss's model the game does it right by itself
+		bool custom = !IsClassModel(model) || !IsClassModel(other);
+		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", custom && other[0] ? PrecacheModel(other) : 0, _, 0);
+		return;
+	}
+
+	if(model[0])
+		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", PrecacheModel(model), _, team ? 0 : 3);
+	
+	if(other[0])
+		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", PrecacheModel(other), _, team ? 3 : 0);
+}
+
+void Gamemode_ClearDisguise(int client)
+{
+	SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 0);
+	if(!Stream_NeedsRome())
+		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 3);
+}
+
+// Such as "models/player/spy.mdl"
+static bool IsClassModel(const char[] model)
+{
+	return !StrContains(model, "models/player/", false) && FindCharInString(model[14], '/') == -1;
 }

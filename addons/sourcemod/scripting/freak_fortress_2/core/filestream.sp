@@ -197,16 +197,17 @@ static void AddLikely(StringMap levels)
 
 /* Vision. Disguises and File Stream both use it to show players different models */
 
-// On Halloween and at a full moon File Stream needs the one of Rome too, so then disguises go without
-bool Stream_DisguiseModels()
+// On Halloween and at a full moon File Stream needs the one of Rome too, for as long as someone waits for files.
+// Then everyone sees the same model of a disguised Spy, the one that's meant for enemies
+bool Stream_NeedsRome()
 {
-	return Cvar[DisguiseModels].BoolValue && !(Stream_Used() && FileStream_GetVision() == VISION_ROME);
+	return Stream_Used() && FileStream_GetVision() == VISION_ROME;
 }
 
 void Stream_SetVision(int client, int team)
 {
 	int flags = Stream_Used() ? FileStream_GetVision(client) : 0;
-	if(!(team % 2) && Stream_DisguiseModels())
+	if(!(team % 2) && Cvar[DisguiseModels].BoolValue && !Stream_NeedsRome())
 		flags |= VISION_ROME;
 
 	if(flags)
@@ -221,6 +222,26 @@ void Stream_SetVision(int client, int team)
 
 public void FileStream_OnVision(int client, int &flags)
 {
-	if(!(GetClientTeam(client) % 2) && Stream_DisguiseModels())
+	if(!(GetClientTeam(client) % 2) && Cvar[DisguiseModels].BoolValue && !Stream_NeedsRome())
 		flags |= VISION_ROME;
+}
+
+public void FileStream_OnVisionUsed(int flag, bool used)
+{
+	if(flag != VISION_ROME || !Cvar[DisguiseModels].BoolValue || !Stream_Used())
+		return;
+
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!IsClientInGame(client))
+			continue;
+
+		Stream_SetVision(client, GetClientTeam(client));
+		if(TF2_IsPlayerInCondition(client, TFCond_Disguised))
+		{
+			if(used)
+				SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 3);
+			Gamemode_UpdateDisguise(client);
+		}
+	}
 }
