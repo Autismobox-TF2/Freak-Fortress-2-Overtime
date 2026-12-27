@@ -25,7 +25,7 @@ public void OnPluginStart()
 	RegServerCmd("cc_menup", C_MenuP); RegServerCmd("cc_used", C_Used); RegServerCmd("cc_wear", C_Wear); RegServerCmd("cc_hat", C_Hat);
 	RegServerCmd("cc_minion", C_Minion); RegServerCmd("cc_hp", C_Hp); RegServerCmd("cc_flag", C_Flag); RegServerCmd("cc_sounds", C_Sounds);
 	RegServerCmd("cc_medic", C_Medic); RegServerCmd("cc_state", C_State); RegServerCmd("cc_markers", C_Markers); RegServerCmd("cc_zap", C_Zap);
-	RegServerCmd("cc_move", C_Move); RegServerCmd("cc_club", C_Club); RegServerCmd("cc_swing", C_Swing); RegServerCmd("cc_point", C_Point); RegServerCmd("cc_stand", C_Stand); HookEvent("teamplay_point_startcapture", E_Cap); HookEvent("teamplay_point_captured", E_Capped); HookEntityOutput("tf_logic_arena", "OnCapEnabled", O_Cap); RegServerCmd("cc_win", C_Win); RegServerCmd("cc_active", C_Active);
+	RegServerCmd("cc_move", C_Move); RegServerCmd("cc_club", C_Club); RegServerCmd("cc_swing", C_Swing); RegServerCmd("cc_point", C_Point); RegServerCmd("cc_scr", C_Scr); RegServerCmd("cc_wet", C_Wet); RegServerCmd("cc_snd", C_Snd); RegServerCmd("cc_nest", C_Nest); RegServerCmd("cc_hit", C_HitV); RegServerCmd("cc_stand", C_Stand); HookEvent("teamplay_point_startcapture", E_Cap); HookEvent("teamplay_point_captured", E_Capped); HookEntityOutput("tf_logic_arena", "OnCapEnabled", O_Cap); RegServerCmd("cc_win", C_Win); RegServerCmd("cc_active", C_Active);
 	HookUserMessage(GetUserMessageId("HudNotifyCustom"), Msg_Hud);
 	HookUserMessage(GetUserMessageId("SayText2"), Msg_Say);
 	AddNormalSoundHook(Hook_Sound);
@@ -228,3 +228,29 @@ Action C_Zap(int args) { int c = GetCmdArgInt(1), e = CreateEntityByName("trigge
 Action C_Move(int args) { float p[3]; GetClientAbsOrigin(GetCmdArgInt(1), p); p[2] += GetCmdArgFloat(2); TeleportEntity(GetCmdArgInt(1), p, _, {0.0, 0.0, 0.0}); return Plugin_Handled; }
 Action C_Win(int args) { Event e = CreateEvent("teamplay_round_win", true); e.SetInt("team", GetCmdArgInt(1)); e.SetInt("winreason", 2); e.Fire(); return Plugin_Handled; }
 Action C_Active(int args) { int c = GetCmdArgInt(1), w = GetPlayerWeaponSlot(c, GetCmdArgInt(2)); if(w != -1) TF2Util_SetPlayerActiveWeapon(c, w); PrintToServer("[TEST] slot %d has %d", GetCmdArgInt(2), w); return Plugin_Handled; }
+
+// what is on the screen; cc_scr client [file] puts another one there first
+Action C_Scr(int args)
+{
+	int c = GetCmdArgInt(1); char f[PLATFORM_MAX_PATH], s[PLATFORM_MAX_PATH]; if(args > 1) { GetCmdArg(2, f, sizeof(f)); if(StrEqual(f, "none")) f[0] = 0; SetVariantString(f); AcceptEntityInput(c, "SetScriptOverlayMaterial", c, c); }
+	GetEntPropString(c, Prop_Send, "m_szScriptOverlayMaterial", s, sizeof(s)); PrintToServer("[TEST] screen of %d%s: '%s'", c, args > 1 ? " gets another picture" : "", s); return Plugin_Handled;
+}
+// cc_wet client function [file]: the boss touches water for a moment
+Action C_Wet(int args)
+{
+	int c = GetCmdArgInt(1); char fn[96], f[PLATFORM_MAX_PATH]; GetCmdArg(2, fn, sizeof(fn)); GetCmdArg(3, f, sizeof(f)); Handle p = Core("ff2r_status_abilities.smx"); Function g = p ? GetFunctionByName(p, fn) : INVALID_FUNCTION;
+	if(g == INVALID_FUNCTION) { PrintToServer("[TEST] no function"); return Plugin_Handled; }
+	SetEntProp(c, Prop_Send, "m_nWaterLevel", 2); Call_StartFunction(p, g); Call_PushCell(c); Call_Finish(); ServerCommand("cc_scr %d", c); ServerExecute();
+	if(f[0]) { ServerCommand("cc_scr %d %s", c, f); ServerExecute(); }
+	SetEntProp(c, Prop_Send, "m_nWaterLevel", 0); Call_StartFunction(p, g); Call_PushCell(c); Call_Finish(); PrintToServer("[TEST] out of the water"); ServerCommand("cc_scr %d", c); ServerExecute(); return Plugin_Handled;
+}
+Action C_Snd(int args) { char k[64]; GetCmdArg(2, k, sizeof(k)); PrintToServer("[TEST] sound %s: %d", k, FF2R_EmitBossSoundToAll(k, GetCmdArgInt(1))); return Plugin_Handled; }
+// cc_nest victim condition: something hurts this player again in the middle of every hit and gives the condition. 0 stops it
+int NestCond;
+Action C_Nest(int args) { int v = GetCmdArgInt(1); SDKUnhook(v, SDKHook_OnTakeDamage, NestHit); NestCond = GetCmdArgInt(2); if(NestCond) SDKHook(v, SDKHook_OnTakeDamage, NestHit); return Plugin_Handled; }
+Action NestHit(int v, int &a, int &i, float &d, int &t)
+{
+	static bool busy; if(busy || a < 1 || a > MaxClients) return Plugin_Continue;
+	busy = true; TF2_AddCondition(v, view_as<TFCond>(NestCond), 3.0); SDKHooks_TakeDamage(v, a, a, 5.0, DMG_CLUB|DMG_PREVENT_PHYSICS_FORCE, _, _, _, false); busy = false; return Plugin_Continue;
+}
+Action C_HitV(int args) { int v = GetCmdArgInt(1), a = GetCmdArgInt(2); SetEntityHealth(v, 200); TF2_RemoveCondition(v, TFCond_Jarated); if(args > 2) TF2_AddCondition(v, TFCond_Jarated, 5.0); SDKHooks_TakeDamage(v, a, a, 10.0, DMG_CLUB|DMG_PREVENT_PHYSICS_FORCE, _, _, _, false); PrintToServer("[TEST] hit, health %d, condition now %d", GetClientHealth(v), TF2_IsPlayerInCondition(v, TFCond_Jarated)); return Plugin_Handled; }
