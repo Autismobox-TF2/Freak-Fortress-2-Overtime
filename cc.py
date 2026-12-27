@@ -138,6 +138,9 @@ def announcer_another(b):
     x(0,'cc_sounds 0','cc_watch @')
 def player_count_formula(b):
     print('   mana starts with "n*10", the timer runs "n" seconds,',len(players()[2]),'players are alive'); make(b,'cc_menu'); test(1,f'cc_key {b} charge9'); make(b,'cc_spell'); test(1,f'cc_key {b} charge9'); make(b,'cc_timed'); x(1,'cc_used rage_cc_timed 0'); time.sleep(2); test(1,'cc_used rage_cc_timed'); print('   - ten seconds later'); time.sleep(10); test(1,'cc_used rage_cc_timed')
+def interval_many_players(b):
+    TR='ff2r_trigger_abilities.smx'; make(b,'cc_many'); print('   the time is "40-n" to "41-n"')
+    for n in (20,33,45): x(.6,f'cc_call {TR} FF2R_OnBossRemoved i{b}',f'cc_call {TR} FF2R_OnAliveChanged2 A0,0,{n-1},1 A0,0,{n-1},1 i4',f'cc_call {TR} FF2R_OnBossCreated i{b} b{b} i0','cc_used rage_cc_timed 0'); print(f'   {n} players alive, 22 seconds'); time.sleep(22); test(1,'cc_used rage_cc_timed')
 def partner_spells(b):
     make(b,'cc_menu'); x(1,'cc_used rage_cc_together 0'); go=f'cc_menup ff2r_menu_abilities.smx {ab("menu","ShowMenuH")} {b} 0'; print('   alone'); test(1,go,'cc_used rage_cc_together 0'); n=dict(re.findall(r'TEST\] (\d+) (.*?) class',players()[3]))[str(A)]; x(1,f'ff2_makeboss "{n}" "#{idx()["cc_multi"]}" 3'); time.sleep(1); print('   with another boss in the team',{k:v for k,v in players()[2].items() if v[1]!='-'}); test(1.5,go,'cc_used rage_cc_together 0')
 def heal_over_lives(b):
@@ -162,9 +165,10 @@ def filenet_custom_folder(b):
     finally:
         if not had: S.run(['docker','exec',C,'rm','-rf',d])
 NET=['filenet-command-twice','filenet-retry','filenet-custom-folder']
-ABI={'heal-over-lives':'attack','stolen-weapon-body':'weapon','weapon-swap-leftovers':'weapon','danmaku-old-hats':'weapon','danmaku-rank-loss':'weapon','danmaku-difficulty-text':'weapon','medic-revives':'minion','revive-in-hazard':'minion','minion-refund':'minion','bomb-return':'minion','engineer-robot-teleporter':'minion','announcer-another':'minion','player-count-formula':'','partner-spells':'menu'}
+ABI={'heal-over-lives':'attack','stolen-weapon-body':'weapon','weapon-swap-leftovers':'weapon','danmaku-old-hats':'weapon','danmaku-rank-loss':'weapon','danmaku-difficulty-text':'weapon','medic-revives':'minion','revive-in-hazard':'minion','minion-refund':'minion','bomb-return':'minion','engineer-robot-teleporter':'minion','announcer-another':'minion','player-count-formula':'','partner-spells':'menu','interval-many-players':'trigger'}
 def abi(c,when):
     if c in ('engineer-robot-teleporter','announcer-another'): return (('minion','sound-'+(c if when=='after' else 'main')),)
+    if c=='interval-many-players': return (('trigger','player-count-formula-trigger' if when=='before' else 'interval-cap'),)
     if when=='before': return (('weapon','text-main'),) if c=='danmaku-difficulty-text' else ()
     if c=='player-count-formula': return tuple((p,f'{c}-{p}') for p in ('menu','spellmenu','trigger'))
     if c=='heal-over-lives': return tuple((p,f'{c}-{p}') for p in ('attack','status'))

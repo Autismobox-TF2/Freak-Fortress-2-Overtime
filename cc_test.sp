@@ -50,6 +50,7 @@ Action C_Call(int args)
 			case 'O': Call_PushCell(sizeof(out));
 			case 'b': Call_PushCell(FF2R_GetBossData(StringToInt(a[n][1])));
 			case 'r': { ref[n] = StringToInt(a[n][1]); Call_PushCellRef(ref[n]); }
+			case 'A': { char q[16][16]; int k[16], c = ExplodeString(a[n][1], ",", q, sizeof(q), sizeof(q[])); for(int j; j < c; j++) k[j] = StringToInt(q[j]); Call_PushArray(k, sizeof(k)); }
 			case 'R': { fref[n] = StringToFloat(a[n][1]); Call_PushFloatRef(fref[n]); }
 		}
 	}
