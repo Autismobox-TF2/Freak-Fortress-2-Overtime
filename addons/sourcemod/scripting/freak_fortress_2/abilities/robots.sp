@@ -658,16 +658,17 @@ static Action OnTraceAttack(int victim, int &attacker, int &inflictor, float &da
 			AbilityData ability = boss.GetAbility("special_minion_master");
 			if(ability.IsMyPlugin())
 			{
-				if(FF2R_GetBossData(victim))
+				BossData minion = FF2R_GetBossData(victim);
+				if(minion)
 				{
 					float refund = ability.GetFloat("boss refund");
 					if(refund > 0.0)
 					{
 						int health = GetClientHealth(victim);
-						int maxhealth = FF2R_GetBossData(victim).GetInt("maxhealth");
+						int maxhealth = minion.GetInt("maxhealth");
 
-						health += maxhealth * boss.GetInt("livesleft", 1);
-						maxhealth *= boss.GetInt("lives", 1);
+						health += maxhealth * (minion.GetInt("livesleft", 1) - 1);
+						maxhealth *= minion.GetInt("lives", 1);
 
 						if(health > 0 && maxhealth > 0)
 						{
