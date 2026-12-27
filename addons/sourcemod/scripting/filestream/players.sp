@@ -1,6 +1,6 @@
 #define WORDS		(MAX_FILES / 32)
 
-#define MARKER_WAIT	5.0
+#define MARKER_WAIT	5000	// Milliseconds
 
 enum
 {
@@ -20,7 +20,7 @@ static int NextFile[LINKS], NextLevel[LINKS];
 static bool Dirty[LINKS];
 static int FileLevel[LINKS];
 static int Fails[LINKS], Got[LINKS];
-static float PauseUntil[LINKS], StillSince[LINKS];
+static int PauseUntil[LINKS], StillSince[LINKS];	// In milliseconds, only to be compared by subtracting
 static int Asked[LINKS];			// Settings that the player still has to answer about
 static bool Proven;					// A player got a file since the server started
 static int Refusals;
@@ -29,7 +29,7 @@ static int Refusals;
 static const char MarkerFolders[][] = {"materials", "models", "sound"};
 static char Marker[LINKS][64];
 static int MarkerFile[LINKS][sizeof(MarkerFolders)];	// Place in the list of files + 1
-static float MarkerUntil[LINKS];
+static int MarkerUntil[LINKS];				// 0 when no answer is awaited
 static int MarkerSent[LINKS];				// How many
 static bool Uploads[LINKS];
 static ArrayList Pending;			// What still has to be written to the database: account, file
@@ -82,7 +82,7 @@ void Players_PutInServer(int link)
 	int user = link > MAXPLAYERS ? link : GetClientUserId(link);
 	Dirty[link] = true;
 	NextFile[link] = -1;
-	PauseUntil[link] = GetEngineTime() + 1.0;
+	PauseUntil[link] = GetSysTickCount() + 1000;
 	Fails[link] = 0;
 	for(int set; set < MAX_SETS; set++)
 	{
@@ -96,7 +96,9 @@ void Players_PutInServer(int link)
 		Known[link] = link > MAXPLAYERS || !Db;
 		Filter[link] = Filter_All;
 		Marker[link][0] = 0;
-		MarkerUntil[link] = 0.0;
+		Sender_ForgetSpeed(link);
+		StillSince[link] = GetSysTickCount() - 1000;
+		MarkerUntil[link] = 0;
 		MarkerSent[link] = 0;
 		Uploads[link] = true;
 		Got[link] = 0;
@@ -116,7 +118,7 @@ void Players_PutInServer(int link)
 	{
 		// Nothing goes out before the answers. A game that never answers gets its files after a while
 		Asked[link] = 2;
-		PauseUntil[link] = GetEngineTime() + 10.0;
+		PauseUntil[link] = GetSysTickCount() + 10000;
 		QueryClientConVar(link, "cl_allowdownload", Players_Setting);
 		QueryClientConVar(link, "cl_downloadfilter", Players_Setting);
 	}
@@ -135,7 +137,7 @@ void Players_Decided()
 void Players_Disconnect(int client)
 {
 	StandIns_Left(client);
-	StillSince[client] = 0.0;
+	StillSince[client] = GetSysTickCount() - 1000;
 }
 
 void Players_MapEnd()
@@ -157,7 +159,7 @@ void Players_MapEnd()
 static void Players_Setting(QueryCookie cookie, int client, ConVarQueryResult result, const char[] name, const char[] value, any data)
 {
 	if(Asked[client] && !--Asked[client] && !Fails[client])
-		PauseUntil[client] = 0.0;
+		PauseUntil[client] = GetSysTickCount();
 
 	if(result != ConVarQuery_Okay)
 		return;
@@ -264,7 +266,7 @@ static bool AskMarker(int client)
 			return false;
 	}
 
-	MarkerUntil[client] = GetEngineTime() + MARKER_WAIT;
+	MarkerUntil[client] = (GetSysTickCount() + MARKER_WAIT) | 1;
 	return true;
 }
 
@@ -394,7 +396,7 @@ static Action Players_Forget(int args)
 
 static void MarkerDone(int client, bool there)
 {
-	MarkerUntil[client] = 0.0;
+	MarkerUntil[client] = 0;
 	MarkerDelete(client);
 	int account = GetSteamAccountID(client, false);
 	char query[256];
@@ -452,11 +454,11 @@ static Action Players_Quarter(Handle timer)
 {
 	for(int client = 1; client <= MaxClients; client++)
 	{
-		if(MarkerUntil[client] <= 0.0 || !IsClientInGame(client) || HasUser[client] != GetClientUserId(client))
+		if(!MarkerUntil[client] || !IsClientInGame(client) || HasUser[client] != GetClientUserId(client))
 			continue;
 
 		bool there = MarkerThere(client);
-		if(there || GetEngineTime() > MarkerUntil[client])
+		if(there || GetSysTickCount() - MarkerUntil[client] > 0)
 			MarkerDone(client, there);
 	}
 	return Plugin_Continue;
@@ -521,7 +523,7 @@ static void Choose(int link)
 
 int Players_Next(int link)
 {
-	if(!Known[link] || PauseUntil[link] > GetEngineTime() || !Fallback_Works() || (link <= MAXPLAYERS && !IsClientInGame(link)))
+	if(!Known[link] || PauseUntil[link] - GetSysTickCount() > 0 || !Fallback_Works() || (link <= MAXPLAYERS && !IsClientInGame(link)))
 		return -1;
 
 	if(Dirty[link])
@@ -681,13 +683,13 @@ void Players_Stopped(int link, int file, const char[] reason, bool ended = true)
 		return;
 
 	Fails[link]++;
-	PauseUntil[link] = GetEngineTime() + 5.0 * Fails[link];
+	PauseUntil[link] = GetSysTickCount() + 5000 * Fails[link];
 	Log(0, "%s: sending failed %d times in a row (%s)", name, Fails[link], reason);
 	if(Fails[link] < 3)
 		return;
 
 	// Something is wrong with this player's connection, or with streaming itself
-	PauseUntil[link] = GetEngineTime() + 120.0;
+	PauseUntil[link] = GetSysTickCount() + 120000;
 	int broken, fine;
 	for(int i = 1; i < LINKS; i++)
 	{
@@ -705,7 +707,7 @@ void Players_Stopped(int link, int file, const char[] reason, bool ended = true)
 // After everything else, so it proves that the rest is there
 static void SendMarker(int client)
 {
-	if(client > MAXPLAYERS || !Db || MarkerSent[client] >= sizeof(MarkerFolders) || !Got[client] || MarkerUntil[client] > 0.0 || !GetSteamAccountID(client, false))
+	if(client > MAXPLAYERS || !Db || MarkerSent[client] >= sizeof(MarkerFolders) || !Got[client] || MarkerUntil[client] || !GetSteamAccountID(client, false))
 		return;
 
 	if(!Marker[client][0])
@@ -751,9 +753,9 @@ bool Players_Notices(int client)
 	GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", speed);
 	const int keys = IN_FORWARD|IN_BACK|IN_MOVELEFT|IN_MOVERIGHT|IN_JUMP|IN_DUCK|IN_ATTACK|IN_ATTACK2|IN_ATTACK3;
 	if((GetClientButtons(client) & keys) || !(GetEntityFlags(client) & FL_ONGROUND) || GetVectorLength(speed) > 1.0)
-		StillSince[client] = GetEngineTime();
+		StillSince[client] = GetSysTickCount();
 
-	return GetEngineTime() - StillSince[client] < 0.5;
+	return GetSysTickCount() - StillSince[client] < 500;
 }
 
 void Players_Frame()

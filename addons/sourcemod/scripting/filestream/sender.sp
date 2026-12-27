@@ -44,7 +44,7 @@
 #define FULL_RATE	1000000
 #define PARTS		7			// Per packet, the most that fits
 #define RING		512
-#define STALL		10.0		// Seconds without anything arriving
+#define STALL		10000		// Milliseconds without anything arriving
 #define START_SPEED	614400.0	// Bytes per second, until it's known what the connection takes
 #define LOW_SPEED	20480.0
 
@@ -89,10 +89,10 @@ enum struct Link
 	int ArmedStart;
 	int ArmedCount;
 
-	float Began;
-	float GainedAt;
+	int Began;			// These are in milliseconds. A float of the engine loses its precision after a few hours
+	int GainedAt;
 	float Budget;
-	float Speed;		// Bytes per second that the connection seems to take. Stays for the whole visit
+	float Speed;		// Bytes per second that the connection seems to take. Stays for the whole visit, also on the next map
 	float Fair;			// What it may take when there isn't enough for everyone
 	float Limit;		// What arrived when it went wrong the last time
 	float Ping;			// The shortest in this visit
@@ -108,7 +108,7 @@ enum struct Link
 	int Sub[RING];
 	int Start[RING];
 	int Count[RING];
-	float SentAt[RING];
+	int SentAt[RING];
 	bool Ask[RING];
 
 	// For the log
@@ -127,6 +127,7 @@ static DynamicDetour Detour, SendDetour;
 static int Transfer = 9000, Ticks, Counted, First, Taken;
 static bool Own;			// One of our own packets is being made
 static int PreLink = -1, PreBits, PreAck;
+static Profiler Stopwatch;
 static float Spent, SpentMost;
 static float Together;		// What everyone together may send now
 
@@ -137,6 +138,7 @@ static int SeenAt[32];
 
 void Sender_PluginStart()
 {
+	Stopwatch = new Profiler();
 	for(int i; i < LINKS; i++)
 	{
 		Lost[i] = new ArrayList(2);
@@ -336,12 +338,12 @@ bool Sender_Attach(int link)
 
 	L[link].Chan = Address_Null;
 	L[link].User = GetClientUserId(link);
-	ForgetSpeed(link);
 	L[link].Chan = view_as<Address>(SDKCall(CallNetInfo, link));
 	return L[link].Chan != Address_Null;
 }
 
-static void ForgetSpeed(int link)
+// For someone else on this place
+void Sender_ForgetSpeed(int link)
 {
 	L[link].Speed = START_SPEED;
 	L[link].Limit = L[link].Ping = L[link].PingNow = 0.0;
@@ -385,7 +387,7 @@ static bool Take(int link)
 	L[link].Gentle = false;
 	L[link].Budget = 0.0;
 	L[link].Fair = Wanted(link);
-	L[link].GainedAt = GetEngineTime();
+	L[link].GainedAt = GetSysTickCount();
 	L[link].Files = L[link].Bytes = L[link].Sent = L[link].Lost = L[link].Restarts = L[link].Incomplete = 0;
 	Fallback_Started();
 	return true;
@@ -531,7 +533,7 @@ static bool StartFile(int link, int file)
 	L[link].Total = Get(wait, FILE_TOTAL);
 	Set(wait, FILE_PENDING, L[link].Total - Get(wait, FILE_ACKED));
 	L[link].Bytes += Get(wait, FILE_BYTES);
-	L[link].Began = GetEngineTime();
+	L[link].Began = GetSysTickCount();
 	L[link].FileLoss = false;
 	L[link].FileRestarts = 0;
 	BeginParts(link);
@@ -544,7 +546,7 @@ static void BeginParts(int link)
 	L[link].Head = L[link].Tail = 0;
 	L[link].Waiting = L[link].Restart = false;
 	L[link].Pairs = L[link].Asked = L[link].Answers = L[link].FirstSub = 0;
-	L[link].GainedAt = GetEngineTime();
+	L[link].GainedAt = GetSysTickCount();
 	Lost[link].Clear();
 }
 
@@ -600,7 +602,7 @@ static bool Collect(int link, int sub, int start, int count, bool ask = false)
 	L[link].Start[head] = start;
 	L[link].Count[head] = count;
 	L[link].Ask[head] = ask;
-	L[link].SentAt[head] = GetEngineTime();
+	L[link].SentAt[head] = GetSysTickCount();
 	L[link].Head = (head + 1) % RING;
 	L[link].InFlight++;
 	L[link].Busy |= 1 << sub;
@@ -652,8 +654,9 @@ void Sender_Frame()
 	if(!Taken && !Fallback_Works())
 		return;
 
-	float began = GetEngineTime();
-	float stop = began + CvarTime.FloatValue / 1000.0;
+	Stopwatch.Start();
+	float time;
+	float most = CvarTime.FloatValue / 1000.0;
 	if(Taken > 1 && Ticks % 8 == 0)
 		Divide();
 
@@ -678,9 +681,12 @@ void Sender_Frame()
 				continue;
 			}
 
-			if(Together > 0.0 && GetEngineTime() < stop)
+			if(Together > 0.0 && time < most)
 			{
 				Together -= Work(link);
+				Stopwatch.Stop();
+				time += Stopwatch.Time;
+				Stopwatch.Start();
 				continue;
 			}
 
@@ -688,7 +694,7 @@ void Sender_Frame()
 				next = link;
 
 			if(!L[link].InFlight)
-				L[link].GainedAt = GetEngineTime();	// It isn't stuck, it has to wait
+				L[link].GainedAt = GetSysTickCount();	// It isn't stuck, it has to wait
 		}
 	}
 
@@ -696,7 +702,8 @@ void Sender_Frame()
 	if(next != -1)
 		First = next;
 
-	float time = GetEngineTime() - began;
+	Stopwatch.Stop();
+	time += Stopwatch.Time;
 	Spent += time;
 	if(time > SpentMost)
 		SpentMost = time;
@@ -827,7 +834,7 @@ static float Work(int link)
 		// The engine clears a finished file away with the next packet of the player
 		if(Waitlist(chan))
 		{
-			if(GetEngineTime() - L[link].GainedAt > STALL)
+			if(GetSysTickCount() - L[link].GainedAt > STALL)
 				Release(link, "the engine keeps the last file");
 			return 0.0;
 		}
@@ -846,7 +853,7 @@ static float Work(int link)
 		}
 	}
 
-	float stuck = GetEngineTime() - L[link].GainedAt;
+	int stuck = GetSysTickCount() - L[link].GainedAt;
 	if(stuck > STALL)
 	{
 		strcopy(L[link].Stopping, sizeof(Link::Stopping), "nothing arrived for ten seconds");
@@ -854,7 +861,7 @@ static float Work(int link)
 	}
 
 	// The player's game answers, but refuses everything
-	if(!L[link].Restart && L[link].InFlight && stuck > 2.0)
+	if(!L[link].Restart && L[link].InFlight && stuck > 2000)
 		L[link].Restart = true;
 
 	if(L[link].Restart)
@@ -899,7 +906,7 @@ static float Work(int link)
 		L[link].Budget = cap / 20.0;
 
 	if(L[link].Budget <= 0.0 && !L[link].InFlight)
-		L[link].GainedAt = GetEngineTime();	// It isn't stuck, it has to wait
+		L[link].GainedAt = GetSysTickCount();	// It isn't stuck, it has to wait
 
 	// One burst for every packet of the player, so two bursts seldom arrive between two of those
 	if(L[link].Credit > 0)
@@ -1045,7 +1052,7 @@ static void Judge(int link)
 	if(tail == L[link].Tail)
 		return;
 
-	float ping = GetEngineTime() - L[link].SentAt[(tail + RING - 1) % RING];
+	float ping = (GetSysTickCount() - L[link].SentAt[(tail + RING - 1) % RING]) / 1000.0;
 	if(L[link].PingNow <= 0.0 || ping < L[link].PingNow)
 		L[link].PingNow = ping;
 
@@ -1110,7 +1117,7 @@ static void Judge(int link)
 
 		L[link].Confirmed += parts;
 		L[link].ArrivedNow += parts * 256;
-		L[link].GainedAt = GetEngineTime();
+		L[link].GainedAt = GetSysTickCount();
 	}
 	L[link].Tail = tail;
 
@@ -1130,7 +1137,7 @@ static void Judge(int link)
 	int file = L[link].File;
 	DropFile(link);
 	L[link].Files++;
-	L[link].GainedAt = GetEngineTime();
+	L[link].GainedAt = GetSysTickCount();
 	if(L[link].Level == 0)
 		L[link].Level = 1;
 	else if(!L[link].FileLoss && L[link].Gentle)
@@ -1138,7 +1145,7 @@ static void Judge(int link)
 	else if(!L[link].FileLoss)
 		L[link].Level = 2;
 
-	Players_Got(link, file, GetEngineTime() - L[link].Began, L[link].Total * 256, L[link].FileRestarts);
+	Players_Got(link, file, (GetSysTickCount() - L[link].Began) / 1000.0, L[link].Total * 256, L[link].FileRestarts);
 }
 
 static MRESReturn Datagram_Pre(Address pThis, DHookReturn ret, DHookParam params)
@@ -1189,9 +1196,12 @@ static void Measure(int link)
 	{
 		// Somewhat less than what did arrive
 		float arrived = L[link].ArrivedNow * 0.9;
-		L[link].Limit = speed < L[link].ArrivedNow ? speed : float(L[link].ArrivedNow);
-		if(L[link].Limit < speed * 0.5)
-			L[link].Limit = speed * 0.5;
+		if(arrived > 0.0)
+		{
+			L[link].Limit = speed < L[link].ArrivedNow ? speed : float(L[link].ArrivedNow);
+			if(L[link].Limit < speed * 0.5)
+				L[link].Limit = speed * 0.5;
+		}
 
 		if(arrived < speed * 0.5)
 			speed *= 0.5;
@@ -1203,15 +1213,19 @@ static void Measure(int link)
 		if(speed < LOW_SPEED)
 			speed = LOW_SPEED;
 	}
+	else if(!L[link].JudgedNow)
+	{
+		// Without answers nothing says that it went well. After a whole second it's more likely a full line
+		if(L[link].Tail != L[link].Head && GetSysTickCount() - L[link].SentAt[L[link].Tail] >= 1000)
+			speed = speed * 0.5 > LOW_SPEED ? speed * 0.5 : LOW_SPEED;
+	}
 	else if(L[link].SentNow > speed * 0.6)
 	{
 		// Quickly when nothing went wrong yet, carefully around the speed at which it did
 		if(L[link].Limit <= 0.0)
 			speed *= 1.5;
-		else if(speed < L[link].Limit * 0.85)
+		else if(speed < L[link].Limit * 0.85 || speed > L[link].Limit * 1.2)
 			speed *= 1.15;
-		else if(speed > L[link].Limit * 1.2)
-			speed *= 1.08;
 		else
 			speed *= 1.02;
 	}
@@ -1283,7 +1297,7 @@ static Action Sender_Lab(int args)
 		{
 			L[link].Chan = Seen[i];
 			L[link].User = 0;
-			ForgetSpeed(link);
+			Sender_ForgetSpeed(link);
 			Players_PutInServer(link);
 			PrintToServer("[FILESTREAM] link %d", link);
 			link++;

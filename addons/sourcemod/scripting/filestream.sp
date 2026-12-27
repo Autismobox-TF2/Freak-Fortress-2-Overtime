@@ -14,13 +14,14 @@
 #include <sdkhooks>
 #include <tf2_stocks>
 #include <dhooks>
+#include <profiler>
 #undef REQUIRE_PLUGIN
 #include <filestream>
 
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION	"0.1.15"
+#define PLUGIN_VERSION	"0.1.16"
 
 #define MAX_FILES	32768	// More go in the normal download list
 #define MAX_SETS	1024	// In one map. The files of more go in the normal download list
