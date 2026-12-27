@@ -40,16 +40,17 @@ def make(b,cfg,clear=True):
 def f(n): return F[n]
 def others(b): return [i for i,(t,g) in players()[2].items() if g=='-' and i!=b]
 # ---- cases, each gets a running round with boss b
-def modifier_by_name(b): x(0,'cc_pages 1'); test(2,'cc_as 2 "say /ff2_modifier Lunatic"','cc_as 2 "say /ff2_modifier Insane"')
+def bossmenu(c): return f'cc_call freak_fortress_2.smx "{f("Preference_BossMenu")}" i{c}'
+def modifier_by_name(b): print('   client 2 types ff2_modifier Lunatic'); test(2,'cc_as 2 "ff2_modifier Lunatic"',f'cc_call freak_fortress_2.smx "{f("Preference_DifficultyMenu")}" i2')
 def modifier_chance(b): make(b,'cc_multi'); test(2,'ff2_pref_special 0.3',f'cc_diff {b} 400 "{f("Preference_ApplyDifficulty")}"','ff2_pref_special 0')
 def party(b,I): # client 2 starts a party for cc_lead
-    x(1,'cc_as 2 "say /ff2_boss"',f'cc_menu "{f("BossMenuH")}" 2 0 {I["cc_lead"]}',f'cc_menu "{f("BossMenuH")}" 2 0 2',f'cc_menu "{f("CreatePartyH")}" 2 0 {I["cc_lead"]}',f'cc_menu "{f("PartyMenuH")}" 2 0 {I["cc_second"]}')
+    x(1,bossmenu(2),f'cc_menu "{f("BossMenuH")}" 2 0 {I["cc_lead"]}',f'cc_menu "{f("BossMenuH")}" 2 0 2',f'cc_menu "{f("CreatePartyH")}" 2 0 {I["cc_lead"]}',f'cc_menu "{f("PartyMenuH")}" 2 0 {I["cc_second"]}')
 def kick(c): o=players()[3]; n=re.search(rf'TEST\] {c} (.*?) class',o)[1]; x(2,f'kick "{n}"')
 def party_leader_left(b):
-    I=idx(); party(b,I); test(1,f'cc_menu "{f("PartyInviteH")}" 2 0 u3','cc_as 3 "say /ff2_boss"'); print('   - the leader leaves'); kick(2); test(1,'cc_as 3 "say /ff2_boss"')
-def party_invite_boss(b): I=idx(); party(b,I); x(1,f'cc_menu "{f("PartyInviteH")}" 2 0 u3'); test(1,'cc_as 3 "say /ff2_boss"')
+    I=idx(); party(b,I); test(1,f'cc_menu "{f("PartyInviteH")}" 2 0 u3',bossmenu(3)); print('   - the leader leaves'); kick(2); test(1,bossmenu(3))
+def party_invite_boss(b): I=idx(); party(b,I); x(1,f'cc_menu "{f("PartyInviteH")}" 2 0 u3'); test(1,bossmenu(3))
 def old_party_invites(b):
-    I=idx(); party(b,I); x(1,f'cc_menu "{f("PartyInviteH")}" 2 0 u3'); print('   - the party was the boss, then the leader leaves'); x(1,f'cc_call freak_fortress_2.smx "{f("Preference_FinishParty")}" i2'); test(1,'cc_as 3 "say /ff2_boss"'); kick(2); test(1,'cc_as 3 "say /ff2_boss"')
+    I=idx(); party(b,I); x(1,f'cc_menu "{f("PartyInviteH")}" 2 0 u3'); print('   - the party was the boss, then the leader leaves'); x(1,f'cc_call freak_fortress_2.smx "{f("Preference_FinishParty")}" i2'); test(1,bossmenu(3)); kick(2); test(1,bossmenu(3))
 def new_player_settings(b):
     get=[f'cc_call freak_fortress_2.smx "{f("Client.NoChanges.get")}" i2',f'cc_call freak_fortress_2.smx "{f("Client.GetLoadout")}" i2 o O']
     test(1,f'cc_call freak_fortress_2.smx "{f("Client.NoChanges.set")}" i2 i1',f'cc_call freak_fortress_2.smx "{f("Client.SetLoadout")}" i2 sLoadoutOfOldPlayer',*get); kick(2); x(3,'bot -team red -class scout'); print('   - new player in the same place'); test(1,*get)
