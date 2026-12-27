@@ -118,7 +118,7 @@ int PlayersAlive[4];
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Menu Abilities",
+	name		=	"Freak Fortress 2: Overtime - Menu Abilities",
 	author		=	"Batfoxkid",
 	description	=	"Watch what happens when I cast a spell I don't know!",
 	version		=	PLUGIN_VERSION,

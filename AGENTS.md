@@ -1,6 +1,6 @@
 # Guide for agents
 
-Freak Fortress 2 Rewrite (FF2R) is a SourceMod plugin for Team Fortress 2 in which one player is a boss defined by a config file. Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code. It applies to you too.
+Freak Fortress 2: Overtime (called FF2R here, like its API) is a SourceMod plugin for Team Fortress 2 in which one player is a boss defined by a config file. Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code. It applies to you too.
 
 This is a fork of its own. You may change code from the original when that makes it cleaner or better, and it doesn't have to stay easy to merge. Old bosses must not break, and our bosses and ability plugins must also work on the original. See "A fork of its own" in `CONTRIBUTING.md`.
 
@@ -27,7 +27,7 @@ This is a fork of its own. You may change code from the original when that makes
 ## Rules
 
 - Open an issue first, then make the smallest pull request that solves it, with `Fixes #number` in its text. One bug or feature per pull request. See "Issues and pull requests" in `CONTRIBUTING.md`.
-- When an issue or pull request names a boss that doesn't come with FF2 Rewrite, link its name to its forum thread. See "Links to bosses" in `CONTRIBUTING.md`.
+- When an issue or pull request names a boss that doesn't come with Freak Fortress 2: Overtime, link its name to its forum thread. See "Links to bosses" in `CONTRIBUTING.md`.
 - Give every issue and pull request about something players can see a `## Proof` section with screenshots or a video from the game. See "Proof" in `CONTRIBUTING.md`.
 - Give every issue and pull request one of the labels, and `compatibility` too when it is about old FF2 bosses and plugins. A pull request gets the same as its issue. An issue also gets a severity label, such as `severity: high`. See "Labels" in `CONTRIBUTING.md`.
 - The code of every pull request is reviewed by someone other than its author, who leaves a comment with "Approved", "Changes requested" or "Not needed" and the commit. "Not needed" is only for a problem that can never happen. Don't review your own work, and never merge without the owner's approval. See "Code review" in `CONTRIBUTING.md`.

@@ -1,4 +1,4 @@
-# Ｆｒｅａｋ　Ｆｏｒｔｒｅｓｓ　２：　Ｒｅｗｒｉｔｅ
+# Ｆｒｅａｋ　Ｆｏｒｔｒｅｓｓ　２：　Ｏｖｅｒｔｉｍｅ
 
 ### A base for making custom bosses in Team Fortress 2 and another generation of the Vs. Saxton Hale gamemode.
 
@@ -6,7 +6,7 @@
 
 **[View Releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite/releases)**  
 Use `New Install Package` for installing for the first time  
-Use `Update Package` to update your current version of Rewrite
+Use `Update Package` to update your current version of Freak Fortress 2: Overtime
 
 Recommended:
 

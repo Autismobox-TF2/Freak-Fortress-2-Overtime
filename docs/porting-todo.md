@@ -1,6 +1,6 @@
 # Engine to-do list for porting old bosses
 
-What Freak Fortress 2 Rewrite (FF2R) needs so that old bosses can be rewritten for it. New functionality goes into FF2R itself, not into the [compatibility layer](compatibility-layer.md).
+What Freak Fortress 2: Overtime (called FF2R here, like its API) needs so that old bosses can be rewritten for it. New functionality goes into FF2R itself, not into the [compatibility layer](compatibility-layer.md).
 
 Rules for this list:
 

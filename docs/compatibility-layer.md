@@ -1,6 +1,6 @@
 # Compatibility layer for old FF2 plugins
 
-Freak Fortress 2 Rewrite (FF2R) can load boss configs and ability plugins ("subplugins") written for older FF2 versions. This document says what that layer does and where it differs from the old behavior. Its known bugs are listed in [porting-todo.md](porting-todo.md#known-bugs-in-the-compatibility-layer).
+Freak Fortress 2: Overtime (called FF2R here, like its API) can load boss configs and ability plugins ("subplugins") written for older FF2 versions. This document says what that layer does and where it differs from the old behavior. Its known bugs are listed in [porting-todo.md](porting-todo.md#known-bugs-in-the-compatibility-layer).
 
 How this was checked: by reading this repository at `f60b75d` against [Batfoxkid/FreakFortressBat](https://github.com/Batfoxkid/FreakFortressBat) `4090e7e` ("Bat"), [50DKP/FF2-Official](https://github.com/50DKP/FF2-Official) `131a2d5` ("50DKP") and [Steell/Freak-Fortress-2](https://github.com/Steell/Freak-Fortress-2) `9623ab6` ("Steell"). Except where the to-do list says otherwise, it has not been confirmed on a live server.
 
