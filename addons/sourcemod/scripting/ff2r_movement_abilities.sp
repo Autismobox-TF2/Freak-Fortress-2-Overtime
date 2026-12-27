@@ -2344,8 +2344,27 @@ void TeleportToPlayer(int client, int target, ConfigData cfg)
 Action Timer_EndGhost(Handle timer, int client)
 {
 	GhostTimer[client] = null;
+	
+	// Both stood still, so they would get stuck after all
+	if(IsClientInGame(client) && IsPlayerAlive(client) && IsInsideEnemy(client))
+	{
+		GhostTimer[client] = CreateTimer(0.2, Timer_EndGhost, client);
+		return Plugin_Continue;
+	}
+	
 	EndGhost(client);
 	return Plugin_Continue;
+}
+
+bool IsInsideEnemy(int client)
+{
+	float pos[3], mins[3], maxs[3];
+	GetClientAbsOrigin(client, pos);
+	GetClientMins(client, mins);
+	GetClientMaxs(client, maxs);
+	TR_TraceHullFilter(pos, pos, mins, maxs, MASK_PLAYERSOLID, TraceRay_NoAllies, client);
+	int target = TR_GetEntityIndex();
+	return TR_DidHit() && target > 0 && target <= MaxClients;
 }
 
 void EndGhost(int client)
