@@ -14,7 +14,7 @@ export -f one; export S I; F=freak_fortress_2; D=ff2r_default_abilities; o=origi
 { echo x origin/main $F main; echo x origin/main $D main-def; echo x origin/main $F bots-main p; echo x origin/main ff2r_minion_abilities robot-main p
 for b in modifier-by-name party-leader-left new-player-settings weapon-attribute-list boss-name-language modifier-chance health-bar-new-map companion-whitelist ending-music remove-500-points database-leftovers full-rage-sound spy-boss-voice boss-commands folder-handle normal-map-settings dome-next-map; do echo x $o$b $F $b; done
 for b in many-buildings multimelee unlisted-models remove-only-weapon; do echo x $o$b $D $b; done
-for p in weapon minion menu spellmenu trigger; do echo x origin/main ff2r_${p}_abilities main-$p; done; echo x origin/main ff2r_weapon_abilities text-main p; echo x ${o}danmaku-difficulty-text ff2r_weapon_abilities text-danmaku-difficulty-text p
+for p in attack status; do echo x ${o}heal-over-lives ff2r_${p}_abilities heal-over-lives-$p; done; for p in weapon minion menu spellmenu trigger attack status; do echo x origin/main ff2r_${p}_abilities main-$p; done; echo x origin/main ff2r_weapon_abilities text-main p; echo x ${o}danmaku-difficulty-text ff2r_weapon_abilities text-danmaku-difficulty-text p
 for b in stolen-weapon-body weapon-swap-leftovers danmaku-old-hats danmaku-rank-loss; do echo x $o$b ff2r_weapon_abilities $b; done
 for b in medic-revives revive-in-hazard minion-refund bomb-return engineer-robot-teleporter announcer-another; do echo x $o$b ff2r_minion_abilities $b; done
 echo x ${o}partner-spells ff2r_menu_abilities partner-spells; for p in menu spellmenu trigger; do echo x ${o}player-count-formula ff2r_${p}_abilities player-count-formula-$p; done

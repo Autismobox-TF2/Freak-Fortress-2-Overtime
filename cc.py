@@ -1,7 +1,7 @@
 """cc.py [case...]: tests the fixes of "Check FF2R code for bugs" on server #5, on main and on the branch's own build. Start through using.py. Puts the server back."""
 import os,re,signal,subprocess as S,sys,time,json
 os.chdir(os.path.expanduser('~/ff2-staging/codecheck')); C=os.environ['FF2_SERVER']; T='/home/container/tf/addons/sourcemod'
-P='plugins/freak_fortress_2.smx'; D='plugins/ff2r_default_abilities.smx'; M='plugins/ff2r_minion_abilities.smx'; AB={p:f'plugins/ff2r_{p}_abilities.smx' for p in 'weapon minion menu spellmenu trigger'.split()}; L='data/freak_fortress_2/characters.cfg'
+P='plugins/freak_fortress_2.smx'; D='plugins/ff2r_default_abilities.smx'; M='plugins/ff2r_minion_abilities.smx'; AB={p:f'plugins/ff2r_{p}_abilities.smx' for p in 'weapon minion menu spellmenu trigger attack status'.split()}; L='data/freak_fortress_2/characters.cfg'
 FN=json.load(open('fn.json')); BOSS=[f[:-4] for f in os.listdir('cfg') if f.startswith('cc_')]
 def put(src,dst): S.run(f"docker exec -i {C} sh -c 'cat > {T}/{dst}.t && mv {T}/{dst}.t {T}/{dst}' < {src}",shell=True,check=True)
 def x(t,*c): return S.run(['python3','../con.py',str(t),*c],capture_output=True,text=True,timeout=120).stdout
@@ -134,10 +134,14 @@ def player_count_formula(b):
     print('   mana starts with "n*10", the timer runs "n" seconds,',len(players()[2]),'players are alive'); make(b,'cc_menu'); test(1,f'cc_key {b} charge9'); make(b,'cc_spell'); test(1,f'cc_key {b} charge9'); make(b,'cc_timed'); x(1,'cc_used rage_cc_timed 0'); time.sleep(2); test(0,'cc_used rage_cc_timed')
 def partner_spells(b):
     make(b,'cc_menu'); x(1,'cc_used rage_cc_together 0'); go=f'cc_menup ff2r_menu_abilities.smx {ab("menu","ShowMenuH")} {b} 0'; print('   alone'); test(1,go,'cc_used rage_cc_together 0'); make(A,'cc_multi',clear=False); test(0,'cc_who'); print('   with another boss in the team'); test(1.5,go,'cc_used rage_cc_together 0')
-ABI={'stolen-weapon-body':'weapon','weapon-swap-leftovers':'weapon','danmaku-old-hats':'weapon','danmaku-rank-loss':'weapon','danmaku-difficulty-text':'weapon','medic-revives':'minion','revive-in-hazard':'minion','minion-refund':'minion','bomb-return':'minion','engineer-robot-teleporter':'minion','announcer-another':'minion','player-count-formula':'','partner-spells':'menu'}
+def heal_over_lives(b):
+    make(b,'cc_heal'); print('   boss with 2 lives of 5000 health'); s=f'cc_state {b}'; test(1,s); print('   - rage_damage that heals, at 2000 and at full health'); x(.5,f'cc_hp {b} 2000'); test(1,s,f'cc_slot {b} 15'); test(.5,s); x(.5,f'cc_hp {b} 5000',f'cc_slot {b} 15'); test(.5,s)
+    print('   - a shield that heals'); x(1,f'cc_hp {b} 4000',f'cc_slot {b} 16'); test(1,*[f'cc_hurt {b} {A} 700']*4); test(.5,s)
+ABI={'heal-over-lives':'attack','stolen-weapon-body':'weapon','weapon-swap-leftovers':'weapon','danmaku-old-hats':'weapon','danmaku-rank-loss':'weapon','danmaku-difficulty-text':'weapon','medic-revives':'minion','revive-in-hazard':'minion','minion-refund':'minion','bomb-return':'minion','engineer-robot-teleporter':'minion','announcer-another':'minion','player-count-formula':'','partner-spells':'menu'}
 def abi(c,when):
     if when=='before': return (('weapon','text-main'),) if c=='danmaku-difficulty-text' else ()
     if c=='player-count-formula': return tuple((p,f'{c}-{p}') for p in ('menu','spellmenu','trigger'))
+    if c=='heal-over-lives': return tuple((p,f'{c}-{p}') for p in ('attack','status'))
     return ((ABI[c],('text-' if c=='danmaku-difficulty-text' else '')+c),)
 CORE=['modifier-by-name','modifier-chance','remove-500-points','database-leftovers','boss-commands','weapon-attribute-list','full-rage-sound','companion-whitelist','new-player-settings','folder-handle','party-leader-left','ending-music','health-bar-new-map','normal-map-settings','dome-next-map']
 DEF=['multimelee','remove-only-weapon','many-buildings']; BOTS=['boss-name-language','party-invite-boss','old-party-invites']; ROB=['robots']; CRASH=['spy-boss-voice','unlisted-models']
