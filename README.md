@@ -28,7 +28,7 @@ Supported:
 
 ## How this is made
 
-Most changes in this fork since December 2026 were written by AI agents (Claude), directed by the owner of this repository. Other agents reviewed the code. The changes were tested on Linux servers, mostly with bots, and not on Windows. Pull requests that change code say what was tested. The rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
+All changes in this fork since 24 December 2026 were written by AI agents (Claude), directed by the owner of this repository. Other agents reviewed the code, in some cases only after it was merged. The changes were tested on Linux servers, mostly with bots, and not on Windows. Pull requests that change code say what was tested. The rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The version it started from was made by Batfoxkid and the other contributors of the original, who had no part in this.
 
