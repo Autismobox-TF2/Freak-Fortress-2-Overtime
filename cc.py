@@ -141,6 +141,8 @@ def player_count_formula(b):
 def interval_many_players(b):
     TR='ff2r_trigger_abilities.smx'; make(b,'cc_many'); print('   the time is "40-n" to "41-n"')
     for n in (20,33,45): x(.6,f'cc_call {TR} FF2R_OnBossRemoved i{b}',f'cc_call {TR} FF2R_OnAliveChanged2 A0,0,{n-1},1 A0,0,{n-1},1 i4',f'cc_call {TR} FF2R_OnBossCreated i{b} b{b} i0','cc_used rage_cc_timed 0'); print(f'   {n} players alive, 22 seconds'); time.sleep(22); test(1,'cc_used rage_cc_timed')
+def steal_weapon(b):
+    make(b,'cc_steal'); v=others(b)[0]; x(1,f'cc_class {v} 8'); test(1,f'cc_weapons {b}',f'cc_weapons {v}'); print('   - the boss uses its rage and hits a Spy who holds a revolver'); x(.5,f'cc_active {v} 0'); test(1,f'cc_slot {b} 0',f'cc_hurt {v} {b} 50'); test(1,f'cc_weapons {b}',f'cc_weapons {v}')
 def partner_spells(b):
     make(b,'cc_menu'); x(1,'cc_used rage_cc_together 0'); go=f'cc_menup ff2r_menu_abilities.smx {ab("menu","ShowMenuH")} {b} 0'; print('   alone'); test(1,go,'cc_used rage_cc_together 0'); n=dict(re.findall(r'TEST\] (\d+) (.*?) class',players()[3]))[str(A)]; x(1,f'ff2_makeboss "{n}" "#{idx()["cc_multi"]}" 3'); time.sleep(1); print('   with another boss in the team',{k:v for k,v in players()[2].items() if v[1]!='-'}); test(1.5,go,'cc_used rage_cc_together 0')
 def heal_over_lives(b):
@@ -165,9 +167,10 @@ def filenet_custom_folder(b):
     finally:
         if not had: S.run(['docker','exec',C,'rm','-rf',d])
 NET=['filenet-command-twice','filenet-retry','filenet-custom-folder']
-ABI={'heal-over-lives':'attack','stolen-weapon-body':'weapon','weapon-swap-leftovers':'weapon','danmaku-old-hats':'weapon','danmaku-rank-loss':'weapon','danmaku-difficulty-text':'weapon','medic-revives':'minion','revive-in-hazard':'minion','minion-refund':'minion','bomb-return':'minion','engineer-robot-teleporter':'minion','announcer-another':'minion','player-count-formula':'','partner-spells':'menu','interval-many-players':'trigger'}
+ABI={'heal-over-lives':'attack','stolen-weapon-body':'weapon','weapon-swap-leftovers':'weapon','danmaku-old-hats':'weapon','danmaku-rank-loss':'weapon','danmaku-difficulty-text':'weapon','medic-revives':'minion','revive-in-hazard':'minion','minion-refund':'minion','bomb-return':'minion','engineer-robot-teleporter':'minion','announcer-another':'minion','player-count-formula':'','partner-spells':'menu','interval-many-players':'trigger','steal-weapon':'weapon'}
 def abi(c,when):
     if c in ('engineer-robot-teleporter','announcer-another'): return (('minion','sound-'+(c if when=='after' else 'main')),)
+    if c=='steal-weapon': return (('weapon','steal-debug'),)
     if c=='interval-many-players': return (('trigger','player-count-formula-trigger' if when=='before' else 'interval-cap'),)
     if when=='before': return (('weapon','text-main'),) if c=='danmaku-difficulty-text' else ()
     if c=='player-count-formula': return tuple((p,f'{c}-{p}') for p in ('menu','spellmenu','trigger'))
