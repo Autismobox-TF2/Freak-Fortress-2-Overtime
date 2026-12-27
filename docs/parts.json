@@ -877,7 +877,7 @@
 				{
 					"name": "particle",
 					"example": "ExplosionCore_MidAir",
-					"description": "Explosion particle effect",
+					"description": "Explosion particle effect. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -3158,7 +3158,7 @@
 				{
 					"name": "particle",
 					"example": "teleported_mvm_bot",
-					"description": "Particle effect at the bottom",
+					"description": "Particle effect at the bottom. No effect if left blank",
 					"type": "text"
 				}
 			],
@@ -4563,7 +4563,7 @@
 				{
 					"name": "particle",
 					"example": "yikes_fx",
-					"description": "Particle effect above their heads",
+					"description": "Particle effect above their heads. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -4977,7 +4977,7 @@
 				{
 					"name": "particle",
 					"example": "scout_dodge_blue",
-					"description": "Particle effect on the boss. Uses the dodge trail of the boss's team if removed",
+					"description": "Particle effect on the boss. No effect if left blank. Uses the dodge trail of the boss's team if removed",
 					"type": "text"
 				}
 			],

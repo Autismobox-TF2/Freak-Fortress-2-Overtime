@@ -96,7 +96,7 @@
 		"speed"			"2012.0"	// Strike push force
 		"distance"		"1500.0"	// Max strike distance
 		"damage"		"850.0"		// Strike damage
-		"particle"		"scout_dodge_blue"	// Particle effect on the boss. Uses the dodge trail of the boss's team if removed
+		"particle"		"scout_dodge_blue"	// Particle effect on the boss. No effect if left blank. Uses the dodge trail of the boss's team if removed
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -2648,7 +2648,7 @@ void Rage_MatrixAttack(int client, ConfigData cfg, const char[] ability)
 	float duration = GetFormula(cfg, "duration", alive, 2.0) * timescale;
 	
 	char particle[48];
-	if(cfg.GetString("particle", particle, sizeof(particle), team % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
+	if(GetStringOrBlank(cfg, "particle", particle, sizeof(particle), team % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
 		AttachParticle(client, particle, duration);
 	
 	float gameTime = GetGameTime();

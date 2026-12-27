@@ -202,7 +202,7 @@
 		"distance"		"80.0"						// Distance from an enemy that sets it off
 		"radius"		"80.0"						// Explosion radius
 		"damage"		"40.0"						// Explosion damage
-		"particle"		"ExplosionCore_MidAir"		// Explosion particle effect
+		"particle"		"ExplosionCore_MidAir"		// Explosion particle effect. No effect if left blank
 		"sound"			"weapons/explode3.wav"		// Explosion sound
 		
 		"plugin_name"	"ff2r_attack_abilities"
@@ -2264,7 +2264,7 @@ void ProjectileThink(int entity)
 		return;
 	
 	char buffer[PLATFORM_MAX_PATH];
-	if(cfg.GetString("particle", buffer, sizeof(buffer), "ExplosionCore_MidAir"))
+	if(GetStringOrBlank(cfg, "particle", buffer, sizeof(buffer), "ExplosionCore_MidAir"))
 		ShowParticle(pos1, buffer, 1.0);
 	
 	if(cfg.GetString("sound", buffer, sizeof(buffer), "weapons/explode3.wav"))
