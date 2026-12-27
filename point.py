@@ -15,6 +15,7 @@ def run(m,t,a,wait=25):
     show(x(.5,'cc_point')); m_=[c for c,(tm,g) in p.items() if g=='-' and tm==2][0]
     show(x(wait,'echo')); show(x(.5,'cc_point')); print('   - a player stands on the point'); show(x(8,f'cc_stand {m_}')); show(x(1,'cc_point'))
 if __name__=='__main__':
+    import signal; signal.signal(signal.SIGTERM,signal.default_int_handler); signal.signal(signal.SIGINT,signal.default_int_handler)
     lock=open(f'/tmp/boss-test-{C[:8]}.lock','a'); fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     smx=os.environ.get('SMX'); K='keep-point-'+C[:4]
     S.run(f"docker exec {C} cat {T}/{cc.P} > {K}",shell=True,check=True); assert os.path.getsize(K)>20
