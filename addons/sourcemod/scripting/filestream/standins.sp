@@ -364,8 +364,14 @@ static void Scan()
 
 	for(int client = 1; client <= MaxClients; client++)
 	{
-		if(!IsClientInGame(client) || !IsPlayerAlive(client))
+		if(!IsClientInGame(client))
 			continue;
+
+		if(!IsPlayerAlive(client))
+		{
+			Swap(client, ClassModel(client));
+			continue;
+		}
 
 		if(any[client])
 			ShowHidden(client);
@@ -503,6 +509,7 @@ static void FindModel(int client)
 			GetEntPropString(client, Prop_Send, "m_iszCustomModel", Model[client], sizeof(Model[]));
 			LastIndex[client] = index;
 		}
+		DontPreload(index);
 		ModelFile[client] = Files_Find(Model[client]);
 		Delayed[client] = false;
 	}
@@ -533,6 +540,23 @@ static void FindModel(int client)
 	}
 }
 
+static void GiveModel(int client)
+{
+	SetVariantString(Model[client]);
+	AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
+	DontPreload(GetEntProp(client, Prop_Data, "m_nModelIndex"));
+}
+
+static void Swap(int client, int model)
+{
+	int now = GetEntProp(client, Prop_Data, "m_nModelIndex");
+	if(Swapped[client] || FileOf(now) == -1 || !Waits(client, FileOf(now)))
+		return;
+
+	Swapped[client] = now;
+	SetEntProp(client, Prop_Send, "m_nModelIndex", model);
+}
+
 static void ShowPlain(int client)
 {
 	bool hidden = Hidden[client];
@@ -542,8 +566,7 @@ static void ShowPlain(int client)
 	if(!Model[client][0])
 		return;
 
-	SetVariantString(Model[client]);
-	AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
+	GiveModel(client);
 	LastName[client] = GetEntData(client, NameOffset);
 	if(hidden)
 		SetOverride(client, 0, 0);
@@ -579,8 +602,7 @@ static void ShowHidden(int client)
 
 	if(Delayed[client])
 	{
-		SetVariantString(Model[client]);
-		AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
+		GiveModel(client);
 		LastName[client] = GetEntData(client, NameOffset);
 		LastIndex[client] = GetEntProp(client, Prop_Data, "m_nModelIndex");
 		Delayed[client] = false;
@@ -592,11 +614,7 @@ static void ShowHidden(int client)
 	if(GetEntData(client, NameOffset))
 		SetEntData(client, NameOffset, 0, 4, true);
 	Hidden[client] = true;
-	if(Waits(client, ModelFile[client]))
-	{
-		Swapped[client] = GetEntProp(client, Prop_Data, "m_nModelIndex");
-		SetEntProp(client, Prop_Send, "m_nModelIndex", model);
-	}
+	Swap(client, model);
 }
 
 // The first call before every update looks at everything
