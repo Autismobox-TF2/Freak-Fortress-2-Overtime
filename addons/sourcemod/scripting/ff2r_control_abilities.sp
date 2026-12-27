@@ -3072,8 +3072,9 @@ void RunDive(int client, int buttons)
 	float lowest = 90.0 - cfg.GetFloat("angle", 60.0);
 	if(!DiveSteers[client])
 	{
-		// The game of the player takes a moment to look down
-		DiveSteers[client] = ang[0] >= lowest || time > DiveSince[client] + 0.5;
+		// The game of the player takes a moment to look down, and older views still come in until then
+		float ping = IsFakeClient(client) ? 0.0 : GetClientLatency(client, NetFlow_Both) + 0.1;
+		DiveSteers[client] = (ang[0] >= lowest && time > DiveSince[client] + ping) || time > DiveSince[client] + 0.5;
 		if(!DiveSteers[client])
 			ang[0] = 89.0;
 	}
