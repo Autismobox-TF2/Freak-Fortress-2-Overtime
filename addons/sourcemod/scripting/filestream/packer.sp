@@ -12,6 +12,8 @@ static int Busy = -1, Written;
 static char OutPath[PLATFORM_MAX_PATH];
 static int Source[BLOCK + 4], Packed[BLOCK + BLOCK / 6 + 64], Table[1 << HASH_BITS];
 static int Length;
+static File List;			// What goes over the line, for tools/filestream-relay
+static bool ListNew;
 
 void Packer_PluginStart()
 {
@@ -19,9 +21,30 @@ void Packer_PluginStart()
 	Names = new StringMap();
 }
 
-void Packer_MapStart()
+void Packer_MapEnd()
 {
 	Queue.Clear();
+	delete List;
+}
+
+static void AddToList(const char[] path)
+{
+	if(!List)
+		List = OpenFile(CACHE ... "/files.txt", "wt");
+
+	if(List)
+	{
+		List.WriteLine("%s", path);
+		ListNew = true;
+	}
+}
+
+void Packer_Second()
+{
+	if(ListNew && List)
+		List.Flush();
+
+	ListNew = false;
 }
 
 // The name changes when the file does, so an old copy is never used
@@ -41,17 +64,31 @@ static void CacheName(int file, char[] name, int length)
 
 void Packer_Add(int file)
 {
-	if(FileKind[file] != Kind_Visible || FileBytes[file] < 1024)
-		return;
-
 	char key[12], name[PLATFORM_MAX_PATH];
+	if(FileKind[file] != Kind_Visible || FileBytes[file] < 1024)
+	{
+		Files_GetPath(file, name, sizeof(name));
+		AddToList(name);
+		return;
+	}
+
 	IntToString(file, key, sizeof(key));
 	CacheName(file, name, sizeof(name));
 	int size = FileExists(name) ? FileSize(name) : 0;
 	if(size > 16)
+	{
 		Names.SetString(key, name);
+		AddToList(name);
+	}
 	else if(!size)
+	{
 		Queue.Push(file);
+	}
+	else
+	{
+		Files_GetPath(file, name, sizeof(name));
+		AddToList(name);
+	}
 }
 
 bool Packer_GetFile(int file, char[] name, int length)
@@ -133,6 +170,7 @@ static void Finish(bool good)
 		{
 			IntToString(Busy, key, sizeof(key));
 			Names.SetString(key, name);
+			AddToList(name);
 		}
 	}
 	else if(good)
@@ -142,6 +180,9 @@ static void Finish(bool good)
 		if(file)
 			file.WriteInt8(0);
 		delete file;
+
+		Files_GetPath(Busy, name, sizeof(name));
+		AddToList(name);
 	}
 	Busy = -1;
 }

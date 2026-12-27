@@ -1045,6 +1045,7 @@ static MRESReturn Datagram_Post(Address pThis, DHookReturn ret, DHookParam param
 
 static Action Sender_Second(Handle timer)
 {
+	Packer_Second();
 	if(!Taken)
 		Fallback_Paused();
 

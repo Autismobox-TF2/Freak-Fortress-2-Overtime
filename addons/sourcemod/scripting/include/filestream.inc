@@ -8,6 +8,9 @@
 
 	Files belong to a set, such as everything of one boss. Add them again after every map change, then say which
 	sets are needed with FileStream_SetLevel. That can change at any moment.
+
+	A model can be used at any moment too. Players who don't have it yet see a normal one of TF2 until then, and
+	sounds that aren't there yet aren't played to them.
 */
 
 enum
@@ -62,28 +65,14 @@ native bool FileStream_HasFile(int client, const char[] file);
 native bool FileStream_Works();
 
 /**
- * Gives a player a model. Everyone who doesn't have the files yet sees the normal model of the class.
- * Use this in place of SetCustomModelWithClassAnimations, and again after the player spawned.
+ * Players who don't have the files of a model yet see a normal TF2 model, for which they get the attribute
+ * "vision opt in flags". A plugin that uses this attribute too has to put the two together, here and in FileStream_OnVision.
  *
- * @param client		Player who gets the model
- * @param set			Name of the set with the files of the model
- * @param model			Model, empty to take it away
- */
-native void FileStream_SetPlayerModel(int client, const char[] set, const char[] model);
-
-/**
- * Shows another model of an entity to everyone who doesn't have the files yet.
+ * @param client		Player, 0 for the flag itself
  *
- * @param entity		Entity that uses a model of the set
- * @param set			Name of the set with the files of the model
- * @param model			Model that comes with TF2, shown until then
+ * @return				Flags that the player has to keep, 0 for none. The flag is 2, on Halloween and at a full moon 4
  */
-native void FileStream_SetEntityStandIn(int entity, const char[] set, const char[] model);
-
-/**
- * Whether anyone sees a stand-in now. Then "vision opt in flags" and m_nModelIndexOverrides belong to FileStream.
- */
-native bool FileStream_StandInsShown();
+native int FileStream_GetVision(int client = 0);
 
 /**
  * A player has all models and materials of a set, or also all sounds.
@@ -94,6 +83,11 @@ forward void FileStream_OnSetReady(int client, const char[] set, bool sounds);
  * Streaming stopped or started working.
  */
 forward void FileStream_OnWorksChanged(bool works);
+
+/**
+ * "vision opt in flags" of a player is about to be set. Add your own flags to it.
+ */
+forward void FileStream_OnVision(int client, int &flags);
 
 public SharedPlugin __pl_filestream =
 {
@@ -114,8 +108,6 @@ public void __pl_filestream_SetNTVOptional()
 	MarkNativeAsOptional("FileStream_HasSet");
 	MarkNativeAsOptional("FileStream_HasFile");
 	MarkNativeAsOptional("FileStream_Works");
-	MarkNativeAsOptional("FileStream_SetPlayerModel");
-	MarkNativeAsOptional("FileStream_SetEntityStandIn");
-	MarkNativeAsOptional("FileStream_StandInsShown");
+	MarkNativeAsOptional("FileStream_GetVision");
 }
 #endif

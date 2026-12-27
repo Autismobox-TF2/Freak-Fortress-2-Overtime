@@ -42,6 +42,7 @@ void Players_PluginStart()
 	}
 }
 
+static int ModelSeen[MAXPLAYERS + 1][MAX_FILES], ModelVersion[MAXPLAYERS + 1] = {1, ...};	// Remembers Players_HasModel
 static bool HasAll[LINKS];			// Got everything with the normal download list
 
 static bool HasFile(int link, int file)
@@ -57,6 +58,15 @@ static void SetFile(int link, int file)
 static bool IsLink(int link)
 {
 	return link > MAXPLAYERS || (IsClientInGame(link) && !IsFakeClient(link));
+}
+
+static void ModelsChanged()
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		ModelVersion[client]++;
+	}
+	StandIns_Changed();
 }
 
 void Players_NewSet(int set)
@@ -102,7 +112,7 @@ void Players_PutInServer(int link)
 
 	HasAll[link] = !Fallback_Works();
 	Sender_Attach(link);
-	StandIns_Changed();
+	ModelsChanged();
 	if(link <= MAXPLAYERS)
 	{
 		QueryClientConVar(link, "cl_allowdownload", Players_Setting);
@@ -220,7 +230,7 @@ static void LoadedFiles(Database db, DBResultSet results, const char[] error, in
 		return;
 
 	Known[client] = Dirty[client] = true;
-	StandIns_Changed();
+	ModelsChanged();
 }
 
 static bool AskMarker(int client)
@@ -276,7 +286,7 @@ static void MarkerDone(int client, bool there)
 			FormatEx(query, sizeof(query), "DELETE FROM player WHERE account = %d", account);
 			Db.Query(Database_Ignore, query);
 		}
-		StandIns_Changed();
+		ModelsChanged();
 		return;
 	}
 
@@ -469,7 +479,7 @@ static void Players_CheckSets(int link, int file)
 		if(!HasWholeSet(link, set, sounds))
 			continue;
 
-		StandIns_Changed();
+		ModelsChanged();
 		SetNames.GetString(set, name, sizeof(name));
 		Call_StartForward(ForwardReady);
 		Call_PushCell(link);
@@ -619,7 +629,8 @@ void Players_Frame()
 		{
 			Dirty[link] = true;
 		}
-		StandIns_Changed();
+		StandIns_NewFiles();
+		ModelsChanged();
 	}
 }
 
@@ -644,7 +655,7 @@ void Players_SetLevel(int set, int level, int client)
 	else
 		LevelAll[set] = level;
 
-	StandIns_Changed();
+	ModelsChanged();
 	ArrayList list = SetFiles.Get(set);
 	for(int link = 1; link < LINKS; link++)
 	{
@@ -697,26 +708,44 @@ any Native_HasFile(Handle plugin, int params)
 	return file == -1 || IsFakeClient(client) || HasFile(client, file);
 }
 
-// Whether the player misses something that is needed now, so it may be shown any moment
-bool Players_LacksUrgent(int client)
+// Whether the player misses models of a set with this level or more
+bool Players_LacksModels(int client, int level)
 {
-	if(IsFakeClient(client) || HasAll[client])
+	if(HasAll[client])
 		return false;
 
 	for(int set; set < SetFiles.Length; set++)
 	{
-		if(LevelOf(client, set) >= FileStream_Now && !HasWholeSet(client, set, false))
+		if(DoneVersion[client][set] != SetVersion && LevelOf(client, set) >= level && !HasWholeSet(client, set, false))
 			return true;
 	}
 	return false;
 }
 
+// Whether a model can be shown, so with its materials
+bool Players_HasModel(int client, int file)
+{
+	if(HasAll[client])
+		return true;
+
+	int have = ModelSeen[client][file];
+	if(have >> 1 == ModelVersion[client])
+		return view_as<bool>(have & 1);
+
+	bool has;
+	if(HasFile(client, file))
+	{
+		for(int set; set < SetFiles.Length && !has; set++)
+		{
+			ArrayList list = SetFiles.Get(set);
+			has = list.FindValue(file) != -1 && HasWholeSet(client, set, false);
+		}
+	}
+	ModelSeen[client][file] = ModelVersion[client] << 1 | view_as<int>(has);
+	return has;
+}
+
 bool Players_HasFile(int client, int file)
 {
 	return HasFile(client, file);
-}
-
-bool Players_HasSet(int client, int set, bool sounds)
-{
-	return HasWholeSet(client, set, sounds);
 }

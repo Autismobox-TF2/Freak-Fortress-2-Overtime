@@ -32,7 +32,7 @@
 #endif
 
 ConVar CvarRate, CvarLater, CvarTotal, CvarPackets, CvarTime, CvarEnding, CvarEnabled, CvarLog;
-GlobalForward ForwardReady, ForwardWorks;
+GlobalForward ForwardReady, ForwardWorks, ForwardVision;
 
 #include "filestream/log.sp"
 #include "filestream/database.sp"
@@ -59,9 +59,7 @@ public APLRes AskPluginLoad2(Handle self, bool late, char[] error, int err_max)
 	CreateNative("FileStream_HasSet", Native_HasSet);
 	CreateNative("FileStream_HasFile", Native_HasFile);
 	CreateNative("FileStream_Works", Native_Works);
-	CreateNative("FileStream_SetPlayerModel", Native_SetPlayerModel);
-	CreateNative("FileStream_SetEntityStandIn", Native_SetEntityStandIn);
-	CreateNative("FileStream_StandInsShown", Native_StandInsShown);
+	CreateNative("FileStream_GetVision", Native_GetVision);
 	MarkNativeAsOptional("TF2Attrib_SetByDefIndex");
 	MarkNativeAsOptional("TF2Attrib_RemoveByDefIndex");
 	RegPluginLibrary("filestream");
@@ -72,6 +70,7 @@ public void OnPluginStart()
 {
 	ForwardReady = new GlobalForward("FileStream_OnSetReady", ET_Ignore, Param_Cell, Param_String, Param_Cell);
 	ForwardWorks = new GlobalForward("FileStream_OnWorksChanged", ET_Ignore, Param_Cell);
+	ForwardVision = new GlobalForward("FileStream_OnVision", ET_Ignore, Param_Cell, Param_CellByRef);
 
 	CreateConVar("filestream_version", PLUGIN_VERSION, "File Stream version", FCVAR_NOTIFY|FCVAR_DONTRECORD);
 	CvarEnabled = CreateConVar("filestream_enabled", "1", "0: use the normal download list. Works from the next map on", _, true, 0.0, true, 1.0);
@@ -104,7 +103,6 @@ public void OnPluginEnd()
 public void OnMapStart()
 {
 	Fallback_MapStart();
-	Packer_MapStart();
 	StandIns_MapStart();
 }
 
@@ -118,7 +116,7 @@ public void OnMapEnd()
 	Sender_MapEnd();
 	Players_MapEnd();
 	Files_MapEnd();
-	StandIns_MapEnd();
+	Packer_MapEnd();
 	Fallback_MapEnd();
 }
 

@@ -1,18 +1,22 @@
 /*
-	Shows the normal model of the class to players who don't have the files of a model yet, and the real one to
-	everyone else, without a second copy of any file.
+	Shows a normal TF2 model to players who don't have the files of a model yet, and the real one to everyone else,
+	without a second copy of any file. It finds the models by itself, so other plugins do nothing for it.
 
-	TF2 can show another model of the same entity to players with a "vision", such as Romevision for the robots of Mann
-	vs. Machine. Players without the files get that vision, and the other model for it is the normal one. FF2 already
-	uses it for the models of disguised Spies.
+	TF2 can show another model of the same entity to players with a "vision", such as the one of Halloween. Players
+	without the files get that vision, and the other model for it is the normal one. A model that has no normal one
+	is left out for them. FF2 uses the vision of Rome for the models of disguised Spies, which goes together with this,
+	because the game looks at the one of Halloween first. On Halloween and at a full moon everyone has that one, so then
+	this takes the one of Rome too.
 
 	The player's game must not even look at the real model before it has the files, because then it shows an ERROR
 	until the next map. It looks at a custom model that has a name, so the name is left out for as long as someone waits.
 	And it learns about its vision one frame later than about the model, so the vision has to be there first.
+
+	The scan runs right before the game makes an update for the players, so no update goes out with a wrong model.
 */
-#define VISION_NONE	0
-#define VISION_ROME	3
-#define VISION_FLAG	4
+#define VISION_ATTRIBUTE	406
+#define MODES				4
+#define WATCH_TIME			0.5		// Plugins give a new entity its model a little later
 
 static const char ClassModels[][] =
 {
@@ -28,32 +32,45 @@ static const char ClassModels[][] =
 	"models/player/engineer.mdl"
 };
 
-static char Model[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
-static int ModelSet[MAXPLAYERS + 1];
-static bool Hidden[MAXPLAYERS + 1];			// Someone waits, so the name is left out
-static int NamePointer[MAXPLAYERS + 1];
-static bool Late[MAXPLAYERS + 1];			// Sees stand-ins now
-static ArrayList Entities;					// Reference, set, model index of the stand-in
-static int NameOffset = -1;
-static float SafeAt[MAXPLAYERS + 1];		// From then on the player's game surely has the vision
-static bool Delayed[MAXPLAYERS + 1];		// Gets the model once the player's own game has the vision
-static bool Changed;
-
 native bool TF2Attrib_SetByDefIndex(int entity, int index, float value);
 native bool TF2Attrib_RemoveByDefIndex(int entity, int index);
-#define VISION_ATTRIBUTE	406
+
+static int Mode, Flag;						// The vision, as a place in m_nModelIndexOverrides and as a flag
+static bool Active;							// Some player doesn't have everything
+static bool Changed;
+static int NameOffset = -1;
+
+static int IndexFile[4096];					// File of a precached model, -1 for none of ours, -2 for not known yet
+
+static char Model[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
+static int ModelFile[MAXPLAYERS + 1];		// -1 for a model that isn't ours
+static int LastName[MAXPLAYERS + 1];		// Pointer to the name
+static int LastIndex[MAXPLAYERS + 1];		// The server's own model
+static bool Hidden[MAXPLAYERS + 1];			// Someone waits, so the name is left out
+static bool Delayed[MAXPLAYERS + 1];		// Gets the model once the player's own game has the vision
+static bool Disguise[MAXPLAYERS + 1];		// Only looks like a player with a model of ours
+static int Before[MAXPLAYERS + 1];			// What another plugin put in our place
+
+static bool Late[MAXPLAYERS + 1];			// Has the vision
+static float SafeAt[MAXPLAYERS + 1];		// From then on the player's game surely knows
+
+static ArrayList Watch;						// New entities: reference, until when
+static ArrayList Shown;						// Entities with a model of ours: reference, file, leave out, what was in our place, ours, what was in 1 and 2
 
 #if defined LAB
 static bool LabLate[MAXPLAYERS + 1];
+static int LabHoliday = -1;
 #endif
 
 void StandIns_PluginStart()
 {
-	Entities = new ArrayList(3);
+	Watch = new ArrayList(2);
+	Shown = new ArrayList(7);
 	NameOffset = FindSendPropInfo("CTFPlayer", "m_iszCustomModel");
 	HookEvent("player_death", StandIns_Death, EventHookMode_Pre);
-	CreateTimer(0.1, StandIns_Timer, _, TIMER_REPEAT);
+	CreateTimer(1.0, StandIns_Timer, _, TIMER_REPEAT);
 	AddNormalSoundHook(StandIns_Sound);
+	Reset();
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(IsClientInGame(client))
@@ -61,26 +78,54 @@ void StandIns_PluginStart()
 	}
 
 	#if defined LAB
+	RegServerCmd("filestream_lab_holiday", StandIns_LabHoliday, "<0/1>: which vision to use");
 	RegServerCmd("filestream_lab_late", StandIns_Lab, "<userid> <0/1>: pretend that a bot doesn't have any files");
-	RegServerCmd("filestream_lab_model", StandIns_LabModel, "<userid> <set> <model>");
 	#endif
+}
+
+static void Reset()
+{
+	bool holiday = TF2_IsHolidayActive(TFHoliday_HalloweenOrFullMoon);
+	#if defined LAB
+	if(LabHoliday != -1)
+		holiday = view_as<bool>(LabHoliday);
+	#endif
+	Mode = holiday ? 3 : 2;
+	Flag = holiday ? 4 : 2;
+	Watch.Clear();
+	Shown.Clear();
+	StandIns_NewFiles();
+	for(int client; client <= MAXPLAYERS; client++)
+	{
+		Forget(client);
+		Late[client] = Disguise[client] = false;
+	}
+}
+
+static void Forget(int client)
+{
+	Model[client][0] = 0;
+	ModelFile[client] = LastIndex[client] = -1;
+	LastName[client] = 0;
+	if(!Disguise[client])
+		Before[client] = 0;
+	Hidden[client] = Delayed[client] = false;
 }
 
 void StandIns_MapStart()
 {
+	Reset();
 	for(int i; i < sizeof(ClassModels); i++)
 	{
 		PrecacheModel(ClassModels[i], true);
 	}
 }
 
-void StandIns_MapEnd()
+void StandIns_NewFiles()
 {
-	Entities.Clear();
-	for(int client; client <= MAXPLAYERS; client++)
+	for(int i; i < sizeof(IndexFile); i++)
 	{
-		Model[client][0] = 0;
-		Hidden[client] = Late[client] = Delayed[client] = false;
+		IndexFile[i] = -2;
 	}
 }
 
@@ -92,107 +137,175 @@ void StandIns_PluginEnd()
 			continue;
 
 		if(Late[client])
-			SetVision(client, false);
-		if(Model[client][0] && Hidden[client])
+		{
+			Late[client] = false;
+			SetVision(client);
+		}
+		if(Hidden[client])
 			ShowPlain(client);
 	}
-}
 
-// Looked at in the next frame, once for everything that changes together
-void StandIns_Changed()
-{
-	if(!Changed)
+	for(int i; i < Shown.Length; i++)
 	{
-		Changed = true;
-		RequestFrame(StandIns_Update);
+		int entity = EntRefToEntIndex(Shown.Get(i, 0));
+		if(entity != INVALID_ENT_REFERENCE)
+			PutBack(i, entity);
 	}
 }
 
-static bool Waits(int client, int set)
+void StandIns_PutInServer(int client)
+{
+	Forget(client);
+	SDKHook(client, SDKHook_SpawnPost, StandIns_SpawnPost);
+	SDKHook(client, SDKHook_SetTransmit, StandIns_Player);
+	StandIns_Changed();
+}
+
+void StandIns_Left(int client)
+{
+	Forget(client);
+	Late[client] = Disguise[client] = false;
+	#if defined LAB
+	LabLate[client] = false;
+	#endif
+	StandIns_Changed();
+}
+
+// Someone got or misses something else than before
+void StandIns_Changed()
+{
+	Changed = true;
+}
+
+static Action StandIns_Timer(Handle timer)
+{
+	Changed = true;
+	return Plugin_Continue;
+}
+
+static int FileOf(int index)
+{
+	if(index < 1 || index >= sizeof(IndexFile))
+		return -1;
+
+	if(IndexFile[index] == -2)
+	{
+		static int table = INVALID_STRING_TABLE;
+		if(table == INVALID_STRING_TABLE)
+			table = FindStringTable("modelprecache");
+
+		if(index >= GetStringTableNumStrings(table))
+			return -1;
+
+		char path[PLATFORM_MAX_PATH];
+		ReadStringTable(table, index, path, sizeof(path));
+		IndexFile[index] = path[0] ? Files_Find(path) : -1;
+	}
+	return IndexFile[index];
+}
+
+static bool Waits(int client, int file)
 {
 	#if defined LAB
 	if(IsFakeClient(client))
 		return LabLate[client];
 	#endif
-	return !IsFakeClient(client) && !Players_HasSet(client, set, false);
+	return !IsFakeClient(client) && !Players_HasModel(client, file);
 }
 
-static void StandIns_Update()
+static bool AnyWaits(int file, bool late[MAXPLAYERS + 1])
 {
-	Changed = false;
-	bool late[MAXPLAYERS + 1], show[MAXPLAYERS + 1];
-
-	// Before anyone gets the model, so the vision is there in time
+	bool any;
 	for(int client = 1; client <= MaxClients; client++)
 	{
-		if(IsClientInGame(client) && (Players_LacksUrgent(client)
+		if(IsClientInGame(client) && Waits(client, file))
+			any = late[client] = true;
+	}
+	return any;
+}
+
+static void Scan()
+{
+	bool late[MAXPLAYERS + 1];
+	if(Changed)
+	{
+		Changed = false;
+		Active = false;
+		for(int client = 1; client <= MaxClients && !Active; client++)
+		{
+			Active = IsClientInGame(client) && !IsFakeClient(client) && Players_LacksModels(client, FileStream_Later);
 			#if defined LAB
-			|| LabLate[client]
+			Active = Active || LabLate[client];
 			#endif
-			))
+		}
+	}
+	else if(!Active)
+	{
+		return;
+	}
+
+	// The vision goes first, so whatever is needed now can be shown at any moment
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client) && !IsFakeClient(client))
+			late[client] = Active && Players_LacksModels(client, FileStream_Now);
+		#if defined LAB
+		if(LabLate[client])
 			late[client] = true;
+		#endif
 	}
 
-	for(int owner = 1; owner <= MaxClients; owner++)
+	bool any[MAXPLAYERS + 1];
+	for(int client = 1; client <= MaxClients; client++)
 	{
-		if(!Model[owner][0] || !IsClientInGame(owner))
-			continue;
-
-		bool any;
-		for(int client = 1; client <= MaxClients; client++)
+		if(IsClientInGame(client) && IsPlayerAlive(client))
 		{
-			if(IsClientInGame(client) && Waits(client, ModelSet[owner]))
-				any = late[client] = true;
+			FindModel(client);
+			any[client] = ModelFile[client] != -1 && AnyWaits(ModelFile[client], late);
 		}
-
-		if(any && !Hidden[owner])
-			show[owner] = true;
-		else if(!any && Hidden[owner] && IsPlayerAlive(owner))
-			ShowPlain(owner);
 	}
 
-	for(int i = Entities.Length - 1; i >= 0; i--)
+	FindEntities();
+	for(int i = Shown.Length - 1; i >= 0; i--)
 	{
-		int entity = EntRefToEntIndex(Entities.Get(i, 0));
-		if(entity == INVALID_ENT_REFERENCE)
-		{
-			Entities.Erase(i);
-			continue;
-		}
-
-		bool any;
-		for(int client = 1; client <= MaxClients; client++)
-		{
-			if(IsClientInGame(client) && Waits(client, Entities.Get(i, 1)))
-				any = late[client] = true;
-		}
-		SetOverride(entity, VISION_ROME, any ? Entities.Get(i, 2) : 0);
+		AnyWaits(Shown.Get(i, 1), late);
 	}
 
 	for(int client = 1; client <= MaxClients; client++)
 	{
-		if(late[client] != Late[client] && IsClientInGame(client))
-		{
-			Late[client] = late[client];
-			if(Late[client])
-				SafeAt[client] = GetGameTime() + 0.25 + (IsFakeClient(client) ? 0.0 : GetClientLatency(client, NetFlow_Both) * 2.0);
-			SetVision(client, late[client]);
-			Log(2, "%N %s", client, late[client] ? "sees stand-ins" : "sees the real models");
-		}
+		if(!IsClientInGame(client) || late[client] == Late[client])
+			continue;
+
+		Late[client] = late[client];
+		if(Late[client])
+			SafeAt[client] = GetGameTime() + 0.25 + Trip(client);
+		SetVision(client);
+		Log(2, "%N %s", client, late[client] ? "sees stand-ins" : "sees the real models");
 	}
 
-	for(int owner = 1; owner <= MaxClients; owner++)
+	for(int client = 1; client <= MaxClients; client++)
 	{
-		if(show[owner])
-			ShowHidden(owner);
+		if(!IsClientInGame(client) || !IsPlayerAlive(client))
+			continue;
+
+		if(any[client])
+			ShowHidden(client);
+		else if(Hidden[client] || Delayed[client] || Disguise[client])
+			ShowPlain(client);
+	}
+
+	for(int i = Shown.Length - 1; i >= 0; i--)
+	{
+		ShowEntity(i, late);
 	}
 }
 
-static void SetOverride(int entity, int vision, int model)
+static float Trip(int client)
 {
-	if(GetEntProp(entity, Prop_Send, "m_nModelIndexOverrides", _, vision) != model)
-		SetEntProp(entity, Prop_Send, "m_nModelIndexOverrides", model, _, vision);
+	return IsFakeClient(client) ? 0.0 : GetClientLatency(client, NetFlow_Both) * 2.0;
 }
+
+/* Vision */
 
 // The game takes the attributes of a script away at every spawn and death, but not those of TF2Attributes
 static bool Stays()
@@ -200,71 +313,190 @@ static bool Stays()
 	return GetFeatureStatus(FeatureType_Native, "TF2Attrib_SetByDefIndex") == FeatureStatus_Available;
 }
 
-static void SetVision(int client, bool on)
+static void SetVision(int client)
 {
+	// Another plugin can want a vision too
+	int flags = StandIns_Vision(client);
+	Call_StartForward(ForwardVision);
+	Call_PushCell(client);
+	Call_PushCellRef(flags);
+	Call_Finish();
+
 	if(Stays())
 	{
-		if(on)
-			TF2Attrib_SetByDefIndex(client, VISION_ATTRIBUTE, float(VISION_FLAG));
+		if(flags)
+			TF2Attrib_SetByDefIndex(client, VISION_ATTRIBUTE, float(flags));
 		else
 			TF2Attrib_RemoveByDefIndex(client, VISION_ATTRIBUTE);
 		return;
 	}
 
-	SetVariantString(on ? "self.AddCustomAttribute(`vision opt in flags`, 4, -1)" : "self.RemoveCustomAttribute(`vision opt in flags`)");
+	char code[96];
+	if(flags)
+		FormatEx(code, sizeof(code), "self.AddCustomAttribute(`vision opt in flags`, %d, -1)", flags);
+	else
+		strcopy(code, sizeof(code), "self.RemoveCustomAttribute(`vision opt in flags`)");
+	SetVariantString(code);
 	AcceptEntityInput(client, "RunScriptCode");
 }
 
-static void ShowPlain(int client)
+int StandIns_Vision(int client)
 {
-	Hidden[client] = Delayed[client] = false;
-	SDKUnhook(client, SDKHook_SetTransmit, StandIns_Transmit);
-	SetVariantString(Model[client]);
-	AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
-	SetOverride(client, VISION_NONE, 0);
-	SetOverride(client, VISION_ROME, 0);
-}
-
-static void ShowHidden(int client)
-{
-	int class = GetEntProp(client, Prop_Send, "m_iClass");
-	if(class < 1 || class >= sizeof(ClassModels))
-		return;
-
-	if(Late[client] && SafeAt[client] > GetGameTime())
-	{
-		// A player's own game can't be kept from seeing itself
-		Delayed[client] = true;
-		return;
-	}
-	Delayed[client] = false;
-
-	// The server itself keeps the real model, for where shots hit
-	SetVariantString(Model[client]);
-	AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
-	NamePointer[client] = GetEntData(client, NameOffset);
-	SetOverride(client, VISION_NONE, PrecacheModel(Model[client]));
-	SetOverride(client, VISION_ROME, PrecacheModel(ClassModels[class]));
-	SetEntData(client, NameOffset, 0, 4, true);
-	if(!Hidden[client])
-		SDKHook(client, SDKHook_SetTransmit, StandIns_Transmit);
-	Hidden[client] = true;
-}
-
-static Action StandIns_Transmit(int entity, int client)
-{
-	return entity != client && client > 0 && client <= MaxClients && Late[client] && SafeAt[client] > GetGameTime() ? Plugin_Handled : Plugin_Continue;
-}
-
-void StandIns_PutInServer(int client)
-{
-	SDKHook(client, SDKHook_SpawnPost, StandIns_SpawnPost);
+	return client && !Late[client] ? 0 : Flag;
 }
 
 static void StandIns_SpawnPost(int client)
 {
 	if(Late[client] && IsClientInGame(client))
-		SetVision(client, true);
+		SetVision(client);
+}
+
+static void StandIns_AfterDeath(int user)
+{
+	int client = GetClientOfUserId(user);
+	if(client && IsClientInGame(client) && Late[client])
+		SetVision(client);
+}
+
+/* Players */
+
+static int GetOverride(int entity, int mode)
+{
+	return GetEntProp(entity, Prop_Send, "m_nModelIndexOverrides", _, mode);
+}
+
+static void SetOverride(int entity, int mode, int model)
+{
+	if(GetOverride(entity, mode) != model)
+		SetEntProp(entity, Prop_Send, "m_nModelIndexOverrides", model, _, mode);
+}
+
+static int ClassModel(int client)
+{
+	int class = GetEntProp(client, Prop_Send, "m_iClass");
+	if(TF2_IsPlayerInCondition(client, TFCond_Disguised))
+		class = GetEntProp(client, Prop_Send, "m_nDisguiseClass");
+
+	return PrecacheModel(ClassModels[class < 1 || class >= sizeof(ClassModels) ? 1 : class]);
+}
+
+// Which model of ours a player has now, whoever gave it
+static void FindModel(int client)
+{
+	int name = GetEntData(client, NameOffset);
+	int index = GetEntProp(client, Prop_Data, "m_nModelIndex");
+	if(name && (name != LastName[client] || !Hidden[client]))
+	{
+		if(name != LastName[client])
+		{
+			LastName[client] = name;
+			GetEntPropString(client, Prop_Send, "m_iszCustomModel", Model[client], sizeof(Model[]));
+			LastIndex[client] = index;
+		}
+		ModelFile[client] = Files_Find(Model[client]);
+		Delayed[client] = false;
+	}
+	else if(!name && !Delayed[client] && (!Hidden[client] || index != LastIndex[client]))
+	{
+		// It was taken away
+		if(Hidden[client])
+		{
+			SetOverride(client, 0, 0);
+			SetOverride(client, Mode, Before[client]);
+		}
+		Forget(client);
+	}
+
+	if(ModelFile[client] != -1)
+		return;
+
+	// A disguised Spy can look like a boss
+	static const int modes[] = {0, 1, 3};
+	for(int i; i < sizeof(modes); i++)
+	{
+		int file = modes[i] == Mode ? -1 : FileOf(GetOverride(client, modes[i]));
+		if(file != -1)
+		{
+			ModelFile[client] = file;
+			return;
+		}
+	}
+}
+
+static void ShowPlain(int client)
+{
+	bool hidden = Hidden[client];
+	Hidden[client] = Delayed[client] = Disguise[client] = false;
+	SetOverride(client, Mode, Before[client]);
+	Before[client] = 0;
+	if(!Model[client][0])
+		return;
+
+	SetVariantString(Model[client]);
+	AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
+	LastName[client] = GetEntData(client, NameOffset);
+	if(hidden)
+		SetOverride(client, 0, 0);
+}
+
+static void ShowHidden(int client)
+{
+	int model = ClassModel(client);
+	int now = GetOverride(client, Mode);
+	if(!Hidden[client] && !Disguise[client] && now != model)
+		Before[client] = now;
+
+	if(!Model[client][0])
+	{
+		Disguise[client] = true;
+		SetOverride(client, Mode, model);
+		return;
+	}
+
+	if(Late[client] && SafeAt[client] > GetGameTime())
+	{
+		// A player's own game can't be kept from seeing itself, so the model comes a moment later
+		if(!Delayed[client])
+		{
+			SetVariantString("");
+			AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
+			SetOverride(client, 0, 0);
+		}
+		Hidden[client] = false;
+		Delayed[client] = true;
+		return;
+	}
+
+	if(Delayed[client])
+	{
+		SetVariantString(Model[client]);
+		AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
+		LastName[client] = GetEntData(client, NameOffset);
+		LastIndex[client] = GetEntProp(client, Prop_Data, "m_nModelIndex");
+		Delayed[client] = false;
+	}
+
+	// The server itself keeps the real model, for where shots hit
+	SetOverride(client, 0, LastIndex[client]);
+	SetOverride(client, Mode, model);
+	if(GetEntData(client, NameOffset))
+		SetEntData(client, NameOffset, 0, 4, true);
+	Hidden[client] = true;
+}
+
+// The first call before every update looks at everything
+static Action StandIns_Player(int entity, int client)
+{
+	static int tick;
+	if(tick != GetGameTickCount())
+	{
+		tick = GetGameTickCount();
+		if(Active || Changed)
+			Scan();
+	}
+
+	return Active && entity != client && client > 0 && client <= MaxClients && Late[client] && SafeAt[client] > GetGameTime()
+		&& ModelFile[entity] != -1 && Waits(client, ModelFile[entity]) ? Plugin_Handled : Plugin_Continue;
 }
 
 // The ragdoll takes the model by its name
@@ -276,25 +508,180 @@ static Action StandIns_Death(Event event, const char[] name, bool dontBroadcast)
 
 	if(Hidden[client])
 	{
-		SetEntData(client, NameOffset, NamePointer[client], 4, true);
+		SetEntData(client, NameOffset, LastName[client], 4, true);
 		if(Late[client])
-			SetOverride(client, VISION_NONE, GetEntProp(client, Prop_Send, "m_nModelIndexOverrides", _, VISION_ROME));
+			SetOverride(client, 0, ClassModel(client));
 	}
 
 	if(Late[client] && !Stays())
 	{
 		// The vision goes away in this tick, so it starts over
-		SafeAt[client] = GetGameTime() + 0.5 + (IsFakeClient(client) ? 0.0 : GetClientLatency(client, NetFlow_Both) * 2.0);
+		SafeAt[client] = GetGameTime() + 0.5 + Trip(client);
 		RequestFrame(StandIns_AfterDeath, GetClientUserId(client));
 	}
-
 	return Plugin_Continue;
 }
 
+/* Everything else: weapons, buildings, projectiles, props */
+
 void StandIns_EntityCreated(int entity, const char[] classname)
 {
+	if(entity <= MaxClients || entity >= 2048)
+		return;
+
 	if(StrEqual(classname, "tf_ragdoll"))
+	{
 		SDKHook(entity, SDKHook_SetTransmit, StandIns_Ragdoll);
+		return;
+	}
+
+	int index = Watch.Push(EntIndexToEntRef(entity));
+	Watch.Set(index, GetGameTime() + WATCH_TIME, 1);
+
+	// These have another look on Halloween, which players with our vision shouldn't see
+	if(Flag == 2 && !StrContains(classname, "item_healthkit"))
+		SDKHook(entity, SDKHook_SpawnPost, StandIns_Healthkit);
+}
+
+static void StandIns_Healthkit(int entity)
+{
+	SetOverride(entity, Mode, 0);
+}
+
+static void FindEntities()
+{
+	float now = GetGameTime();
+	for(int i = Watch.Length - 1; i >= 0; i--)
+	{
+		int entity = EntRefToEntIndex(Watch.Get(i, 0));
+		if(entity == INVALID_ENT_REFERENCE || !Look(entity) && view_as<float>(Watch.Get(i, 1)) < now)
+			Watch.Erase(i);
+	}
+
+	// Models can change later too
+	static int next;
+	for(int i; i < 32; i++)
+	{
+		next = (next + 1) % 2048;
+		if(next > MaxClients && IsValidEntity(next))
+			Look(next);
+	}
+}
+
+static bool Look(int entity)
+{
+	if(!IsValidEdict(entity) || !HasEntProp(entity, Prop_Send, "m_nModelIndexOverrides"))
+		return true;
+
+	int file = -1, own = FileOf(GetEntProp(entity, Prop_Send, "m_nModelIndex"));
+	if(HasEntProp(entity, Prop_Send, "m_iWorldModelIndex"))
+		own = FileOf(GetEntProp(entity, Prop_Send, "m_iWorldModelIndex"));
+
+	for(int mode; mode < MODES && file == -1; mode++)
+	{
+		file = FileOf(GetOverride(entity, mode));
+	}
+
+	if(file == -1)
+		file = own;
+	if(file == -1)
+		return false;
+
+	int ref = EntIndexToEntRef(entity);
+	int i = Shown.FindValue(ref);
+	if(i == -1)
+	{
+		i = Shown.Push(ref);
+		for(int place = 3; place < 7; place++)
+		{
+			Shown.Set(i, 0, place);
+		}
+		SDKHook(entity, SDKHook_SetTransmit, StandIns_Entity);
+	}
+	Shown.Set(i, file, 1);
+	Shown.Set(i, own != -1, 2);
+	return true;
+}
+
+static void PutBack(int i, int entity)
+{
+	int ours = Shown.Get(i, 4);
+	if(!ours)
+		return;
+
+	if(GetOverride(entity, Mode) == ours)
+		SetOverride(entity, Mode, Shown.Get(i, 3));
+	Shown.Set(i, 0, 4);
+	for(int mode = 1; mode < 3; mode++)
+	{
+		if(Shown.Get(i, 4 + mode))
+			SetOverride(entity, mode, Shown.Get(i, 4 + mode));
+		Shown.Set(i, 0, 4 + mode);
+	}
+}
+
+static void ShowEntity(int i, const bool late[MAXPLAYERS + 1])
+{
+	int entity = EntRefToEntIndex(Shown.Get(i, 0));
+	if(entity == INVALID_ENT_REFERENCE)
+	{
+		Shown.Erase(i);
+		return;
+	}
+
+	bool any;
+	for(int client = 1; client <= MaxClients && !any; client++)
+	{
+		any = late[client] && IsClientInGame(client) && Waits(client, Shown.Get(i, 1));
+	}
+
+	if(!any)
+	{
+		PutBack(i, entity);
+		return;
+	}
+
+	if(Shown.Get(i, 2))
+		return;		// Has no normal model, so it's left out
+
+	int normal = GetEntProp(entity, Prop_Send, HasEntProp(entity, Prop_Send, "m_iWorldModelIndex") ? "m_iWorldModelIndex" : "m_nModelIndex");
+	int now = GetOverride(entity, Mode);
+	if(now != normal)
+	{
+		Shown.Set(i, now, 3);
+		Shown.Set(i, normal, 4);
+		SetOverride(entity, Mode, normal);
+	}
+
+	// The game looks at these before the one of Rome. Without them the others see the first, which is the same model
+	for(int mode = 1; mode < 3 && Mode == 3; mode++)
+	{
+		int other = GetOverride(entity, mode);
+		if(FileOf(other) != -1)
+		{
+			Shown.Set(i, other, 4 + mode);
+			SetOverride(entity, mode, 0);
+		}
+	}
+}
+
+static Action LeaveOut(int entity)
+{
+	// With this the game doesn't ask at all
+	SetEdictFlags(entity, GetEdictFlags(entity) & ~FL_EDICT_ALWAYS);
+	return Plugin_Handled;
+}
+
+static Action StandIns_Entity(int entity, int client)
+{
+	if(!Active || client < 1 || client > MaxClients || !Late[client])
+		return Plugin_Continue;
+
+	int i = Shown.FindValue(EntIndexToEntRef(entity));
+	if(i == -1 || !Waits(client, Shown.Get(i, 1)))
+		return Plugin_Continue;
+
+	return Shown.Get(i, 2) || SafeAt[client] > GetGameTime() ? LeaveOut(entity) : Plugin_Continue;
 }
 
 static Action StandIns_Ragdoll(int entity, int client)
@@ -303,29 +690,10 @@ static Action StandIns_Ragdoll(int entity, int client)
 		return Plugin_Continue;
 
 	int owner = GetEntPropEnt(entity, Prop_Send, "m_hPlayer");
-	if(owner < 1 || owner > MaxClients || !Hidden[owner])
+	if(owner < 1 || owner > MaxClients || ModelFile[owner] == -1 || !Waits(client, ModelFile[owner]))
 		return Plugin_Continue;
 
-	SetEdictFlags(entity, GetEdictFlags(entity) & ~FL_EDICT_ALWAYS);
-	return Plugin_Handled;
-}
-
-static void StandIns_AfterDeath(int user)
-{
-	int client = GetClientOfUserId(user);
-	if(client && IsClientInGame(client) && Late[client])
-		SetVision(client, true);
-}
-
-static Action StandIns_Timer(Handle timer)
-{
-	// Other plugins and TF2 itself put a model back now and then
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		if((Delayed[client] || (Hidden[client] && GetEntData(client, NameOffset))) && IsClientInGame(client) && IsPlayerAlive(client))
-			ShowHidden(client);
-	}
-	return Plugin_Continue;
+	return LeaveOut(entity);
 }
 
 // A sound that isn't there yet isn't played, so the player's game doesn't remember it as missing
@@ -358,106 +726,29 @@ static Action StandIns_Sound(int clients[MAXPLAYERS], int &numClients, char samp
 	return count ? Plugin_Changed : Plugin_Stop;
 }
 
-any Native_SetPlayerModel(Handle plugin, int params)
+any Native_GetVision(Handle plugin, int params)
 {
 	int client = GetNativeCell(1);
-	if(client < 1 || client > MaxClients || !IsClientInGame(client))
-		return ThrowNativeError(SP_ERROR_NATIVE, "Client %d is not in the game", client);
+	if(client < 0 || client > MaxClients)
+		return ThrowNativeError(SP_ERROR_NATIVE, "Client %d is invalid", client);
 
-	char name[64], model[PLATFORM_MAX_PATH];
-	GetNativeString(2, name, sizeof(name));
-	GetNativeString(3, model, sizeof(model));
-	StandIns_SetModel(client, name, model);
-	return 0;
-}
-
-static void StandIns_SetModel(int client, const char[] name, const char[] model)
-{
-	strcopy(Model[client], sizeof(Model[]), model);
-	int set = model[0] ? Files_FindSet(name) : -1;
-	if(set == -1)
-	{
-		// Nothing to wait for
-		ShowPlain(client);
-		Model[client][0] = 0;
-		StandIns_Changed();
-		return;
-	}
-
-	ModelSet[client] = set;
-
-	// At once, because a single game update with the real model is enough for an ERROR
-	bool any;
-	for(int other = 1; other <= MaxClients && !any; other++)
-	{
-		any = IsClientInGame(other) && Waits(other, set);
-	}
-
-	Hidden[client] = false;
-	StandIns_Update();
-	if(any && !Hidden[client])
-		ShowHidden(client);
-	else if(!any)
-		ShowPlain(client);
-}
-
-any Native_SetEntityStandIn(Handle plugin, int params)
-{
-	int entity = GetNativeCell(1);
-	if(!IsValidEntity(entity))
-		return ThrowNativeError(SP_ERROR_NATIVE, "Entity %d is invalid", entity);
-
-	char name[64], model[PLATFORM_MAX_PATH];
-	GetNativeString(2, name, sizeof(name));
-	GetNativeString(3, model, sizeof(model));
-	int set = Files_FindSet(name);
-	if(set == -1)
-		return 0;
-
-	int index = Entities.Push(EntIndexToEntRef(entity));
-	Entities.Set(index, set, 1);
-	Entities.Set(index, PrecacheModel(model), 2);
-	SDKHook(entity, SDKHook_SetTransmit, StandIns_Transmit);
-	StandIns_Update();
-	return 0;
-}
-
-any Native_StandInsShown(Handle plugin, int params)
-{
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		if(Late[client])
-			return true;
-	}
-	return false;
-}
-
-void StandIns_Left(int client)
-{
-	Model[client][0] = 0;
-	Hidden[client] = Late[client] = Delayed[client] = false;
-	#if defined LAB
-	LabLate[client] = false;
-	#endif
-	StandIns_Changed();
+	return StandIns_Vision(client);
 }
 
 #if defined LAB
+static Action StandIns_LabHoliday(int args)
+{
+	LabHoliday = GetCmdArgInt(1);
+	Reset();
+	return Plugin_Handled;
+}
+
 static Action StandIns_Lab(int args)
 {
 	int client = GetClientOfUserId(GetCmdArgInt(1));
 	if(client)
 		LabLate[client] = view_as<bool>(GetCmdArgInt(2));
 	StandIns_Changed();
-	return Plugin_Handled;
-}
-
-static Action StandIns_LabModel(int args)
-{
-	char name[64], model[PLATFORM_MAX_PATH];
-	GetCmdArg(2, name, sizeof(name));
-	GetCmdArg(3, model, sizeof(model));
-	StandIns_SetModel(GetClientOfUserId(GetCmdArgInt(1)), name, model);
 	return Plugin_Handled;
 }
 #endif
