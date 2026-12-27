@@ -13,6 +13,7 @@
 #define BOT_RANGED_DISTANCE	600.0	// Bots with a gun walk no closer than this
 #define BOT_FIGHT_DISTANCE	900.0	// Bots against the boss walk no closer than this
 #define BOT_CHASE_TIME		8.0		// Seconds without getting closer before going after someone else
+#define BOT_SENTRY_TIME		10.0	// Seconds without Sentry Guns after not getting to one
 #define BOT_DOORS_TIME		4.0		// Seconds before checking the doors again
 #define BOT_RAGE_DISTANCE	600.0
 #define BOT_ATTACK_DISTANCE	150.0
@@ -39,6 +40,7 @@ static bool NotTFBot[MAXTF2PLAYERS];
 static int TargetRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 static float ThinkAt[MAXTF2PLAYERS];
 static float NoWayFor[MAXTF2PLAYERS];
+static float NoSentriesFor[MAXTF2PLAYERS];
 static float Steps[MAXTF2PLAYERS][BOT_STEPS][3];
 static int StepCount[MAXTF2PLAYERS];
 static int StepAt[MAXTF2PLAYERS];
@@ -83,6 +85,7 @@ static void Bots_Reset(int client)
 	TargetRef[client] = INVALID_ENT_REFERENCE;
 	ThinkAt[client] = 0.0;
 	NoWayFor[client] = 0.0;
+	NoSentriesFor[client] = 0.0;
 	StepCount[client] = 0;
 	StepAt[client] = 0;
 	MovedAt[client] = 0.0;
@@ -349,12 +352,23 @@ static void Bots_FindTarget(int client, float time)
 		NoWayFor[client] = time + 2.0;
 		
 		// Try the next best soon
-		if(reachable && target <= MaxClients)
+		if(reachable)
 		{
-			UnreachableFor[client][target] = time + 2.0;
+			Bots_GiveUp(client, target, time, 2.0);
 			ThinkAt[client] = time + 0.1;
 		}
 	}
+}
+
+/**
+ * Makes a bot go after others for a while
+ */
+static void Bots_GiveUp(int client, int target, float time, float duration)
+{
+	if(target <= MaxClients)
+		UnreachableFor[client][target] = time + duration;
+	else
+		NoSentriesFor[client] = time + BOT_SENTRY_TIME;
 }
 
 /**
@@ -446,6 +460,9 @@ static int Bots_PickTarget(int client, const float pos[3], int last, float time)
 		if(TF2_GetObjectType(entity) != TFObject_Sentry && (score > 120.0 || !StuckCount[client]))
 			continue;
 		
+		if(score > BOT_ATTACK_DISTANCE && NoSentriesFor[client] > time)
+			continue;
+		
 		if(entity == last)
 			score *= 0.7;
 		
@@ -533,8 +550,7 @@ static void Bots_CheckStuck(int client, int target, const float pos[3], const fl
 		{
 			StuckCount[client] = 0;
 			ThinkAt[client] = 0.0;
-			if(target <= MaxClients)
-				UnreachableFor[client][target] = time + 5.0;
+			Bots_GiveUp(client, target, time, 5.0);
 		}
 	}
 	else if(StuckCount[client] && DodgeFor[client] < time)
@@ -593,8 +609,7 @@ static void Bots_CheckChase(int client, int target, float distance, float time)
 	{
 		ClosestAt[client] = 0.0;
 		ThinkAt[client] = 0.0;
-		if(target <= MaxClients)
-			UnreachableFor[client][target] = time + BOT_CHASE_TIME;
+		Bots_GiveUp(client, target, time, BOT_CHASE_TIME);
 	}
 }
 
