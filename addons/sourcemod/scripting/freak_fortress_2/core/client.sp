@@ -14,6 +14,7 @@ static int Minion[MAXTF2PLAYERS];
 static bool Glowing[MAXTF2PLAYERS];
 static float GlowFor[MAXTF2PLAYERS];
 static float OverlayFor[MAXTF2PLAYERS];
+static char OverlayFile[MAXTF2PLAYERS][PLATFORM_MAX_PATH];
 static float RefreshAt[MAXTF2PLAYERS];
 static int HoldingButton[MAXTF2PLAYERS];
 static float SapperCooldownFor[MAXTF2PLAYERS];
@@ -191,6 +192,16 @@ methodmap Client
 		{
 			OverlayFor[view_as<int>(this)] = time;
 		}
+	}
+	
+	// The overlay to take away then, or blank for any
+	public void GetOverlayFile(char[] buffer, int length)
+	{
+		strcopy(buffer, length, OverlayFile[view_as<int>(this)]);
+	}
+	public void SetOverlayFile(const char[] file)
+	{
+		strcopy(OverlayFile[view_as<int>(this)], sizeof(OverlayFile[]), file);
 	}
 	
 	property float RefreshAt
@@ -713,6 +724,7 @@ methodmap Client
 		this.NoHud = false;
 		this.SetLastPlayed(NULL_STRING);
 		this.OverlayFor = 0.0;
+		this.SetOverlayFile("");
 		this.GlowFor = 0.0;
 		this.Glowing = false;
 		

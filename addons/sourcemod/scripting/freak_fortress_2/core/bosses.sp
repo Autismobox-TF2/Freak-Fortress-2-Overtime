@@ -3134,6 +3134,7 @@ bool Bosses_PlaySound(int boss, const int[] clients, int numClients, const char[
 			if(clients[i] != boss && FileNet_HasFile(clients[i], sound.OverlayFileNet))
 			{
 				Client(clients[i]).OverlayFor = sound.Duration;
+				Client(clients[i]).SetOverlayFile(sound.Overlay);
 				SetVariantString(sound.Overlay);
 				AcceptEntityInput(clients[i], "SetScriptOverlayMaterial", clients[i], clients[i]);
 			}

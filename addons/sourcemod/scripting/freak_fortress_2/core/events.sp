@@ -619,7 +619,10 @@ static void Events_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 			if(!deadRinger)
 			{
 				if(Cvar[AggressiveOverlay].BoolValue)
+				{
 					Client(victim).OverlayFor = 1.0;
+					Client(victim).SetOverlayFile("");
+				}
 				
 				Events_CheckAlivePlayers(victim);
 				CustomAttrib_PlayerDeath(victim);
