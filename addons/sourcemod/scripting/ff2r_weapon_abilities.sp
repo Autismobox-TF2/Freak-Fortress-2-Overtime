@@ -332,7 +332,7 @@ Handle DisarmTimer[MAXTF2PLAYERS];
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Rewrite - Weapon Abilities",
-	author		=	"Autismobox",
+	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts that change what players hold and can do with it",
 	version		=	PLUGIN_VERSION,
 	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"

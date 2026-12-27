@@ -348,7 +348,7 @@ float FeignDamage[MAXTF2PLAYERS];
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Rewrite - Status Abilities",
-	author		=	"Autismobox",
+	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts for conditions, health, shields, rage and other values of a player",
 	version		=	PLUGIN_VERSION,
 	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
