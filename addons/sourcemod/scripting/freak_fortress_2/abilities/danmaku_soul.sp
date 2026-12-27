@@ -482,7 +482,7 @@ static void ChangeDifficulty(int client, int changediff)
 									}
 									else
 									{
-										ShowGameText(client, "ico_notify_on_fire", 0, buffer);
+										ShowGameText(i, "ico_notify_on_fire", 0, buffer);
 									}
 								}
 							}
