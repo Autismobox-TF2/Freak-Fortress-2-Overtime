@@ -492,6 +492,7 @@
 #include "freak_fortress_2/aim.sp"
 #include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/kill_target.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
 #include "freak_fortress_2/abilities/interval.sp"
@@ -650,6 +651,7 @@ public void OnPluginStart()
 	HookEvent("teamplay_round_win", OnRoundEnd);
 	HookEvent("player_builtobject", OnBuild);
 	HookEvent("player_death", OnMarkedDeath);
+	KillTarget_PluginStart();
 
 	TF2Tools_PluginStart();
 
@@ -1169,6 +1171,9 @@ void Rage_Delay(int client, const char[] ability, ConfigData cfg)
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(BossLife[client]);
 	pack.WriteCell(uses);
+	
+	int killed = GetJustKilled(client);
+	pack.WriteCell(killed ? GetClientUserId(killed) : 0);
 	pack.WriteString(ability);
 }
 
@@ -1228,6 +1233,7 @@ Action Timer_Delay(Handle timer, DataPack pack)
 		return Plugin_Continue;
 	
 	int uses = pack.ReadCell();
+	int killed = pack.ReadCell();
 	char ability[64];
 	pack.ReadString(ability, sizeof(ability));
 	
@@ -1237,7 +1243,7 @@ Action Timer_Delay(Handle timer, DataPack pack)
 	
 	AbilityData cfg = boss.GetAbility(ability);
 	if(cfg && (!cfg.GetBool("restart", true) || cfg.GetInt("uses") == uses))
-		DoSlots(client, cfg, "low", "high");
+		DoSlotsForKill(client, killed, cfg, "low", "high");
 	
 	return Plugin_Continue;
 }
