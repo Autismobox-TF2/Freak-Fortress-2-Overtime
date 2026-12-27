@@ -8307,7 +8307,7 @@
 			"name": "special_glide",
 			"plugin": "ff2r_movement_abilities",
 			"kind": "passive",
-			"description": "Jump in midair to glide",
+			"description": "Jump in midair to glide. Doesn't start while a super jump still goes up",
 			"settings": [
 				{
 					"name": "speed",

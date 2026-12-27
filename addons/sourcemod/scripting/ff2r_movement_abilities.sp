@@ -132,7 +132,7 @@
 		"player/taunt_yeti_standee_engineer_kick.wav"	""
 	}
 	
-	"special_glide"	// Jump in midair to glide
+	"special_glide"	// Jump in midair to glide. Doesn't start while a super jump still goes up
 	{
 		"speed"			"50.0"		// Falling speed. 0.0 to disable, unless "decay" is below 0
 		"decay"			"0.0"		// Falling speed added per second. Below 0.0 makes the boss rise
@@ -392,8 +392,11 @@ bool ClimbLeaping[MAXTF2PLAYERS];	// Jump is still held after a leap
 float ClimbYaw[MAXTF2PLAYERS];	// Direction of the wall
 float ClimbReadyAt[MAXTF2PLAYERS];
 
+#define GLIDE_MAX_RISE	320.0	// Rising faster than this is more than a normal jump
+
 bool HasGlide[MAXTF2PLAYERS];
 bool GlideJumpHeld[MAXTF2PLAYERS];
+bool GlideMidair[MAXTF2PLAYERS];	// Already in midair the last time
 float GlideSince[MAXTF2PLAYERS];	// 0.0 when not gliding
 float GlideReadyAt[MAXTF2PLAYERS];
 
@@ -1580,7 +1583,11 @@ void Glide(int client, int buttons)
 	GlideJumpHeld[client] = jump;
 	
 	bool midair = IsPlayerAlive(client) && !(GetEntityFlags(client) & (FL_ONGROUND|FL_INWATER));
-	if(!GlideSince[client] && (!midair || !pressed))
+	
+	// The jump that leaves the ground is already in midair here
+	bool started = midair && !GlideMidair[client];
+	GlideMidair[client] = midair;
+	if(!GlideSince[client] && (!midair || started || !pressed))
 		return;
 	
 	BossData boss = FF2R_GetBossData(client);
@@ -1591,11 +1598,18 @@ void Glide(int client, int buttons)
 	if(!cfg)
 		return;
 	
+	float velocity[3];
+	GetEntPropVector(client, Prop_Data, "m_vecVelocity", velocity);
+	
 	float time = GetGameTime();
 	if(!GlideSince[client])
 	{
 		// Without a speed the glide is off, unless it rises
 		if(GlideReadyAt[client] > time || (cfg.GetFloat("speed", 50.0) <= 0.0 && cfg.GetFloat("decay") >= 0.0))
+			return;
+		
+		// Jump is often pressed right after a super jump, which would start the glide at the top
+		if(cfg.GetFloat("decay") >= 0.0 && velocity[2] > GLIDE_MAX_RISE)
 			return;
 		
 		GlideSince[client] = time;
@@ -1613,8 +1627,6 @@ void Glide(int client, int buttons)
 		}
 	}
 	
-	float velocity[3];
-	GetEntPropVector(client, Prop_Data, "m_vecVelocity", velocity);
 	float lowest = -(cfg.GetFloat("speed", 50.0) + (time - GlideSince[client]) * cfg.GetFloat("decay"));
 	if(velocity[2] < lowest)
 	{
