@@ -138,6 +138,21 @@ def partner_spells(b):
 def heal_over_lives(b):
     make(b,'cc_heal'); print('   boss with 2 lives of 5000 health'); s=f'cc_state {b}'; test(1,s); print('   - rage_damage that heals, at 2000 and at full health'); x(.5,f'cc_hp {b} 2000'); test(1,s,f'cc_slot {b} 15'); test(.5,s); x(.5,f'cc_hp {b} 5000',f'cc_slot {b} 15'); test(.5,s)
     print('   - a shield that heals'); x(1,f'cc_hp {b} 4000',f'cc_slot {b} 16'); test(1,*[f'cc_hurt {b} {A} 700']*4); test(.5,s)
+# ---- File Network, with cc_files.smx in its place
+def filenet_command_twice(b):
+    for _ in range(2): x(7,'changelevel arena_lumberyard')
+    print('   ff2_filenetwork after two map changes answers',x(1,'ff2_filenetwork').count('Listing'),'times')
+def filenet(files,fail,t):
+    s=open('cfg/cc_second.cfg').read().rstrip(); open('cc_net.cfg','w').write(s[:s.rindex('}')]+'"filenetwork"\n{\n'+''.join(f'"{i+1}" "{f}"\n' for i,f in enumerate(files))+'}\n}\n')
+    put('cc_net.cfg','configs/freak_fortress_2/cc_second.cfg'); put('smx/cc_files.smx','plugins/cc_files.smx'); x(2,'sm plugins load cc_files',f'cc_files_fail {fail}'); x(6,'changelevel arena_lumberyard'); time.sleep(4); test(t,'tf_bot_quota 0','bot -team red -class scout',also='Listing|bot_')
+    test(1,'ff2_filenetwork',also='Listing'); x(1,'bot_kick all','sm plugins unload cc_files'); S.run(['docker','exec',C,'rm','-f',T+'/plugins/cc_files.smx']); put('cfg/cc_second.cfg','configs/freak_fortress_2/cc_second.cfg'); now.clear()
+def filenet_retry(b): print('   the first two times, a file is not sent'); filenet(['models/player/soldier.mdl','models/player/scout.mdl'],2,28)
+def filenet_custom_folder(b):
+    d='/home/container/tf/models/bots'; had=S.run(['docker','exec',C,'test','-e',d]).returncode==0; print('   models/bots is a folder of the server itself:',had)
+    try: filenet(['models/bots/heavy/bot_heavy.mdl','models/bots/scout/bot_scout.mdl'],0,6)
+    finally:
+        if not had: S.run(['docker','exec',C,'rm','-rf',d])
+NET=['filenet-command-twice','filenet-retry','filenet-custom-folder']
 ABI={'heal-over-lives':'attack','stolen-weapon-body':'weapon','weapon-swap-leftovers':'weapon','danmaku-old-hats':'weapon','danmaku-rank-loss':'weapon','danmaku-difficulty-text':'weapon','medic-revives':'minion','revive-in-hazard':'minion','minion-refund':'minion','bomb-return':'minion','engineer-robot-teleporter':'minion','announcer-another':'minion','player-count-formula':'','partner-spells':'menu'}
 def abi(c,when):
     if when=='before': return (('weapon','text-main'),) if c=='danmaku-difficulty-text' else ()
@@ -173,7 +188,9 @@ def main(want,when):
         for c in w(list(ABI)):
             q=('main','main-def',None,abi(c,'before')); do(c,fresh(0) if now.get('b')==q else build(*q[:3],ab=q[3]))
         for c in w(CRASH): now.clear(); b=build(); do(c,b); up()
+        for c in w(NET): do(c,build('files-main'))
     if 'after' in when:
+        for c in w(NET): print('##### AFTER',c,flush=True); do(c,build('files-'+c))
         for c in w(list(ABI)): print('##### AFTER',c,flush=True); do(c,build(ab=abi(c,'after')))
         for c in w(CORE+DEF+BOTS+ROB+CRASH):
             print('##### AFTER',c,flush=True)
@@ -196,6 +213,6 @@ if __name__=='__main__':
     finally:
         up()
         for k,v in keep.items(): put(v,k)
-        S.run(['docker','exec',C,'sh','-c',f'cd {T}; rm -f plugins/cc_test.smx configs/freak_fortress_2/cc_*.cfg'])
+        S.run(['docker','exec',C,'sh','-c',f'cd {T}; rm -f plugins/cc_test.smx plugins/cc_files.smx configs/freak_fortress_2/cc_*.cfg'])
         x(3,'sm plugins unload cc_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','ff2_game_capture_dome 0','ff2_game_capture_dome_time 0','ff2_game_bossteam 3','sm_cvar ff2_pref_special 0','sm_cvar ff2_game_ranks_lose 0','ff2_game_raids 0.02','tf_bot_quota 0','bot_kick all','changelevel arena_lumberyard')
         print(S.run(['docker','exec','-w',T,C,'md5sum',*keep],capture_output=True,text=True).stdout,S.run(['md5sum',*keep.values()],capture_output=True,text=True).stdout,'RESTORED',flush=True)
