@@ -250,14 +250,14 @@ static Action OnWaveDeath(Event event, const char[] name, bool dontBroadcast)
 static void OnRevivePlayer(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = event.GetInt("entindex");
-	if(client < 1 || client >= MaxClients)
+	if(client < 1 || client > MaxClients)
 		return;
 
 	int entity = GetPlayerWeaponSlot(client, TFWeaponSlot_Secondary);
 	if(entity != -1 && HasEntProp(entity, Prop_Send, "m_hHealingTarget"))
 	{
 		int target = GetEntPropEnt(entity, Prop_Send, "m_hHealingTarget");
-		if(target == -1)
+		if(target > MaxClients && HasEntProp(target, Prop_Send, "m_hOwner"))
 		{
 			target = GetEntPropEnt(target, Prop_Send, "m_hOwner");
 			if(target > 0 && target <= MaxClients)
