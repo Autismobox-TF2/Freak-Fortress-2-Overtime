@@ -30,7 +30,7 @@ def go(when):
     for t,pre,h in (('a hit',f'cc_nest {A} 0',''),('a hit on an enemy who has the condition',f'cc_nest {A} 0','1'),('a hit, and another plugin hurts the enemy in the middle and gives the condition',f'cc_nest {A} 24','')):
         say(t); x(.2,pre,'cc_used cc_without 0','cc_used cc_with 0'); show(x(.5,f'cc_hit {A} {b} {h}','cc_used cc_without','cc_used cc_with'))
 signal.signal(signal.SIGTERM,signal.default_int_handler)
-lock=open(f'/tmp/boss-test-{C[:8]}.lock','a'); fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+lock=open(f'/tmp/boss-test-{C[:8]}.lock','a'); fcntl.flock(lock,fcntl.LOCK_EX)
 keep={**AB,'list':cc.L}; K=f'keep-pics-{C[:4]}-'
 for k,p in keep.items(): S.run(f'docker exec {C} cat {T}/{p} > {K}{k}',shell=True,check=True); assert os.path.getsize(K+k)>20
 try:
