@@ -3,7 +3,8 @@
 	traffic on. One program for both ends:
 
 	  relay home QUEUE VPS-ADDRESS PORT LIST...		on the machine of the game servers
-	  relay vps QUEUE OWN-ADDRESS PORT HOME-ADDRESS FOLDER	on the VPS
+	  relay vps QUEUE OWN-ADDRESS PORT HOME-ADDRESS FOLDER [MB]	on the VPS
+	  relay check QUEUE OWN-ADDRESS PORT			on the VPS, before the first time: can it change packets here?
 
 	Home looks for pieces of known files in the packets, takes the piece out and puts a note in its place.
 	The VPS has the same files, puts the piece back and sends on exactly the packet that the game server made.
@@ -40,8 +41,10 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/random.h>
+#include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/syscall.h>
 #include <time.h>
 #include <unistd.h>
@@ -56,9 +59,11 @@
 #define MAXFILES	200000
 #define MAXPACKET	65535
 #define FLOWS		4096
-#define PUSH_RATE	4000000.0		// Bytes per second, for files that the VPS doesn't have yet
+#define PUSH_RATE	1500000.0		// Bytes per second, for files that the VPS doesn't have yet
 #define MAXFILE		(256u << 20)
-#define MAXFOLDER	(20ull << 30)	// The VPS makes room above this
+#define FOLDER_MB	1024			// The most that the VPS keeps, when it isn't told otherwise
+#define KEEP_FREE	(1536ull << 20)	// The VPS leaves this much of its disk alone
+#define VPS_MEMORY	(64u << 20)		// The program on the VPS stops before it takes more. Files don't count, the kernel can drop those
 
 typedef struct
 {
@@ -106,7 +111,7 @@ typedef struct
 #define SET(x, y)	__atomic_store_n(&(x), y, __ATOMIC_RELEASE)
 #define PAUSE		1.0
 static Index *Current;
-static int Home, Session, Wrongs;
+static int Home, Checking, Session, Wrongs;
 static uint64_t AliveUntil;		// In milliseconds. No notes after this
 
 static int Queue = -1, Line = -1;
@@ -558,6 +563,20 @@ static int VpsPacket(const uint8_t *ip, uint32_t size, uint8_t *out)
 	return header + 8 + payload;
 }
 
+// Answers a mark with a longer packet, so it's clear that packets can be changed and grow
+static int CheckPacket(const uint8_t *ip, uint32_t size, uint8_t *out)
+{
+	uint32_t header = (ip[0] & 15) * 4;
+	if(size < header + 12 || ip[0] >> 4 != 4 || ip[9] != 17 || Take(ip + header + 8, 4) != MAGIC)
+		return 0;
+
+	Packets++;
+	memcpy(out, ip, header + 8);
+	memset(out + header + 8, 'x', 1200);
+	Finish(out, header, 1200, 0);
+	return header + 8 + 1200;
+}
+
 static void Netlink(int type, int queue, uint32_t id, const void *attributes, uint32_t size)
 {
 	static uint8_t buffer[MAXPACKET + 512];
@@ -602,7 +621,7 @@ static void OpenQueue(int number)
 	if(Queue < 0 || bind(Queue, (struct sockaddr *)&own, sizeof(own)))
 		Die("netlink");
 
-	int size = 8 << 20, on = 1;
+	int size = Home ? 8 << 20 : 2 << 20, on = 1;
 	if(setsockopt(Queue, SOL_SOCKET, SO_RCVBUFFORCE, &size, sizeof(size)))
 		setsockopt(Queue, SOL_SOCKET, SO_RCVBUF, &size, sizeof(size));
 	setsockopt(Queue, SOL_NETLINK, NETLINK_NO_ENOBUFS, &on, sizeof(on));
@@ -613,7 +632,7 @@ static void OpenQueue(int number)
 
 	struct nfqnl_msg_config_params params = {.copy_range = htonl(MAXPACKET), .copy_mode = NFQNL_COPY_PACKET};
 	uint32_t length = Attribute(buffer, NFQA_CFG_PARAMS, &params, sizeof(params));
-	uint32_t most = htonl(8192), flags = htonl(NFQA_CFG_F_FAIL_OPEN);
+	uint32_t most = htonl(Home ? 8192 : 1024), flags = htonl(NFQA_CFG_F_FAIL_OPEN);
 	length += Attribute(buffer + length, NFQA_CFG_QUEUE_MAXLEN, &most, 4);
 	length += Attribute(buffer + length, NFQA_CFG_FLAGS, &flags, 4);
 	length += Attribute(buffer + length, NFQA_CFG_MASK, &flags, 4);
@@ -652,7 +671,7 @@ static void ReadQueue(void)
 				at += NLA_ALIGN(part->nla_len);
 			}
 
-			int made = packet && length >= 28 ? (Home ? HomePacket(packet, length, out) : VpsPacket(packet, length, out)) : 0;
+			int made = packet && length >= 28 ? (Checking ? CheckPacket : Home ? HomePacket : VpsPacket)(packet, length, out) : 0;
 			struct nfqnl_msg_verdict_hdr verdict = {.verdict = htonl(made < 0 ? NF_DROP : NF_ACCEPT), .id = id};
 			uint32_t used = Attribute(answer, NFQA_VERDICT_HDR, &verdict, sizeof(verdict));
 			if(made > 0)
@@ -971,6 +990,10 @@ static void HomeHear(void)
 /* VPS */
 
 static int Folder;
+static unsigned long long FolderMost = (unsigned long long)FOLDER_MB << 20, FolderUsed, Owed;	// Owed: asked for and not here yet
+static time_t SessionStart;
+
+static int VpsRoom(unsigned long long size);
 
 static void NameOf(const uint8_t hash[32], char name[65])
 {
@@ -1014,11 +1037,22 @@ static void VpsNew(uint32_t number)
 	NameOf(file->hash, name);
 	if(VpsOpen(number, name))
 		SayNumber('H', number);
-	else
+	else if(VpsRoom(file->size))
 	{
 		file->pushed = 0;
+		FolderUsed += file->size;
+		Owed += file->size;
 		SET(file->state, STATE_MOVING);
 		SayNumber('W', number);
+	}
+	else
+	{
+		// Home keeps sending this file itself
+		static time_t told;
+		if(time(NULL) - told > 60)
+			Log("no room for a file of %u bytes", file->size);
+		told = time(NULL);
+		SET(file->state, STATE_OFF);
 	}
 }
 
@@ -1038,6 +1072,7 @@ static int VpsData(uint32_t number, const uint8_t *data, uint32_t size)
 	}
 	close(f);
 	file->pushed += size;
+	Owed -= size;
 	if(file->pushed == file->size)
 	{
 		if(renameat(Folder, part, Folder, name) || !VpsOpen(number, name))
@@ -1059,6 +1094,7 @@ static void VpsForget(void)
 			munmap((void *)Files[i].data, Files[i].size);
 	memset(Files, 0, FileCount * sizeof(File));
 	SET(FileCount, 0);
+	Owed = 0;
 }
 
 static void VpsHear(void)
@@ -1109,47 +1145,91 @@ static void VpsHear(void)
 
 static void Usage(void)
 {
-	fputs("relay home QUEUE VPS-ADDRESS PORT LIST...\nrelay vps QUEUE OWN-ADDRESS PORT HOME-ADDRESS FOLDER\n", stderr);
+	fputs("relay home QUEUE VPS-ADDRESS PORT LIST...\nrelay vps QUEUE OWN-ADDRESS PORT HOME-ADDRESS FOLDER [MB]\nrelay check QUEUE OWN-ADDRESS PORT\n", stderr);
 	exit(2);
 }
 
 #ifndef TEST
 #include <dirent.h>
 
-// Above the limit the files that weren't used for the longest time go away
-static void VpsRoom(void)
+// Files that weren't used for the longest time go away first, and never one of this session
+static int VpsRoom(unsigned long long size)
 {
-	for(;;)
+	while(size > FolderMost || FolderUsed + size > FolderMost)
 	{
 		int copy = openat(Folder, ".", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
 		DIR *all = copy < 0 ? NULL : fdopendir(copy);
 		struct dirent *entry;
 		struct stat info;
-		unsigned long long total = 0;
+		unsigned long long total = 0, bytes = 0;
 		char oldest[256] = "";
 		time_t when = 0;
 		if(!all)
-			return;
+			return 0;
 		while((entry = readdir(all)))
 		{
 			if(fstatat(Folder, entry->d_name, &info, AT_SYMLINK_NOFOLLOW) || !S_ISREG(info.st_mode) || strspn(entry->d_name, "0123456789abcdef") != 64)
 				continue;
 			total += info.st_size;
-			if(!oldest[0] || info.st_mtime < when)
+			if(info.st_mtime < SessionStart && (!oldest[0] || info.st_mtime < when))
 			{
 				when = info.st_mtime;
+				bytes = info.st_size;
 				snprintf(oldest, sizeof(oldest), "%s", entry->d_name);
 			}
 		}
 		closedir(all);
-		if(total <= MAXFOLDER || !oldest[0] || unlinkat(Folder, oldest, 0))
-			return;
+		FolderUsed = total + Owed;
+		if(FolderUsed + size <= FolderMost)
+			break;
+		if(size > FolderMost || !oldest[0] || unlinkat(Folder, oldest, 0))
+			return 0;
+		FolderUsed -= bytes;
 	}
+
+	struct statvfs disk;
+	return !fstatvfs(Folder, &disk) && (unsigned long long)disk.f_bavail * disk.f_frsize >= KEEP_FREE + Owed + size;
+}
+
+// When memory runs out this program has to go, and nothing else on the VPS
+static void VpsModest(void)
+{
+	struct rlimit most = {VPS_MEMORY, VPS_MEMORY};
+	if(setrlimit(RLIMIT_DATA, &most))
+		Die("memory limit");
+	int f = open("/proc/self/oom_score_adj", O_WRONLY | O_CLOEXEC);
+	if(f < 0 || write(f, "1000", 4) != 4)
+		Log("can't ask to be stopped first when memory runs out: %s", strerror(errno));
+	if(f >= 0)
+		close(f);
+}
+
+// Waits 30 seconds for marked packets that come in through the rule, and says what became of them
+static int CheckHere(const struct sockaddr_in *address)
+{
+	int line = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0), changed = 0, same = 0;
+	if(line < 0 || bind(line, (const struct sockaddr *)address, sizeof(*address)))
+		Die("line");
+	Log("the queue is open, waiting 30 seconds for marked packets");
+	for(double until = Now() + 30; Now() < until;)
+	{
+		static uint8_t buffer[2048];
+		struct pollfd wait[2] = {{Queue, POLLIN, 0}, {line, POLLIN, 0}};
+		poll(wait, 2, 100);
+		if(wait[0].revents)
+			ReadQueue();
+		ssize_t size;
+		while((size = recv(line, buffer, sizeof(buffer), MSG_DONTWAIT)) >= 0)
+			size == 1200 && buffer[0] == 'x' ? changed++ : same++;
+	}
+	Log("from the queue %llu, arrived changed %d, arrived as they were %d", Packets, changed, same);
+	return !changed;
 }
 
 int main(int count, char **args)
 {
-	if(count < 6 || (strcmp(args[1], "home") && strcmp(args[1], "vps")))
+	Checking = count == 5 && !strcmp(args[1], "check");
+	if(!Checking && (count < 6 || (strcmp(args[1], "home") && strcmp(args[1], "vps"))))
 		Usage();
 
 	Home = args[1][0] == 'h';
@@ -1157,6 +1237,14 @@ int main(int count, char **args)
 	struct sockaddr_in address = {.sin_family = AF_INET, .sin_port = htons(atoi(args[4]))}, peer = {0};
 	if(!inet_aton(args[3], &address.sin_addr))
 		Usage();
+
+	if(!home)
+		VpsModest();
+	if(Checking)
+	{
+		OpenQueue(atoi(args[2]));
+		return CheckHere(&address);
+	}
 
 	if(home)
 	{
@@ -1181,12 +1269,16 @@ int main(int count, char **args)
 	}
 	else
 	{
-		if(count != 7 || !inet_aton(args[5], &peer.sin_addr))
+		if(count > 8 || count < 7 || !inet_aton(args[5], &peer.sin_addr))
 			Usage();
 		Folder = open(args[6], O_RDONLY | O_DIRECTORY | O_CLOEXEC);
 		if(Folder < 0)
 			Die(args[6]);
-		VpsRoom();
+		if(count == 8 && (FolderMost = strtoull(args[7], NULL, 10) << 20) == 0)
+			Usage();
+		SessionStart = time(NULL);
+		FolderUsed = FolderMost + 1;	// Not known yet
+		VpsRoom(0);
 		int on = 1;
 		listener = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
 		setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on));
@@ -1256,6 +1348,9 @@ int main(int count, char **args)
 			{
 				Hang("home called again");
 				VpsForget();
+				SessionStart = time(NULL);
+				FolderUsed = FolderMost + 1;
+				VpsRoom(0);
 				SetLine(line);
 				uint16_t session = 0;
 				if(getrandom(&session, sizeof(session), 0) != sizeof(session))
