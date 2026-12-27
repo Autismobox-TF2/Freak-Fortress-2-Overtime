@@ -38,6 +38,7 @@
 #define SUB_FREE		0
 #define SUB_READY		1
 #define SUB_SENT		2
+#define SUB_LEFT		3		// The engine frees it when the last packet arrived or got lost
 #define SUB_RESERVED	4		// The engine leaves a part number with this state alone
 
 #define NO_MESSAGE	63			// No message in TF2 has this number
@@ -80,6 +81,7 @@ enum struct Link
 	bool Skip;
 	int Credit;
 	int Quiet;
+	int LastSeq;		// Of the last packet with a part
 	int ClientBits;
 	int Routable;
 	int Rate;			// The player's own rate
@@ -245,7 +247,7 @@ void Sender_PluginEnd()
 {
 	for(int i; i < LINKS; i++)
 	{
-		if(L[i].Taken && Sender_Alive(i))
+		if(L[i].Taken && (Sender_Alive(i) || (L[i].Away && Connected(i))))
 			Release(i, "plugin unloaded");
 	}
 }
@@ -305,6 +307,17 @@ bool Sender_Alive(int link)
 
 	int client = GetClientOfUserId(L[link].User);
 	return client == link && IsClientConnected(client) && view_as<Address>(SDKCall(CallNetInfo, client)) == L[link].Chan;
+}
+
+// The same, but asks only the engine. That also works between two maps, when SourceMod doesn't know the players
+static bool Connected(int link)
+{
+	#if defined LAB
+	if(link > MAXPLAYERS)
+		return true;
+	#endif
+
+	return view_as<Address>(SDKCall(CallNetInfo, link)) == L[link].Chan;
 }
 
 // The numbers of a connection that sends no file must look like one that sends no file
@@ -416,7 +429,7 @@ static bool Take(int link)
 	L[link].Routable = Get(chan, NET_ROUTABLE);
 	L[link].Rate = Get(chan, NET_RATE);
 	L[link].ClientBits = Get(chan, NET_OUTREL) & 0xFF;
-	L[link].UpdateSeq = L[link].ArmedSub = L[link].Credit = L[link].Quiet = 0;
+	L[link].UpdateSeq = L[link].ArmedSub = L[link].Credit = L[link].Quiet = L[link].LastSeq = 0;
 	L[link].Head = L[link].Tail = L[link].InFlight = 0;
 	L[link].Level = 2;
 	L[link].Gentle = false;
@@ -440,6 +453,16 @@ static void Release(int link, const char[] reason)
 	if(L[link].ArmedSub)
 		TakeBack(link);
 
+	// Normally nothing is on its way any more. Otherwise the engine waits for the last packet
+	int bits = L[link].ClientBits;
+	int last[8];
+	for(int at = L[link].Tail; at != L[link].Head; at = (at + 1) % RING)
+	{
+		int sub = L[link].Sub[at];
+		bits ^= 1 << sub;
+		last[sub] = L[link].Seq[at];
+	}
+
 	for(int i = 1; i < 8; i++)
 	{
 		if(Get(chan, SubPlace(i) + 0x14) == SUB_RESERVED)
@@ -447,10 +470,16 @@ static void Release(int link, const char[] reason)
 			taken |= 1 << i;
 			for(int a; a <= 0x14; a += 4)
 				Set(chan, SubPlace(i) + a, 0);
+
+			if((bits ^ L[link].ClientBits) & (1 << i))
+			{
+				Set(chan, SubPlace(i) + 0x10, last[i]);
+				Set(chan, SubPlace(i) + 0x14, SUB_LEFT);
+			}
 		}
 	}
 
-	Set(chan, NET_OUTREL, (Get(chan, NET_OUTREL) & ~taken) | (L[link].ClientBits & taken));
+	Set(chan, NET_OUTREL, (Get(chan, NET_OUTREL) & ~taken) | (bits & taken));
 	Set(chan, NET_ROUTABLE, L[link].Routable);
 	if(Get(chan, NET_RATE) == FULL_RATE)
 		Set(chan, NET_RATE, L[link].Rate);
@@ -632,7 +661,7 @@ static bool Collect(int link, int sub, int start, int count, bool ask = false)
 		return false;
 
 	int head = L[link].Head;
-	L[link].Seq[head] = sequence;
+	L[link].Seq[head] = L[link].LastSeq = sequence;
 	L[link].Sub[head] = sub;
 	L[link].Start[head] = start;
 	L[link].Count[head] = count;
@@ -712,7 +741,7 @@ void Sender_Frame()
 
 			if(!Sender_Alive(link))
 			{
-				if(!L[link].Away)
+				if(!L[link].Away || !Connected(link))
 					Sender_Forget(link);
 				continue;
 			}
@@ -1042,6 +1071,14 @@ static MRESReturn Packet_Pre(Address pThis, DHookParam params)
 	PreLink = FindLink(pThis);
 	if(PreLink == -1)
 		return MRES_Ignored;
+
+	// Someone who joins again can get a new connection in the same place in memory. Its numbers start low
+	if((L[PreLink].Away && !Connected(PreLink)) || Get(pThis, NET_OUTSEQ) < L[PreLink].LastSeq)
+	{
+		Sender_Forget(PreLink);
+		PreLink = -1;
+		return MRES_Ignored;
+	}
 
 	Address packet = params.Get(1);
 	Address data = view_as<Address>(Get(packet, 0x1C));
