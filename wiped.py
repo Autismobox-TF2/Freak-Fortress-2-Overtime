@@ -3,7 +3,7 @@ import cc,os,re,subprocess as S,sys,time,fcntl,signal
 exec(open('pubs.inc').read())
 x=cc.x; C=cc.C; T=cc.T; NEW='effects/water_warp'
 AB={k:f'plugins/ff2r_{k}_abilities.smx' for k in('control','status','trigger','minion','effect')}; AB['core']=cc.P
-BUILD={'before':{'core':'main-now','control':'main-control','status':'main-status','trigger':'main-trigger','minion':'main-minion','effect':'main-effect'},'after':{'core':'pics-core','control':'pics-control','status':'pics-status','trigger':'hit-trigger','minion':'refund-minion','effect':'main-effect'},'late-before':{'core':'main-now','trigger':'main-trigger','effect':'main-effect'},'late-after':{'core':'main-now','trigger':'late-trigger','effect':'late-effect'},'gray':{'core':'main-now','trigger':'interval-cap'},'medic':{'core':'main-now','minion':'medic-minion'}}
+BUILD={'before':{'core':'main-now','control':'main-control','status':'main-status','trigger':'main-trigger','minion':'main-minion','effect':'main-effect'},'after':{'core':'pics-core','control':'pics-control','status':'pics-status','trigger':'hit-trigger','minion':'refund-minion','effect':'main-effect'},'late-before':{'core':'main-now','trigger':'main-trigger','effect':'main-effect'},'late-after':{'core':'main-now','trigger':'late-trigger','effect':'late-effect'},'refund':{'core':'main-now','minion':'refund-minion'},'gray':{'core':'main-now','trigger':'interval-cap'},'medic':{'core':'main-now','minion':'medic-minion'}}
 CFG=('cc_pic', 'cc_sea', 'cc_hit', 'cc_late', 'cc_gray', 'cc_gray2', 'cc_wave', 'cc_wave2', 'cc_multi', 'cc_many2')
 def src(c): return f'pcfg/{c}.cfg' if os.path.exists(f'pcfg/{c}.cfg') else f'cfg/{c}.cfg'
 REAL=cc.make
@@ -33,7 +33,8 @@ def go(when):
     if when.startswith('late'):
         cc.make(b,'cc_late'); say('the boss kills A while its target is B, the picture comes 2 seconds later'); x(.2,f'cc_scr {A} none',f'cc_scr {B} none',f'cc_tgt {b} {B}'); x(.2,f'cc_kill {A} {b}'); time.sleep(1); show(x(.2,f'cc_scr {A}',f'cc_scr {B}')); time.sleep(1.5); show(x(.2,f'cc_scr {A}',f'cc_scr {B}'))
         time.sleep(5); D=red[2]; say('no kill, slot 12 for the normal target'); x(.2,f'cc_scr {B} none',f'cc_scr {D} none',f'cc_tgt {b} {B}'); show(x(.3,f'cc_slot {b} 12',f'cc_scr {B}',f'cc_scr {D}')); return
-    both(cc.minion_refund,'cc_gray')
+    both(cc.minion_refund,'cc_gray') if when=='refund' else None
+    if when=='refund': return
     weak=[n for n in pubs(f"smx/{BUILD[when]['status']}.smx") if n.endswith('.CheckWaterWeakness')][0]
     cc.make(b,'cc_pic')
     for new in ('',NEW):

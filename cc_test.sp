@@ -230,19 +230,20 @@ Action C_Win(int args) { Event e = CreateEvent("teamplay_round_win", true); e.Se
 Action C_Active(int args) { int c = GetCmdArgInt(1), w = GetPlayerWeaponSlot(c, GetCmdArgInt(2)); if(w != -1) TF2Util_SetPlayerActiveWeapon(c, w); PrintToServer("[TEST] slot %d has %d", GetCmdArgInt(2), w); return Plugin_Handled; }
 
 // what is on the screen; cc_scr client [file] puts another one there first
-Action C_Scr(int args)
+Action C_Scr(int args) { char f[PLATFORM_MAX_PATH]; GetCmdArg(2, f, sizeof(f)); Scr(GetCmdArgInt(1), f); return Plugin_Handled; }
+void Scr(int c, const char[] file = "")
 {
-	int c = GetCmdArgInt(1); char f[PLATFORM_MAX_PATH], s[PLATFORM_MAX_PATH]; if(args > 1) { GetCmdArg(2, f, sizeof(f)); if(StrEqual(f, "none")) f[0] = 0; SetVariantString(f); AcceptEntityInput(c, "SetScriptOverlayMaterial", c, c); }
-	GetEntPropString(c, Prop_Send, "m_szScriptOverlayMaterial", s, sizeof(s)); PrintToServer("[TEST] screen of %d%s: '%s'", c, args > 1 ? " gets another picture" : "", s); return Plugin_Handled;
+	char s[PLATFORM_MAX_PATH]; if(file[0]) { SetVariantString(StrEqual(file, "none") ? "" : file); AcceptEntityInput(c, "SetScriptOverlayMaterial", c, c); }
+	GetEntPropString(c, Prop_Send, "m_szScriptOverlayMaterial", s, sizeof(s)); PrintToServer("[TEST] screen of %d%s: '%s'", c, file[0] ? " gets another picture" : "", s);
 }
 // cc_wet client function [file]: the boss touches water for a moment
 Action C_Wet(int args)
 {
 	int c = GetCmdArgInt(1); char fn[96], f[PLATFORM_MAX_PATH]; GetCmdArg(2, fn, sizeof(fn)); GetCmdArg(3, f, sizeof(f)); Handle p = Core("ff2r_status_abilities.smx"); Function g = p ? GetFunctionByName(p, fn) : INVALID_FUNCTION;
 	if(g == INVALID_FUNCTION) { PrintToServer("[TEST] no function"); return Plugin_Handled; }
-	SetEntProp(c, Prop_Send, "m_nWaterLevel", 2); Call_StartFunction(p, g); Call_PushCell(c); Call_Finish(); ServerCommand("cc_scr %d", c); ServerExecute();
-	if(f[0]) { ServerCommand("cc_scr %d %s", c, f); ServerExecute(); }
-	SetEntProp(c, Prop_Send, "m_nWaterLevel", 0); Call_StartFunction(p, g); Call_PushCell(c); Call_Finish(); PrintToServer("[TEST] out of the water"); ServerCommand("cc_scr %d", c); ServerExecute(); return Plugin_Handled;
+	SetEntProp(c, Prop_Send, "m_nWaterLevel", 2); Call_StartFunction(p, g); Call_PushCell(c); Call_Finish(); Scr(c);
+	if(f[0]) Scr(c, f);
+	SetEntProp(c, Prop_Send, "m_nWaterLevel", 0); Call_StartFunction(p, g); Call_PushCell(c); Call_Finish(); PrintToServer("[TEST] out of the water"); Scr(c); return Plugin_Handled;
 }
 Action C_Snd(int args) { char k[64]; GetCmdArg(2, k, sizeof(k)); PrintToServer("[TEST] sound %s: %d", k, FF2R_EmitBossSoundToAll(k, GetCmdArgInt(1))); return Plugin_Handled; }
 // cc_nest victim condition: something hurts this player again in the middle of every hit and gives the condition. 0 stops it
