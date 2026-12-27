@@ -73,7 +73,7 @@ def ending_music(b):
     x(0,f'cc_call freak_fortress_2.smx "{f("Client.MusicShuffle.set")}" i{A} i1'); print(f'   client {A} has shuffle on'); I=idx(); print('   numbers of the bosses:',I,'boss is client',b); make(b,'cc_multi'); test(2,f'cc_as {A} "ff2_music off"',f'cc_as {B} "ff2_music off"',f'cc_as {A} "ff2_music on"',f'cc_as {B} "ff2_music on"'); n=re.search(rf'TEST\] {b} (.*?) class',players()[3])[1]
     test(2,f'ff2_makeboss "{n}"',f'ff2_makeboss "{n}" "#{I["cc_lead"]}"'); print('   - the round ends (this boss has halloween_boss_defeated, another one halloween_boss_escape)'); test(3,'cc_win 2'); now.clear()
 def remove_500_points(b): test(1,f'cc_call freak_fortress_2.smx "{f("Client.Queue.set")}" i{B} i1000','cc_pages 1',f'cc_menu "{f("Menu_AddPointsActionH")}" {A} 6 u{B} u{B} u{B} u{B} u{B} u{B} u{B}',f'cc_call freak_fortress_2.smx "{f("Client.Queue.get")}" i{B}')
-def database_leftovers(b): test(3,'ff2_query "select 11, 22, 33"',f'cc_call freak_fortress_2.smx "{f("Ranking_ShouldUpdate")}" i{A}',also=r"0-\d '")
+def database_leftovers(b): test(3,'ff2_query "select 11, 22, 33"',also=r"0-\d '"); kick(A); x(3,'bot -team red -class scout'); print('   - a new player in the place of who left, no change to their ranking'); test(1,f'cc_call freak_fortress_2.smx "{f("Ranking_ShouldUpdate")}" i{A}')
 def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; test(1,'cc_watch happy_birthday',*[f'cc_hurt {b} {a} 250']*4,f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0','cc_watch')
 def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; x(0,'cc_watch happy_birthday'); test(1,*[f'cc_hurt {b} {a} 250']*4,f'ff2test_rage {b}',f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0'); print(re.findall(r"heard.*",x(1,'cc_watch happy_birthday')))
 def spy_boss_voice(b): make(b,'cc_lead'); a=others(b)[0]; x(3,f'cc_class {a} 8'); print('   not disguised (1 = not replaced)'); test(1,f'cc_voice {a}'); x(4,f'cc_spy {a} {b}'); test(3,f'cc_voice {a}'); print('   server runs:',alive())
@@ -144,8 +144,8 @@ def filenet_command_twice(b):
     print('   ff2_filenetwork after two map changes answers',(time.sleep(6),x(3,'ff2_filenetwork'))[1].count('Listing'),'times')
 def filenet(files,fail,t):
     s=open('cfg/cc_second.cfg').read().rstrip(); open('cc_net.cfg','w').write(s[:s.rindex('}')]+'"filenetwork"\n{\n'+''.join(f'"{i+1}" "{f}"\n' for i,f in enumerate(files))+'}\n}\n')
-    put('cc_net.cfg','configs/freak_fortress_2/cc_second.cfg'); put('smx/cc_files.smx','plugins/cc_files.smx'); x(2,'sm plugins load cc_files',f'cc_files_fail {fail}'); x(6,'changelevel arena_lumberyard'); time.sleep(4); test(t,'tf_bot_quota 0','bot -team red -class scout',also='Listing|bot_')
-    test(1,'ff2_filenetwork',also='Listing'); x(1,'bot_kick all','sm plugins unload cc_files'); S.run(['docker','exec',C,'rm','-f',T+'/plugins/cc_files.smx']); put('cfg/cc_second.cfg','configs/freak_fortress_2/cc_second.cfg'); now.clear()
+    put('cc_net.cfg','configs/freak_fortress_2/cc_second.cfg'); put('smx/cc_files.smx','plugins/cc_files.smx'); x(2,'sm plugins load cc_files',f'cc_files_fail {fail}'); x(6,'changelevel arena_lumberyard'); time.sleep(4); test(t,'tf_allow_server_hibernation 0','sv_cheats 1','tf_bot_quota 0','bot -team red -class scout')
+    x(1,'bot_kick all','sm plugins unload cc_files'); S.run(['docker','exec',C,'rm','-f',T+'/plugins/cc_files.smx']); put('cfg/cc_second.cfg','configs/freak_fortress_2/cc_second.cfg'); now.clear()
 def filenet_retry(b): print('   the first two times, a file is not sent'); filenet(['models/player/soldier.mdl','models/player/scout.mdl'],2,28)
 def filenet_custom_folder(b):
     d='/home/container/tf/models/bots'; had=S.run(['docker','exec',C,'test','-e',d]).returncode==0; print('   models/bots is a folder of the server itself:',had)
