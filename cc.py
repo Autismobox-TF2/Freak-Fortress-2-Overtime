@@ -62,7 +62,12 @@ def boss_name_language(b):
 def robots(b): o=others(b)[:2]; test(1,f'cc_lang {o[0]} de',f'cc_lang {o[1]} en','cc_text 1'); make(b,'cc_robot'); test(1,'cc_text 0')
 def robots(b): o=others(b)[:2]; n=re.search(rf'TEST\] {b} (.*?) class',players()[3])[1]; I=idx(); test(3,f'cc_lang {o[0]} de',f'cc_lang {o[1]} en','cc_text 1',f'ff2_makeboss "{n}" "#{I["cc_robot"]}"'); x(0,'cc_text 0')
 def health_bar_new_map(b):
-    print('   the boss is on team',players()[2][b][0]); test(1,f'cc_hurt {b} {others(b)[0]} 2500'); test(1,'cc_bar'); print('   - mp_restartgame during the round, the next boss is on the other team'); x(8,'ff2_game_bossteam 2','mp_restartgame 1'); b=round()[0]; time.sleep(3); print('   the boss is on team',players()[2][b][0]); test(1,f'cc_hurt {b} {others(b)[0]} 2500'); test(1,'cc_bar'); x(0,'ff2_game_bossteam 3'); now.clear()
+    make(b,'cc_multi'); print('   the boss is on team',players()[2][b][0]); test(1,f'cc_hurt {b} {others(b)[0]} 2500'); test(1,'cc_bar'); print('   - the game restarts during the round, the next boss is on the other team'); x(1,'ff2_game_bossteam 2','mp_restartgame_immediate 1'); print('   after the restart:',players()[:2])
+    for _ in range(30):
+        r,b,p,_o=players()
+        if r==7 and b and p[b][0]==2: break
+        time.sleep(1)
+    time.sleep(3); print('   the boss is on team',players()[2][b][0],players()[2][b][1]); test(1,f'cc_hurt {b} {others(b)[0]} 2500'); test(1,'cc_bar'); x(0,'ff2_game_bossteam 3'); now.clear()
 def companion_whitelist(b):
     I=idx(); a=others(b)[0]; x(1,bossmenu(a),f'cc_menu "{f("BossMenuH")}" {a} 0 {I["cc_lead"]}'); test(1,f'cc_menu "{f("BossMenuH")}" {a} 0 1')
     for c in others(b)[1:]: x(0,f'cc_as {c} "ff2_boss #{I["cc_multi"]}"')
@@ -107,8 +112,8 @@ def weapon_swap_leftovers(b):
 def danmaku_old_hats(b):
     make(b,'cc_multi'); I=idx(); x(1,f'cc_hat {A}',f'cc_hat {B}'); make(b,'cc_dmk'); x(1,f'cc_call {WE} FF2R_OnBossRemoved i{b}'); x(1,f'cc_hat {b}',f'cc_hat {A}',f'cc_hat {B}'); test(1,*[f'cc_wear {k}' for k in (b,A,B)]); print('   - the ability starts'); test(1,f'cc_call {WE} FF2R_OnBossCreated i{b} b{b} i0'); test(1,*[f'cc_wear {k}' for k in (b,A,B)])
 def danmaku_rank_loss(b):
-    q='ff2_query "select rank from ff2_danmaku_v1 where boss=\'cc_dmk\'"'; x(0,'sm_cvar ff2_game_ranks_lose 1')
-    make(b,'cc_multi'); I=idx(); x(1,f'cc_call {WE} FF2R_OnBossPrecached b{b} i1 i0'); make(b,'cc_dmk'); x(1,f'cc_call {WE} FF2R_OnBossCreated i{b} b{b} i1'); test(1,q,also=r"0-0 '"); print('   - the boss wins'); test(2,'cc_win 3'); test(1,q,also=r"0-0 '"); x(1,'ff2_query "delete from ff2_danmaku_v1 where boss=\'cc_dmk\'"','sm_cvar ff2_game_ranks_lose 0'); now.clear()
+    q='ff2_query "select map, rank from ff2_danmaku_v1 where boss=\'cc_dmk\'"'; x(0,'sm_cvar ff2_game_ranks_lose 1')
+    make(b,'cc_multi'); I=idx(); x(1,f'cc_call {WE} FF2R_OnBossPrecached b{b} i1 i0'); make(b,'cc_dmk'); x(1,f'cc_call {WE} FF2R_OnBossCreated i{b} b{b} i1'); test(1,q,also=r"0-1 '"); print('   - the boss wins'); test(2,'cc_win 3'); test(1,q,also=r"0-1 '"); x(1,'ff2_query "delete from ff2_danmaku_v1 where boss=\'cc_dmk\'"','sm_cvar ff2_game_ranks_lose 0'); now.clear()
 def danmaku_difficulty_text(b): make(b,'cc_dmk'); print('   boss is client',b); test(2,f'cc_slot {b} 21')
 def medic_revives(b):
     make(b,'cc_wave'); x(2,f'cc_class {B} 5'); test(1,f'cc_state {B}','cc_markers')
