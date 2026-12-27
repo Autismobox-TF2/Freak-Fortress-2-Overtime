@@ -91,6 +91,11 @@ def dome_next_map(b):
     x(1,'ff2_game_capture_dome 0','ff2_game_capture_dome_time 0','sm plugins unload cc_test','sm plugins load cc_test'); bots(4); x(1,'mp_waitingforplayers_cancel 1'); time.sleep(8); o=[c for c in players()[2]]; test(0,f'cc_build {o[0]} 2 3'); test(1,'cc_who'); test(3,'cc_builds'); test(1,'cc_who')
 CORE=['modifier-by-name','modifier-chance','remove-500-points','database-leftovers','boss-commands','weapon-attribute-list','full-rage-sound','boss-name-language','companion-whitelist','new-player-settings','folder-handle','party-leader-left','ending-music','health-bar-new-map','normal-map-settings','dome-next-map']
 DEF=['multimelee','remove-only-weapon','many-buildings']; BOTS=['party-invite-boss','old-party-invites']; ROB=['robots']; CRASH=['spy-boss-voice','unlisted-models']
+def hold(b):
+    print('HOLD',b,flush=True)
+    for _ in range(600):
+        if os.path.exists('stop'): os.remove('stop'); return
+        time.sleep(1)
 def do(case,b):
     n=len(errs()); print(f'-- {case} {time.strftime("%T")}',flush=True)
     try: globals()[case.replace('-','_')](b)
@@ -99,6 +104,7 @@ def do(case,b):
 def fresh(b,**k):
     r,b2,p,_=players(); return b2 if r==7 and b2 and len(p)>4 else build(*now['b'],**k)
 def main(want,when):
+    if 'hold' in want: hold(build(*[a for a in want if a!='hold'])); return
     w=lambda l:[c for c in l if not want or c in want]
     if 'before' in when:
         print('##### BEFORE',flush=True)

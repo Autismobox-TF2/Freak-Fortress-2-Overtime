@@ -85,7 +85,7 @@ Action C_Attrs(int args)
 	{
 		int w = GetEntPropEnt(c, Prop_Send, "m_hMyWeapons", s); if(w == -1) continue;
 		char cl[64], l[900]; GetEntityClassname(w, cl, sizeof(cl)); int n;
-		for(int a = 1; a < 900; a++) { Address x = TF2Attrib_GetByDefIndex(w, a); if(x != Address_Null) { n++; Format(l, sizeof(l), "%s %d=%.3g", l, a, TF2Attrib_GetValue(x)); } }
+		for(int a = 1; a < 900; a++) { Address x = TF2Attrib_GetByDefIndex(w, a); if(x != Address_Null) { n++; Format(l, sizeof(l), "%s %d=%.2f", l, a, TF2Attrib_GetValue(x)); } }
 		PrintToServer("[TEST] %s index %d: %d attributes:%s", cl, GetEntProp(w, Prop_Send, "m_iItemDefinitionIndex"), n, l);
 	}
 	return Plugin_Handled;
@@ -133,7 +133,7 @@ Action C_Voice(int args)
 	PrecacheSound("vo/spy_battlecry01.mp3"); int c[MAXPLAYERS], n; for(int i = 1; i <= MaxClients; i++) if(IsClientInGame(i)) c[n++] = i;
 	Vo = 0; EmitSound(c, n, "vo/spy_battlecry01.mp3", s, SNDCHAN_VOICE); PrintToServer("[TEST] one voice line became %d sounds", Vo); return Plugin_Handled;
 }
-Action C_Text(int args) { ShowText = GetCmdArgInt(1) != 0; return Plugin_Handled; }
+Action C_Text(int args) { ShowText = GetCmdArgInt(1) != 0;  return Plugin_Handled; }
 Action Msg_Hud(UserMsg id, BfRead m, const int[] pl, int n, bool r, bool i) { if(ShowText) { char s[256]; m.ReadString(s, sizeof(s)); DataPack p; CreateDataTimer(0.0, T_Print, p); p.WriteCell(n ? pl[0] : 0); p.WriteString(s); } return Plugin_Continue; }
 Action Msg_Say(UserMsg id, BfRead m, const int[] pl, int n, bool r, bool i) { if(ShowText) { char s[256]; m.ReadByte(); m.ReadByte(); m.ReadString(s, sizeof(s)); DataPack p; CreateDataTimer(0.0, T_Print, p); p.WriteCell(n ? pl[0] : 0); p.WriteString(s); } return Plugin_Continue; }
 Action T_Print(Handle t, DataPack p) { p.Reset(); char s[256]; int c = p.ReadCell(); p.ReadString(s, sizeof(s)); PrintToServer("[TEST] text for %d: %s", c, s); return Plugin_Continue; }
