@@ -444,7 +444,7 @@ static Action Gamemode_SetControlPoint(Handle timer)
 	int players = TotalPlayersAlive();
 	
 	float time;
-	bool found;
+	bool found, bossTime;
 	for(int i; i < MaxClients; i++)
 	{
 		int client = FindClientOfBossIndex(i);
@@ -453,6 +453,7 @@ static Action Gamemode_SetControlPoint(Handle timer)
 			if(Client(client).Cfg.GetFloat("pointtime", time))
 			{
 				found = true;
+				bossTime = true;
 				
 				float delay;
 				if(Client(client).Cfg.GetFloat("pointdelay", delay))
@@ -484,7 +485,8 @@ static Action Gamemode_SetControlPoint(Handle timer)
 	else if(time > -0.001)
 	{
 		// With 0, the game opens the point when the round starts, which also starts the dome
-		SetArenaCapEnableTime(Dome_Enabled() ? 0.0 : 999999.0);
+		// Old bosses with a "pointtime" of 0, such as Blitzkrieg, are made for that
+		SetArenaCapEnableTime((bossTime || Dome_Enabled()) ? 0.0 : 999999.0);
 		SetControlPoint(false);
 	}
 	return Plugin_Continue;
