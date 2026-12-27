@@ -10,6 +10,10 @@ def start(m,t,a):
         b,p=cc.round()
         if b: break
     return b,p
+def few(m):
+    print(f'== {m}  time "0"  alive "3", players die until 3 are left',time.strftime('%T'),flush=True); b,p=start(m,'0','3'); show(x(1,'cc_point'))
+    for c in [c for c,(tm,g) in p.items() if g=='-'][:-2]: x(.5,f'cc_kill {c}')
+    show(x(3,'cc_point'),r'TEST\] (point|time|tf_)')
 def run(m,t,a,wait=25):
     print(f'== {m}  time "{t}"  alive "{a}"',time.strftime('%T'),flush=True); b,p=start(m,t,a)
     show(x(.5,'cc_point')); m_=[c for c,(tm,g) in p.items() if g=='-' and tm==2][0]
@@ -23,7 +27,8 @@ if __name__=='__main__':
         cc.put('cc_test.smx','plugins/cc_test.smx')
         if smx: cc.put(smx,cc.P); x(2,'sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2')
         for m in sys.argv[1:]:
-            run(m,'0','0'); run(m,'20','0',30)
+            if m=='few': few('vsh_distillery'); continue
+            run(m,'0','0'); smx or run(m,'20','0',30)
     finally:
         if smx: cc.put(K,cc.P)
         S.run(['docker','exec',C,'sh','-c',f'rm -f {T}/plugins/cc_test.smx'])
