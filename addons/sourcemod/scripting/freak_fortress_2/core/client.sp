@@ -7,6 +7,7 @@ static bool NoMusic[MAXTF2PLAYERS];
 static bool MusicShuffle[MAXTF2PLAYERS];
 static bool NoVoice[MAXTF2PLAYERS];
 static bool NoChanges[MAXTF2PLAYERS];
+static bool Speaking[MAXTF2PLAYERS];
 static bool NoDmgHud[MAXTF2PLAYERS];
 static bool NoHud[MAXTF2PLAYERS];
 static char LastPlayed[MAXTF2PLAYERS][64];
@@ -625,13 +626,11 @@ methodmap Client
 	{
 		public get()
 		{
-			bool value;
-			this.Cfg.GetBool("speaking", value);
-			return value;
+			return Speaking[view_as<int>(this)];
 		}
 		public set(bool value)
 		{
-			this.Cfg.SetInt("speaking", value ? 1 : 0);
+			Speaking[view_as<int>(this)] = value;
 		}
 	}
 	
