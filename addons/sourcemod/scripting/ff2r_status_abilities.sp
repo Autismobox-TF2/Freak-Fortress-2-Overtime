@@ -8,6 +8,7 @@
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
+	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
 	
 	"rage_condition"	// Gives conditions, see https://wiki.teamfortress.com/wiki/Cheats#addcond. 22 ignites players and 25 makes them bleed. A duration of 0 removes the condition
 	{
@@ -173,13 +174,13 @@
 	{
 		"scout"			""			// Damage multipliers for primary ; secondary ; melee ; sentry. Uses 1.0 if left blank
 		"soldier"		""			// Same for the other classes. Doesn't affect backstabs
-		"pyro"			""
-		"demoman"		""
-		"heavy"			""
-		"engineer"		"1.0 ; 1.0 ; 1.0 ; 0.5"
-		"medic"			""
-		"sniper"		""
-		"spy"			""
+		"pyro"			""			// Same for Pyros
+		"demoman"		""			// Same for Demomen
+		"heavy"			""			// Same for Heavies
+		"engineer"		"1.0 ; 1.0 ; 1.0 ; 0.5"	// Same for Engineers
+		"medic"			""			// Same for Medics
+		"sniper"		""			// Same for Snipers
+		"spy"			""			// Same for Spies
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}

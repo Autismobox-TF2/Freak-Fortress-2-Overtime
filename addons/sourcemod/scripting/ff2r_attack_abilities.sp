@@ -8,6 +8,7 @@
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
+	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
 	
 	"rage_haywire"	// Sentry guns start spinning around and firing rockets
 	{

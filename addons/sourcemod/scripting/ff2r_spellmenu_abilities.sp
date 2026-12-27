@@ -18,7 +18,7 @@
 		"y"			"0.72"		// Vertical position of the text
 		"color"		"255 ; 255 ; 255"	// Red ; Green ; Blue of the text
 		
-		"manas"
+		"manas"	// Types of mana
 		{
 			"0"	// Ability slot, e.g. 0 syncs with the RAGE meter. Don't use slots 1, 2, 3 or you're going to have a bad time.
 			{
@@ -45,7 +45,7 @@
 			}
 		}
 		
-		"spells"
+		"spells"	// Spells in the menu
 		{
 			"0"	// Sorted in number and ABC order
 			{

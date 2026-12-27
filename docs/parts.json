@@ -4654,7 +4654,7 @@
 				},
 				{
 					"name": "character",
-					"description": "",
+					"description": "Boss config of the clones",
 					"settings": [],
 					"type": "section"
 				}
@@ -4973,6 +4973,12 @@
 					"example": "850.0",
 					"description": "Strike damage",
 					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "scout_dodge_blue",
+					"description": "Particle effect on the boss. Uses the dodge trail of the boss's team if removed",
+					"type": "text"
 				}
 			],
 			"sounds": [
@@ -5660,7 +5666,7 @@
 			"settings": [
 				{
 					"name": "tf_projectile_pipe",
-					"description": "",
+					"description": "Classname of a projectile",
 					"settings": [
 						{
 							"name": "model",
@@ -6543,13 +6549,13 @@
 				{
 					"name": "green",
 					"example": "255",
-					"description": "",
+					"description": "Text green",
 					"type": "number"
 				},
 				{
 					"name": "blue",
 					"example": "255",
-					"description": "",
+					"description": "Text blue",
 					"type": "number"
 				}
 			],
@@ -7031,7 +7037,7 @@
 				},
 				{
 					"name": "manas",
-					"description": "",
+					"description": "Types of mana",
 					"settings": [
 						{
 							"name": "0",
@@ -7113,7 +7119,7 @@
 				},
 				{
 					"name": "spells",
-					"description": "",
+					"description": "Spells in the menu",
 					"settings": [
 						{
 							"name": "0",
@@ -7260,7 +7266,7 @@
 				},
 				{
 					"name": "character",
-					"description": "",
+					"description": "Boss config of the new boss",
 					"settings": [],
 					"type": "section"
 				}
@@ -7651,7 +7657,7 @@
 				},
 				{
 					"name": "character",
-					"description": "",
+					"description": "Boss config of the minions",
 					"settings": [],
 					"type": "section"
 				}
@@ -9104,7 +9110,7 @@
 				},
 				{
 					"name": "manas",
-					"description": "",
+					"description": "Types of mana",
 					"settings": [
 						{
 							"name": "0",
@@ -9228,7 +9234,7 @@
 				},
 				{
 					"name": "spells",
-					"description": "",
+					"description": "Spells in the menu",
 					"settings": [
 						{
 							"name": "0",
@@ -10300,43 +10306,43 @@
 				{
 					"name": "pyro",
 					"example": "",
-					"description": "",
+					"description": "Same for Pyros",
 					"type": "text"
 				},
 				{
 					"name": "demoman",
 					"example": "",
-					"description": "",
+					"description": "Same for Demomen",
 					"type": "text"
 				},
 				{
 					"name": "heavy",
 					"example": "",
-					"description": "",
+					"description": "Same for Heavies",
 					"type": "text"
 				},
 				{
 					"name": "engineer",
 					"example": "1.0 ; 1.0 ; 1.0 ; 0.5",
-					"description": "",
+					"description": "Same for Engineers",
 					"type": "text"
 				},
 				{
 					"name": "medic",
 					"example": "",
-					"description": "",
+					"description": "Same for Medics",
 					"type": "text"
 				},
 				{
 					"name": "sniper",
 					"example": "",
-					"description": "",
+					"description": "Same for Snipers",
 					"type": "text"
 				},
 				{
 					"name": "spy",
 					"example": "",
-					"description": "",
+					"description": "Same for Spies",
 					"type": "text"
 				}
 			],
@@ -12365,7 +12371,8 @@
 				{
 					"name": "miss_high",
 					"example": "",
-					"description": "",
+					"description": "Highest slot to activate without a target. Uses \"miss_low\" if left blank",
+					"default": "\"miss_low\"",
 					"type": "slot to activate"
 				}
 			]
@@ -12879,13 +12886,13 @@
 				{
 					"name": "green",
 					"example": "255",
-					"description": "",
+					"description": "Weapon green",
 					"type": "number"
 				},
 				{
 					"name": "blue",
 					"example": "255",
-					"description": "",
+					"description": "Weapon blue",
 					"type": "number"
 				},
 				{
