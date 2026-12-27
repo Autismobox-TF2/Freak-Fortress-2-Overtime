@@ -160,7 +160,7 @@ stock int TF2_GetClassnameSlot(const char[] classname, bool econ = false)
 	{
 		return econ ? TFWeaponSlot_Secondary : TFWeaponSlot_Primary;
 	}
-	else if(StrEqual(classname, "tf_weapon_sa"))	// Sapper
+	else if(!StrContains(classname, "tf_weapon_sa"))	// Sapper
 	{
 		return econ ? TFWeaponSlot_Building : TFWeaponSlot_Secondary;
 	}

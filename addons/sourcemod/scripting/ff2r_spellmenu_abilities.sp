@@ -192,6 +192,7 @@ int ButtonsHeld[MAXTF2PLAYERS];
 float HudAt[MAXTF2PLAYERS];
 Handle HudSync;
 
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
@@ -240,15 +241,7 @@ public void OnPluginStart()
 
 void FF2R_PluginLoaded()
 {
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		if(IsClientInGame(client))
-		{
-			BossData cfg = FF2R_GetBossData(client);
-			if(cfg)
-				FF2R_OnBossCreated(client, cfg, false);
-		}
-	}
+	Subplugin_CreateBosses();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -1898,39 +1891,6 @@ void AddManaEvent(int client, const char[] event, float multi = 1.0)
 			}
 		}
 	}
-}
-
-float GetBossCharge(ConfigData cfg, const char[] slot, float defaul = 0.0)
-{
-	int length = strlen(slot)+7;
-	char[] buffer = new char[length];
-	Format(buffer, length, "charge%s", slot);
-	return cfg.GetFloat(buffer, defaul);
-}
-
-void SetBossCharge(ConfigData cfg, const char[] slot, float amount)
-{
-	int length = strlen(slot)+7;
-	char[] buffer = new char[length];
-	Format(buffer, length, "charge%s", slot);
-	cfg.SetFloat(buffer, amount);
-}
-
-bool GetBossNameCfg(ConfigData cfg, char[] buffer, int length, int lang = -1, const char[] string = "name")
-{
-	if(lang != -1)
-	{
-		GetLanguageInfo(lang, buffer, length);
-		Format(buffer, length, "%s_%s", string, buffer);
-		if(!cfg.GetString(buffer, buffer, length))
-			cfg.GetString(string, buffer, length);
-	}
-	else
-	{
-		cfg.GetString(string, buffer, length);
-	}
-	
-	return view_as<bool>(buffer[0]);
 }
 
 int GetClientMaxHealth(int client)

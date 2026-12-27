@@ -450,6 +450,7 @@ ConVar CvarTimeScale;
 
 #include "freak_fortress_2/customattrib.sp"
 #include "freak_fortress_2/econdata.sp"
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/item_tools.sp"
 #include "freak_fortress_2/subplugin.sp"
@@ -3070,39 +3071,6 @@ float GetFormula(ConfigData cfg, const char[] key, int players, float defaul = 0
 		return defaul;
 	
 	return ParseExpr(buffer, Formula_BasicValue, float(players));
-}
-
-float GetBossCharge(ConfigData cfg, const char[] slot, float defaul = 0.0)
-{
-	int length = strlen(slot)+7;
-	char[] buffer = new char[length];
-	Format(buffer, length, "charge%s", slot);
-	return cfg.GetFloat(buffer, defaul);
-}
-
-void SetBossCharge(ConfigData cfg, const char[] slot, float amount)
-{
-	int length = strlen(slot)+7;
-	char[] buffer = new char[length];
-	Format(buffer, length, "charge%s", slot);
-	cfg.SetFloat(buffer, amount);
-}
-
-bool GetBossNameCfg(ConfigData cfg, char[] buffer, int length, int lang = -1, const char[] string = "name")
-{
-	if(lang != -1)
-	{
-		GetLanguageInfo(lang, buffer, length);
-		Format(buffer, length, "%s_%s", string, buffer);
-		if(!cfg.GetString(buffer, buffer, length))
-			cfg.GetString(string, buffer, length);
-	}
-	else
-	{
-		cfg.GetString(string, buffer, length);
-	}
-	
-	return view_as<bool>(buffer[0]);
 }
 
 void SDKCall_SetJumpBlastState(int client, int state)

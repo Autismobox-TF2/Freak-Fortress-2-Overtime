@@ -309,6 +309,7 @@
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
 #include "freak_fortress_2/tf2tools.sp"
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/customattrib.sp"
 #include "freak_fortress_2/econdata.sp"
 #include "freak_fortress_2/formula_parser.sp"
@@ -405,15 +406,7 @@ public void OnPluginStart()
 
 void FF2R_PluginLoaded()
 {
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		if(IsClientInGame(client))
-		{
-			BossData cfg = FF2R_GetBossData(client);
-			if(cfg)
-				FF2R_OnBossCreated(client, cfg, false);
-		}
-	}
+	Subplugin_CreateBosses();
 }
 
 public void OnMapStart()
