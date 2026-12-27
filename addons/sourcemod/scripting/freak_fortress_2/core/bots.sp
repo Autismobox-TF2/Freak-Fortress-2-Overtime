@@ -202,7 +202,7 @@ bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 	{
 		float x = Steps[client][StepAt[client]][0] - pos[0];
 		float y = Steps[client][StepAt[client]][1] - pos[1];
-		if((x * x + y * y) > 900.0 || FloatAbs(Steps[client][StepAt[client]][2] - pos[2]) > 80.0)
+		if((x * x + y * y) > 900.0 || (Steps[client][StepAt[client]][2] - pos[2]) > 80.0)
 		{
 			goal = Steps[client][StepAt[client]];
 			break;
