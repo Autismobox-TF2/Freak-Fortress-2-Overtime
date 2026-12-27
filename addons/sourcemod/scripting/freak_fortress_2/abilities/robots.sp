@@ -279,7 +279,7 @@ void Robots_BossEquipped(int client, BossData boss, bool weapons)
 						if(IsClientInGame(target) && !IsFakeClient(target))
 						{
 							SetGlobalTransTarget(target);
-							GetBossNameCfg(boss, buffer, sizeof(buffer), GetClientLanguage(client));
+							GetBossNameCfg(boss, buffer, sizeof(buffer), GetClientLanguage(target));
 
 							if(maxlives > 1)
 							{
