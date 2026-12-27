@@ -2,14 +2,16 @@
 import cc,os,re,subprocess as S,sys,time,fcntl,signal
 exec(open('pubs.inc').read())
 x=cc.x; C=cc.C; T=cc.T; NEW='effects/water_warp'
-AB={k:f'plugins/ff2r_{k}_abilities.smx' for k in('control','status','trigger')}; AB['core']=cc.P
-BUILD={'before':{'core':'main-now','control':'main-control','status':'main-status','trigger':'main-trigger'},'after':{'core':'pics-core','control':'pics-control','status':'pics-status','trigger':'hit-trigger'}}
-CFG=('cc_pic','cc_sea','cc_hit')
+AB={k:f'plugins/ff2r_{k}_abilities.smx' for k in('control','status','trigger','minion','effect')}; AB['core']=cc.P
+BUILD={'before':{'core':'main-now','control':'main-control','status':'main-status','trigger':'main-trigger','minion':'main-minion','effect':'main-effect'},'after':{'core':'pics-core','control':'pics-control','status':'pics-status','trigger':'hit-trigger','minion':'refund-minion','effect':'main-effect'},'late-before':{'core':'main-now','trigger':'main-trigger','effect':'main-effect'},'late-after':{'core':'main-now','trigger':'late-trigger','effect':'late-effect'},'medic':{'core':'main-now','minion':'medic-minion'}}
+CFG=('cc_pic', 'cc_sea', 'cc_hit', 'cc_late', 'cc_gray', 'cc_gray2', 'cc_wave', 'cc_wave2', 'cc_multi')
+def src(c): return f'pcfg/{c}.cfg' if os.path.exists(f'pcfg/{c}.cfg') else f'cfg/{c}.cfg'
+REAL=cc.make
 def show(o): print('  ','\n   '.join(l[:200] for l in o.split('\n') if '[TEST]' in l),flush=True)
 def say(s): print('--',s,flush=True)
 def go(when):
     print('#####',when,time.strftime('%T'),flush=True)
-    for k,p in AB.items(): cc.put(f'smx/{BUILD[when][k]}.smx',p)
+    for k,n in BUILD[when].items(): cc.put(f'smx/{n}.smx',AB[k])
     x(2,'sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2'); x(6,'changelevel arena_lumberyard'); time.sleep(4); x(1,'sm plugins unload cc_test','sm plugins load cc_test')
     cc.bots(6)
     for _ in range(4):
@@ -17,6 +19,17 @@ def go(when):
         if b: break
     x(1,'bot_mimic 0','nb_stop 1','tf_bot_reevaluate_class_in_spawnroom 0')
     red=[c for c,(t,g) in p.items() if g=='-' and c!=b]; A,B=red[:2]
+    cc.A,cc.B=A,B; mi=BUILD[when].get('minion'); real=REAL
+    if mi: cc.ab=lambda p,fn: [n for n in pubs(f'smx/{mi}.smx') if n.endswith('.'+fn) or n==fn][0]
+    def both(case,cfg):
+        for tail in ('','2'):
+            cc.make=lambda b,c,clear=True: real(b,c+tail if c==cfg else c,clear); print('--',case.__name__,'with the setting' if tail else 'without the setting',flush=True); case(b)
+        cc.make=real
+    if when=='medic': both(cc.medic_revives,'cc_wave'); return
+    if when.startswith('late'):
+        cc.make(b,'cc_late'); say('the boss kills A while its target is B, the picture comes 2 seconds later'); x(.2,f'cc_scr {A} none',f'cc_scr {B} none',f'cc_tgt {b} {B}'); x(.2,f'cc_kill {A} {b}'); time.sleep(1); show(x(.2,f'cc_scr {A}',f'cc_scr {B}')); time.sleep(1.5); show(x(.2,f'cc_scr {A}',f'cc_scr {B}'))
+        time.sleep(5); D=red[2]; say('no kill, slot 12 for the normal target'); x(.2,f'cc_scr {B} none',f'cc_scr {D} none',f'cc_tgt {b} {B}'); show(x(.3,f'cc_slot {b} 12',f'cc_scr {B}',f'cc_scr {D}')); return
+    both(cc.minion_refund,'cc_gray')
     weak=[n for n in pubs(f"smx/{BUILD[when]['status']}.smx") if n.endswith('.CheckWaterWeakness')][0]
     cc.make(b,'cc_pic')
     for new in ('',NEW):
@@ -35,7 +48,7 @@ keep={**AB,'list':cc.L}; K=f'keep-pics-{C[:4]}-'
 for k,p in keep.items(): S.run(f'docker exec {C} cat {T}/{p} > {K}{k}',shell=True,check=True); assert os.path.getsize(K+k)>20
 try:
     cc.put('cc_test.smx','plugins/cc_test.smx'); cc.put('pcfg/list.cfg',cc.L)
-    for c in CFG: cc.put(f'pcfg/{c}.cfg',f'configs/freak_fortress_2/{c}.cfg')
+    for c in CFG: cc.put(src(c),f'configs/freak_fortress_2/{c}.cfg')
     for w in sys.argv[1:]: go(w)
 finally:
     for k,p in keep.items(): cc.put(K+k,p)
