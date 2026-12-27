@@ -13,7 +13,7 @@
 #define BOT_RANGED_DISTANCE	600.0	// Bots with a gun walk no closer than this
 #define BOT_FIGHT_DISTANCE	900.0	// Bots against the boss walk no closer than this
 #define BOT_CHASE_TIME		8.0		// Seconds without getting closer before going after someone else
-#define BOT_DOORS_TIME		4.0
+#define BOT_DOORS_TIME		4.0		// Seconds before checking the doors again
 #define BOT_RAGE_DISTANCE	600.0
 #define BOT_ATTACK_DISTANCE	150.0
 #define BOT_JUMP_DISTANCE	900.0	// Bots use a Super Jump or teleport from this far
@@ -33,10 +33,12 @@ static int FoundType;
 static char FoundPath[512];
 
 static float UpdateDoorsAt;
+static float UpdateDoorsWait = BOT_DOORS_TIME;
 
 static bool NotTFBot[MAXTF2PLAYERS];
 static int TargetRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 static float ThinkAt[MAXTF2PLAYERS];
+static float NoWayFor[MAXTF2PLAYERS];
 static float Steps[MAXTF2PLAYERS][BOT_STEPS][3];
 static int StepCount[MAXTF2PLAYERS];
 static int StepAt[MAXTF2PLAYERS];
@@ -58,6 +60,12 @@ void Bots_PluginStart()
 	HookEvent("tf_map_time_remaining", Bots_VScriptEvent, EventHookMode_Pre);
 }
 
+void Bots_RoundStart()
+{
+	UpdateDoorsAt = 0.0;
+	UpdateDoorsWait = BOT_DOORS_TIME;
+}
+
 void Bots_ClientDisconnect(int client)
 {
 	NotTFBot[client] = false;
@@ -74,6 +82,7 @@ static void Bots_Reset(int client)
 {
 	TargetRef[client] = INVALID_ENT_REFERENCE;
 	ThinkAt[client] = 0.0;
+	NoWayFor[client] = 0.0;
 	StepCount[client] = 0;
 	StepAt[client] = 0;
 	MovedAt[client] = 0.0;
@@ -168,7 +177,7 @@ bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 	}
 	
 	float time = GetGameTime();
-	if(ThinkAt[client] <= time)
+	if(ThinkAt[client] <= time && Bots_CanThink())
 	{
 		ThinkAt[client] = time + 0.4;
 		Bots_FindTarget(client, time);
@@ -195,6 +204,7 @@ bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 	if(visible && (Bots_IsBossSide(client) ? (!melee && distance < BOT_RANGED_DISTANCE) : (distance < BOT_FIGHT_DISTANCE)))
 	{
 		MovedAt[client] = 0.0;
+		ClosestAt[client] = 0.0;
 		ChargeSince[client] = 0.0;
 		AimedAt[client] = 0.0;
 		return false;
@@ -298,49 +308,75 @@ static void Bots_FindTarget(int client, float time)
 	
 	int last = EntRefToEntIndex(TargetRef[client]);
 	
-	// Try the next best when there's no way to the best
-	for(int tries; tries < 3; tries++)
+	int target = Bots_PickTarget(client, pos, last, time);
+	bool reachable = target != -1;
+	if(!reachable)
 	{
-		int target = Bots_PickTarget(client, pos, last, time);
+		// Go after the nearest when there's no one else
+		target = Bots_PickTarget(client, pos, last, FAR_FUTURE);
 		if(target == -1)
-			break;
-		
-		if(target != last)
 		{
-			StuckCount[client] = 0;
-			ClosestAt[client] = 0.0;
-		}
-		
-		TargetRef[client] = EntIndexToEntRef(target);
-		
-		int type = Bots_FindPath(client, target);
-		if(type == BotPath_NotTFBot)
-		{
-			NotTFBot[client] = true;
-			Bots_Reset(client);
+			TargetRef[client] = INVALID_ENT_REFERENCE;
 			return;
 		}
-		
-		if(type != BotPath_NoWay || target > MaxClients)
-			return;
-		
-		Bots_UpdateDoors(time);
-		UnreachableFor[client][target] = time + 2.0;
 	}
 	
-	StepCount[client] = 0;
-	StepAt[client] = 0;
-	
-	// Go after the nearest when there's no one else, and walk straight when there's no way
-	int target = Bots_PickTarget(client, pos, last, FAR_FUTURE);
-	if(target == -1)
+	if(target != last)
 	{
-		TargetRef[client] = INVALID_ENT_REFERENCE;
-		return;
+		StuckCount[client] = 0;
+		ClosestAt[client] = 0.0;
 	}
 	
 	TargetRef[client] = EntIndexToEntRef(target);
-	Bots_FindPath(client, target);
+	
+	// Walk straight at the target for a while when there's no way, because looking for one takes the longest then
+	if(!reachable && NoWayFor[client] > time)
+	{
+		StepCount[client] = 0;
+		StepAt[client] = 0;
+		return;
+	}
+	
+	int type = Bots_FindPath(client, target);
+	if(type == BotPath_NotTFBot)
+	{
+		NotTFBot[client] = true;
+		Bots_Reset(client);
+	}
+	else if(type == BotPath_NoWay)
+	{
+		Bots_UpdateDoors(time);
+		NoWayFor[client] = time + 2.0;
+		
+		// Try the next best soon
+		if(reachable && target <= MaxClients)
+		{
+			UnreachableFor[client][target] = time + 2.0;
+			ThinkAt[client] = time + 0.1;
+		}
+	}
+}
+
+/**
+ * Spreads the bots over the ticks, so they don't all look for a way at once
+ */
+static bool Bots_CanThink()
+{
+	static int lastTick, count;
+	
+	int tick = GetGameTickCount();
+	if(tick != lastTick)
+	{
+		lastTick = tick;
+		count = 0;
+	}
+	
+	// One a tick is enough for 26 bots
+	if(count > MaxClients / 26)
+		return false;
+	
+	count++;
+	return true;
 }
 
 /**
@@ -348,11 +384,12 @@ static void Bots_FindTarget(int client, float time)
  */
 static void Bots_UpdateDoors(float time)
 {
-	// Game time starts over on a new map
-	if(UpdateDoorsAt > time && UpdateDoorsAt < (time + BOT_DOORS_TIME))
+	if(UpdateDoorsAt > time)
 		return;
 	
-	UpdateDoorsAt = time + BOT_DOORS_TIME;
+	// Look less often when it doesn't help
+	UpdateDoorsAt = time + UpdateDoorsWait;
+	UpdateDoorsWait *= 2.0;
 	
 	int entity = CreateEntityByName("tf_point_nav_interface");
 	if(entity != -1)

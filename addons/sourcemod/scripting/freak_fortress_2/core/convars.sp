@@ -80,9 +80,26 @@ void ConVar_PluginStart()
 	ConVar_Add("mp_teams_unbalance_limit", "0");
 	ConVar_Add("mp_waitingforplayers_time", "90.0", false);
 	
+	Cvar[BossBots].AddChangeHook(ConVar_OnBotsChanged);
+	ConVar_OnBotsChanged(Cvar[BossBots], "", "");
+}
+
+static void ConVar_OnBotsChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
 	// Bots stop looking for enemies when the round timer is below this, and arena has no round timer
-	if(FindConVar("tf_bot_offense_must_push_time"))
+	ConVar cvar = FindConVar("tf_bot_offense_must_push_time");
+	if(!cvar)
+		return;
+	
+	bool added = CvarList.FindValue(cvar, CvarInfo::cvar) != -1;
+	if(convar.IntValue && !added)
+	{
 		ConVar_Add("tf_bot_offense_must_push_time", "0", false);
+	}
+	else if(!convar.IntValue && added)
+	{
+		ConVar_Remove("tf_bot_offense_must_push_time");
+	}
 }
 
 void ConVar_ConfigsExecuted()
@@ -193,7 +210,7 @@ static void ConVar_Add(const char[] name, const char[] value, bool enforce = tru
 	CvarList.PushArray(info);
 }
 
-stock void ConVar_Remove(const char[] name)
+void ConVar_Remove(const char[] name)
 {
 	ConVar cvar = FindConVar(name);
 	int index = CvarList.FindValue(cvar, CvarInfo::cvar);
