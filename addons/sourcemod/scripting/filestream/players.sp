@@ -291,8 +291,7 @@ static void Forget(int client)
 	{
 		DoneVersion[client][set] = 0;
 	}
-	MarkerSent[client] = 0;
-	Marker[client][0] = 0;
+	MarkerSent[client] = 0;		// With the same names, so no old ones stay behind
 	Dirty[client] = true;
 
 	int account = GetSteamAccountID(client, false);
