@@ -1664,9 +1664,8 @@ void Rage_Picture(int client, ConfigData cfg)
 	int only;
 	if(chosen[Group_Target])
 	{
-		only = GetJustKilled(client);
-		if(!only)
-			only = GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid"));
+		int killed = GetKilledUserId(client);
+		only = GetClientOfUserId(killed ? killed : FF2R_GetBossData(client).GetInt("target userid"));
 	}
 	int team = GetClientTeam(client);
 	float distance = cfg.GetFloat("distance");

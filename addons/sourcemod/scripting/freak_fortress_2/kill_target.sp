@@ -1,13 +1,13 @@
 /*
 	Who a boss just killed, for the parts that slot 4 starts. They run before the plugins hear of the death
 
-	Also works for what starts later: a part that waits keeps GetJustKilled, and gives it to DoSlotsForKill
+	Also works for what starts later: a part that waits keeps GetKilledUserId, and gives it to DoSlotsForKill
 */
 
 #pragma semicolon 1
 #pragma newdecls required
 
-static int JustKilled[MAXTF2PLAYERS];	// Who this player killed last
+static int JustKilled[MAXTF2PLAYERS];	// Userid of who this player killed last
 static int JustKilledTick[MAXTF2PLAYERS];	// When
 
 void KillTarget_PluginStart()
@@ -22,19 +22,19 @@ static Action OnKillTarget(Event event, const char[] name, bool dontBroadcast)
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
 	if(client && attacker && attacker != client)
 	{
-		JustKilled[attacker] = client;
+		JustKilled[attacker] = event.GetInt("userid");
 		JustKilledTick[attacker] = GetGameTickCount();
 	}
 	return Plugin_Continue;
 }
 
-// 0 when the slot that runs now has nothing to do with a kill, or when that player left
-stock int GetJustKilled(int client)
+// 0 when the slot that runs now has nothing to do with a kill. The player can have left since then
+stock int GetKilledUserId(int client)
 {
 	BossData boss = FF2R_GetBossData(client);
 	int userid = boss ? boss.GetInt("killed userid") : 0;
 	if(userid)
-		return GetClientOfUserId(userid);
+		return userid;
 	
 	return JustKilledTick[client] == GetGameTickCount() ? JustKilled[client] : 0;
 }

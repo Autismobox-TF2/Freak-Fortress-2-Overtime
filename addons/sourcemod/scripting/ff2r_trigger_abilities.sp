@@ -1171,9 +1171,7 @@ void Rage_Delay(int client, const char[] ability, ConfigData cfg)
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(BossLife[client]);
 	pack.WriteCell(uses);
-	
-	int killed = GetJustKilled(client);
-	pack.WriteCell(killed ? GetClientUserId(killed) : 0);
+	pack.WriteCell(GetKilledUserId(client));
 	pack.WriteString(ability);
 }
 
