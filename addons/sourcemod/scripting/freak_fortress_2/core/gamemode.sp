@@ -825,11 +825,7 @@ void Gamemode_RoundEnd(int winteam)
 		}
 	}
 
-	for(int i; i < TFTeam_MAX; i++)
-	{
-		HasBoss[i] = false;
-		delete HudTimer[i];
-	}
+	ClearBossTeams();
 	
 	// Figure out which boss we should play
 	int globalBoss, globalTeam;
@@ -905,8 +901,19 @@ void Gamemode_RoundEnd(int winteam)
 	}
 }
 
+static void ClearBossTeams()
+{
+	for(int i; i < TFTeam_MAX; i++)
+	{
+		HasBoss[i] = false;
+		delete HudTimer[i];
+	}
+}
+
 void Gamemode_RoundReset()
 {
+	ClearBossTeams();	// No round end when the map changes during a round
+	
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(IsClientInGame(client))
