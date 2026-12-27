@@ -5,10 +5,14 @@
 ## Installation:
 
 **[View Releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite/releases)**  
-Use `New Install Package` for installing for the first time  
-Use `Update Package` to update your current version of Rewrite
+`New-Server` has everything for a server without Freak Fortress 2  
+`Update-Existing-Server` updates a server that already has it. Your bosses and settings stay
 
-Coming from Batfoxkid's version? See [Switching from Batfoxkid's version](docs/switching.md)  
+1. Download the zip that fits your server.
+2. Copy everything inside the folder of the zip to your server's `tf` folder.
+3. Restart the server.
+
+Coming from Batfoxkid's version? See [Switching from FF2R to FF2C](docs/switching-from-ff2r-to-ff2c.md)  
 Want to keep it? See [Our bosses and abilities on Batfoxkid's version](docs/bosses-on-the-original.md)
 
 Recommended:
@@ -31,10 +35,12 @@ Supported:
 
 ### TF2Items
 
-TF2 crashes when players spawn if TF2Items is set up wrong. Two things cause it:
+If TF2 crashes when players spawn after you install TF2Items:
 
-- **Old game data.** The files in the newest download (r7) are outdated. Replace `tf2.items.txt` and `tf2.items.nosoop.txt` in `addons/sourcemod/gamedata` with the ones from the [main page of the repository](https://github.com/nosoop/SMExt-TF2Items).
-- **Old FF2 plugins.** Many plugins in `addons/sourcemod/plugins/freaks` load TF2Items a second time. Delete `addons/sourcemod/extensions/tf2items.autoload` if you have any of them. Keep it if you don't.
+1. Download `tf2.items.txt` and `tf2.items.nosoop.txt` from the [TF2Items page](https://github.com/nosoop/SMExt-TF2Items). The ones in its newest download (r7) are too old.
+2. Put them in your server's `tf/addons/sourcemod/gamedata` folder.
+3. If you have old FF2 plugins in `tf/addons/sourcemod/plugins/freaks`, delete `tf/addons/sourcemod/extensions/tf2items.autoload`. Those plugins load TF2Items themselves, and loading it twice crashes TF2.
+4. Restart the server.
 
 ## Credits
 

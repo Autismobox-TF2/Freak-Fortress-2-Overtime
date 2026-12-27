@@ -25,12 +25,12 @@ cp -r custom/blitzkrieg/sound Blitzkrieg
 cp addons/sourcemod/configs/freak_fortress_2/non-default/blitzkrieg.cfg Blitzkrieg/addons/sourcemod/configs/freak_fortress_2/blitzkrieg.cfg
 rm addons/sourcemod/configs/freak_fortress_2/non-default/blitzkrieg.cfg
 
-# Update Package
-mkdir -p Update-Package/addons/sourcemod
-cp -r addons/sourcemod/scripting/plugins Update-Package/addons/sourcemod
-cp -r addons/sourcemod/translations Update-Package/addons/sourcemod
-cp -r addons/sourcemod/gamedata Update-Package/addons/sourcemod
-cp -r scripts Update-Package
+# Update for a server that already has FF2
+mkdir -p Update-Existing-Server/addons/sourcemod
+cp -r addons/sourcemod/scripting/plugins Update-Existing-Server/addons/sourcemod
+cp -r addons/sourcemod/translations Update-Existing-Server/addons/sourcemod
+cp -r addons/sourcemod/gamedata Update-Existing-Server/addons/sourcemod
+cp -r scripts Update-Existing-Server
 
 # Ability Plugins Package, for servers with Batfoxkid's version. It leaves out the plugins that come with that version
 mkdir -p Ability-Plugins/addons/sourcemod/plugins
@@ -38,15 +38,15 @@ cp addons/sourcemod/scripting/plugins/ff2r_*_abilities.smx Ability-Plugins/addon
 rm Ability-Plugins/addons/sourcemod/plugins/ff2r_default_abilities.smx
 rm Ability-Plugins/addons/sourcemod/plugins/ff2r_menu_abilities.smx
 
-# Full Package
+# Everything for a new server
 rmdir addons/sourcemod/configs/freak_fortress_2/non-default
-mkdir -p New-Install-Package/addons/sourcemod
-cp -r custom/ff2r_defaults/models New-Install-Package
-cp -r custom/ff2r_defaults/materials New-Install-Package
-cp -r custom/ff2r_defaults/sound New-Install-Package
-cp -r addons/sourcemod/scripting/plugins New-Install-Package/addons/sourcemod
-cp -r addons/sourcemod/translations New-Install-Package/addons/sourcemod
-cp -r addons/sourcemod/gamedata New-Install-Package/addons/sourcemod
-cp -r addons/sourcemod/data New-Install-Package/addons/sourcemod
-cp -r addons/sourcemod/configs New-Install-Package/addons/sourcemod
-cp -r scripts New-Install-Package
+mkdir -p New-Server/addons/sourcemod
+cp -r custom/ff2r_defaults/models New-Server
+cp -r custom/ff2r_defaults/materials New-Server
+cp -r custom/ff2r_defaults/sound New-Server
+cp -r addons/sourcemod/scripting/plugins New-Server/addons/sourcemod
+cp -r addons/sourcemod/translations New-Server/addons/sourcemod
+cp -r addons/sourcemod/gamedata New-Server/addons/sourcemod
+cp -r addons/sourcemod/data New-Server/addons/sourcemod
+cp -r addons/sourcemod/configs New-Server/addons/sourcemod
+cp -r scripts New-Server
