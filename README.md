@@ -26,6 +26,16 @@ Supported:
 - [Custom Weapons 3](https://forums.alliedmods.net/showthread.php?t=285258) (Weapon Config Section)
 - [Goomba](https://github.com/Flyflo/SM-Goomba-Stomp-Addons) (Boss Supported)
 
+## Bots:
+
+TF2's own bots (`tf_bot_add` or `tf_bot_quota`) go after the nearest enemy, as the boss and against it. They need a navigation file of the map to find the way. TF2 has none for `arena_` and `vsh_` maps, so make one for each map you play with bots:
+
+1. Load the map on a server without players.
+2. Type `sv_cheats 1` and then `nav_generate` in the server console.
+3. Wait three to five minutes. The map loads again when `maps/MAPNAME.nav` is ready.
+
+Without the file, bots only walk straight at an enemy. `ff2_boss_bots` is the setting: `0` turns this off, `1` is only for bosses and their minions, and `2` is for all bots.
+
 ## Credits
 
 - [Batfoxkid](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite) - The original Freak Fortress 2 Rewrite, which this is a fork of
