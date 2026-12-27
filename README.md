@@ -6,7 +6,7 @@
 
 **[View Releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite/releases)**  
 Use `New Install Package` for installing for the first time  
-Use `Update Package` to update your current version of Freak Fortress 2: Overtime
+Use `Update Package` to update your current version of Rewrite
 
 Recommended:
 
