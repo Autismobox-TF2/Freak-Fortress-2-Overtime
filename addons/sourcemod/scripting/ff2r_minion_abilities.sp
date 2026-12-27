@@ -284,7 +284,7 @@ float RollHitAt[MAXTF2PLAYERS][MAXTF2PLAYERS];
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Rewrite - Minion Abilities",
-	author		=	"Autismobox",
+	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts for minions, and for bringing players back",
 	version		=	PLUGIN_VERSION,
 	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"

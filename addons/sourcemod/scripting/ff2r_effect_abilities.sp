@@ -426,7 +426,7 @@ float LastAttack[MAXTF2PLAYERS];
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Rewrite - Effect Abilities",
-	author		=	"Autismobox",
+	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts for looks, sounds, music and text",
 	version		=	PLUGIN_VERSION,
 	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
