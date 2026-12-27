@@ -26,6 +26,12 @@ Supported:
 - [Custom Weapons 3](https://forums.alliedmods.net/showthread.php?t=285258) (Weapon Config Section)
 - [Goomba](https://github.com/Flyflo/SM-Goomba-Stomp-Addons) (Boss Supported)
 
+## How this is made
+
+Most changes in this fork since December 2026 were written by AI agents (Claude), directed by the owner of this repository. Other agents reviewed the code. The changes were tested on Linux servers, mostly with bots, and not on Windows. Pull requests that change code say what was tested. The rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The version it started from was made by Batfoxkid and the other contributors of the original, who had no part in this.
+
 ## Credits
 
 - [Batfoxkid](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite) - The original Freak Fortress 2 Rewrite, which this is a fork of
