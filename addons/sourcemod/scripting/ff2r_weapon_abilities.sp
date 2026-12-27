@@ -1130,7 +1130,7 @@ Action Timer_RemoveItem(Handle timer, DataPack pack)
 					for(int i; i < length; i++)
 					{
 						int other = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
-						if(other != entity)
+						if(other != -1 && other != entity)
 						{
 							if(HasEntProp(entity, Prop_Send, "m_iWeaponState")) //Reset minigun-like weapons
 							{
