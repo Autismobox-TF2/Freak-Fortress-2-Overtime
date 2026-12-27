@@ -1,0 +1,26 @@
+"""point.py MAP... : does the control point stay shut? Uses the build that is on the server. FF2_SERVER as in cc.py. SMX=file puts another core on it and puts the old one back"""
+import cc,os,re,subprocess as S,sys,time,fcntl
+x=cc.x; C=cc.C; T=cc.T
+def show(o,pat=r'\[TEST\]'): print('  ','\n   '.join(l[:200] for l in o.split('\n') if re.search(pat,l)),flush=True)
+def start(m,t,a):
+    x(6,'tf_bot_quota 0',f'changelevel {m}'); time.sleep(4)
+    x(1,'sm plugins unload cc_test','sm plugins load cc_test',f'ff2_game_capture_time "{t}"',f'ff2_game_capture_alive "{a}"','ff2_game_capture_time','ff2_game_capture_alive')
+    cc.bots(4); b,p=cc.round(); return b,p
+def run(m,t,a,wait=25):
+    print(f'== {m}  time "{t}"  alive "{a}"',time.strftime('%T'),flush=True); b,p=start(m,t,a)
+    show(x(.5,'cc_point')); m_=[c for c,(tm,g) in p.items() if g=='-' and tm==2][0]
+    o=x(wait,'cc_point'); show(o); print('   - a player stands on the point'); show(x(8,f'cc_stand {m_}')); show(x(1,'cc_point'))
+if __name__=='__main__':
+    lock=open(f'/tmp/boss-test-{C[:8]}.lock','a'); fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    smx=os.environ.get('SMX'); K='keep-point-'+C[:4]
+    S.run(f"docker exec {C} cat {T}/{cc.P} > {K}",shell=True,check=True); assert os.path.getsize(K)>20
+    try:
+        cc.put('cc_test.smx','plugins/cc_test.smx')
+        if smx: cc.put(smx,cc.P); x(2,'sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2')
+        for m in sys.argv[1:]:
+            run(m,'0','0'); run(m,'20','0',30)
+    finally:
+        if smx: cc.put(K,cc.P)
+        S.run(['docker','exec',C,'sh','-c',f'rm -f {T}/plugins/cc_test.smx'])
+        x(3,'sm plugins unload cc_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','ff2_game_capture_time "n*15 + 60"','ff2_game_capture_alive "n/5"','ff2_game_raids 0.02','tf_bot_quota 0','bot_kick all','changelevel arena_lumberyard')
+        print(S.run(['docker','exec','-w',T,C,'md5sum',cc.P],capture_output=True,text=True).stdout,S.run(['md5sum',K],capture_output=True,text=True).stdout,'RESTORED',flush=True)

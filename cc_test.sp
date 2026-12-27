@@ -25,7 +25,7 @@ public void OnPluginStart()
 	RegServerCmd("cc_menup", C_MenuP); RegServerCmd("cc_used", C_Used); RegServerCmd("cc_wear", C_Wear); RegServerCmd("cc_hat", C_Hat);
 	RegServerCmd("cc_minion", C_Minion); RegServerCmd("cc_hp", C_Hp); RegServerCmd("cc_flag", C_Flag); RegServerCmd("cc_sounds", C_Sounds);
 	RegServerCmd("cc_medic", C_Medic); RegServerCmd("cc_state", C_State); RegServerCmd("cc_markers", C_Markers); RegServerCmd("cc_zap", C_Zap);
-	RegServerCmd("cc_move", C_Move); RegServerCmd("cc_club", C_Club); RegServerCmd("cc_swing", C_Swing); RegServerCmd("cc_win", C_Win); RegServerCmd("cc_active", C_Active);
+	RegServerCmd("cc_move", C_Move); RegServerCmd("cc_club", C_Club); RegServerCmd("cc_swing", C_Swing); RegServerCmd("cc_point", C_Point); RegServerCmd("cc_stand", C_Stand); HookEvent("teamplay_point_startcapture", E_Cap); HookEvent("teamplay_point_captured", E_Capped); HookEntityOutput("tf_logic_arena", "OnCapEnabled", O_Cap); RegServerCmd("cc_win", C_Win); RegServerCmd("cc_active", C_Active);
 	HookUserMessage(GetUserMessageId("HudNotifyCustom"), Msg_Hud);
 	HookUserMessage(GetUserMessageId("SayText2"), Msg_Say);
 	AddNormalSoundHook(Hook_Sound);
@@ -188,6 +188,22 @@ Action C_Flag(int args)
 Action C_Sounds(int args) { PrintSounds = GetCmdArgInt(1) != 0; return Plugin_Handled; }
 int Marker(int p) { int e = -1; while((e = FindEntityByClassname(e, "entity_revive_marker")) != -1) if(GetEntPropEnt(e, Prop_Send, "m_hOwner") == p) return e; return -1; }
 Action C_Medic(int args) { MedicOf = GetCmdArgInt(1); MedicWho = GetCmdArgInt(2); int w = MedicOf ? GetPlayerWeaponSlot(MedicOf, 1) : -1; if(w != -1) TF2Util_SetPlayerActiveWeapon(MedicOf, w); PrintToServer("[TEST] medic %d, marker %d", MedicOf, MedicWho ? Marker(MedicWho) : -1); return Plugin_Handled; }
+void O_Cap(const char[] o, int c, int a, float d) { PrintToServer("[TEST] tf_logic_arena fires %s at %.1f, state %d", o, GetGameTime(), GameRules_GetRoundState()); }
+void E_Cap(Event e, const char[] n, bool b) { PrintToServer("[TEST] a capture starts at %.1f", GetGameTime()); }
+void E_Capped(Event e, const char[] n, bool b) { PrintToServer("[TEST] the point is captured at %.1f by team %d", GetGameTime(), e.GetInt("team")); }
+Action C_Point(int args)
+{
+	int e = -1; char n[64]; float t = GameRules_GetPropFloat("m_flCapturePointEnableTime");
+	while((e = FindEntityByClassname(e, "team_control_point")) != -1) { GetEntPropString(e, Prop_Data, "m_iName", n, sizeof(n)); PrintToServer("[TEST] point '%s' locked %d, hidden %d", n, GetEntProp(e, Prop_Data, "m_bLocked"), (GetEntProp(e, Prop_Send, "m_fEffects") & 32) != 0); }
+	PrintToServer("[TEST] time %.1f, point opens at %.1f, state %d, arena logic %d", GetGameTime(), t, GameRules_GetRoundState(), FindEntityByClassname(-1, "tf_logic_arena")); return Plugin_Handled;
+}
+Action C_Stand(int args)
+{
+	int e = FindEntityByClassname(-1, "trigger_capture_area"); if(e == -1) { PrintToServer("[TEST] no capture area"); return Plugin_Handled; }
+	float p[3], a[3], b[3]; GetEntPropVector(e, Prop_Data, "m_vecAbsOrigin", p); GetEntPropVector(e, Prop_Send, "m_vecMins", a); GetEntPropVector(e, Prop_Send, "m_vecMaxs", b);
+	for(int i; i < 2; i++) p[i] += (a[i] + b[i]) / 2.0; p[2] += a[2] + 20.0;
+	TeleportEntity(GetCmdArgInt(1), p, _, {0.0, 0.0, 0.0}); PrintToServer("[TEST] capture area disabled %d", GetEntProp(e, Prop_Data, "m_bDisabled")); return Plugin_Handled;
+}
 int SwingWho, SwingAt; float SwingEnd;
 Action C_Swing(int args)
 {
