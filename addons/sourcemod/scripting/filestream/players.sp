@@ -1,4 +1,3 @@
-#define MAX_SETS	1024
 #define WORDS		(MAX_FILES / 32)
 
 #define MARKER_WAIT	5.0
@@ -22,6 +21,8 @@ static bool Dirty[LINKS];
 static int FileLevel[LINKS];
 static int Fails[LINKS], Got[LINKS];
 static float PauseUntil[LINKS], StillSince[LINKS];
+static int Asked[LINKS];			// Settings that the player still has to answer about
+static bool Proven;					// A player got a file since the server started
 static int Refusals;
 
 // The markers are small files that only this player has, one in every folder. When all are still there, so are the other files
@@ -73,12 +74,6 @@ static void ModelsChanged()
 	StandIns_Changed();
 }
 
-void Players_NewSet(int set)
-{
-	if(set >= MAX_SETS)
-		SetFailState("More than %d sets", MAX_SETS);
-}
-
 void Players_PutInServer(int link)
 {
 	if(link <= MAXPLAYERS && IsFakeClient(link))
@@ -119,6 +114,9 @@ void Players_PutInServer(int link)
 	ModelsChanged();
 	if(link <= MAXPLAYERS)
 	{
+		// Nothing goes out before the answers. A game that never answers gets its files after a while
+		Asked[link] = 2;
+		PauseUntil[link] = GetEngineTime() + 10.0;
 		QueryClientConVar(link, "cl_allowdownload", Players_Setting);
 		QueryClientConVar(link, "cl_downloadfilter", Players_Setting);
 	}
@@ -136,6 +134,7 @@ void Players_MapEnd()
 	{
 		LevelAll[set] = 0;
 	}
+	MarkerClean();
 
 	for(int link; link < LINKS; link++)
 	{
@@ -147,6 +146,9 @@ void Players_MapEnd()
 
 static void Players_Setting(QueryCookie cookie, int client, ConVarQueryResult result, const char[] name, const char[] value, any data)
 {
+	if(Asked[client] && !--Asked[client] && !Fails[client])
+		PauseUntil[client] = 0.0;
+
 	if(result != ConVarQuery_Okay)
 		return;
 
@@ -267,6 +269,56 @@ static void MarkerDelete(int client)
 		if(FileExists(path[9]))
 			DeleteFile(path[9]);
 	}
+}
+
+static bool MarkerInUse(const char[] name)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientConnected(client) && HasUser[client] == GetClientUserId(client) && StrEqual(name, Marker[client]))
+			return true;
+	}
+	return false;
+}
+
+// Of players who left halfway
+static void MarkerClean()
+{
+	char folder[PLATFORM_MAX_PATH], name[PLATFORM_MAX_PATH];
+	for(int i; i < sizeof(MarkerFolders) * 2; i++)
+	{
+		FormatEx(folder, sizeof(folder), "%s%s", i % 2 ? "download/" : "", MarkerFolders[i / 2]);
+		DirectoryListing dir = OpenDirectory(folder);
+		if(!dir)
+			continue;
+
+		ArrayList old = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+		FileType type;
+		while(dir.GetNext(name, sizeof(name), type))
+		{
+			if(type == FileType_File && strlen(name) == 21 && name[0] == 'm' && IsHex(name[1], 16) && StrEqual(name[17], ".txt") && !MarkerInUse(name))
+				old.PushString(name);
+		}
+		delete dir;
+
+		for(int a; a < old.Length; a++)
+		{
+			old.GetString(a, name, sizeof(name));
+			Format(name, sizeof(name), "%s/%s", folder, name);
+			DeleteFile(name);
+		}
+		delete old;
+	}
+}
+
+bool IsHex(const char[] text, int length)
+{
+	for(int i; i < length; i++)
+	{
+		if(!IsCharNumeric(text[i]) && (text[i] < 'a' || text[i] > 'f'))
+			return false;
+	}
+	return true;
 }
 
 static bool MarkerThere(int client)
@@ -520,6 +572,7 @@ void Players_Got(int link, int file, float time, int sent, int restarts)
 	}
 
 	SetFile(link, file);
+	Proven = true;
 	Got[link]++;
 	Fails[link] = 0;
 	Refusals = 0;
@@ -630,11 +683,12 @@ void Players_Stopped(int link, int file, const char[] reason, bool ended = true)
 	{
 		if(Fails[i] >= 3 && L[i].Chan)
 			broken++;
-		else if(L[i].Chan && Got[i] && IsLink(i))
+		else if(L[i].Chan && IsLink(i) && (Got[i] || (Known[i] && !Players_Missing(i))))
 			fine++;
 	}
 
-	if(broken > fine)
+	// One bad connection says nothing when others got their files before
+	if(broken > fine && (broken > 1 || !Proven))
 		Fallback_Stop("players don't get their files");
 }
 
@@ -657,7 +711,7 @@ static void SendMarker(int client)
 	if(!file)
 		return;
 
-	file.WriteLine("This file tells a server that you still have the files it sent you.");
+	file.WriteLine(Marker[client]);
 	delete file;
 	int id = Files_Replace(MarkerFile[client][folder] - 1, path);
 	if(id == -1)
@@ -702,6 +756,7 @@ void Players_Frame()
 		{
 			Dirty[link] = true;
 		}
+		Files_Settings();
 		StandIns_NewFiles();
 		ModelsChanged();
 	}
@@ -714,6 +769,9 @@ any Native_SetLevel(Handle plugin, int params)
 	int level = GetNativeCell(2);
 	int client = GetNativeCell(3);
 	int set = Files_FindSet(name, true);
+	if(set == -1)
+		return 0;
+
 	if(level < FileStream_Later || level > FileStream_Always || client < 0 || client > MaxClients)
 		return ThrowNativeError(SP_ERROR_NATIVE, "Wrong level or client");
 

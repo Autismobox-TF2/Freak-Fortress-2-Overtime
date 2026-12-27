@@ -11,6 +11,7 @@
 #define VISION_ROME		4
 
 static bool Loaded;
+static bool Checked, Used;		// Whether it sends the files of this map, decided once
 static ArrayList Files;			// Files that something asked about, the number of a file is its place
 static StringMap FileNumbers;
 static StringMap Levels;		// Sets that are needed soon or now
@@ -30,6 +31,7 @@ void Stream_LibraryAdded(const char[] name)
 	if(StrEqual(name, STREAM_LIBRARY))
 	{
 		Loaded = true;
+		Checked = false;
 		Levels.Clear();
 		Stream_Changed();
 	}
@@ -39,7 +41,7 @@ void Stream_LibraryRemoved(const char[] name)
 {
 	if(StrEqual(name, STREAM_LIBRARY))
 	{
-		Loaded = false;
+		Loaded = Checked = false;
 
 		// Its vision goes away with it
 		for(int client = 1; client <= MaxClients; client++)
@@ -52,6 +54,7 @@ void Stream_LibraryRemoved(const char[] name)
 
 void Stream_MapEnd()
 {
+	Checked = false;
 	Levels.Clear();
 }
 
@@ -60,15 +63,27 @@ void Stream_PrintStatus()
 	PrintToServer("'%s' is %sloaded", STREAM_LIBRARY, Loaded ? "" : "not ");
 }
 
-bool Stream_Loaded()
+// Stays the same for the whole map, also when sending stops halfway
+bool Stream_Used()
 {
-	return Loaded;
+	if(!Checked)
+	{
+		Checked = true;
+		Used = Loaded && FileStream_Works();
+	}
+	return Used;
+}
+
+// Whether a missing file is still on its way
+bool Stream_Sends()
+{
+	return Stream_Used() && FileStream_Works();
 }
 
 // Whether File Stream takes care of the file. It uses the download list itself when it can't send
 bool Stream_AddFile(const char[] boss, const char[] file)
 {
-	if(!Loaded)
+	if(!Stream_Used())
 		return false;
 
 	FileStream_AddFile(boss, file);
@@ -89,7 +104,7 @@ int Stream_GetFile(const char[] file)
 
 bool Stream_HasFile(int client, int number)
 {
-	if(!Loaded || number >= 0)
+	if(!Stream_Used() || number >= 0)
 		return true;
 
 	char file[PLATFORM_MAX_PATH];
@@ -108,7 +123,7 @@ public void FileStream_OnSetReady(int client, const char[] set, bool sounds)
 // Bosses came, went or can be picked differently. Looked at once for everything that changes together
 void Stream_Changed()
 {
-	if(Loaded && !Changed)
+	if(!Changed && Stream_Used())
 	{
 		Changed = true;
 		RequestFrame(Stream_Update);
@@ -124,7 +139,7 @@ static Action Stream_Timer(Handle timer)
 static void Stream_Update()
 {
 	Changed = false;
-	if(!Loaded)
+	if(!Stream_Used())
 		return;
 
 	StringMap levels = new StringMap();
@@ -185,12 +200,12 @@ static void AddLikely(StringMap levels)
 // On Halloween and at a full moon File Stream needs the one of Rome too, so then disguises go without
 bool Stream_DisguiseModels()
 {
-	return Cvar[DisguiseModels].BoolValue && !(Loaded && FileStream_GetVision() == VISION_ROME);
+	return Cvar[DisguiseModels].BoolValue && !(Stream_Used() && FileStream_GetVision() == VISION_ROME);
 }
 
 void Stream_SetVision(int client, int team)
 {
-	int flags = Loaded ? FileStream_GetVision(client) : 0;
+	int flags = Stream_Used() ? FileStream_GetVision(client) : 0;
 	if(!(team % 2) && Stream_DisguiseModels())
 		flags |= VISION_ROME;
 

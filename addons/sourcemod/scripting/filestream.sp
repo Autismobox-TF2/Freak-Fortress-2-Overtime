@@ -20,9 +20,10 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION	"0.1.8"
+#define PLUGIN_VERSION	"0.1.9"
 
-#define MAX_FILES	16384
+#define MAX_FILES	32768	// More go in the normal download list
+#define MAX_SETS	1024	// In one map. The files of more go in the normal download list
 #define CACHE		"streamcache"
 
 #if defined LAB
@@ -103,13 +104,14 @@ public void OnPluginEnd()
 
 public void OnMapStart()
 {
+	Files_MapStart();
 	Fallback_MapStart();
 	StandIns_MapStart();
 }
 
 public void OnConfigsExecuted()
 {
-	Files_ConfigsExecuted();
+	Files_Settings();
 }
 
 public void OnMapEnd()

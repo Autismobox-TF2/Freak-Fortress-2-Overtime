@@ -172,7 +172,7 @@ void Music_PlayNextSong(int client = 0)
 
 		// If we have shuffle enabled, or we tried to play a music that client doesn't have yet
 		// File Stream brings the boss's own music within seconds, so then it's better to wait
-		if(shuffle || (DeniedByFileNet[client] && !Stream_Loaded()))
+		if(shuffle || (DeniedByFileNet[client] && !Stream_Sends()))
 		{
 			int length = Playlist.Length;
 			if(length > 0)

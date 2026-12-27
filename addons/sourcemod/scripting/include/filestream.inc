@@ -22,7 +22,8 @@ enum
 };
 
 /**
- * Adds a file to a set. When streaming doesn't work, this puts the file in the normal download list.
+ * Adds a file to a set. When streaming doesn't work, or there are too many files or sets, this puts the file in the
+ * normal download list.
  *
  * @param set			Name of the set
  * @param file			File such as "models/example.mdl"

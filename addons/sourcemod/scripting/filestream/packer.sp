@@ -4,12 +4,14 @@
 */
 #define BLOCK		65536
 #define HASH_BITS	13
+#define KEEP_DAYS	90
 
 static ArrayList Queue;
 static StringMap Names;		// Which packed copy belongs to which file number
 static File In, Out;
 static int Busy = -1, Written;
-static char OutPath[PLATFORM_MAX_PATH];
+static int BusySize, Seen;	// What the file should have, and what was read
+static char OutPath[PLATFORM_MAX_PATH], OutName[PLATFORM_MAX_PATH];
 static int Source[BLOCK + 4], Packed[BLOCK + BLOCK / 6 + 64], Table[1 << HASH_BITS];
 static int Length;
 static File List;			// What goes over the line, for tools/filestream-relay
@@ -25,6 +27,7 @@ void Packer_MapEnd()
 {
 	Queue.Clear();
 	delete List;
+	Clean();
 }
 
 static void AddToList(const char[] path)
@@ -59,12 +62,55 @@ static void CacheName(int file, char[] name, int length)
 		other = other * 65599 + path[i];
 	}
 
-	FormatEx(name, length, "%s/%08x%08x_%x_%x.vtf", CACHE, hash, other, FileBytes[file], FileExists(path) ? GetFileTime(path, FileTime_LastChange) : 0);
+	FormatEx(name, length, "%s/%08x%08x_%x_%x.vtf", CACHE, hash, other, FileBytes[file], Files_Changed(path));
+}
+
+// Removes copies of files that changed, and copies that no boss of a while used
+static void Clean()
+{
+	StringMap current = new StringMap();	// The part of the name that comes from the path, and the whole name
+	char key[24], name[PLATFORM_MAX_PATH], other[PLATFORM_MAX_PATH];
+	StringMapSnapshot snap = Names.Snapshot();
+	for(int i; i < snap.Length; i++)
+	{
+		snap.GetKey(i, key, sizeof(key));
+		Names.GetString(key, name, sizeof(name));
+		strcopy(key, 17, name[sizeof(CACHE)]);
+		current.SetString(key, name[sizeof(CACHE)]);
+	}
+	delete snap;
+
+	ArrayList old = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+	DirectoryListing dir = OpenDirectory(CACHE);
+	FileType type;
+	while(dir && dir.GetNext(name, sizeof(name), type))
+	{
+		if(type != FileType_File || strlen(name) < 21 || name[16] != '_' || !IsHex(name, 16))
+			continue;
+
+		strcopy(key, 17, name);
+		FormatEx(other, sizeof(other), "%s/%s", CACHE, name);
+		if(current.GetString(key, name, sizeof(name)) ? !StrEqual(name, other[sizeof(CACHE)]) : GetTime() - GetFileTime(other, FileTime_LastChange) > KEEP_DAYS * 86400)
+			old.PushString(other);
+	}
+	delete dir;
+	delete current;
+
+	for(int i; i < old.Length; i++)
+	{
+		old.GetString(i, name, sizeof(name));
+		DeleteFile(name);
+	}
+	if(old.Length)
+		Log(1, "removed %d old packed copies", old.Length);
+	delete old;
 }
 
 void Packer_Add(int file)
 {
 	char key[12], name[PLATFORM_MAX_PATH];
+	IntToString(file, key, sizeof(key));
+	Names.Remove(key);		// Of an earlier map, the file can have changed
 	if(FileKind[file] != Kind_Visible || FileBytes[file] < 1024)
 	{
 		Files_GetPath(file, name, sizeof(name));
@@ -72,7 +118,6 @@ void Packer_Add(int file)
 		return;
 	}
 
-	IntToString(file, key, sizeof(key));
 	CacheName(file, name, sizeof(name));
 	int size = FileExists(name) ? FileSize(name) : 0;
 	if(size > 16)
@@ -114,6 +159,7 @@ void Packer_Frame()
 	int size = In.Read(Source, BLOCK, 1);
 	if(size > 0)
 	{
+		Seen += size;
 		Length = 0;
 		PackBlock(size);
 		Out.Write(Packed, Length, 1);
@@ -129,6 +175,9 @@ static void Begin()
 	char path[PLATFORM_MAX_PATH];
 	Files_GetPath(Busy, path, sizeof(path));
 	FormatEx(OutPath, sizeof(OutPath), "%s/unfinished.tmp", CACHE);
+	CacheName(Busy, OutName, sizeof(OutName));
+	BusySize = FileBytes[Busy];
+	Seen = 0;
 	In = OpenFile(path, "rb", true);
 	Out = OpenFile(OutPath, "wb");
 	if(!In || !Out)
@@ -146,7 +195,7 @@ static void Begin()
 	Packed[Length++] = 'N';
 	Packed[Length++] = 'A';
 	Packed[Length++] = 'P';
-	int size = FileBytes[Busy];
+	int size = BusySize;
 	while(size > 127)
 	{
 		Packed[Length++] = (size & 127) | 128;
@@ -163,7 +212,14 @@ static void Finish(bool good)
 	delete Out;
 	char name[PLATFORM_MAX_PATH], key[12];
 	CacheName(Busy, name, sizeof(name));
-	if(good && Written < FileBytes[Busy] * 0.95)
+	if(Seen != BusySize || !StrEqual(name, OutName))
+	{
+		// Changed in the meantime. This map sends it as it is
+		Files_GetPath(Busy, name, sizeof(name));
+		Log(1, "%s changed while it was packed", name);
+		AddToList(name);
+	}
+	else if(good && Written < BusySize * 0.95)
 	{
 		DeleteFile(name);
 		if(RenameFile(name, OutPath))

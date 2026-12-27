@@ -130,7 +130,7 @@ public bool FileNet_HasFile(int client, int progress)
 
 public int FileNet_FileProgress(const char[] raw)
 {
-	if(Stream_Loaded())
+	if(Stream_Used())
 		return Stream_GetFile(raw);
 
 	#if defined _filenetwork_included
@@ -146,7 +146,7 @@ public int FileNet_FileProgress(const char[] raw)
 
 public int FileNet_SoundProgress(const char[] sound)
 {
-	if(Stream_Loaded())
+	if(Stream_Used())
 	{
 		int start;
 		while(sound[start] && FindCharInString("*#@><^)}!?", sound[start]) != -1)

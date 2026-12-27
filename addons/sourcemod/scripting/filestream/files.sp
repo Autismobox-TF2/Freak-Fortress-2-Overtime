@@ -12,8 +12,12 @@ ArrayList FilePaths;		// Stays for as long as the plugin runs, so a file keeps i
 int FileKind[MAX_FILES], FileBytes[MAX_FILES];
 int FileCount;
 
-ArrayList SetNames, SetFiles;	// Emptied at every map end, the numbers stay
+ArrayList SetNames, SetFiles;	// Emptied at every map end
 int SetVersion;					// Changes when a file was added
+
+static int Largest;				// In bytes, of the files of this map
+static ArrayList Folders;		// In tf/custom
+static int PackTime;			// When a .vpk in tf/custom changed last
 
 void Files_PluginStart()
 {
@@ -22,17 +26,69 @@ void Files_PluginStart()
 	FilePaths = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 	SetNames = new ArrayList(ByteCountToCells(64));
 	SetFiles = new ArrayList();
+	Folders = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+	Files_MapStart();
 	if(!DirExists(CACHE))
 		CreateDirectory(CACHE, 511);
 }
 
-void Files_ConfigsExecuted()
+// What a file's change time can come from
+void Files_MapStart()
 {
-	if(!Fallback_Works())
+	Folders.Clear();
+	PackTime = 0;
+	DirectoryListing dir = OpenDirectory("custom");
+	if(!dir)
 		return;
 
-	// The engine refuses files over 16 MB otherwise, and splits our packets too slowly
-	Files_AtLeast("net_maxfilesize", 64);
+	char name[PLATFORM_MAX_PATH];
+	FileType type;
+	while(dir.GetNext(name, sizeof(name), type))
+	{
+		if(type == FileType_Directory && name[0] != '.')
+		{
+			Format(name, sizeof(name), "custom/%s", name);
+			Folders.PushString(name);
+		}
+		else if(type == FileType_File && StrContains(name, ".vpk", false) != -1)
+		{
+			Format(name, sizeof(name), "custom/%s", name);
+			int time = GetFileTime(name, FileTime_LastChange);
+			if(time > PackTime)
+				PackTime = time;
+		}
+	}
+	delete dir;
+}
+
+// Another number when the file changed, wherever it is
+int Files_Changed(const char[] path)
+{
+	char other[PLATFORM_MAX_PATH];
+	int sum = PackTime;
+	if(FileExists(path))
+		sum = sum * 31 + GetFileTime(path, FileTime_LastChange);
+
+	for(int i; i < Folders.Length; i++)
+	{
+		Folders.GetString(i, other, sizeof(other));
+		Format(other, sizeof(other), "%s/%s", other, path);
+		if(FileExists(other))
+			sum = sum * 31 + GetFileTime(other, FileTime_LastChange);
+	}
+	return sum;
+}
+
+// Also when files came later than the configs
+void Files_Settings()
+{
+	if(!Largest || !Fallback_Works())
+		return;
+
+	// The engine refuses larger files. This counts for what players send to the server too, so not more than needed
+	Files_AtLeast("net_maxfilesize", (Largest + 1048575) / 1048576);
+
+	// Otherwise the engine splits our packets too slowly
 	Files_AtLeast("net_splitrate", 8);
 	Files_AtLeast("net_splitpacket_maxrate", 1048576);
 }
@@ -48,20 +104,27 @@ void Files_MapEnd()
 {
 	for(int i; i < SetFiles.Length; i++)
 	{
-		view_as<ArrayList>(SetFiles.Get(i)).Clear();
+		delete view_as<ArrayList>(SetFiles.Get(i));
 	}
+	SetFiles.Clear();
+	SetNames.Clear();
+	SetIds.Clear();
+	Largest = 0;
 	SetVersion++;
 }
 
+// -1 when it doesn't exist, or when there are too many
 int Files_FindSet(const char[] name, bool create = false)
 {
 	int set = -1;
 	if(!SetIds.GetValue(name, set) && create)
 	{
+		if(SetFiles.Length >= MAX_SETS)
+			return -1;
+
 		set = SetNames.PushString(name);
 		SetFiles.Push(new ArrayList());
 		SetIds.SetValue(name, set);
-		Players_NewSet(set);
 	}
 	return set;
 }
@@ -101,10 +164,7 @@ int Files_Register(const char[] raw)
 
 	int size = FileSize(raw, true);
 	if(size < 1 || FileCount >= MAX_FILES)
-	{
-		Log(1, "not on this server, or too many files: %s", raw);
 		return -1;
-	}
 
 	// The engine sends files under their real name, and Linux sees the difference
 	file = FileCount++;
@@ -150,13 +210,33 @@ any Native_AddFile(Handle plugin, int params)
 	if(length > 9 && (StrEqual(path[length - 9], ".dx80.vtx") || StrEqual(path[length - 7], ".sw.vtx")))
 		return 0;
 
-	int file = Files_Register(raw);
-	if(file == -1)
+	int size = FileSize(raw, true);
+	if(size < 1)
+	{
+		Log(1, "not on this server: %s", raw);
 		return 0;
+	}
 
-	ArrayList list = SetFiles.Get(Files_FindSet(name, true));
+	int set = Files_FindSet(name, true);
+	int file = set == -1 ? -1 : Files_Register(raw);
+	if(file == -1)
+	{
+		static bool told;
+		if(!told)
+			Log(0, "too many files, so the rest goes in the normal download list, from %s on", raw);
+		told = true;
+		AddFileToDownloadsTable(raw);
+		return 0;
+	}
+
+	ArrayList list = SetFiles.Get(set);
 	if(list.FindValue(file) == -1)
 	{
+		// It can have changed since the last map
+		FileBytes[file] = size;
+		if(size > Largest)
+			Largest = size;
+
 		// Sorted by kind, so what everyone sees goes first
 		int i = list.Length;
 		while(i && FileKind[list.Get(i - 1)] > FileKind[file])

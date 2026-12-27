@@ -17,6 +17,7 @@
 	- A note that isn't put back is thrown away by the player's computer, because its checksum is wrong on purpose.
 	  The plugin sends that part again.
 	- A rebuilt packet that differs is thrown away, and home doesn't use that file any more.
+	- A file gets shorter while it's in use: the missing part reads as zeros, until home sees that the file changed.
 
 	One thread only handles packets, so they never wait for the disk or for the other files. The main thread does the rest.
 
@@ -57,6 +58,7 @@
 #define MAGIC		0x4E53467Fu
 #define WRONG		0x5A5A			// How much the checksum of a note is off
 #define NOTE		23
+#define LINE_MOST	1420			// The largest packet of a WireGuard line. A note without a piece makes a packet longer
 #define MAXFILES	200000
 #define MAXPACKET	65535
 #define FLOWS		4096
@@ -119,6 +121,20 @@ static int Lost;				// The notes don't arrive, so no more of them until the line
 static int Queue = -1, Line = -1;
 static double HeardAt, NotesAt[FLOWS];
 static unsigned long long Packets, Notes, Empty, BytesIn, BytesOut, Bad, Unknown;
+
+// A place behind the new end of a file that was overwritten. Without this the kernel would end the program
+static void Shorter(int number, siginfo_t *info, void *nothing)
+{
+	static long page;
+	if(!page)
+		page = sysconf(_SC_PAGESIZE);
+	void *place = (void *)((uintptr_t)info->si_addr & ~(uintptr_t)(page - 1));
+	if(info->si_code != BUS_ADRERR || mmap(place, page, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == MAP_FAILED)
+	{
+		signal(SIGBUS, SIG_DFL);
+		raise(SIGBUS);
+	}
+}
 
 static double Now(void)
 {
@@ -529,7 +545,7 @@ static int HomePacket(const uint8_t *ip, uint32_t size, uint8_t *out)
 	{
 		// The packets that go through the VPS's program are a little slower than others, and TF2 throws away what comes
 		// too late. So for a moment all packets of this player take the same way
-		if(now - NotesAt[flow] > 0.25 || length > 1400)
+		if(now - NotesAt[flow] > 0.25 || size + NOTE > LINE_MOST)
 			return 0;
 		piece = (Piece){0};
 		Empty++;
@@ -1316,6 +1332,8 @@ int main(int count, char **args)
 			Die("line");
 	}
 
+	struct sigaction shorter = {.sa_sigaction = Shorter, .sa_flags = SA_SIGINFO};
+	sigaction(SIGBUS, &shorter, NULL);
 	OpenQueue(atoi(args[2]));
 	pthread_t thread;
 	if(pthread_create(&thread, NULL, PacketThread, NULL))
