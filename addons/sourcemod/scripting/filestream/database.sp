@@ -1,0 +1,54 @@
+Database Db;
+
+void Database_PluginStart()
+{
+	char error[256];
+	KeyValues kv = new KeyValues("filestream");
+	kv.SetString("driver", "sqlite");
+	kv.SetString("database", "filestream");
+	Db = SQL_ConnectCustom(kv, error, sizeof(error), true);
+	delete kv;
+	if(!Db)
+	{
+		Log(0, "no database, so every visit starts from nothing: %s", error);
+		return;
+	}
+
+	SQL_FastQuery(Db, "CREATE TABLE IF NOT EXISTS player (account INTEGER PRIMARY KEY, marker TEXT, uploads INTEGER, seen INTEGER)");
+	SQL_FastQuery(Db, "CREATE TABLE IF NOT EXISTS file (id INTEGER PRIMARY KEY, path TEXT UNIQUE)");
+	SQL_FastQuery(Db, "CREATE TABLE IF NOT EXISTS has (account INTEGER, file INTEGER, PRIMARY KEY (account, file)) WITHOUT ROWID");
+	SQL_FastQuery(Db, "CREATE TABLE IF NOT EXISTS state (name TEXT PRIMARY KEY, value INTEGER)");
+}
+
+// Only while the plugin starts, because this waits for the disk
+int Database_GetState(const char[] name)
+{
+	if(!Db)
+		return 0;
+
+	char query[128];
+	FormatEx(query, sizeof(query), "SELECT value FROM state WHERE name = '%s'", name);
+	DBResultSet results = SQL_Query(Db, query);
+	int value = results && results.FetchRow() ? results.FetchInt(0) : 0;
+	delete results;
+	return value;
+}
+
+void Database_SetState(const char[] name, int value, bool wait = false)
+{
+	if(!Db)
+		return;
+
+	char query[128];
+	FormatEx(query, sizeof(query), "REPLACE INTO state (name, value) VALUES ('%s', %d)", name, value);
+	if(wait)
+		SQL_FastQuery(Db, query);
+	else
+		Db.Query(Database_Ignore, query);
+}
+
+void Database_Ignore(Database db, DBResultSet results, const char[] error, any data)
+{
+	if(!results)
+		Log(0, "the database gives an error: %s", error);
+}

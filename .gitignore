@@ -10,3 +10,4 @@
 !adt_trie_sort.inc
 !ff2r.inc
 __pycache__/
+!filestream.inc
