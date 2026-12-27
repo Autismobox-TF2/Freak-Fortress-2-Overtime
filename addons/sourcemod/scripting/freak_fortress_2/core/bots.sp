@@ -13,6 +13,7 @@
 #define BOT_RANGED_DISTANCE	600.0	// Bots with a gun walk no closer than this
 #define BOT_FIGHT_DISTANCE	900.0	// Bots against the boss walk no closer than this
 #define BOT_CHASE_TIME		8.0		// Seconds without getting closer before going after someone else
+#define BOT_DOORS_TIME		4.0
 #define BOT_RAGE_DISTANCE	600.0
 #define BOT_ATTACK_DISTANCE	150.0
 #define BOT_JUMP_DISTANCE	900.0	// Bots use a Super Jump or teleport from this far
@@ -30,6 +31,8 @@ enum
 
 static int FoundType;
 static char FoundPath[512];
+
+static float UpdateDoorsAt;
 
 static bool NotTFBot[MAXTF2PLAYERS];
 static int TargetRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
@@ -323,7 +326,8 @@ static void Bots_FindTarget(int client, float time)
 		if(type != BotPath_NoWay || target > MaxClients)
 			return;
 		
-		UnreachableFor[client][target] = time + 5.0;
+		Bots_UpdateDoors(time);
+		UnreachableFor[client][target] = time + 2.0;
 	}
 	
 	StepCount[client] = 0;
@@ -339,6 +343,26 @@ static void Bots_FindTarget(int client, float time)
 	
 	TargetRef[client] = EntIndexToEntRef(target);
 	Bots_FindPath(client, target);
+}
+
+/**
+ * TF2 keeps the doors of an arena map marked as closed after they open. This makes it look again.
+ */
+static void Bots_UpdateDoors(float time)
+{
+	// Game time starts over on a new map
+	if(UpdateDoorsAt > time && UpdateDoorsAt < (time + BOT_DOORS_TIME))
+		return;
+	
+	UpdateDoorsAt = time + BOT_DOORS_TIME;
+	
+	int entity = CreateEntityByName("tf_point_nav_interface");
+	if(entity != -1)
+	{
+		DispatchSpawn(entity);
+		AcceptEntityInput(entity, "RecomputeBlockers");
+		RemoveEntity(entity);
+	}
 }
 
 static int Bots_PickTarget(int client, const float pos[3], int last, float time)
