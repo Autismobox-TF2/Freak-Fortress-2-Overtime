@@ -148,7 +148,7 @@
 		"interval"		"0.32"		// Time between throws
 		"minimum"		"3"			// Minimum bombs per throw
 		"maximum"		"5"			// Maximum bombs per throw
-		"damage"		"55.0"		// Bomb damage
+		"damage"		"55.0"		// Bomb damage. Only the explosion hurts, a direct hit does nothing
 		"fuse"			"0.0"		// Time before a bomb explodes. 0 uses TF2's default of about 2.15 seconds
 		"speed"			"500.0"		// Max horizontal speed
 		"model"			""			// Bomb model, such as "models/props_lakeside_event/bomb_temp.mdl"
@@ -2146,6 +2146,7 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 
 // The property called "m_flDetonateTime" belongs to grenades of other games. TF2 keeps its own time without a name, behind this one
 // A game update can move it. When bombs and pipes ignore "fuse" after one, look here first
+// The damage of a direct hit in ShootProjectile is found the same way
 void SetFuse(int entity, float time)
 {
 	if(time <= 0.0)
@@ -2478,6 +2479,7 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		else
 		{
 			// The game has another damage for a direct hit, which has no name
+			// A game update can move it, like the time in SetFuse. When pipes deal the wrong damage on a direct hit after one, look here first
 			static int directOffset;
 			if(!directOffset)
 				directOffset = FindSendPropInfo("CTFGrenadePipebombProjectile", "m_hDeflectOwner") + 56;
