@@ -1,5 +1,5 @@
 /*
-	Makes TFBots that are bosses or minions go after the nearest enemy.
+	Makes TFBots go after the nearest enemy in a boss round.
 	
 	TF2's own bots stand still in arena, and one boss against many backs off from them.
 	The way to an enemy comes from the map's navigation mesh through VScript.
@@ -11,6 +11,8 @@
 
 #define BOT_STEPS			8
 #define BOT_RANGED_DISTANCE	600.0	// Bots with a gun walk no closer than this
+#define BOT_FIGHT_DISTANCE	900.0	// Bots against the boss walk no closer than this
+#define BOT_CHASE_TIME		8.0		// Seconds without getting closer before going after someone else
 #define BOT_RAGE_DISTANCE	600.0
 #define BOT_ATTACK_DISTANCE	150.0
 #define BOT_JUMP_DISTANCE	900.0	// Bots use a Super Jump or teleport from this far
@@ -44,6 +46,8 @@ static float JumpFor[MAXTF2PLAYERS];
 static float ChargeSince[MAXTF2PLAYERS];
 static float AimAngles[MAXTF2PLAYERS][2];
 static float AimedAt[MAXTF2PLAYERS];
+static float ClosestDistance[MAXTF2PLAYERS];
+static float ClosestAt[MAXTF2PLAYERS];
 static float UnreachableFor[MAXTF2PLAYERS][MAXTF2PLAYERS];
 
 void Bots_PluginStart()
@@ -73,6 +77,7 @@ static void Bots_Reset(int client)
 	StuckCount[client] = 0;
 	DodgeFor[client] = 0.0;
 	JumpFor[client] = 0.0;
+	ClosestAt[client] = 0.0;
 	ChargeSince[client] = 0.0;
 	AimedAt[client] = 0.0;
 }
@@ -95,8 +100,42 @@ static Action Bots_VScriptEvent(Event event, const char[] name, bool dontBroadca
 
 static bool Bots_IsHunting(int client)
 {
-	return Enabled && RoundStatus == 1 && Cvar[BossBots].BoolValue && !NotTFBot[client] &&
-		(Client(client).IsBoss || Client(client).MinionType == 1) && IsFakeClient(client) && IsPlayerAlive(client);
+	if(!Enabled || RoundStatus != 1 || NotTFBot[client] || !Cvar[BossBots].IntValue || !IsFakeClient(client) || !IsPlayerAlive(client))
+		return false;
+	
+	return Bots_IsBossSide(client) || (Cvar[BossBots].IntValue > 1 && Bots_IsFighter(client));
+}
+
+static bool Bots_IsBossSide(int client)
+{
+	return Client(client).IsBoss || Client(client).MinionType == 1;
+}
+
+/**
+ * If a bot against the boss has nothing better to do than to look for the boss
+ */
+static bool Bots_IsFighter(int client)
+{
+	if(Client(client).MinionType)
+		return false;
+	
+	switch(TF2_GetPlayerClass(client))
+	{
+		case TFClass_Medic, TFClass_Sniper, TFClass_Spy:
+			return false;
+		
+		case TFClass_Engineer:
+		{
+			int entity = -1;
+			while((entity = FindEntityByClassname(entity, "obj_sentrygun")) != -1)
+			{
+				if(GetEntPropEnt(entity, Prop_Send, "m_hBuilder") == client)
+					return false;
+			}
+		}
+	}
+	
+	return true;
 }
 
 /**
@@ -150,7 +189,7 @@ bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 	bool melee = Bots_HasMelee(client);
 	
 	// TF2's own bot code knows how to fight with a gun
-	if(!melee && visible && distance < BOT_RANGED_DISTANCE)
+	if(visible && (Bots_IsBossSide(client) ? (!melee && distance < BOT_RANGED_DISTANCE) : (distance < BOT_FIGHT_DISTANCE)))
 	{
 		MovedAt[client] = 0.0;
 		ChargeSince[client] = 0.0;
@@ -173,6 +212,7 @@ bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 	}
 	
 	Bots_CheckStuck(client, target, pos, distance, time);
+	Bots_CheckChase(client, target, distance, time);
 	
 	float direction[3], move[3];
 	SubtractVectors(goal, pos, direction);
@@ -265,7 +305,10 @@ static void Bots_FindTarget(int client, float time)
 			break;
 		
 		if(target != last)
+		{
 			StuckCount[client] = 0;
+			ClosestAt[client] = 0.0;
+		}
 		
 		TargetRef[client] = EntIndexToEntRef(target);
 		
@@ -286,9 +329,16 @@ static void Bots_FindTarget(int client, float time)
 	StepCount[client] = 0;
 	StepAt[client] = 0;
 	
-	// Walk straight to the nearest when there's no way to anyone
+	// Go after the nearest when there's no one else, and walk straight when there's no way
 	int target = Bots_PickTarget(client, pos, last, FAR_FUTURE);
-	TargetRef[client] = target == -1 ? INVALID_ENT_REFERENCE : EntIndexToEntRef(target);
+	if(target == -1)
+	{
+		TargetRef[client] = INVALID_ENT_REFERENCE;
+		return;
+	}
+	
+	TargetRef[client] = EntIndexToEntRef(target);
+	Bots_FindPath(client, target);
 }
 
 static int Bots_PickTarget(int client, const float pos[3], int last, float time)
@@ -434,6 +484,25 @@ static void Bots_CheckStuck(int client, int target, const float pos[3], float di
 	
 	LastPos[client] = pos;
 	MovedAt[client] = time + 0.3;
+}
+
+/**
+ * Goes after someone else when the target keeps running away
+ */
+static void Bots_CheckChase(int client, int target, float distance, float time)
+{
+	if(!ClosestAt[client] || distance < (ClosestDistance[client] - 50.0) || distance < BOT_ATTACK_DISTANCE)
+	{
+		ClosestDistance[client] = distance;
+		ClosestAt[client] = time;
+	}
+	else if((time - ClosestAt[client]) > BOT_CHASE_TIME)
+	{
+		ClosestAt[client] = 0.0;
+		ThinkAt[client] = 0.0;
+		if(target <= MaxClients)
+			UnreachableFor[client][target] = time + BOT_CHASE_TIME;
+	}
 }
 
 /**

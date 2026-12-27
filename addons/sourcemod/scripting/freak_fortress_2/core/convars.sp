@@ -28,7 +28,7 @@ void ConVar_PluginStart()
 	Cvar[BossCrits] = CreateConVar("ff2_boss_crits", "0", "If v1 bosses can perform random crits by default", _, true, 0.0, true, 1.0);
 	Cvar[BossHealing] = CreateConVar("ff2_boss_healing", "0", "If v1 bosses can be healed by default, 1 = Self Healing Only, 2 = Other Healing Only, 3 = Both", _, true, 0.0, true, 3.0);
 	Cvar[BossKnockback] = CreateConVar("ff2_boss_knockback", "0", "If v1 bosses can perform self-knockback by default, 2 will also allow self-damage", _, true, 0.0, true, 2.0);
-	Cvar[BossBots] = CreateConVar("ff2_boss_bots", "1", "If bots that are bosses or minions go after the nearest enemy by themselves in arena", _, true, 0.0, true, 1.0);
+	Cvar[BossBots] = CreateConVar("ff2_boss_bots", "2", "If bots go after enemies by themselves in arena, 0 = no, 1 = bosses and minions, 2 = players against the boss too", _, true, 0.0, true, 2.0);
 	Cvar[PrefBlacklist] = CreateConVar("ff2_pref_blacklist", "-1", "If boss selection whitelist is a blacklist instead with the limit being the value of this cvar", FCVAR_NOTIFY, true, -1.0);
 	Cvar[PrefToggle] = CreateConVar("ff2_pref_toggle", "1", "If players can opt out playing bosses and reset queue points", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 	Cvar[CaptureTime] = CreateConVar("ff2_game_capture_time", "n*15 + 60", "Amount of time until the control point unlocks, similar to tf_arena_override_cap_enable_time, can be a formula");
