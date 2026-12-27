@@ -115,18 +115,18 @@ static void GetMinMaxFromFormula(float &minn, float &maxx, ConfigData cfg, const
 		if(buffer2[0] == ';')
 			strcopy(buffer2, sizeof(buffer2), defaul);
 		
-		maxx = ParseExpr(buffer2, Formula_BasicValue, players);
+		maxx = ParseExpr(buffer2, Formula_BasicValue, float(players));
 		minn = maxx;
 	}
 	else if(buffer2[0] == ';')
 	{
-		minn = ParseExpr(buffer1, Formula_BasicValue, players);
+		minn = ParseExpr(buffer1, Formula_BasicValue, float(players));
 		maxx = minn;
 	}
 	else
 	{
-		minn = ParseExpr(buffer1, Formula_BasicValue, players);
-		maxx = ParseExpr(buffer2, Formula_BasicValue, players);
+		minn = ParseExpr(buffer1, Formula_BasicValue, float(players));
+		maxx = ParseExpr(buffer2, Formula_BasicValue, float(players));
 	}
 }
 
