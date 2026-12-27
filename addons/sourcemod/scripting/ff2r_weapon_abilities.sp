@@ -64,7 +64,7 @@
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
 	
-	"rage_class"	// Changes the class of players. Keeps their health
+	"rage_class"	// Changes the class of players. Keeps their health. Bosses and minions keep their weapons
 	{
 		"slot"			"0"			// Ability slot
 		"class"			"heavy"		// Class name
@@ -308,6 +308,16 @@ Handle SDKGiveNamedItem;
 Handle SDKSetSpeed;
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
+
+enum struct GivenWeapon
+{
+	int Client;
+	int Boss;
+	char Ability[64];
+}
+
+ArrayList Given;	// Weapons that "rage_give_weapon" gave at GivenAt
+float GivenAt;
 
 TFClassType ClassOld[MAXTF2PLAYERS];	// Class to go back to, unknown when it didn't change
 int ClassBy[MAXTF2PLAYERS];
@@ -806,9 +816,21 @@ void Rage_Class(int client, TFClassType class, ConfigData cfg)
 			
 			TF2_SetPlayerClass(target, class, _, false);
 			if(FF2R_GetBossData(target))
+			{
 				FF2R_UpdateBossAttributes(target);
-			else if(SDKSetSpeed)
-				SDKCall(SDKSetSpeed, target);
+			}
+			else if(FF2R_GetClientMinion(target))
+			{
+				if(SDKSetSpeed)
+					SDKCall(SDKSetSpeed, target);
+			}
+			else
+			{
+				int health = GetClientHealth(target);
+				TF2Tools_RegeneratePlayer(target);
+				SetEntityHealth(target, health);
+				GiveWeaponsAgain(target);
+			}
 		}
 	}
 }
@@ -1007,7 +1029,40 @@ void Rage_GiveWeapon(int client, const char[] ability, ConfigData cfg)
 		for(int i; i < count; i++)
 		{
 			GiveWeapon(players[i], cfg, ability);
+			
+			if(GivenAt != GetGameTime())
+			{
+				GivenAt = GetGameTime();
+				delete Given;
+				Given = new ArrayList(sizeof(GivenWeapon));
+			}
+			
+			GivenWeapon given;
+			given.Client = players[i];
+			given.Boss = client;
+			strcopy(given.Ability, sizeof(given.Ability), ability);
+			Given.PushArray(given);
 		}
+	}
+}
+
+// The abilities of a rage run in any order, so "rage_class" can come after "rage_give_weapon"
+void GiveWeaponsAgain(int client)
+{
+	if(!Given || GivenAt != GetGameTime())
+		return;
+	
+	GivenWeapon given;
+	int length = Given.Length;
+	for(int i; i < length; i++)
+	{
+		Given.GetArray(i, given);
+		if(given.Client != client)
+			continue;
+		
+		AbilityData cfg = FF2R_GetBossData(given.Boss).GetAbility(given.Ability);
+		if(cfg)
+			GiveWeapon(client, cfg, given.Ability);
 	}
 }
 
