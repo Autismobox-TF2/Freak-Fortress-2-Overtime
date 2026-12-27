@@ -1772,12 +1772,10 @@ void Bosses_CreateFromSpecial(int client, int special, int team, int lead = 0)
 	cfg.Get("filename", buffer, sizeof(buffer));
 	Client(client).SetLastPlayed(buffer);
 	
-	Bosses_CreateFromConfig(client, cfg, team, lead);
-	
-	Client(client).Cfg.SetInt("special", special);
+	Bosses_CreateFromConfig(client, cfg, team, lead, _, special);
 }
 
-void Bosses_CreateFromConfig(int client, ConfigMap cfg, int team, int lead = 0, bool copy = true)
+void Bosses_CreateFromConfig(int client, ConfigMap cfg, int team, int lead = 0, bool copy = true, int special = -1)
 {
 	if(Client(client).Index < 0)
 	{
@@ -1805,6 +1803,8 @@ void Bosses_CreateFromConfig(int client, ConfigMap cfg, int team, int lead = 0, 
 	EnableSubplugins();
 	
 	Client(client).Cfg = cloneCfg;
+	if(special != -1)
+		cloneCfg.SetInt("special", special);
 	
 	if(GetClientTeam(client) != team)
 		SDKCall_ChangeClientTeam(client, team);
