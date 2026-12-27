@@ -1,11 +1,11 @@
 # Engine to-do list for porting old bosses
 
-What Freak Fortress 2: Overtime (called FF2R here, like its API) needs so that old bosses can be rewritten for it. New functionality goes into FF2R itself, not into the [compatibility layer](compatibility-layer.md).
+What Freak Fortress 2: Overtime (FF2OT) needs so that old bosses can be rewritten for it. New functionality goes into FF2OT itself, not into the [compatibility layer](compatibility-layer.md).
 
 Rules for this list:
 
 - Add an item when a real boss needs it, and name the boss.
-- Design each feature as an FF2R option or ability that any boss can use. It does not have to copy the old name or format.
+- Design each feature as an FF2OT option or ability that any boss can use. It does not have to copy the old name or format.
 - Remove an item in the pull request that finishes it, and document the feature in the same pull request.
 
 ## Reusable ability parts
@@ -29,7 +29,7 @@ The plugins only use what Batfoxkid's version has too. Ported bosses therefore r
 
 Abilities that moved here from a plugin that was made for one boss keep working under the old plugin name, see [Abilities that moved](compatibility-layer.md#abilities-that-moved).
 
-- [x] List the parts FF2R's bundled abilities already offer: [parts.json](parts.json), made by `tools/list_parts.py` from the plugins' opening comments. Run it again after changing one
+- [x] List the parts FF2OT's bundled abilities already offer: [parts.json](parts.json), made by `tools/list_parts.py` from the plugins' opening comments. Run it again after changing one
 - [x] Agree on shared argument names. Newer parts use `duration`, `distance` and `delay`, and pick players with `boss`, `target`, `enemies` and `allies`
 - [ ] When a port needs a one-off ability, add its missing parts here with the boss's name
 - [x] Medics reviving players from markers (`revive_markers`): `special_revive_markers`
@@ -40,9 +40,9 @@ Abilities that moved here from a plugin that was made for one boss keep working 
 - [ ] A disguise as an enemy (`special_mimicer`)
 - [x] A limit on living minions: `limit` of `rage_minions`
 
-## Features to add to FF2R
+## Features to add to FF2OT
 
-Old boss options with no FF2R equivalent found by the same key name. Before starting one, check whether FF2R already does it another way. The order is a guess. Re-order it once the boss list shows which ones are used.
+Old boss options with no FF2OT equivalent found by the same key name. Before starting one, check whether FF2OT already does it another way. The order is a guess. Re-order it once the boss list shows which ones are used.
 
 - [ ] Round timer set per boss: `countdowntime`, `countdownhealth`, `countdownalive`, `countdownovertime`
 - [ ] Control point rules set per boss: `pointtype`, `blockcap`

@@ -86,7 +86,7 @@ Start every issue and pull request title with one tag in brackets, for example `
 | --- | --- |
 | `[Fix]` | Something broken that now works |
 | `[Feature]` | New functionality or a reusable ability part |
-| `[Porting]` | Rewriting an old boss or plugin for FF2R |
+| `[Porting]` | Rewriting an old boss or plugin for FF2OT |
 | `[Compatibility]` | The compatibility layer, or keeping up with game and SourceMod updates |
 | `[Docs]` | Documentation only |
 | `[Extras]` | Anything else, such as tools and workflows |
