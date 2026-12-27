@@ -95,7 +95,7 @@ Action C_Diff(int args)
 	int c = GetCmdArgInt(1), t = GetCmdArgInt(2), n; char fn[96], s[128]; GetCmdArg(3, fn, sizeof(fn)); Function f = GetFunctionByName(Core(), fn);
 	for(int i; i < t; i++)
 	{
-		BossData b = FF2R_GetBossData(c); b.SetString("name", "X"); b.SetInt("maxhealth", 1000); b.GetString("name", s, sizeof(s)); int len = strlen(s); if(!i) PrintToServer("[TEST] name is %s", s);
+		BossData b = FF2R_GetBossData(c); b.SetString("name", "X"); b.SetInt("maxhealth", 1000); SetEntityHealth(c, 1000); b.GetString("name", s, sizeof(s)); int len = strlen(s); if(!i) PrintToServer("[TEST] name is %s", s);
 		for(int k = 1; k >= 0; k--) { Call_StartFunction(Core(), f); Call_PushCell(c); Call_PushCell(c); Call_PushCell(k); Call_Finish(); }
 		b.GetString("name", s, sizeof(s)); if(strlen(s) != len) n++;
 	}

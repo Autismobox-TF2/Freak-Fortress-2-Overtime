@@ -41,19 +41,19 @@ def f(n): return F[n]
 def others(b): return [i for i,(t,g) in players()[2].items() if g=='-' and i!=b]
 # ---- cases, each gets a running round with boss b
 def bossmenu(c): return f'cc_call freak_fortress_2.smx "{f("Preference_BossMenu")}" i{c}'
-def modifier_by_name(b): print('   client 2 types ff2_modifier Lunatic'); test(2,'cc_as 2 "ff2_modifier Lunatic"',f'cc_call freak_fortress_2.smx "{f("Preference_DifficultyMenu")}" i2')
+def modifier_by_name(b): print('   client A types ff2_modifier Lunatic'); test(2,f'cc_as {A} "ff2_modifier Lunatic"',f'cc_call freak_fortress_2.smx "{f("Preference_DifficultyMenu")}" i{A}')
 def modifier_chance(b): make(b,'cc_multi'); test(2,'sm_cvar ff2_pref_special 0.3',f'cc_diff {b} 400 "{f("Preference_ApplyDifficulty")}"','sm_cvar ff2_pref_special 0')
 def party(b,I): # client 2 starts a party for cc_lead
-    x(1,bossmenu(2),f'cc_menu "{f("BossMenuH")}" 2 0 {I["cc_lead"]}',f'cc_menu "{f("BossMenuH")}" 2 0 2',f'cc_menu "{f("CreatePartyH")}" 2 0 {I["cc_lead"]}',f'cc_menu "{f("PartyMenuH")}" 2 0 {I["cc_second"]}')
+    x(1,bossmenu(A),f'cc_menu "{f("BossMenuH")}" {A} 0 {I["cc_lead"]}',f'cc_menu "{f("BossMenuH")}" {A} 0 2',f'cc_menu "{f("CreatePartyH")}" {A} 0 {I["cc_lead"]}',f'cc_menu "{f("PartyMenuH")}" {A} 0 {I["cc_second"]}')
 def kick(c): o=players()[3]; n=re.search(rf'TEST\] {c} (.*?) class',o)[1]; x(2,f'kick "{n}"')
 def party_leader_left(b):
-    I=idx(); party(b,I); test(1,f'cc_menu "{f("PartyInviteH")}" 2 0 u3',bossmenu(3)); print('   - the leader leaves'); kick(2); test(1,bossmenu(3))
-def party_invite_boss(b): I=idx(); party(b,I); x(1,f'cc_menu "{f("PartyInviteH")}" 2 0 u3'); test(1,bossmenu(3))
+    I=idx(); party(b,I); test(1,f'cc_menu "{f("PartyInviteH")}" {A} 0 u{B}',bossmenu(B)); print('   - the leader leaves'); kick(A); test(1,bossmenu(B))
+def party_invite_boss(b): I=idx(); party(b,I); x(1,f'cc_menu "{f("PartyInviteH")}" {A} 0 u{B}'); test(1,bossmenu(B))
 def old_party_invites(b):
-    I=idx(); party(b,I); x(1,f'cc_menu "{f("PartyInviteH")}" 2 0 u3'); print('   - the party was the boss, then the leader leaves'); x(1,f'cc_call freak_fortress_2.smx "{f("Preference_FinishParty")}" i2'); test(1,bossmenu(3)); kick(2); test(1,bossmenu(3))
+    I=idx(); party(b,I); x(1,f'cc_menu "{f("PartyInviteH")}" {A} 0 u{B}'); print('   - the party was the boss, then the leader leaves'); x(1,f'cc_call freak_fortress_2.smx "{f("Preference_FinishParty")}" i{A}'); test(1,bossmenu(B)); kick(A); test(1,bossmenu(B))
 def new_player_settings(b):
-    get=[f'cc_call freak_fortress_2.smx "{f("Client.NoChanges.get")}" i2',f'cc_call freak_fortress_2.smx "{f("Client.GetLoadout")}" i2 o O']
-    test(1,f'cc_call freak_fortress_2.smx "{f("Client.NoChanges.set")}" i2 i1',f'cc_call freak_fortress_2.smx "{f("Client.SetLoadout")}" i2 sLoadoutOfOldPlayer',*get); kick(2); x(3,'bot -team red -class scout'); print('   - new player in the same place'); test(1,*get)
+    get=[f'cc_call freak_fortress_2.smx "{f("Client.NoChanges.get")}" i{A}',f'cc_call freak_fortress_2.smx "{f("Client.GetLoadout")}" i{A} o O']
+    test(1,f'cc_call freak_fortress_2.smx "{f("Client.NoChanges.set")}" i{A} i1',f'cc_call freak_fortress_2.smx "{f("Client.SetLoadout")}" i{A} sLoadoutOfOldPlayer',*get); kick(A); x(3,'bot -team red -class scout'); print('   - new player in the same place'); test(1,*get)
 def weapon_attribute_list(b): make(b,'cc_attr'); test(1,f'cc_attrs {b}')
 def boss_name_language(b):
     make(b,'cc_lead'); o=others(b)[:2]; test(1,f'cc_lang {o[0]} de',f'cc_lang {o[1]} en'); test(2,'cc_text 1',f'cc_hurt {b} {o[0]} 5100','cc_text 0')
@@ -70,8 +70,8 @@ def companion_whitelist(b):
 def ending_music(b):
     make(b,'cc_lead'); x(0,f'cc_call freak_fortress_2.smx "{f("Client.MusicShuffle.set")}" i1 i1'); print('   - the round ends (this boss has halloween_boss_defeated, another one halloween_boss_escape)')
     a=others(b)[0]; bs=[k for k,v in players()[2].items() if v[1]!='-']; test(4,*[f'cc_kill {k} {a}' for k in bs for _ in range(3)])
-def remove_500_points(b): test(1,f'cc_call freak_fortress_2.smx "{f("Client.Queue.set")}" i3 i1000','cc_pages 1',f'cc_menu "{f("Menu_AddPointsActionH")}" 2 6 u3 u3 u3 u3 u3 u3 u3',f'cc_call freak_fortress_2.smx "{f("Client.Queue.get")}" i3')
-def database_leftovers(b): test(3,'ff2_query "select 11, 22, 33"',f'cc_call freak_fortress_2.smx "{f("Ranking_ShouldUpdate")}" i2',also=r"0-\d '")
+def remove_500_points(b): test(1,f'cc_call freak_fortress_2.smx "{f("Client.Queue.set")}" i{B} i1000','cc_pages 1',f'cc_menu "{f("Menu_AddPointsActionH")}" {A} 6 u{B} u{B} u{B} u{B} u{B} u{B} u{B}',f'cc_call freak_fortress_2.smx "{f("Client.Queue.get")}" i{B}')
+def database_leftovers(b): test(3,'ff2_query "select 11, 22, 33"',f'cc_call freak_fortress_2.smx "{f("Ranking_ShouldUpdate")}" i{A}',also=r"0-\d '")
 def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; test(1,'cc_watch happy_birthday',*[f'cc_hurt {b} {a} 250']*4,f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0','cc_watch')
 def full_rage_sound(b): make(b,'cc_lead'); a=others(b)[0]; x(0,'cc_watch happy_birthday'); test(1,*[f'cc_hurt {b} {a} 250']*4,f'ff2test_rage {b}',f'cc_call freak_fortress_2.smx "{f("Client.GetCharge")}" i{b} i0'); print(re.findall(r"heard.*",x(1,'cc_watch happy_birthday')))
 def spy_boss_voice(b): make(b,'cc_lead'); a=others(b)[0]; x(3,f'cc_class {a} 8'); x(4,f'cc_spy {a} {b}'); test(3,f'cc_voice {a}')
@@ -89,14 +89,15 @@ def normal_map_settings(b): print('   on the arena map:',cvs()); x(6,'changeleve
 def dome_next_map(b):
     make(b,'cc_multi'); test(6,'ff2_game_capture_dome 1','ff2_game_capture_dome_time 2',f'cc_call freak_fortress_2.smx "{f("Dome_Start")}"'); print('   - next map, a normal one'); x(6,'changelevel cp_badlands'); time.sleep(4)
     x(1,'ff2_game_capture_dome 0','ff2_game_capture_dome_time 0','sm plugins unload cc_test','sm plugins load cc_test'); bots(4); x(1,'mp_waitingforplayers_cancel 1'); time.sleep(8); o=[c for c in players()[2]]; test(0,f'cc_build {o[0]} 2 3'); test(1,'cc_who'); test(3,'cc_builds'); test(1,'cc_who')
-CORE=['modifier-by-name','modifier-chance','remove-500-points','database-leftovers','boss-commands','weapon-attribute-list','full-rage-sound','boss-name-language','companion-whitelist','new-player-settings','folder-handle','party-leader-left','ending-music','health-bar-new-map','normal-map-settings','dome-next-map']
-DEF=['multimelee','remove-only-weapon','many-buildings']; BOTS=['party-invite-boss','old-party-invites']; ROB=['robots']; CRASH=['spy-boss-voice','unlisted-models']
+CORE=['modifier-by-name','modifier-chance','remove-500-points','database-leftovers','boss-commands','weapon-attribute-list','full-rage-sound','companion-whitelist','new-player-settings','folder-handle','party-leader-left','ending-music','health-bar-new-map','normal-map-settings','dome-next-map']
+DEF=['multimelee','remove-only-weapon','many-buildings']; BOTS=['boss-name-language','party-invite-boss','old-party-invites']; ROB=['robots']; CRASH=['spy-boss-voice','unlisted-models']
 def hold(b):
     print('HOLD',b,flush=True)
     for _ in range(600):
         if os.path.exists('stop'): os.remove('stop'); return
         time.sleep(1)
 def do(case,b):
+    global A,B; A,B=others(b)[:2]
     n=len(errs()); print(f'-- {case} {time.strftime("%T")}',flush=True)
     try: globals()[case.replace('-','_')](b)
     except Exception as e: print('   FAILED',repr(e)[:300],flush=True)
