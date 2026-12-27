@@ -86,19 +86,29 @@ void ConVar_PluginStart()
 
 static void ConVar_OnBotsChanged(ConVar convar, const char[] oldValue, const char[] newValue)
 {
+	bool enable = convar.IntValue != 0;
+	
 	// Bots stop looking for enemies when the round timer is below this, and arena has no round timer
-	ConVar cvar = FindConVar("tf_bot_offense_must_push_time");
+	ConVar_Toggle("tf_bot_offense_must_push_time", "0", enable);
+	
+	// Bots kill themselves in their spawn to change class
+	ConVar_Toggle("tf_bot_reevaluate_class_in_spawnroom", "0", enable);
+}
+
+static void ConVar_Toggle(const char[] name, const char[] value, bool enable)
+{
+	ConVar cvar = FindConVar(name);
 	if(!cvar)
 		return;
 	
 	bool added = CvarList.FindValue(cvar, CvarInfo::cvar) != -1;
-	if(convar.IntValue && !added)
+	if(enable && !added)
 	{
-		ConVar_Add("tf_bot_offense_must_push_time", "0", false);
+		ConVar_Add(name, value, false);
 	}
-	else if(!convar.IntValue && added)
+	else if(!enable && added)
 	{
-		ConVar_Remove("tf_bot_offense_must_push_time");
+		ConVar_Remove(name);
 	}
 }
 
