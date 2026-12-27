@@ -118,6 +118,23 @@ int Files_Register(const char[] raw)
 	return file;
 }
 
+// Gives the place of a small file that isn't needed any more to another one
+int Files_Replace(int file, const char[] raw)
+{
+	if(file < 0)
+		return Files_Register(raw);
+
+	char path[PLATFORM_MAX_PATH];
+	FilePaths.GetString(file, path, sizeof(path));
+	Files_Clean(path, path, sizeof(path));
+	FileIds.Remove(path);
+	FilePaths.SetString(file, raw);
+	Files_Clean(raw, path, sizeof(path));
+	FileIds.SetValue(path, file);
+	FileBytes[file] = FileSize(raw, true);
+	return file;
+}
+
 any Native_AddFile(Handle plugin, int params)
 {
 	char name[64], raw[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];

@@ -20,7 +20,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION	"0.1.2"
+#define PLUGIN_VERSION	"0.1.3"
 
 #define MAX_FILES	16384
 #define CACHE		"streamcache"
@@ -68,6 +68,7 @@ public APLRes AskPluginLoad2(Handle self, bool late, char[] error, int err_max)
 
 public void OnPluginStart()
 {
+	LoadTranslations("common.phrases");
 	ForwardReady = new GlobalForward("FileStream_OnSetReady", ET_Ignore, Param_Cell, Param_String, Param_Cell);
 	ForwardWorks = new GlobalForward("FileStream_OnWorksChanged", ET_Ignore, Param_Cell);
 	ForwardVision = new GlobalForward("FileStream_OnVision", ET_Ignore, Param_Cell, Param_CellByRef);

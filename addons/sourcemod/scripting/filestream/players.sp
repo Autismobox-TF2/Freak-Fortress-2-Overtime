@@ -24,15 +24,19 @@ static int Fails[LINKS], Got[LINKS];
 static float PauseUntil[LINKS], StillSince[LINKS];
 static int Refusals;
 
-// The marker is a small file that only this player has. When it's still there, so are the other files
+// The markers are small files that only this player has, one in every folder. When all are still there, so are the other files
+static const char MarkerFolders[][] = {"materials", "models", "sound"};
 static char Marker[LINKS][64];
+static int MarkerFile[LINKS][sizeof(MarkerFolders)];	// Place in the list of files + 1
 static float MarkerUntil[LINKS];
-static bool MarkerSent[LINKS], Uploads[LINKS];
+static int MarkerSent[LINKS];				// How many
+static bool Uploads[LINKS];
 static ArrayList Pending;			// What still has to be written to the database: account, file
 
 void Players_PluginStart()
 {
 	Pending = new ArrayList(2);
+	RegServerCmd("filestream_forget", Players_Forget, "<name or #userid>: send a player all files again");
 	CreateTimer(5.0, Players_Save, _, TIMER_REPEAT);
 	CreateTimer(0.25, Players_Quarter, _, TIMER_REPEAT);
 	for(int client = 1; client <= MaxClients; client++)
@@ -98,7 +102,7 @@ void Players_PutInServer(int link)
 		Filter[link] = Filter_All;
 		Marker[link][0] = 0;
 		MarkerUntil[link] = 0.0;
-		MarkerSent[link] = false;
+		MarkerSent[link] = 0;
 		Uploads[link] = true;
 		Got[link] = 0;
 		for(int i; i < WORDS; i++)
@@ -195,7 +199,7 @@ static void Loaded(Database db, DBResultSet results, const char[] error, int use
 	{
 		results.FetchString(0, Marker[client], sizeof(Marker[]));
 		Uploads[client] = view_as<bool>(results.FetchInt(1));
-		MarkerSent[client] = true;
+		MarkerSent[client] = sizeof(MarkerFolders);
 		char query[256];
 		FormatEx(query, sizeof(query), "SELECT path FROM has JOIN file ON file.id = has.file WHERE account = %d", GetSteamAccountID(client, false));
 		Db.Query(LoadedFiles, query, user);
@@ -239,8 +243,13 @@ static bool AskMarker(int client)
 		return false;
 
 	MarkerDelete(client);
-	if(!Sender_Request(client, Marker[client]))
-		return false;
+	char path[PLATFORM_MAX_PATH];
+	for(int i; i < sizeof(MarkerFolders); i++)
+	{
+		FormatEx(path, sizeof(path), "%s/%s", MarkerFolders[i], Marker[client]);
+		if(!Sender_Request(client, path))
+			return false;
+	}
 
 	MarkerUntil[client] = GetEngineTime() + MARKER_WAIT;
 	return true;
@@ -249,18 +258,76 @@ static bool AskMarker(int client)
 static void MarkerDelete(int client)
 {
 	char path[PLATFORM_MAX_PATH];
-	FormatEx(path, sizeof(path), "download/%s", Marker[client]);
-	if(FileExists(path))
-		DeleteFile(path);
-	if(FileExists(Marker[client]))
-		DeleteFile(Marker[client]);
+	for(int i; i < sizeof(MarkerFolders); i++)
+	{
+		FormatEx(path, sizeof(path), "download/%s/%s", MarkerFolders[i], Marker[client]);
+		if(FileExists(path))
+			DeleteFile(path);
+		if(FileExists(path[9]))
+			DeleteFile(path[9]);
+	}
 }
 
 static bool MarkerThere(int client)
 {
 	char path[PLATFORM_MAX_PATH];
-	FormatEx(path, sizeof(path), "download/%s", Marker[client]);
-	return FileExists(path) || FileExists(Marker[client]);
+	for(int i; i < sizeof(MarkerFolders); i++)
+	{
+		FormatEx(path, sizeof(path), "download/%s/%s", MarkerFolders[i], Marker[client]);
+		if(!FileExists(path) && !FileExists(path[9]))
+			return false;
+	}
+	return true;
+}
+
+static void Forget(int client)
+{
+	for(int i; i < WORDS; i++)
+	{
+		Has[client][i] = 0;
+	}
+	for(int set; set < MAX_SETS; set++)
+	{
+		DoneVersion[client][set] = 0;
+	}
+	MarkerSent[client] = 0;
+	Marker[client][0] = 0;
+	Dirty[client] = true;
+
+	int account = GetSteamAccountID(client, false);
+	for(int i = Pending.Length - 1; i >= 0; i--)
+	{
+		if(Pending.Get(i, 0) == account)
+			Pending.Erase(i);
+	}
+
+	char query[128];
+	FormatEx(query, sizeof(query), "DELETE FROM has WHERE account = %d", account);
+	Db.Query(Database_Ignore, query);
+	FormatEx(query, sizeof(query), "DELETE FROM player WHERE account = %d", account);
+	Db.Query(Database_Ignore, query);
+	ModelsChanged();
+}
+
+static Action Players_Forget(int args)
+{
+	char arg[64];
+	GetCmdArgString(arg, sizeof(arg));
+	int client = args ? FindTarget(0, arg, true, false) : -1;
+	if(client < 1)
+	{
+		PrintToServer("[File Stream] filestream_forget <name or #userid>");
+	}
+	else if(!Db)
+	{
+		PrintToServer("[File Stream] There's no database");
+	}
+	else
+	{
+		Forget(client);
+		PrintToServer("[File Stream] %N gets all files again", client);
+	}
+	return Plugin_Handled;
 }
 
 static void MarkerDone(int client, bool there)
@@ -276,15 +343,7 @@ static void MarkerDone(int client, bool there)
 		if(!there)
 		{
 			Log(1, "%N doesn't have the files of the last visit any more", client);
-			for(int i; i < WORDS; i++)
-			{
-				Has[client][i] = 0;
-			}
-			MarkerSent[client] = false;
-			FormatEx(query, sizeof(query), "DELETE FROM has WHERE account = %d", account);
-			Db.Query(Database_Ignore, query);
-			FormatEx(query, sizeof(query), "DELETE FROM player WHERE account = %d", account);
-			Db.Query(Database_Ignore, query);
+			Forget(client);
 		}
 		ModelsChanged();
 		return;
@@ -446,10 +505,13 @@ void Players_Got(int link, int file, float time, int sent, int restarts)
 	Log(2, "%s got %s: %d KB, sent as %d KB in %.2f s = %.0f KB/s, ping %.0f ms, restarts %d, level %d", name, path, FileBytes[file] / 1024, sent / 1024, time,
 		sent / 1024.0 / time, client ? GetClientLatency(link, NetFlow_Outgoing) * 1000.0 : 0.0, restarts, FileLevel[link]);
 
-	if(!StrContains(path, CACHE))
+	if(client && Marker[link][0] && StrContains(path, Marker[link]) != -1)
 	{
-		MarkerSent[link] = Dirty[link] = true;
-		CreateTimer(0.5, Players_AskAgain, GetClientUserId(link), TIMER_FLAG_NO_MAPCHANGE);
+		Dirty[link] = true;
+		if(++MarkerSent[link] < sizeof(MarkerFolders))
+			SendMarker(link);
+		else
+			CreateTimer(0.5, Players_AskAgain, GetClientUserId(link), TIMER_FLAG_NO_MAPCHANGE);
 		return;
 	}
 
@@ -575,22 +637,29 @@ void Players_Stopped(int link, int file, const char[] reason, bool ended = true)
 // After everything else, so it proves that the rest is there
 static void SendMarker(int client)
 {
-	if(client > MAXPLAYERS || !Db || MarkerSent[client] || !Got[client] || MarkerUntil[client] > 0.0 || !GetSteamAccountID(client, false))
+	if(client > MAXPLAYERS || !Db || MarkerSent[client] >= sizeof(MarkerFolders) || !Got[client] || MarkerUntil[client] > 0.0 || !GetSteamAccountID(client, false))
 		return;
 
 	if(!Marker[client][0])
-		FormatEx(Marker[client], sizeof(Marker[]), "%s/m%08x%08x.txt", CACHE, GetURandomInt(), GetURandomInt());
+		FormatEx(Marker[client], sizeof(Marker[]), "m%08x%08x.txt", GetURandomInt(), GetURandomInt());
 
-	File file = OpenFile(Marker[client], "wb");
+	int folder = MarkerSent[client];
+	if(!DirExists(MarkerFolders[folder]))
+		CreateDirectory(MarkerFolders[folder], 509);
+
+	char path[PLATFORM_MAX_PATH];
+	FormatEx(path, sizeof(path), "%s/%s", MarkerFolders[folder], Marker[client]);
+	File file = OpenFile(path, "wb");
 	if(!file)
 		return;
 
 	file.WriteLine("This file tells a server that you still have the files it sent you.");
 	delete file;
-	int id = Files_Register(Marker[client]);
+	int id = Files_Replace(MarkerFile[client][folder] - 1, path);
 	if(id == -1)
 		return;
 
+	MarkerFile[client][folder] = id + 1;
 	NextFile[client] = id;
 	NextLevel[client] = FileStream_Soon;	// Files for later can be turned off, but not this one
 	Dirty[client] = false;
