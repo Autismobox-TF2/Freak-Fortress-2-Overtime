@@ -780,6 +780,14 @@ static float Work(int link)
 		return 0.0;
 	}
 
+	// Without files for later, what is on its way still has to arrive. This counts every tick, because a player
+	// with few frames per second gets fewer bursts, and those have to be bigger
+	float cap = Players_Urgent(link) || CvarLater.FloatValue < 1.0 ? CvarRate.FloatValue : CvarLater.FloatValue;
+	cap *= 1024.0 * L[link].Share;
+	L[link].Budget += cap * GetTickInterval();
+	if(L[link].Budget > cap / 20.0)
+		L[link].Budget = cap / 20.0;
+
 	// One burst for every packet of the player, so two bursts seldom arrive between two of those
 	if(L[link].Credit > 0)
 	{
@@ -793,13 +801,6 @@ static float Work(int link)
 	{
 		return 0.0;
 	}
-
-	// Without files for later, what is on its way still has to arrive
-	float cap = Players_Urgent(link) || CvarLater.FloatValue < 1.0 ? CvarRate.FloatValue : CvarLater.FloatValue;
-	cap *= 1024.0 * L[link].Share;
-	L[link].Budget += cap * GetTickInterval();
-	if(L[link].Budget > cap / 20.0)
-		L[link].Budget = cap / 20.0;
 
 	Set(chan, NET_ROUTABLE, 1380);
 	int packets = CvarPackets.IntValue;
