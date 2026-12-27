@@ -499,7 +499,6 @@ static void CountAnswers()
 			continue;
 		}
 
-		// Without a team there may be no attributes yet
 		if(PlaysSince[client] && GetClientTeam(client) > 0)
 		{
 			float now = GetGameTime();
@@ -771,8 +770,8 @@ static Action StandIns_Player(int entity, int client)
 		DontPreloadAny();
 	}
 
-	// An update for this player is being made
-	if(entity == client && Late[client] && Updates[client] < VISION_UPDATES)
+	// An update for this player is being made. Without a team there may be no attributes yet
+	if(entity == client && Late[client] && Updates[client] < VISION_UPDATES && GetClientTeam(client) > 0)
 	{
 		int arrived, last;
 		Updates[client]++;
