@@ -101,7 +101,13 @@ void ConVar_ConfigsExecuted()
 		GenerateConfig();
 	
 	if(Enabled)
+	{
 		ConVar_Enable();
+	}
+	else
+	{
+		ConVar_Disable();
+	}
 }
 
 static void GenerateConfig()
