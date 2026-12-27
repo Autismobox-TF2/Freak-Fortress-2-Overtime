@@ -17,7 +17,7 @@ enum struct WeaponData
 	bool Preserve;
 	bool Override;
 	TFClassType ForceClass;
-	char AttributeString[256];
+	char AttributeString[512];
 	char Clip[64];
 	char Ammo[64];
 	char MaxAmmo[64];
@@ -247,8 +247,8 @@ stock int TF2Items_CreateFromStruct(int client, WeaponData data, ArrayList cfgs 
 		}
 	}
 	
-	static char buffers[40][16];
-	int count = ExplodeString(data.AttributeString[0], " ; ", buffers, sizeof(buffers), sizeof(buffers));
+	static char buffers[80][64];
+	int count = ExplodeString(data.AttributeString, ";", buffers, sizeof(buffers), sizeof(buffers[]));
 	
 	if(count % 2)
 		count--;
@@ -292,7 +292,7 @@ stock int TF2Items_CreateFromStruct(int client, WeaponData data, ArrayList cfgs 
 		TF2Items_SetLevel(item, data.Level);
 		TF2Items_SetQuality(item, data.Quality);
 		TF2Items_SetNumAttributes(item, count/2 > 14 ? 15 : count/2);
-		for(int a; attribs < count && a < 16; attribs += 2)
+		for(int a; attribs < count && a < 15; attribs += 2)	// The rest is set below
 		{
 			int attrib = StringToInt(buffers[attribs]);
 			if(attrib)
