@@ -632,6 +632,20 @@ public Plugin myinfo =
 	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
 };
 
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+	#if defined _tf2items_included
+	MarkNativeAsOptional("TF2Items_CreateItem");
+	MarkNativeAsOptional("TF2Items_SetClassname");
+	MarkNativeAsOptional("TF2Items_SetItemIndex");
+	MarkNativeAsOptional("TF2Items_SetLevel");
+	MarkNativeAsOptional("TF2Items_SetQuality");
+	MarkNativeAsOptional("TF2Items_SetNumAttributes");
+	MarkNativeAsOptional("TF2Items_GiveNamedItem");
+	#endif
+	return APLRes_Success;
+}
+
 public void OnPluginStart()
 {
 	SyncText = CreateHudSynchronizer();
