@@ -141,7 +141,7 @@ def heal_over_lives(b):
 # ---- File Network, with cc_files.smx in its place
 def filenet_command_twice(b):
     for _ in range(2): x(7,'changelevel arena_lumberyard')
-    print('   ff2_filenetwork after two map changes answers',x(1,'ff2_filenetwork').count('Listing'),'times')
+    print('   ff2_filenetwork after two map changes answers',(time.sleep(6),x(3,'ff2_filenetwork'))[1].count('Listing'),'times')
 def filenet(files,fail,t):
     s=open('cfg/cc_second.cfg').read().rstrip(); open('cc_net.cfg','w').write(s[:s.rindex('}')]+'"filenetwork"\n{\n'+''.join(f'"{i+1}" "{f}"\n' for i,f in enumerate(files))+'}\n}\n')
     put('cc_net.cfg','configs/freak_fortress_2/cc_second.cfg'); put('smx/cc_files.smx','plugins/cc_files.smx'); x(2,'sm plugins load cc_files',f'cc_files_fail {fail}'); x(6,'changelevel arena_lumberyard'); time.sleep(4); test(t,'tf_bot_quota 0','bot -team red -class scout',also='Listing|bot_')
