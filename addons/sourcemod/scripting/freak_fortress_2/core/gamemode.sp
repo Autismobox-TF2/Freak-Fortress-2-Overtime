@@ -1321,7 +1321,7 @@ void Gamemode_PlayerRunCmd(int client, int buttons)
 
 void Gamemode_ConditionAdded(int client, TFCond cond)
 {
-	if(cond == TFCond_Disguised && Cvar[DisguiseModels].BoolValue)
+	if(cond == TFCond_Disguised && Stream_DisguiseModels())
 		TriggerTimer(CreateTimer(0.1, Gamemode_DisguiseTimer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE | TIMER_REPEAT));
 }
 

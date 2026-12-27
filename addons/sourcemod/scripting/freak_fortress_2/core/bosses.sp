@@ -579,6 +579,18 @@ static bool LoadCharacterDirectory(const char[] basepath, const char[] matching,
 	return loaded;
 }
 
+static void AddDownload(const char[] character, const char[] file)
+{
+	if(!Stream_AddFile(character, file))
+		AddToStringTable(DownloadTable, file);
+}
+
+static void AddNetDownload(const char[] character, const char[] file)
+{
+	if(!Stream_AddFile(character, file))
+		FileNet_AddFileToDownloads(file);
+}
+
 static bool LoadCharacter(const char[] character, int charset, const char[] map, bool precached, ArrayList vscripts)
 {
 	char buffer[PLATFORM_MAX_PATH];
@@ -1176,7 +1188,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 								{
 									if(!check || FileExists(key, true))
 									{
-										AddToStringTable(DownloadTable, key);
+										AddDownload(character, key);
 									}
 									else
 									{
@@ -1194,7 +1206,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 												FormatEx(buffer, sizeof(buffer), "%s.%s", key, MatExts[b]);
 												if(!check || FileExists(buffer, true))
 												{
-													AddToStringTable(DownloadTable, buffer);
+													AddDownload(character, buffer);
 												}
 												else
 												{
@@ -1212,7 +1224,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 												bool phy = b == sizeof(MdlExts)-1;
 												if((!phy && !check) || FileExists(buffer, true))
 												{
-													AddToStringTable(DownloadTable, buffer);
+													AddDownload(character, buffer);
 												}
 												else if(!phy)
 												{
@@ -1225,7 +1237,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 										{
 											if(!check || FileExists(key, true))
 											{
-												AddToStringTable(DownloadTable, key);
+												AddDownload(character, key);
 											}
 											else
 											{
@@ -1237,7 +1249,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 									{
 										if(!check || FileExists(val.data, true))
 										{
-											AddToStringTable(DownloadTable, val.data);
+											AddDownload(character, val.data);
 										}
 										else
 										{
@@ -1280,7 +1292,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 										bool phy = b == sizeof(MdlExts)-1;
 										if((!phy && !check) || FileExists(buffer, true))
 										{
-											AddToStringTable(DownloadTable, buffer);
+											AddDownload(character, buffer);
 										}
 										else if(!phy)
 										{
@@ -1300,7 +1312,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 											bool phy = b == sizeof(MdlExts)-1;
 											if((!phy && !check) || FileExists(buffer, true))
 											{
-												AddToStringTable(DownloadTable, buffer);
+												AddDownload(character, buffer);
 											}
 											else if(!phy)
 											{
@@ -1318,7 +1330,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 											bool phy = b == sizeof(MdlExts)-1;
 											if((!phy && !check) || FileExists(buffer, true))
 											{
-												AddToStringTable(DownloadTable, buffer);
+												AddDownload(character, buffer);
 											}
 											else if(!phy)
 											{
@@ -1361,7 +1373,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 										FormatEx(buffer, sizeof(buffer), "%s.%s", key, MatExts[b]);
 										if(!check || FileExists(buffer, true))
 										{
-											AddToStringTable(DownloadTable, buffer);
+											AddDownload(character, buffer);
 										}
 										else
 										{
@@ -1378,7 +1390,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 											FormatEx(buffer, sizeof(buffer), "%s.%s", key, MatExts[b]);
 											if(!check || FileExists(buffer, true))
 											{
-												AddToStringTable(DownloadTable, buffer);
+												AddDownload(character, buffer);
 											}
 											else
 											{
@@ -1393,7 +1405,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 											FormatEx(buffer, sizeof(buffer), "%s.%s", val.data, MatExts[b]);
 											if(!check || FileExists(buffer, true))
 											{
-												AddToStringTable(DownloadTable, buffer);
+												AddDownload(character, buffer);
 											}
 											else
 											{
@@ -1432,7 +1444,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 								{
 									if(!check || FileExists(key, true))
 									{
-										FileNet_AddFileToDownloads(key);
+										AddNetDownload(character, key);
 									}
 									else
 									{
@@ -1450,7 +1462,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 												FormatEx(buffer, sizeof(buffer), "%s.%s", key, MatExts[b]);
 												if(!check || FileExists(buffer, true))
 												{
-													FileNet_AddFileToDownloads(buffer);
+													AddNetDownload(character, buffer);
 												}
 												else
 												{
@@ -1466,7 +1478,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 												FormatEx(buffer, sizeof(buffer), "%s.%s", key, MdlExts[b]);
 												if(!check || FileExists(buffer, true))
 												{
-													FileNet_AddFileToDownloads(buffer);
+													AddNetDownload(character, buffer);
 												}
 												else if(b != sizeof(MdlExts)-1)
 												{
@@ -1479,7 +1491,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 										{
 											if(!check || FileExists(key, true))
 											{
-												FileNet_AddFileToDownloads(key);
+												AddNetDownload(character, key);
 											}
 											else
 											{
@@ -1491,7 +1503,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 									{
 										if(!check || FileExists(val.data, true))
 										{
-											FileNet_AddFileToDownloads(val.data);
+											AddNetDownload(character, val.data);
 										}
 										else
 										{
@@ -1800,11 +1812,13 @@ void Bosses_CreateFromConfig(int client, ConfigMap cfg, int team, int lead = 0, 
 		VScript_BossRemoved(client);
 		DeleteCfg(Client(client).Cfg);
 		Client(client).Cfg = null;
+		Stream_Changed();
 	}
 	
 	EnableSubplugins();
 	
 	Client(client).Cfg = cloneCfg;
+	Stream_Changed();
 	
 	if(GetClientTeam(client) != team)
 		SDKCall_ChangeClientTeam(client, team);
@@ -2196,6 +2210,7 @@ void Bosses_ClientDisconnect(int client)
 		VScript_BossRemoved(client);
 		DeleteCfg(Client(client).Cfg);
 		Client(client).Cfg = null;
+		Stream_Changed();
 		
 		if(!Enabled)
 		{
@@ -2227,6 +2242,7 @@ void Bosses_Remove(int client)
 		
 		DeleteCfg(Client(client).Cfg);
 		Client(client).Cfg = null;
+		Stream_Changed();
 		
 		SetEntProp(client, Prop_Send, "m_bForcedSkin", false);
 		SetEntProp(client, Prop_Send, "m_nForcedSkin", 0);

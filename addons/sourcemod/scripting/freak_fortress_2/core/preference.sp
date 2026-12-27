@@ -252,6 +252,69 @@ bool Preference_ValidBossSelection(int client, int team = -1)
 	return (!foundBoss || !multiLoaded);
 }
 
+// The bosses that a client can become, with the white- or blacklist
+static ArrayList GetChoices(int client, int team, bool raid)
+{
+	int flags = raid ? (PREF_ENABLED|PREF_PLAYING|PREF_RAID) : (PREF_ENABLED|PREF_PLAYING);
+
+	ArrayList list = new ArrayList();
+	int length = Bosses_GetConfigLength();
+	for(int i; i < length; i++)
+	{
+		if(Preference_CanAccessBoss(client, i, flags, team))
+			list.Push(i);
+	}
+
+	int count = Cvar[PrefBlacklist].IntValue;
+	if(list.Length && BossListing[client] && count != 0)
+	{
+		ArrayList list2 = count > 0 ? list.Clone() : new ArrayList();
+		
+		bool found;
+		int length2 = BossListing[client].Length;
+		for(int i; i < length2; i++)
+		{
+			int special = BossListing[client].Get(i);
+			int index = count > 0 ? list2.FindValue(special) : list.FindValue(special);
+			if(index != -1)
+			{
+				if(count > 0)
+				{
+					list2.Erase(index);
+				}
+				else
+				{
+					list2.Push(special);
+				}
+				
+				found = true;
+			}
+		}
+		
+		if(found)
+		{
+			delete list;
+			list = list2;
+		}
+		else
+		{
+			delete list2;
+		}
+	}
+	return list;
+}
+
+// What Preference_PickBoss would choose from now
+ArrayList Preference_GetLikelyBosses(int client)
+{
+	if(BossOverride == -1 && !PartyLeader[client])
+		return GetChoices(client, -1, false);
+
+	ArrayList list = new ArrayList();
+	list.Push(BossOverride == -1 ? PartyMainBoss[PartyLeader[client]] : BossOverride);
+	return list;
+}
+
 int Preference_PickBoss(int client, int team = -1, bool raid = false)
 {
 	int special = BossOverride;
@@ -285,58 +348,12 @@ int Preference_PickBoss(int client, int team = -1, bool raid = false)
 		}
 		else
 		{
-			int flags = raid ? (PREF_ENABLED|PREF_PLAYING|PREF_RAID) : (PREF_ENABLED|PREF_PLAYING);
-
-			ArrayList list = new ArrayList();
-			int length = Bosses_GetConfigLength();
-			for(int i; i < length; i++)
-			{
-				if(Preference_CanAccessBoss(client, i, flags, team))
-					list.Push(i);
-			}
-			
+			ArrayList list = GetChoices(client, team, raid);
+			int length = list.Length;
 			char buffer[64];
-			length = list.Length;
 			if(length)
 			{
-				int count = Cvar[PrefBlacklist].IntValue;
-				if(BossListing[client] && count != 0)
-				{
-					ArrayList list2 = count > 0 ? list.Clone() : new ArrayList();
-					
-					bool found;
-					int length2 = BossListing[client].Length;
-					for(int i; i < length2; i++)
-					{
-						special = BossListing[client].Get(i);
-						int index = count > 0 ? list2.FindValue(special) : list.FindValue(special);
-						if(index != -1)
-						{
-							if(count > 0)
-							{
-								list2.Erase(index);
-							}
-							else
-							{
-								list2.Push(special);
-							}
-							
-							found = true;
-						}
-					}
-					
-					if(found)
-					{
-						delete list;
-						list = list2;
-						length = list2.Length;
-					}
-					else
-					{
-						delete list2;
-					}
-				}
-				
+				int count;
 				if(length > 1 && Client(client).GetLastPlayed(buffer, sizeof(buffer)))
 				{
 					count = list.FindValue(Bosses_GetByName(buffer, true, _, _, "filename"));

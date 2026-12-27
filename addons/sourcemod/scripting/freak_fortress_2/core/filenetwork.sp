@@ -118,6 +118,9 @@ void FileNet_AddFileToDownloads(const char[] raw)
 
 public bool FileNet_HasFile(int client, int progress)
 {
+	if(progress < 0)
+		return Stream_HasFile(client, progress);
+
 	#if defined _filenetwork_included
 	return FileProgress[client] >= progress;
 	#else
@@ -127,6 +130,9 @@ public bool FileNet_HasFile(int client, int progress)
 
 public int FileNet_FileProgress(const char[] raw)
 {
+	if(Stream_Loaded())
+		return Stream_GetFile(raw);
+
 	#if defined _filenetwork_included
 	char file[PLATFORM_MAX_PATH];
 	strcopy(file, sizeof(file), raw);
@@ -140,6 +146,17 @@ public int FileNet_FileProgress(const char[] raw)
 
 public int FileNet_SoundProgress(const char[] sound)
 {
+	if(Stream_Loaded())
+	{
+		int start;
+		while(sound[start] && FindCharInString("*#@><^)}!?", sound[start]) != -1)
+			start++;
+
+		char path[PLATFORM_MAX_PATH];
+		FormatEx(path, sizeof(path), "sound/%s", sound[start]);
+		return Stream_GetFile(path);
+	}
+
 	#if defined _filenetwork_included
 	char file[PLATFORM_MAX_PATH];
 	FormatEx(file, sizeof(file), "sound/%s", sound);

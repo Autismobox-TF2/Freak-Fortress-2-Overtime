@@ -85,7 +85,8 @@ void StandIns_PluginStart()
 
 static void Reset()
 {
-	bool holiday = TF2_IsHolidayActive(TFHoliday_HalloweenOrFullMoon);
+	// While the server starts there's no game yet to ask. The map start comes here again
+	bool holiday = FindEntityByClassname(-1, "tf_gamerules") != -1 && TF2_IsHolidayActive(TFHoliday_HalloweenOrFullMoon);
 	#if defined LAB
 	if(LabHoliday != -1)
 		holiday = view_as<bool>(LabHoliday);
