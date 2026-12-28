@@ -625,7 +625,7 @@ Handle FriendlyTimer;
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Control Abilities",
+	name		=	"Freak Fortress 2: Overtime - Control Abilities",
 	author		=	"Autismobox",
 	description	=	"Parts that take control away from players",
 	version		=	PLUGIN_VERSION,
@@ -685,15 +685,7 @@ public void OnPluginStart()
 
 void FF2R_PluginLoaded()
 {
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		if(IsClientInGame(client))
-		{
-			BossData cfg = FF2R_GetBossData(client);
-			if(cfg)
-				FF2R_OnBossCreated(client, cfg, false);
-		}
-	}
+	Subplugin_CreateBosses();
 }
 
 public void OnPluginEnd()

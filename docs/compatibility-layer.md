@@ -1,10 +1,10 @@
 # Compatibility layer for old FF2 plugins
 
-Freak Fortress 2 Rewrite (FF2R) can load boss configs and ability plugins ("subplugins") written for older FF2 versions. This document says what that layer does and where it differs from the old behavior. Its known bugs are listed in [porting-todo.md](porting-todo.md#known-bugs-in-the-compatibility-layer).
+Freak Fortress 2: Overtime (FF2OT) can load boss configs and ability plugins ("subplugins") written for older FF2 versions. This document says what that layer does and where it differs from the old behavior. Its known bugs are listed in [porting-todo.md](porting-todo.md#known-bugs-in-the-compatibility-layer).
 
 How this was checked: by reading this repository at `f60b75d` against [Batfoxkid/FreakFortressBat](https://github.com/Batfoxkid/FreakFortressBat) `4090e7e` ("Bat"), [50DKP/FF2-Official](https://github.com/50DKP/FF2-Official) `131a2d5` ("50DKP") and [Steell/Freak-Fortress-2](https://github.com/Steell/Freak-Fortress-2) `9623ab6` ("Steell"). Except where the to-do list says otherwise, it has not been confirmed on a live server.
 
-**We are not expanding this layer.** Every old boss gets rewritten for FF2R's own API, `ff2r.inc`, even if it already runs through the layer. Functionality that old bosses need and FF2R lacks is added to FF2R itself. Use this document to understand an original boss while porting it.
+**We are not expanding this layer.** Every old boss gets rewritten for FF2OT's own API, `ff2r.inc`, even if it already runs through the layer. Functionality that old bosses need and FF2OT lacks is added to FF2OT itself. Use this document to understand an original boss while porting it.
 
 ## Where the code is
 
@@ -49,9 +49,9 @@ A config without `"fversion" "2"` is treated as a v1 boss. The server's `ff2_bos
 
 - **Two abilities with the same name:** sections are keyed by ability name, so only one of them survives. Give them different names if the plugin matches by prefix, which most default abilities do (`rage_new_weapon` and `rage_new_weapon_2`).
 - **Order:** abilities and weapons run in hash map order, not in the order `ability1`, `ability2`. Do not rely on order.
-- **Weapon attributes:** unless `"override"` is set, FF2R adds attributes `2 ; 3.1`, and `275 ; 1` for ordinary weapons. Check a weapon's damage after porting.
+- **Weapon attributes:** unless `"override"` is set, FF2OT adds attributes `2 ; 3.1`, and `275 ; 1` for ordinary weapons. Check a weapon's damage after porting.
 - **Models:** only `.mdl`, `.dx90.vtx`, `.vvd` and `.phy` are sent to players. Old `.dx80.vtx` and `.sw.vtx` files are not sent, unless the config lists them by full name under `"download"`.
-- **Boss keys that Bat reads and FF2R does not:** `nofirst`, `noversus`, `theme`, `donator`, `pointtype`, `countdowntime`, `countdownhealth`, `countdownalive`, `countdownovertime`, `rocketjump`, `miniontimer`, `blockcap`, `icon`. They are ignored without a warning. Bat also reads `healing_over` and `healing_lives`, but never uses them.
+- **Boss keys that Bat reads and FF2OT does not:** `nofirst`, `noversus`, `theme`, `donator`, `pointtype`, `countdowntime`, `countdownhealth`, `countdownalive`, `countdownovertime`, `rocketjump`, `miniontimer`, `blockcap`, `icon`. They are ignored without a warning. Bat also reads `healing_over` and `healing_lives`, but never uses them.
 
 ## Abilities that moved
 
@@ -105,7 +105,7 @@ Compiling an unported plugin from source, for example to see how the original be
 
 Some natives also have bugs, which are in the [to-do list](porting-todo.md#known-bugs-in-the-compatibility-layer).
 
-| Native | What happens in FF2R |
+| Native | What happens in FF2OT |
 | --- | --- |
 | `FF2_SelectBoss` | Stub, always returns false |
 | `FF2_SetClientShield` | Stub, does nothing |
@@ -129,15 +129,15 @@ A plugin that needs one of these will not load, unless it marks the native as op
 These fire: `FF2_PreAbility`, `FF2_OnAbility`, `FF2_OnMusic`, `FF2_OnMusic2`, `FF2_OnMusicEx`, `FF2_OnMusicPerBoss`, `FF2_OnTriggerHurt`, `FF2_OnSpecialSelected`, `FF2_OnAddQueuePoints`, `FF2_OnLoadCharacterSet`, `FF2_OnLoseLife`, `FF2_OnAlivePlayersChanged`, `FF2_OnBackStabbed`.
 
 - `FF2_OnAbility` passes four values: boss, plugin, ability, status. That matches Bat's code. The 50DKP 2.0 version passes slot and status, so a plugin written for it reads the status as the slot.
-- `FF2_OnDifficulty` (Bat) never fires. The FF2R equivalent is `FF2R_OnBossModifier`.
+- `FF2_OnDifficulty` (Bat) never fires. The FF2OT equivalent is `FF2R_OnBossModifier`.
 - `VSH_OnDoJump`, `VSH_OnDoRage` and `VSH_OnDoWeighdown` never fire.
 - 50DKP 2.0's `FF2_OnRage`, `FF2_OnSuperJump`, `FF2_OnWeighdown`, `FF2_OnBossSelected` and `FF2_OnParseUnknownVariable` never fire.
 
 ### Old ability plugins
 
-FF2R does not include `default_abilities`, `ffbat_defaults`, `ff2_dynamic_defaults` or `ff2_1st_set_abilities`. A config that names one of them needs that plugin installed, or its abilities converted. FF2R's own abilities use named arguments, not `arg1`, so changing only `plugin_name` is not enough.
+FF2OT does not include `default_abilities`, `ffbat_defaults`, `ff2_dynamic_defaults` or `ff2_1st_set_abilities`. A config that names one of them needs that plugin installed, or its abilities converted. FF2OT's own abilities use named arguments, not `arg1`, so changing only `plugin_name` is not enough.
 
-| Old ability | FF2R ability in `ff2r_default_abilities` |
+| Old ability | FF2OT ability in `ff2r_default_abilities` |
 | --- | --- |
 | `rage_stun`, `rage_stunsg`, `rage_uber`, `rage_new_weapon`, `rage_overlay`, `rage_cloneattack`, `rage_tradespam`, `rage_instant_teleport`, `rage_explosive_dance`, `rage_matrix_attack` | Same name |
 | `special_democharge`, `special_noanims`, `special_dropprop`, `special_dissolve`, `special_cbs_multimelee`, `spawn_many_objects_on_kill`, `spawn_many_objects_on_death` | Same name |
@@ -146,4 +146,4 @@ FF2R does not include `default_abilities`, `ffbat_defaults`, `ff2_dynamic_defaul
 | `model_projectile_replace` | `special_projectile_model` |
 | `rage_cbs_bowrage` | No ability with this name. Try `rage_new_weapon`. |
 
-The arguments of each FF2R ability are documented in the comment at the top of its `.sp` file.
+The arguments of each FF2OT ability are documented in the comment at the top of its `.sp` file.

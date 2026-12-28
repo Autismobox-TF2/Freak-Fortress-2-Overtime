@@ -1,6 +1,6 @@
 # Contributing to the engine
 
-This repository is a fork of [Batfoxkid/Freak-Fortress-2-Rewrite](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite). It holds the core plugin and its bundled ability plugins. Ported bosses live in a separate archive repository.
+This repository is Freak Fortress 2: Overtime, a fork of [Batfoxkid/Freak-Fortress-2-Rewrite](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite). It holds the core plugin and its bundled ability plugins. Ported bosses live in a separate archive repository.
 
 ## A fork of its own
 
@@ -41,12 +41,12 @@ Make pull requests as small as possible, and make them often.
 
 ### Links to bosses
 
-When an issue or pull request names a boss that doesn't come with FF2 Rewrite, link the name to the forum thread of that boss the first time you name it, for example `[Bowser Jr.](https://forums.alliedmods.net/showthread.php?t=283948)`. Then everyone can see who the boss is and download it.
+When an issue or pull request names a boss that doesn't come with Freak Fortress 2: Overtime, link the name to the forum thread of that boss the first time you name it, for example `[Bowser Jr.](https://forums.alliedmods.net/showthread.php?t=283948)`. Then everyone can see who the boss is and download it.
 
 - **Link the version you mean.** Some bosses have several versions with different abilities.
 - **No thread?** Link another public page where the boss can be found, such as its GitHub repository. If there is none, say so.
 - **Never link a private repository**, because most readers can't open it.
-- **Bosses that come with FF2 Rewrite** need no link. They are in `addons/sourcemod/configs/freak_fortress_2/`.
+- **Bosses that come with Freak Fortress 2: Overtime** need no link. They are in `addons/sourcemod/configs/freak_fortress_2/`.
 
 ### Proof
 
@@ -69,9 +69,12 @@ Someone other than the author reviews the code of every pull request before it i
 - **Judge the code**, not only the text of the pull request. Read the whole change against its base branch, and look up how the code it calls really works.
 - **Look for** faults players would notice, things that stay behind after a boss, a round or a map ends, old bosses that would change, and guides that don't match the code.
 - **Leave one comment with the result.** It says **Approved**, **Changes requested** or **Not needed**, and names the commit that was reviewed. An agent's comment starts with the 🤖 line from "Working with agents".
-- **When changes are needed**, say for each fault in which file it is, what goes wrong and how to fix it. Keep remarks that don't block the pull request apart from the faults.
+- **When changes are needed**, say for each fault in which file it is, what goes wrong and how to fix it.
 - **It is only "Not needed" when the problem can never happen.** Say why it can't, and advise to close the pull request and its issue.
 - **Say what you only suspect.** If the code can't show whether something goes wrong, ask for a test.
+- **Name every text for players that an agent wrote or changed**, or say that there is none. See "Texts that players read".
+- **Every comment gets solved, however small.** The review says **Changes requested** until they all are. The author solves them without being asked again. When the pull request is already merged, they go in a new one.
+- **An old boss that plays differently is a requested change** when there is a way to keep it as it was, such as a line in its config or a setting that keeps the old way when left out. The owner only chooses when there is no such way, or when the change is something the owner asked for.
 - **Look again after new commits**, and leave a new comment. An approval counts only for the commit it names. The exception is a commit that only merges the base branch in: check that the pull request's own changes stayed the same, and leave the comment as it is.
 - **An agent's approval is not the owner's.** A pull request is merged only when the review says "Approved" and the owner agrees.
 
@@ -83,7 +86,7 @@ Start every issue and pull request title with one tag in brackets, for example `
 | --- | --- |
 | `[Fix]` | Something broken that now works |
 | `[Feature]` | New functionality or a reusable ability part |
-| `[Porting]` | Rewriting an old boss or plugin for FF2R |
+| `[Porting]` | Rewriting an old boss or plugin for FF2OT |
 | `[Compatibility]` | The compatibility layer, or keeping up with game and SourceMod updates |
 | `[Docs]` | Documentation only |
 | `[Extras]` | Anything else, such as tools and workflows |
