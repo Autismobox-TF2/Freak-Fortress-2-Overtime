@@ -1,6 +1,13 @@
-# Ｆｒｅａｋ　Ｆｏｒｔｒｅｓｓ　２：　Ｒｅｗｒｉｔｅ
+# Freak Fortress 2: Overtime
 
-### A base for making custom bosses in Team Fortress 2 and another generation of the Vs. Saxton Hale gamemode.
+A boss fighting gamemode as a plugin for Team Fortress 2.
+
+## Migrating
+
+Don't have Freak Fortress on your server yet? See the [installation](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime#installation)*  instructions.
+Already have FF2Rewrite and want to install FF2: Overtime? Your bosses and (sub)plugins should work in FF2 Overtime. See [Switching from FF2R to FF2OT](docs/switching-from-ff2r-to-overtime.md)  
+Want to use our bosses and abilities in FF2Rrewrite? See [Our bosses and abilities on Batfoxkid's version](docs/bosses-on-the-original.md)
+
 
 ## Installation:
 
@@ -8,16 +15,21 @@
 `New-Server` has everything for a server without Freak Fortress 2  
 `Update-Existing-Server` updates a server that already has it. Your bosses and settings stay
 
-1. Download the zip that fits your server.
-2. Copy everything inside the folder of the zip to your server's `tf` folder.
+1. Download `New-Server-Files` from the [releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime/releases)
+2. Copy the `addons`, `materials`, `models`, `scripts` and `sounds` folders from the ZIP to your server's `tf` folder.
 3. Restart the server.
 
-Coming from Batfoxkid's version? See [Switching from FF2R to FF2OT](docs/switching-from-ff2r-to-overtime.md)  
-Want to keep it? See [Our bosses and abilities on Batfoxkid's version](docs/bosses-on-the-original.md)
+## Updating:
+
+1. Download `Update-Existing-Server` updates a server that already has it. Your bosses and settings stay
+2. Copy the `addons`, `materials`, `models`, `scripts` and `sounds` folders from the ZIP to your server's `tf` folder.
+3. Restart the server.
+
+## Other plugins:
 
 Recommended:
 
-- **[SM-TFEconData](https://github.com/nosoop/SM-TFEconData)**
+- [SM-TFEconData](https://github.com/nosoop/SM-TFEconData)
 - [TF2Attributes](https://github.com/FlaminSarge/tf2attributes)
 - [SMExt-TFEconDynamic](https://github.com/nosoop/SMExt-TFEconDynamic) or [SM-TFCustAttr](https://github.com/nosoop/SM-TFCustAttr)
 - [VScript-Ext](https://github.com/Mikusch/vscript-ext) (VScript Support)
