@@ -64,7 +64,7 @@
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
 	
-	"rage_class"	// Changes the class of players. Keeps their health
+	"rage_class"	// Changes the class of players. Keeps their health. Bosses and minions keep their weapons
 	{
 		"slot"			"0"			// Ability slot
 		"class"			"heavy"		// Class name
@@ -286,6 +286,7 @@
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
 #include "freak_fortress_2/tf2tools.sp"
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/customattrib.sp"
 #include "freak_fortress_2/econdata.sp"
 #include "freak_fortress_2/formula_parser.sp"
@@ -309,6 +310,17 @@ Handle SDKSetSpeed;
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 
+enum struct WeaponChange
+{
+	int Client;
+	int Slot;	// Slot that "rage_disarm" emptied, or -1
+	int Boss;
+	char Ability[64];	// The "rage_give_weapon" that gave a weapon
+}
+
+ArrayList WeaponChanges;	// What abilities did to weapons at WeaponChangesAt
+float WeaponChangesAt;
+
 TFClassType ClassOld[MAXTF2PLAYERS];	// Class to go back to, unknown when it didn't change
 int ClassBy[MAXTF2PLAYERS];
 Handle ClassTimer[MAXTF2PLAYERS];
@@ -320,7 +332,7 @@ Handle DisarmTimer[MAXTF2PLAYERS];
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Weapon Abilities",
+	name		=	"Freak Fortress 2: Overtime - Weapon Abilities",
 	author		=	"Autismobox",
 	description	=	"Parts that change what players hold and can do with it",
 	version		=	PLUGIN_VERSION,
@@ -371,15 +383,7 @@ public void OnPluginStart()
 
 void FF2R_PluginLoaded()
 {
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		if(IsClientInGame(client))
-		{
-			BossData cfg = FF2R_GetBossData(client);
-			if(cfg)
-				FF2R_OnBossCreated(client, cfg, false);
-		}
-	}
+	Subplugin_CreateBosses();
 }
 
 public void OnMapStart()
@@ -806,9 +810,33 @@ void Rage_Class(int client, TFClassType class, ConfigData cfg)
 			
 			TF2_SetPlayerClass(target, class, _, false);
 			if(FF2R_GetBossData(target))
+			{
 				FF2R_UpdateBossAttributes(target);
-			else if(SDKSetSpeed)
-				SDKCall(SDKSetSpeed, target);
+			}
+			else if(FF2R_GetClientMinion(target))
+			{
+				if(SDKSetSpeed)
+					SDKCall(SDKSetSpeed, target);
+			}
+			else
+			{
+				// FF2R takes the model away when a player gets their weapons
+				char model[PLATFORM_MAX_PATH];
+				GetEntPropString(target, Prop_Send, "m_iszCustomModel", model, sizeof(model));
+				bool animations = view_as<bool>(GetEntProp(target, Prop_Send, "m_bUseClassAnimations"));
+				
+				int health = GetClientHealth(target);
+				TF2Tools_RegeneratePlayer(target);
+				SetEntityHealth(target, health);
+				
+				if(model[0])
+				{
+					SetVariantString(model);
+					AcceptEntityInput(target, animations ? "SetCustomModelWithClassAnimations" : "SetCustomModel");
+				}
+				
+				ChangeWeaponsAgain(target);
+			}
 		}
 	}
 }
@@ -937,17 +965,10 @@ void Rage_Disarm(int client, ConfigData cfg)
 			for(int a; a < amount; a++)
 			{
 				TF2_RemoveWeaponSlot(target, order[a]);
+				RememberWeaponChange(target, order[a]);
 			}
 			
-			for(int slot; slot < 3; slot++)
-			{
-				int weapon = GetPlayerWeaponSlot(target, slot);
-				if(weapon != -1)
-				{
-					SetEntPropEnt(target, Prop_Send, "m_hActiveWeapon", weapon);
-					break;
-				}
-			}
+			SwitchToFirstWeapon(target);
 			
 			if(duration > 0.0 && !FF2R_GetBossData(target))
 			{
@@ -1007,6 +1028,69 @@ void Rage_GiveWeapon(int client, const char[] ability, ConfigData cfg)
 		for(int i; i < count; i++)
 		{
 			GiveWeapon(players[i], cfg, ability);
+			
+			RememberWeaponChange(players[i], -1, client, ability);
+		}
+	}
+}
+
+void RememberWeaponChange(int client, int slot, int boss = 0, const char[] ability = "")
+{
+	if(WeaponChangesAt != GetGameTime())
+	{
+		WeaponChangesAt = GetGameTime();
+		delete WeaponChanges;
+		WeaponChanges = new ArrayList(sizeof(WeaponChange));
+	}
+	
+	WeaponChange change;
+	change.Client = client;
+	change.Slot = slot;
+	change.Boss = boss;
+	strcopy(change.Ability, sizeof(change.Ability), ability);
+	WeaponChanges.PushArray(change);
+}
+
+// The abilities of a rage run in any order, so "rage_class" can come after "rage_give_weapon" and "rage_disarm"
+void ChangeWeaponsAgain(int client)
+{
+	if(!WeaponChanges || WeaponChangesAt != GetGameTime())
+		return;
+	
+	WeaponChange change;
+	int length = WeaponChanges.Length;
+	for(int i; i < length; i++)
+	{
+		WeaponChanges.GetArray(i, change);
+		if(change.Client != client)
+			continue;
+		
+		if(change.Slot != -1)
+		{
+			TF2_RemoveWeaponSlot(client, change.Slot);
+			SwitchToFirstWeapon(client);
+			continue;
+		}
+		
+		BossData boss = FF2R_GetBossData(change.Boss);
+		if(!boss)
+			continue;
+		
+		AbilityData cfg = boss.GetAbility(change.Ability);
+		if(cfg)
+			GiveWeapon(client, cfg, change.Ability);
+	}
+}
+
+void SwitchToFirstWeapon(int client)
+{
+	for(int slot; slot < 3; slot++)
+	{
+		int weapon = GetPlayerWeaponSlot(client, slot);
+		if(weapon != -1)
+		{
+			SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", weapon);
+			break;
 		}
 	}
 }
@@ -1104,167 +1188,6 @@ void GiveWeapon(int client, ConfigData cfg, const char[] ability)
 		pack.WriteCell(GetClientUserId(client));
 		pack.WriteCell(wearable);
 	}
-}
-
-Action Timer_RemoveItem(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int entity = EntRefToEntIndex(pack.ReadCell());
-	if(entity != INVALID_ENT_REFERENCE)
-	{
-		int client = GetClientOfUserId(pack.ReadCell());
-		if(client)
-		{
-			if(pack.ReadCell())
-			{
-				TF2Tools_RemoveWearable(client, entity);
-			}
-			else
-			{
-				if(GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") == entity)
-				{
-					static int length;
-					if(!length)
-						length = GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons");
-
-					for(int i; i < length; i++)
-					{
-						int other = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
-						if(other != entity)
-						{
-							if(HasEntProp(entity, Prop_Send, "m_iWeaponState")) //Reset minigun-like weapons
-							{
-								SetEntProp(entity, Prop_Send, "m_iWeaponState", 0);
-								TF2Tools_RemoveCondition(client, TFCond_Slowed);
-							}
-
-							TF2U_SetPlayerActiveWeapon(client, other);
-							SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", other);
-							break;
-						}
-					}
-				}
-
-				TF2_RemoveItem(client, entity);
-			}
-		}
-	}
-	return Plugin_Continue;
-}
-
-void GetClassWeaponClassname(TFClassType class, char[] name, int length)
-{
-	if(!StrContains(name, "saxxy"))
-	{ 
-		switch(class)
-		{
-			case TFClass_Scout:			strcopy(name, length, "tf_weapon_bat");
-			case TFClass_Pyro, TFClass_Heavy:	strcopy(name, length, "tf_weapon_fireaxe");
-			case TFClass_DemoMan:			strcopy(name, length, "tf_weapon_bottle");
-			case TFClass_Engineer:			strcopy(name, length, "tf_weapon_wrench");
-			case TFClass_Medic:			strcopy(name, length, "tf_weapon_bonesaw");
-			case TFClass_Sniper:			strcopy(name, length, "tf_weapon_club");
-			case TFClass_Spy:			strcopy(name, length, "tf_weapon_knife");
-			default:				strcopy(name, length, "tf_weapon_shovel");
-		}
-	}
-	else if(StrEqual(name, "tf_weapon_shotgun"))
-	{
-		switch(class)
-		{
-			case TFClass_Pyro:	strcopy(name, length, "tf_weapon_shotgun_pyro");
-			case TFClass_Heavy:	strcopy(name, length, "tf_weapon_shotgun_hwg");
-			case TFClass_Engineer:	strcopy(name, length, "tf_weapon_shotgun_primary");
-			default:		strcopy(name, length, "tf_weapon_shotgun_soldier");
-		}
-	}
-}
-
-void TF2_RemoveItem(int client, int weapon)
-{
-	int entity = GetEntPropEnt(weapon, Prop_Send, "m_hExtraWearable");
-	if(entity != -1)
-		TF2Tools_RemoveWearable(client, entity);
-
-	entity = GetEntPropEnt(weapon, Prop_Send, "m_hExtraWearableViewModel");
-	if(entity != -1)
-		TF2Tools_RemoveWearable(client, entity);
-
-	RemovePlayerItem(client, weapon);
-	RemoveEntity(weapon);
-}
-
-int TF2_GetClassnameSlot(const char[] classname, bool econ = false)
-{
-	if(StrEqual(classname, "player"))
-	{
-		return -1;
-	}
-	else if(StrEqual(classname, "tf_weapon_scattergun") ||
-	   StrEqual(classname, "tf_weapon_handgun_scout_primary") ||
-	   StrEqual(classname, "tf_weapon_soda_popper") ||
-	   StrEqual(classname, "tf_weapon_pep_brawler_blaster") ||
-	  !StrContains(classname, "tf_weapon_rocketlauncher") ||
-	   StrEqual(classname, "tf_weapon_particle_cannon") ||
-	   StrEqual(classname, "tf_weapon_flamethrower") ||
-	   StrEqual(classname, "tf_weapon_grenadelauncher") ||
-	   StrEqual(classname, "tf_weapon_cannon") ||
-	   StrEqual(classname, "tf_weapon_minigun") ||
-	   StrEqual(classname, "tf_weapon_shotgun_primary") ||
-	   StrEqual(classname, "tf_weapon_sentry_revenge") ||
-	   StrEqual(classname, "tf_weapon_drg_pomson") ||
-	   StrEqual(classname, "tf_weapon_shotgun_building_rescue") ||
-	   StrEqual(classname, "tf_weapon_syringegun_medic") ||
-	   StrEqual(classname, "tf_weapon_crossbow") ||
-	  !StrContains(classname, "tf_weapon_sniperrifle") ||
-	   StrEqual(classname, "tf_weapon_compound_bow"))
-	{
-		return TFWeaponSlot_Primary;
-	}
-	else if(!StrContains(classname, "tf_weapon_pistol") ||
-	  !StrContains(classname, "tf_weapon_lunchbox") ||
-	  !StrContains(classname, "tf_weapon_jar") ||
-	   StrEqual(classname, "tf_weapon_handgun_scout_secondary") ||
-	   StrEqual(classname, "tf_weapon_cleaver") ||
-	  !StrContains(classname, "tf_weapon_shotgun") ||
-	   StrEqual(classname, "tf_weapon_buff_item") ||
-	   StrEqual(classname, "tf_weapon_raygun") ||
-	  !StrContains(classname, "tf_weapon_flaregun") ||
-	  !StrContains(classname, "tf_weapon_rocketpack") ||
-	  !StrContains(classname, "tf_weapon_pipebomblauncher") ||
-	   StrEqual(classname, "tf_weapon_laser_pointer") ||
-	   StrEqual(classname, "tf_weapon_mechanical_arm") ||
-	   StrEqual(classname, "tf_weapon_medigun") ||
-	   StrEqual(classname, "tf_weapon_smg") ||
-	   StrEqual(classname, "tf_weapon_charged_smg"))
-	{
-		return TFWeaponSlot_Secondary;
-	}
-	else if(!StrContains(classname, "tf_weapon_r"))	// Revolver
-	{
-		return econ ? TFWeaponSlot_Secondary : TFWeaponSlot_Primary;
-	}
-	else if(StrEqual(classname, "tf_weapon_sa"))	// Sapper
-	{
-		return econ ? TFWeaponSlot_Building : TFWeaponSlot_Secondary;
-	}
-	else if(!StrContains(classname, "tf_weapon_i") || !StrContains(classname, "tf_weapon_pda_engineer_d"))	// Invis & Destory PDA
-	{
-		return econ ? TFWeaponSlot_Item1 : TFWeaponSlot_Building;
-	}
-	else if(!StrContains(classname, "tf_weapon_p"))	// Disguise Kit & Build PDA
-	{
-		return econ ? TFWeaponSlot_PDA : TFWeaponSlot_Grenade;
-	}
-	else if(!StrContains(classname, "tf_weapon_bu"))	// Builder Box
-	{
-		return econ ? TFWeaponSlot_Building : TFWeaponSlot_PDA;
-	}
-	else if(!StrContains(classname, "tf_weapon_sp"))	 // Spellbook
-	{
-		return TFWeaponSlot_Item1;
-	}
-	return TFWeaponSlot_Melee;
 }
 
 void TF2_RemoveAllItems(int client)

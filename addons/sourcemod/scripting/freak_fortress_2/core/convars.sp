@@ -30,8 +30,8 @@ void ConVar_PluginStart()
 	Cvar[BossKnockback] = CreateConVar("ff2_boss_knockback", "0", "If v1 bosses can perform self-knockback by default, 2 will also allow self-damage", _, true, 0.0, true, 2.0);
 	Cvar[PrefBlacklist] = CreateConVar("ff2_pref_blacklist", "-1", "If boss selection whitelist is a blacklist instead with the limit being the value of this cvar", FCVAR_NOTIFY, true, -1.0);
 	Cvar[PrefToggle] = CreateConVar("ff2_pref_toggle", "1", "If players can opt out playing bosses and reset queue points", FCVAR_NOTIFY, true, 0.0, true, 1.0);
-	Cvar[CaptureTime] = CreateConVar("ff2_game_capture_time", "n*15 + 60", "Amount of time until the control point unlocks, similar to tf_arena_override_cap_enable_time, can be a formula");
-	Cvar[CaptureAlive] = CreateConVar("ff2_game_capture_alive", "n/5", "Amount of players left alive until the control point unlocks, can be a formula");
+	Cvar[CaptureTime] = CreateConVar("ff2_game_capture_time", "n*15 + 60", "Amount of time until the control point unlocks, similar to tf_arena_override_cap_enable_time, can be a formula. 0 to never unlock it by time");
+	Cvar[CaptureAlive] = CreateConVar("ff2_game_capture_alive", "n/5", "Amount of players left alive until the control point unlocks, can be a formula. 0 to only unlock it by time");
 	Cvar[AggressiveSwap] = CreateConVar("ff2_aggressive_noswap", "0", "Block bosses changing teams, even from other plugins.\nOnly use if you have subplugin issues swapping teams, even then you should fix them anyways", _, true, 0.0, true, 1.0);
 	Cvar[AggressiveOverlay] = CreateConVar("ff2_aggressive_overlay", "0", "Force clears overlays on death and round end.\nOnly use if you have subplugin issues not cleaing overlays, even then you should fix them anyways", _, true, 0.0, true, 1.0);
 	Cvar[DisguiseModels] = CreateConVar("ff2_game_disguises", "1", "If to use rome vision to apply custom models to disguises.", _, true, 0.0, true, 1.0);
@@ -41,7 +41,7 @@ void ConVar_PluginStart()
 	Cvar[SubpluginFolder] = CreateConVar("ff2_plugin_subplugins", "freaks", "Folder to load/unload when bosses are at play relative to the plugins folder");
 	Cvar[FileCheck] = CreateConVar("ff2_plugin_checkfiles", "1", "If to check and warn about missing files from bosses (Disabling this can help load times)", _, true, 0.0, true, 1.0);
 	Cvar[PackVotes] = CreateConVar("ff2_plugin_packvotes", "1", "If to host a boss pack vote when the next map is set", _, true, 0.0, true, 1.0);
-	Cvar[StreakDamage] = CreateConVar("ff2_game_streakdamage", "400", "Amount of damage against a boss to display as a kill", _, true, 1.0);
+	Cvar[StreakDamage] = CreateConVar("ff2_game_streakdamage", "400", "Amount of damage against a boss to display as a kill, for weapons without their own killstreak from damage", _, true, 1.0);
 	Cvar[Teutons] = CreateConVar("ff2_game_teutons", "0", "If to enable dead roaming players when possible", _, true, 0.0, true, 1.0);
 	Cvar[CaptureDome] = CreateConVar("ff2_game_capture_dome", "0.0", "How much time until a dome closes in onto the control point, 0 to disabled", _, true, 0.0);
 	Cvar[RankingStyle] = CreateConVar("ff2_game_ranks", "0", "Show ranks based on wins as a boss, 1 = Personal Only, 2 = Display To All", FCVAR_NOTIFY, true, 0.0, true, 2.0);
@@ -115,7 +115,7 @@ static void GenerateConfig()
 	File file = OpenFile("cfg/sourcemod/FF2Rewrite.cfg", "wt");
 	if(file)
 	{
-		file.WriteLine("// Settings present are for Freak Fortress 2: Rewrite (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")");
+		file.WriteLine("// Settings present are for Freak Fortress 2: Overtime (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")");
 		file.WriteLine("// Updating the plugin version will generate new cvars and any non-FF2 commands will be lost");
 		file.WriteLine("ff2_version \"" ... PLUGIN_VERSION_FULL ... "\"");
 		file.WriteLine(NULL_STRING);
