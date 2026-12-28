@@ -443,7 +443,7 @@ bool HasPlaces[MAXTF2PLAYERS];
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Movement Abilities",
+	name		=	"Freak Fortress 2: Overtime - Movement Abilities",
 	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts that move the boss or other players, or change how they move",
 	version		=	PLUGIN_VERSION,
