@@ -7,7 +7,7 @@
 	"special_mvm_teleporter": minions spawn at the teleporter of an Engineer
 
 	They are in one file because the announcer tells what happens to the others.
-	Goes in a plugin that has tf2attributes.sp, morecolors and the optional native FF2_SetClientGlow
+	Goes in a plugin that has boss_config.sp, tf2attributes.sp, morecolors and the optional native FF2_SetClientGlow
 
 	void Robots_PluginStart()
 	void Robots_MapStart()
@@ -1230,39 +1230,6 @@ static Action AnnounceDelay(Handle timer)
 
 	delete AnnounceList;
 	return Plugin_Continue;
-}
-
-static float GetBossCharge(ConfigData cfg, const char[] slot, float defaul = 0.0)
-{
-	int length = strlen(slot)+7;
-	char[] buffer = new char[length];
-	Format(buffer, length, "charge%s", slot);
-	return cfg.GetFloat(buffer, defaul);
-}
-
-static void SetBossCharge(ConfigData cfg, const char[] slot, float amount)
-{
-	int length = strlen(slot)+7;
-	char[] buffer = new char[length];
-	Format(buffer, length, "charge%s", slot);
-	cfg.SetFloat(buffer, amount);
-}
-
-static bool GetBossNameCfg(ConfigData cfg, char[] buffer, int length, int lang = -1, const char[] string = "name")
-{
-	if(lang != -1)
-	{
-		GetLanguageInfo(lang, buffer, length);
-		Format(buffer, length, "%s_%s", string, buffer);
-		if(!cfg.GetString(buffer, buffer, length))
-			cfg.GetString(string, buffer, length);
-	}
-	else
-	{
-		cfg.GetString(string, buffer, length);
-	}
-	
-	return view_as<bool>(buffer[0]);
 }
 
 static float Fabs(float value)
