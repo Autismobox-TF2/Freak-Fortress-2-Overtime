@@ -1,8 +1,8 @@
 // Opens boss pages for a bot and counts how long the menu is as the game gets it (SourceMod's radio menu)
 #include <sourcemod>
 #pragma newdecls required
-char H[2][64]; char Info[10][64]; int Count, Which, Sum, Bytes, Pages, Longest, Bad, Open; bool Print;
-public void OnPluginStart() { RegServerCmd("pt_go", C_Go); RegServerCmd("pt_step", C_Step); RegServerCmd("pt_handler", C_Handler); }
+char H[3][64]; char Info[10][64]; int Count, Which, Sum, Bytes, Pages, Longest, Bad, Open; bool Print;
+public void OnPluginStart() { RegServerCmd("pt_go", C_Go); RegServerCmd("pt_step", C_Step); RegServerCmd("pt_handler", C_Handler); RegServerCmd("pt_press", C_Press); }
 Action C_Handler(int a) { GetCmdArg(1, H[0], sizeof(H[])); GetCmdArg(2, H[1], sizeof(H[])); return Plugin_Handled; }
 int Dummy(Menu m, MenuAction a, int b, int c) { return 0; }
 void Press(int client, MenuAction act, int choice)
@@ -47,3 +47,10 @@ Action C_Go(int a)
 }
 // pt_step <client> <position or -6 for Back>
 Action C_Step(int a) { int c = GetCmdArgInt(1), n = GetCmdArgInt(2); Print = true; Open = 0; Press(c, n < 0 ? MenuAction_Cancel : MenuAction_Select, n); if(!Open) PrintToServer("[TEST] no menu after it"); return Plugin_Handled; }
+// pt_press <client> <handler> <info, or u and a client for their user id>
+Action C_Press(int a)
+{
+	int c = GetCmdArgInt(1); GetCmdArg(2, H[2], sizeof(H[])); GetCmdArg(3, Info[0], sizeof(Info[]));
+	if(Info[0][0] == 'u') IntToString(GetClientUserId(StringToInt(Info[0][1])), Info[0], sizeof(Info[]));
+	Count = 1; Which = 2; Print = true; Open = 0; Press(c, MenuAction_Select, 0); if(!Open) PrintToServer("[TEST] no menu after it"); return Plugin_Handled;
+}

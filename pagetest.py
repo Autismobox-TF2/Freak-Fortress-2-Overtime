@@ -10,7 +10,7 @@ def ready(n=60):
 def h(n):
     b=open(f'smx/page-{n}-core.smx','rb').read(); sys.path.insert(0,'.'); 
     import importlib.util as U,types; m=types.ModuleType('p'); exec(open('pubs.inc').read(),m.__dict__); p=m.pubs(f'smx/page-{n}-core.smx')
-    f=lambda s:next((q for q in p if q.endswith('.'+s) or q==s),'none'); return f('BossMenuH'),f('PartyDescMenuH')
+    f=lambda s:next((q for q in p if q.endswith('.'+s) or q==s),'none'); return f('BossMenuH'),f('PartyDescMenuH'),f('CreatePartyH'),f('PartyMenuH'),f('PartyInviteH')
 D=re.compile(r'"?\bdescription(_[a-z]+)?"?\s+"((?:[^"\\]|\\.)*)"')
 def texts(t):
     t=re.sub(r'(?m)^\s*//.*$','',t); return {(a or '_en')[1:]:b.replace('\\n','\n').replace('\\t','\t').replace("\\\"",'"') for a,b in D.findall(t)}
@@ -24,16 +24,16 @@ for p in raw.split('@@@')[1:]:
     f,t=p.split('\n',1); 
     if re.search(r'"?\bname',t) and D.search(t): cfg[f[2:-4]]=t
 L=sorted(cfg,key=lambda f:-max(map(len,texts(cfg[f]).values()))); pick=L[:60]+[f for f in L[60:] if 'companion' in cfg[f]][:15]+[f for f in L if 'asuna' in f]; pick=list(dict.fromkeys(pick))
-own=['cc_long','cc_long2']
-for f in own: cfg[f]=open(f'cfg/{f}.cfg').read()
-pick=own+pick; open('pcfg/list_page.cfg','w').write('"Freak Fortress 2"\n{\n'+''.join(f'\t"{f}"\t""\n' for f in pick)+'}\n')
+own={'cc_long':'cfg/cc_long.cfg','cc_long2':'cfg/cc_long2.cfg','asuna':'../batches/4/asuna.cfg','asuna_duo':'../batches/15/asuna_duo.cfg'}
+for f in own: cfg[f]=open(own[f]).read()
+pick=list(dict.fromkeys([*own,*pick])); open('pcfg/list_page.cfg','w').write('"Freak Fortress 2"\n{\n'+''.join(f'\t"{f}"\t""\n' for f in pick)+'}\n')
 print(len(pick),'bosses, longest descriptions',[max(len(v.encode()) for v in texts(cfg[f]).values()) for f in pick[:12]])
 def go(b):
     print('#####',b,time.strftime('%T'),flush=True); cc.put(f'smx/page-{b}-core.smx',cc.P)
-    for f in own: cc.put(f'cfg/{f}.cfg',f'{CF}/{f}.cfg')
+    for f in own: cc.put(own[f],f'{CF}/{f}.cfg')
     cc.put('pcfg/list_page.cfg',cc.L)
     x(3,'sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2'); x(6,'tf_bot_quota 0','changelevel arena_lumberyard'); ready()
-    a,d=h(b); x(2,'sm plugins unload page_test','sm plugins load page_test',f'pt_handler "{a}" "{d}"','sm_flood_time 0','sv_cheats 1','tf_allow_server_hibernation 0','bot -team red -class soldier'); time.sleep(2)
+    a,d,cp,pm,pi=h(b); x(2,'sm plugins unload page_test','sm plugins load page_test',f'pt_handler "{a}" "{d}"','sm_flood_time 0','sv_cheats 1','tf_allow_server_hibernation 0','bot -team red -class soldier','bot -team red -class soldier'); time.sleep(2)
     who=int(re.search(r'TEST\] (\d+)',x(1,'cc_who'))[1]); ids=dict((int(i),n.strip()) for i,n in re.findall(r'(?m)^#(\d+) (.*)$',x(2,'ff2_boss'))); print('  ',len(ids),'bosses loaded, bot',who,'handlers',a,d); n0=len(cc.errs())
     names={}
     for f in pick:
@@ -56,6 +56,9 @@ def go(b):
     if b!='before':
         print('  -- CC Long: all buttons'); i=I['CC Long']; x(1,f'pt_go {who} en 0 {i} {i}')
         for k in (6,-6,-6,-6,-6): print('  press','Next' if k>0 else 'Back'); full(x(1,f'pt_step {who} {k}'))
+    x(1,'ff2_pref_blacklist -1','ff2_game_ranks 0'); i=I['CC Long']; j=I['CC Partner']; two=sorted(int(q) for q in re.findall(r'TEST\] (\d+) \S+ class',x(1,'cc_who')))[:2]; print('  -- party of',two)
+    A1,B1=two; x(1,f'pt_go {A1} en 0 {i} {i}'); x(1,f'pt_press {A1} "{a}" 2'); x(1,f'pt_press {A1} "{cp}" {i}'); x(1,f'pt_press {A1} "{pm}" {j}'); x(1,f'pt_press {A1} "{pi}" u{B1}')
+    for q in (i,j): full(x(1,f'pt_press {B1} "{pm}" {q}')); (b=='before' or full(x(1,f'pt_step {B1} 6')),b=='before' or full(x(1,f'pt_step {B1} -6')))
     e=[re.sub(r'^L .*?\[SM\]\s*','',l)[:150] for l in cc.errs()[n0-1:] if re.search('Exception|Blaming|::',l)]; print('   errors:',sum('Exception' in l for l in e),e[:6],flush=True)
 lock=open(f'/tmp/boss-test-{C[:8]}.lock','a'); fcntl.flock(lock,fcntl.LOCK_EX); A={**F,'list':cc.L}
 for k,p in A.items(): S.run(f'docker exec {C} cat {T}/{p} > {K}{k}',shell=True,check=True); assert os.path.getsize(K+k)>20
@@ -64,6 +67,6 @@ try:
     for b in sys.argv[1:]: go(b)
 finally:
     for k,p in A.items(): cc.put(K+k,p)
-    sh(f'rm -f {T}/plugins/cc_test.smx {T}/plugins/page_test.smx {T}/{CF}/cc_long*.cfg')
+    sh(f'rm -f {T}/plugins/cc_test.smx {T}/plugins/page_test.smx {T}/{CF}/cc_long*.cfg {T}/{CF}/asuna.cfg {T}/{CF}/asuna_duo.cfg')
     x(3,'ff2_pref_blacklist -1','ff2_game_ranks 0','sm_flood_time 0.75','sm plugins unload cc_test','sm plugins unload page_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','bot_kick all','changelevel arena_lumberyard')
     print('same files:',all(sh(f'md5sum < {T}/{p}')==S.run(f'md5sum < {K}{k}',shell=True,capture_output=True,text=True).stdout for k,p in A.items()),'RESTORED',flush=True)
