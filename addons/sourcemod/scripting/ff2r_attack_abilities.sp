@@ -215,7 +215,7 @@
 		"height"		"800.0"						// Height above the boss with "sky"
 		"steepness"		"50.0"						// Lowest angle they fall at with "sky", in degrees. 90.0 is straight down
 		"homing"		"0.0"						// Turn speed towards the closest enemy in view, in degrees per second. 0 means no homing. Not for pipes
-		"homing delay"	"0.0"						// Time before they start to turn
+		"hover"			"0.0"						// Time they hang in the air near the shooter before they fly
 		"spread"		"0.0"						// Spread in degrees with "eyes"
 		"speed"			"1100.0"					// Speed
 		"damage"		"60.0"						// Damage. Doesn't change spells. If left blank, rockets and pipes deal 60, energy balls deal none and others use their default
@@ -231,7 +231,10 @@
 		"blast low"		""							// Lowest slot to activate for every enemy in the blast, who becomes the target. Uses "blast high" if left blank
 		"blast high"	""							// Highest slot to activate for every enemy in the blast. Uses "blast low" if left blank
 		"sound"			""							// Sound for each shot
+		"splash"		"true"						// If rockets explode. If false, they only hurt who they hit
 		"model"			""							// Projectile model
+		"model scale"	"1.0"						// Projectile model scale
+		"spin"			"0.0"						// Spin in degrees per second
 		"particle"		""							// Particle trail
 		"by target"		"false"						// If the target shoots them instead of the boss
 		
@@ -759,6 +762,7 @@ int ShotHitHigh[2049];
 int ShotLastHit[2049];	// User id of the last enemy it touched, since some projectiles touch them more than once
 float ShotTurn[2049];
 float ShotTurnAt[2049];	// When it starts to turn
+float ShotDirect[2049];	// Damage without an explosion
 ArrayList HomingShots;	// References
 
 char BeamAbility[MAXTF2PLAYERS][64];
@@ -2853,7 +2857,24 @@ void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 	if(cfg.GetString("model", buffer, sizeof(buffer)) && PrecacheModel(buffer))
 		SetEntityModel(entity, buffer);
 	
-	TeleportEntity(entity, pos, ang, vel);
+	float scale = cfg.GetFloat("model scale", 1.0);
+	if(scale != 1.0)
+		SetEntPropFloat(entity, Prop_Send, "m_flModelScale", scale);
+	
+	float spin[3];
+	spin[1] = cfg.GetFloat("spin");
+	if(spin[1] != 0.0)
+		SetEntPropVector(entity, Prop_Data, "m_vecAngVelocity", spin);
+	
+	float hover = cfg.GetFloat("hover");
+	if(hover > 0.0)
+	{
+		HangShot(entity, pos, ang, vel, hover);
+	}
+	else
+	{
+		TeleportEntity(entity, pos, ang, vel);
+	}
 	
 	if(cfg.GetString("particle", buffer, sizeof(buffer)))
 		AttachParticle(entity, buffer, 30.0, 0.0);
@@ -2875,7 +2896,7 @@ void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 		ShotHitLow[entity] = cfg.GetInt("hit low", ShotHitHigh[entity]);
 		ShotLastHit[entity] = 0;
 		ShotTurn[entity] = cfg.GetFloat("homing");
-		ShotTurnAt[entity] = GetGameTime() + cfg.GetFloat("homing delay");
+		ShotTurnAt[entity] = GetGameTime() + hover;
 		if(ShotTurn[entity] > 0.0 && !pipe)
 		{
 			if(!HomingShots)
@@ -2889,6 +2910,13 @@ void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 			SDKHook(entity, SDKHook_Touch, ShotTouch);
 			SDKHook(entity, SDKHook_TouchPost, ShotTouchPost);
 		}
+		
+		if(!cfg.GetBool("splash", true) && (StrEqual(classname, "tf_projectile_rocket") || StrEqual(classname, "tf_projectile_sentryrocket")))
+		{
+			ShotDirect[entity] = damage;
+			SDKHook(entity, SDKHook_StartTouch, DirectTouch);
+			SDKHook(entity, SDKHook_Touch, DirectTouch);
+		}
 	}
 	
 	if(cfg.GetString("sound", buffer, sizeof(buffer)))
@@ -2896,6 +2924,77 @@ void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 		PrecacheSound(buffer);
 		EmitSoundToAll(buffer, StrEqual(from, "eyes", false) ? client : entity, SNDCHAN_STATIC, SNDLEVEL_TRAFFIC);
 	}
+}
+
+// Waits a bit away from the shooter, in the direction it will fly
+void HangShot(int entity, const float pos[3], const float ang[3], const float vel[3], float time)
+{
+	float at[3], dir[3];
+	GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
+	for(int i; i < 3; i++)
+	{
+		at[i] = pos[i] + dir[i] * 100.0;
+	}
+	
+	TR_TraceRayFilter(pos, at, MASK_SOLID, RayType_EndPoint, TraceRay_NoPlayers);
+	if(TR_DidHit())
+	{
+		TR_GetEndPosition(at);
+		for(int i; i < 3; i++)
+		{
+			at[i] -= dir[i] * 20.0;
+		}
+	}
+	TeleportEntity(entity, at, ang, view_as<float>({0.0, 0.0, 0.0}));
+	
+	DataPack pack;
+	CreateDataTimer(time, Timer_ReleaseShot, pack, TIMER_FLAG_NO_MAPCHANGE);
+	pack.WriteCell(EntIndexToEntRef(entity));
+	pack.WriteFloatArray(vel, sizeof(vel));
+}
+
+Action Timer_ReleaseShot(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int entity = EntRefToEntIndex(pack.ReadCell());
+	if(entity == INVALID_ENT_REFERENCE)
+		return Plugin_Continue;
+	
+	float vel[3];
+	pack.ReadFloatArray(vel, sizeof(vel));
+	TeleportEntity(entity, NULL_VECTOR, NULL_VECTOR, vel);
+	return Plugin_Continue;
+}
+
+// A rocket that hits without an explosion
+Action DirectTouch(int entity, int other)
+{
+	int client = GetProjectileOwner(entity);
+	if((client && other == client) || (other > MaxClients && HasEntProp(other, Prop_Send, "m_usSolidFlags") && GetEntProp(other, Prop_Send, "m_usSolidFlags") & 0x000C))	// Not solid, or a trigger
+		return Plugin_Handled;
+	
+	SDKUnhook(entity, SDKHook_StartTouch, DirectTouch);
+	SDKUnhook(entity, SDKHook_Touch, DirectTouch);
+	SDKHook(entity, SDKHook_StartTouch, BlockTouch);
+	SDKHook(entity, SDKHook_Touch, BlockTouch);
+	
+	if(client && other && HasEntProp(other, Prop_Send, "m_iTeamNum") && GetEntProp(other, Prop_Send, "m_iTeamNum") != GetClientTeam(client))
+		SDKHooks_TakeDamage(other, entity, client, ShotDirect[entity], DMG_CLUB|DMG_PREVENT_PHYSICS_FORCE);
+	
+	RequestFrame(Frame_RemoveShot, EntIndexToEntRef(entity));
+	return Plugin_Handled;
+}
+
+Action BlockTouch(int entity, int other)
+{
+	return Plugin_Handled;
+}
+
+void Frame_RemoveShot(int ref)
+{
+	int entity = EntRefToEntIndex(ref);
+	if(entity != INVALID_ENT_REFERENCE)
+		RemoveEntity(entity);
 }
 
 // If it is a projectile of "rage_projectiles"

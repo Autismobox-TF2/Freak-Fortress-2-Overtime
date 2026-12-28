@@ -631,6 +631,7 @@
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration. 0 lasts until the round ends
 		"turn"			"720.0"		// Turn speed in degrees per second
+		"speed"			"0.5"		// Speed multiplier once they follow an enemy
 		"delay"			"0.2"		// Time before a projectile starts to turn
 		"boss"			"false"		// If the boss gets this
 		"target"		"true"		// If the target gets this
@@ -960,6 +961,7 @@ enum struct Shot
 	float At;	// When it was fired
 	float Turn;	// Above 0.0 it homes in by itself, without a power of its owner
 	int Target;	// User id of the only player it goes for, 0 for any enemy
+	bool Following;	// Has found an enemy to follow
 }
 ArrayList Shots;
 
@@ -3169,7 +3171,11 @@ void EndCases(int client, bool natural)
 		CaseRef[client][slot] = INVALID_ENT_REFERENCE;
 	}
 	
-	if(closed && IsPlayerAlive(client))
+	if(!IsPlayerAlive(client))
+		return;
+	
+	// Weapons don't always come back when a case breaks right after they were packed
+	if(closed || GetPlayerWeaponSlot(client, TFWeaponSlot_Primary) == -1 || GetPlayerWeaponSlot(client, TFWeaponSlot_Secondary) == -1)
 		GiveWeaponsBack(client, false);
 	
 	if(natural)
@@ -3379,7 +3385,18 @@ void RunShots()
 		}
 		
 		if(HasPower(client, Power_Homing) && (cfg = PowerConfig(client, Power_Homing)) && now - shot.At >= cfg.GetFloat("delay", 0.2))
-			TurnShot(entity, client, cfg.GetFloat("turn", 720.0), 0);
+		{
+			if(TurnShot(entity, client, cfg.GetFloat("turn", 720.0), 0) && !shot.Following)
+			{
+				shot.Following = true;
+				Shots.SetArray(i, shot);
+				
+				float vel[3];
+				GetEntPropVector(entity, Prop_Data, "m_vecAbsVelocity", vel);
+				ScaleVector(vel, cfg.GetFloat("speed", 0.5));
+				TeleportEntity(entity, NULL_VECTOR, NULL_VECTOR, vel);
+			}
+		}
 		
 		if(HasPower(client, Power_Heavy) && (cfg = PowerConfig(client, Power_Heavy)))
 		{
@@ -3393,14 +3410,14 @@ void RunShots()
 }
 
 // Turns a projectile towards one player, or the closest enemy it can see
-void TurnShot(int entity, int client, float turn, int only)
+bool TurnShot(int entity, int client, float turn, int only)
 {
 	float pos[3], at[3], vel[3], want[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsVelocity", vel);
 	float speed = NormalizeVector(vel, vel);
 	if(speed < 1.0)
-		return;	// Stuck in something
+		return false;	// Stuck in something
 	
 	float nearest = NO_LIMIT;
 	int players[MAXTF2PLAYERS];
@@ -3430,7 +3447,7 @@ void TurnShot(int entity, int client, float turn, int only)
 	}
 	
 	if(nearest == NO_LIMIT)
-		return;
+		return false;
 	
 	NormalizeVector(want, want);
 	float dot = GetVectorDotProduct(vel, want);
@@ -3467,6 +3484,7 @@ void TurnShot(int entity, int client, float turn, int only)
 	GetVectorAngles(want, ang);
 	ScaleVector(want, speed);
 	TeleportEntity(entity, NULL_VECTOR, ang, want);
+	return true;
 }
 
 void TurnAgainst(int entity, int client, float speed, float turn)

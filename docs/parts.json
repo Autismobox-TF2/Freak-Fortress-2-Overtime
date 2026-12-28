@@ -921,9 +921,9 @@
 					"type": "number"
 				},
 				{
-					"name": "homing delay",
+					"name": "hover",
 					"example": "0.0",
-					"description": "Time before they start to turn",
+					"description": "Time they hang in the air near the shooter before they fly",
 					"type": "number"
 				},
 				{
@@ -1021,10 +1021,28 @@
 					"type": "text"
 				},
 				{
+					"name": "splash",
+					"example": "true",
+					"description": "If rockets explode. If false, they only hurt who they hit",
+					"type": "boolean"
+				},
+				{
 					"name": "model",
 					"example": "",
 					"description": "Projectile model",
 					"type": "text"
+				},
+				{
+					"name": "model scale",
+					"example": "1.0",
+					"description": "Projectile model scale",
+					"type": "number"
+				},
+				{
+					"name": "spin",
+					"example": "0.0",
+					"description": "Spin in degrees per second",
+					"type": "number"
 				},
 				{
 					"name": "particle",
@@ -13441,6 +13459,12 @@
 					"name": "turn",
 					"example": "720.0",
 					"description": "Turn speed in degrees per second",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "0.5",
+					"description": "Speed multiplier once they follow an enemy",
 					"type": "number"
 				},
 				{
