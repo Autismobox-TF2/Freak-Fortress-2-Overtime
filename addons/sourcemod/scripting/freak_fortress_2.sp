@@ -20,7 +20,7 @@
 
 #define PLUGIN_VERSION		"1.3"
 #define PLUGIN_VERSION_REVISION	"custom"
-#define PLUGIN_VERSION_FULL	"Rewrite " ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION
+#define PLUGIN_VERSION_FULL	"Overtime " ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION
 #define IS_MAIN_FF2
 
 #define FILE_CHARACTERS	"data/freak_fortress_2/characters.cfg"
@@ -199,7 +199,7 @@ Handle ThisPlugin;
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite",
+	name		=	"Freak Fortress 2: Overtime",
 	author		=	"Batfoxkid based on the original done by many others",
 	description	=	"It's like Christmas Morning",
 	version		=	PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION,

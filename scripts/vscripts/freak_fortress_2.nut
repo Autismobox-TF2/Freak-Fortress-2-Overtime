@@ -1,6 +1,6 @@
 SCRIPT_VERSION <- 4
 /*
-	VScript script for calling special functions for Freak Fortress 2: Rewrite
+	VScript script for calling special functions for Freak Fortress 2: Overtime
 */
 
 function _FF2_GetAttribute(strName)
