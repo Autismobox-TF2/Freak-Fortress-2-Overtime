@@ -3077,7 +3077,7 @@ void StartCases(int client, ConfigData cfg)
 		CaseClosed[client][slot] = true;
 		CaseWeapon[client][slot] = EntIndexToEntRef(weapon);
 		RemovePlayerItem(client, weapon);
-		SetEdictFlags(weapon, (GetEdictFlags(weapon) & ~FL_EDICT_DONTSEND)|FL_EDICT_ALWAYS);	// Or players never hear that it's hidden now, and still see it in their hands
+		LookHolstered(client, weapon);
 		
 		int entity = CreateEntityByName("prop_physics_override");
 		if(entity == -1)
@@ -3105,6 +3105,15 @@ void StartCases(int client, ConfigData cfg)
 	
 	CaseClass[client] = TF2_GetPlayerClass(client);
 	UseWeapon(client, GetPlayerWeaponSlot(client, TFWeaponSlot_Melee));
+}
+
+// The game draws a weapon without an owner on the player who had it, also a hidden one.
+// So for other players it stays a weapon that they carry and don't hold
+void LookHolstered(int client, int weapon)
+{
+	SetEntPropEnt(weapon, Prop_Send, "m_hOwner", client);
+	SetEntProp(weapon, Prop_Send, "m_iState", 1);	// WEAPON_IS_CARRIED_BY_PLAYER
+	SetEdictFlags(weapon, (GetEdictFlags(weapon) & ~FL_EDICT_DONTSEND)|FL_EDICT_ALWAYS);
 }
 
 // Shows the player where the cases are
@@ -3219,6 +3228,8 @@ void GiveWeaponBack(int client, int slot)
 	CaseWeapon[client][slot] = INVALID_ENT_REFERENCE;
 	if(weapon <= MaxClients)
 		return;
+	
+	SetEntPropEnt(weapon, Prop_Send, "m_hOwner", -1);	// As RemovePlayerItem left it
 	
 	// They got other weapons in the meantime
 	if(!IsPlayerAlive(client) || TF2_GetPlayerClass(client) != CaseClass[client] || GetPlayerWeaponSlot(client, slot) != -1)
