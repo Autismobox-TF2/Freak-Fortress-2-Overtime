@@ -460,6 +460,7 @@ static Action Preference_BossMenuCmd(int client, int args)
 						delete ViewingBoss[client];
 						ViewingBoss[client] = new ArrayList();
 						ViewingBoss[client].Push(special);
+						ViewingText[client] = 0;
 						CreateParty(client);
 					}
 				}
@@ -919,6 +920,7 @@ static int BossMenuH(Menu menu, MenuAction action, int client, int choice)
 					else if(length > 1)
 					{
 						ViewingBoss[client].Erase(length - 1);
+						ViewingText[client] = 99;	// Goes to the last page
 						BossMenu(client);
 					}
 					else
