@@ -239,6 +239,13 @@ void Weapons_ShowChanges(int client, int entity)
 
 	if(cfg)
 	{
+		// Decides which of the two lines about kills is shown
+		static const char KillFromHit[] = "kill effects boss hits DISPLAY ONLY";
+		static const char KillFromDamage[] = "kill from damage";
+		float killGoal;
+		if(cfg.Get(KillFromDamage, value, sizeof(value)))
+			killGoal = StringToFloat(value);
+		
 		StringMapSnapshot snap = cfg.Snapshot();
 			
 		int entries = snap.Length;
@@ -256,6 +263,23 @@ void Weapons_ShowChanges(int client, int entity)
 
 			if(val.tag == KeyValType_Value && !StrEqual(val.data, "R") && TranslationPhraseExists(key))
 			{
+				if(StrEqual(key, KillFromDamage))
+				{
+					if(killGoal <= 0.0)
+						continue;
+					
+					// 1 means every hit
+					if(RoundFloat(killGoal) <= 1)
+					{
+						PrintToChat(client, "%t", KillFromHit, "", "", "", "1");
+						continue;
+					}
+				}
+				else if(killGoal > 0.0 && StrEqual(key, KillFromHit))
+				{
+					continue;
+				}
+				
 				FormatValue(val.data, value, sizeof(value), "value_is_percentage");
 				FormatValue(val.data, desc, sizeof(desc), "value_is_inverted_percentage");
 				FormatValue(val.data, type, sizeof(type), "value_is_additive_percentage");
