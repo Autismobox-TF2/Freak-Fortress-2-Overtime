@@ -122,7 +122,8 @@ bool Preference_ShouldUpdate(int client)
 
 ArrayList Preference_GetBossListing(int client)
 {
-	if(client)
+	// Plugins can ask for someone who isn't connected, and has no flags to look at
+	if(client > 0 && client <= MaxClients && IsClientConnected(client))
 		GetListMode(client);
 	
 	return BossListing[client];
@@ -2064,8 +2065,8 @@ bool Preference_HasWhitelisted(int client, int special, bool rules = true)
 	int blacklist = GetListMode(client);
 	if(!rules)
 	{
-		// Without a list for anyone, a boss that was picked before still counts
-		return (blacklist || !Cvar[PrefBlacklist].IntValue) && BossListing[client] && BossListing[client].FindValue(special) != -1;
+		// Only a whitelist picks a boss. Without a list for anyone, one that was picked before still counts
+		return (blacklist < 0 || (!blacklist && !Cvar[PrefBlacklist].IntValue)) && BossListing[client] && BossListing[client].FindValue(special) != -1;
 	}
 	
 	if(BossListing[client] && blacklist != 0)

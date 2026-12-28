@@ -496,6 +496,7 @@ static bool Step_Listing()
 	Preference_AddBoss(client, first);
 	Check(Preference_HasWhitelisted(client, special1), "a boss in the whitelist");
 	Check(!Preference_HasWhitelisted(client, special2), "a boss that isn't in the whitelist");
+	Check(Preference_HasWhitelisted(client, special1, false), "a boss that was picked with a whitelist");
 	
 	// Only a rank keeps the whitelist, and a bot never has one
 	Cvar[PrefWhitelistFlags].SetString("o");
@@ -513,6 +514,8 @@ static bool Step_Listing()
 	Preference_AddBoss(client, entry);
 	Check(!Preference_HasWhitelisted(client, special1), "a boss in the blacklist");
 	Check(Preference_HasWhitelisted(client, special2), "a boss over the limit of the blacklist");
+	Check(!Preference_HasWhitelisted(client, special1, false), "a boss in the blacklist isn't picked");
+	Check(!Preference_HasWhitelisted(client, special2, false), "a boss over the limit isn't picked");
 	
 	int flags = GetUserFlagBits(client);
 	SetUserFlagBits(client, ADMFLAG_RESERVATION);
@@ -539,8 +542,12 @@ static bool Step_Listing()
 	Check(Preference_HasWhitelisted(client, special2), "a boss that isn't in the blacklist of everyone");
 	Check(HasEntry(client, first), "the blacklist of everyone is saved without a mark");
 	
+	Check(!Preference_HasWhitelisted(client, special1, false), "a boss in the blacklist of everyone isn't picked");
+	
 	Cvar[PrefBlacklist].IntValue = -1;
 	Preference_ClearArrays(client);
+	
+	Check(!Preference_GetBossListing(MaxClients), "the list of a player who isn't there");
 	return true;
 }
 
