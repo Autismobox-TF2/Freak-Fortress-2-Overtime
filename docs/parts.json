@@ -17398,8 +17398,8 @@
 					"description": "More about each slot, for players who get their own roll",
 					"settings": [
 						{
-							"name": "10",
-							"description": "Slot",
+							"name": "1",
+							"description": "Number of the slot, 1 is the lowest one",
 							"settings": [
 								{
 									"name": "name",

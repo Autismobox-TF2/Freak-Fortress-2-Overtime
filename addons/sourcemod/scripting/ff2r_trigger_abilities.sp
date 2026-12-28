@@ -362,7 +362,7 @@
 		"no repeats"	"0"			// Last rolls a player can't get again (0 to 4)
 		"rolls"						// More about each slot, for players who get their own roll
 		{
-			"10"					// Slot
+			"1"						// Number of the slot, 1 is the lowest one
 			{
 				"name"			"Snake eyes"	// Name. Replaces the one in "names"
 				"description"	""		// Text after the name in chat
@@ -2772,7 +2772,7 @@ bool RollFor(int client, int target, ConfigData cfg, int low, int high)
 	GetListPart(cfg, "names", slot - low, name, sizeof(name));
 	
 	bool again;
-	ConfigData roll = GetRoll(cfg, slot);
+	ConfigData roll = GetRoll(cfg, slot - low + 1);
 	if(roll)
 	{
 		if(roll.GetString("name", buffer, sizeof(buffer)))
@@ -2806,11 +2806,11 @@ bool RollFor(int client, int target, ConfigData cfg, int low, int high)
 	return again && FF2R_GetBossData(client);
 }
 
-ConfigData GetRoll(ConfigData cfg, int slot)
+ConfigData GetRoll(ConfigData cfg, int number)
 {
 	ConfigData rolls = cfg.GetSection("rolls");
 	char key[16];
-	IntToString(slot, key, sizeof(key));
+	IntToString(number, key, sizeof(key));
 	return rolls ? rolls.GetSection(key) : null;
 }
 
@@ -2840,7 +2840,7 @@ int PickSlot(int target, ConfigData cfg, int low, int high)
 			continue;
 		
 		char kind[32];
-		ConfigData roll = rolls ? GetRoll(cfg, i) : null;
+		ConfigData roll = rolls ? GetRoll(cfg, i - low + 1) : null;
 		if(roll)
 		{
 			if(!FitsRoll(target, roll))
