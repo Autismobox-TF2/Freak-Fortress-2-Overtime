@@ -2,7 +2,7 @@
 #include <sourcemod>
 #pragma newdecls required
 char H[3][64]; char Info[10][64]; int Count, Which, Sum, Bytes, Pages, Longest, Bad, Open; bool Print;
-public void OnPluginStart() { RegServerCmd("pt_go", C_Go); RegServerCmd("pt_step", C_Step); RegServerCmd("pt_handler", C_Handler); RegServerCmd("pt_press", C_Press); }
+public void OnPluginStart() { RegServerCmd("pt_go", C_Go); RegServerCmd("pt_step", C_Step); RegServerCmd("pt_handler", C_Handler); RegServerCmd("pt_press", C_Press); RegServerCmd("pt_press2", C_Press2); RegServerCmd("pt_lang", C_Lang); }
 Action C_Handler(int a) { GetCmdArg(1, H[0], sizeof(H[])); GetCmdArg(2, H[1], sizeof(H[])); return Plugin_Handled; }
 int Dummy(Menu m, MenuAction a, int b, int c) { return 0; }
 void Press(int client, MenuAction act, int choice)
@@ -54,3 +54,6 @@ Action C_Press(int a)
 	if(Info[0][0] == 'u') IntToString(GetClientUserId(StringToInt(Info[0][1])), Info[0], sizeof(Info[]));
 	Count = 1; Which = 2; Print = true; Open = 0; Press(c, MenuAction_Select, 0); if(!Open) PrintToServer("[TEST] no menu after it"); return Plugin_Handled;
 }
+Action C_Lang(int a) { char l[8]; GetCmdArg(2, l, sizeof(l)); SetClientLanguage(GetCmdArgInt(1), GetLanguageByCode(l)); Print = true; return Plugin_Handled; }
+// pt_press2 <client> <handler> <position> : presses in the menu that was open last
+Action C_Press2(int a) { GetCmdArg(2, H[2], sizeof(H[])); Which = 2; Print = true; Open = 0; Press(GetCmdArgInt(1), MenuAction_Select, GetCmdArgInt(3)); if(!Open) PrintToServer("[TEST] no menu after it"); return Plugin_Handled; }
