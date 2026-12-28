@@ -23,7 +23,7 @@ static int Damage[MAXTF2PLAYERS][6];
 static int TotalDamage[MAXTF2PLAYERS];
 static int Healing[MAXTF2PLAYERS];
 static int Assist[MAXTF2PLAYERS];
-static int Index[MAXTF2PLAYERS];
+static int Index[MAXTF2PLAYERS] = {-1, ...};
 
 methodmap Client
 {

@@ -348,7 +348,7 @@ float FeignDamage[MAXTF2PLAYERS];
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Status Abilities",
+	name		=	"Freak Fortress 2: Overtime - Status Abilities",
 	author		=	"Autismobox",
 	description	=	"Parts for conditions, health, shields, rage and other values of a player",
 	version		=	PLUGIN_VERSION,
@@ -375,15 +375,7 @@ public void OnPluginStart()
 
 void FF2R_PluginLoaded()
 {
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		if(IsClientInGame(client))
-		{
-			BossData cfg = FF2R_GetBossData(client);
-			if(cfg)
-				FF2R_OnBossCreated(client, cfg, false);
-		}
-	}
+	Subplugin_CreateBosses();
 }
 
 public void OnPluginEnd()

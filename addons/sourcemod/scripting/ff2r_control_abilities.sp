@@ -627,12 +627,26 @@ Handle FriendlyTimer;
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Control Abilities",
+	name		=	"Freak Fortress 2: Overtime - Control Abilities",
 	author		=	"Autismobox",
 	description	=	"Parts that take control away from players",
 	version		=	PLUGIN_VERSION,
 	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
 };
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+	#if defined _tf2items_included
+	MarkNativeAsOptional("TF2Items_CreateItem");
+	MarkNativeAsOptional("TF2Items_SetClassname");
+	MarkNativeAsOptional("TF2Items_SetItemIndex");
+	MarkNativeAsOptional("TF2Items_SetLevel");
+	MarkNativeAsOptional("TF2Items_SetQuality");
+	MarkNativeAsOptional("TF2Items_SetNumAttributes");
+	MarkNativeAsOptional("TF2Items_GiveNamedItem");
+	#endif
+	return APLRes_Success;
+}
 
 public void OnPluginStart()
 {
@@ -673,15 +687,7 @@ public void OnPluginStart()
 
 void FF2R_PluginLoaded()
 {
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		if(IsClientInGame(client))
-		{
-			BossData cfg = FF2R_GetBossData(client);
-			if(cfg)
-				FF2R_OnBossCreated(client, cfg, false);
-		}
-	}
+	Subplugin_CreateBosses();
 }
 
 public void OnPluginEnd()
