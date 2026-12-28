@@ -201,7 +201,7 @@ Handle HudSync;
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Spell Menu Abilities",
+	name		=	"Freak Fortress 2: Overtime - Spell Menu Abilities",
 	author		=	"Batfoxkid, Autismobox",
 	description	=	"A menu of spells with buttons, modes and text on screen",
 	version		=	PLUGIN_VERSION,
