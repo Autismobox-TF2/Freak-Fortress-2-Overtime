@@ -254,16 +254,7 @@ void SDKCall_ChangeClientTeam(int client, int newTeam)
 	}
 	
 	if(Cvar[DisguiseModels].BoolValue)
-	{
-		if(newTeam % 2)
-		{
-			Attrib_Remove(client, "vision opt in flags", 406);
-		}
-		else
-		{
-			Attrib_Set(client, "vision opt in flags", 406, 4.0);
-		}
-	}
+		Stream_SetVision(client, newTeam);
 }
 
 void SDKCall_DropSingleInstance(int entity, const float velocity[3], int thrower, float throwerTouchDelay, float resetTime = 0.0)

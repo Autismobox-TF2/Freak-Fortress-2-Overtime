@@ -63,6 +63,13 @@ void Music_ClientDisconnect(int client)
 	NextThemeAt[client] = 0.0;
 }
 
+// Everything of a boss just arrived, maybe the music that the client is waiting for
+void Music_FilesReady(int client)
+{
+	if(DeniedByFileNet[client] && !CurrentTheme[client][0] && NextThemeAt[client] == FAR_FUTURE && RoundStatus == 1)
+		NextThemeAt[client] = 0.0;
+}
+
 void Music_RoundStart()
 {
 	for(int i = 1; i <= MaxClients; i++)
@@ -164,7 +171,8 @@ void Music_PlayNextSong(int client = 0)
 		}
 
 		// If we have shuffle enabled, or we tried to play a music that client doesn't have yet
-		if(shuffle || DeniedByFileNet[client])
+		// File Stream brings the boss's own music within seconds, so then it's better to wait
+		if(shuffle || (DeniedByFileNet[client] && !Stream_Sends()))
 		{
 			int length = Playlist.Length;
 			if(length > 0)

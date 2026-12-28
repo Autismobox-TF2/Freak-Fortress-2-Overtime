@@ -13,6 +13,7 @@
 #undef REQUIRE_EXTENSIONS
 #undef REQUIRE_PLUGIN
 #include <adminmenu>
+#include <filestream>
 #include <ff2r>
 
 #pragma semicolon 1
@@ -173,6 +174,7 @@ Handle ThisPlugin;
 #include "freak_fortress_2/econdata.sp"
 #include "freak_fortress_2/core/events.sp"
 #include "freak_fortress_2/core/filenetwork.sp"
+#include "freak_fortress_2/core/filestream.sp"
 #include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/core/forwards.sp"
 #include "freak_fortress_2/core/forwards_old.sp"
@@ -254,6 +256,7 @@ public void OnPluginStart()
 	Preference_PluginStart();
 	SDKHook_PluginStart();
 	SteamWorks_PluginStart();
+	Stream_PluginStart();
 	TF2U_PluginStart();
 	TFED_PluginStart();
 	VScript_PluginStart();
@@ -304,6 +307,7 @@ public void OnConfigsExecuted()
 	char mapname[64];
 	GetCurrentMap(mapname, sizeof(mapname));
 	GetMapDisplayName(mapname, mapname, sizeof(mapname));
+	Stream_ConfigsExecuted();
 	if(Configs_SetMap(mapname))
 	{
 		Charset = Cvar[NextCharset].IntValue;
@@ -325,6 +329,7 @@ public void OnMapEnd()
 	FileNet_MapEnd();
 	Gamemode_MapEnd();
 	Preference_MapEnd();
+	Stream_MapEnd();
 }
 
 public void OnPluginEnd()
@@ -345,6 +350,7 @@ public void OnLibraryAdded(const char[] name)
 	FileNet_LibraryAdded(name);
 	SDKHook_LibraryAdded(name);
 	SteamWorks_LibraryAdded(name);
+	Stream_LibraryAdded(name);
 	TF2Tools_LibraryAdded(name);
 	TF2U_LibraryAdded(name);
 	TFED_LibraryAdded(name);
@@ -360,6 +366,7 @@ public void OnLibraryRemoved(const char[] name)
 	FileNet_LibraryRemoved(name);
 	SDKHook_LibraryRemoved(name);
 	SteamWorks_LibraryRemoved(name);
+	Stream_LibraryRemoved(name);
 	TF2Tools_LibraryRemoved(name);
 	TF2U_LibraryRemoved(name);
 	TFED_LibraryRemoved(name);

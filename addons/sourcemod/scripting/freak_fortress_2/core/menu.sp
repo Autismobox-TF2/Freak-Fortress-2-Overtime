@@ -56,6 +56,7 @@ static Action Menu_MainMenuCmd(int client, int args)
 		CustomAttrib_PrintStatus();
 		DHook_PrintStatus();
 		FileNet_PrintStatus();
+		Stream_PrintStatus();
 		Goomba_PrintStatus();
 		SDKHook_PrintStatus();
 		SteamWorks_PrintStatus();

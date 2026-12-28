@@ -303,17 +303,8 @@ static void Events_PlayerSpawn(Event event, const char[] name, bool dontBroadcas
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if(client && Cvar[DisguiseModels].BoolValue)
 	{
-		if(GetClientTeam(client) % 2)
-		{
-			Attrib_Remove(client, "vision opt in flags", 406);
-		}
-		else
-		{
-			Attrib_Set(client, "vision opt in flags", 406, 4.0);
-		}
-
-		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 0);
-		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 3);
+		Stream_SetVision(client, GetClientTeam(client));
+		Gamemode_ClearDisguise(client);
 	}
 	
 	Events_CheckAlivePlayers();
@@ -324,17 +315,8 @@ static void Events_PlayerTeam(Event event, const char[] name, bool dontBroadcast
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if(client && Cvar[DisguiseModels].BoolValue)
 	{
-		if(event.GetInt("team") % 2)
-		{
-			Attrib_Remove(client, "vision opt in flags", 406);
-		}
-		else
-		{
-			Attrib_Set(client, "vision opt in flags", 406, 4.0);
-		}
-
-		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 0);
-		SetEntProp(client, Prop_Send, "m_nModelIndexOverrides", 0, _, 3);
+		Stream_SetVision(client, event.GetInt("team"));
+		Gamemode_ClearDisguise(client);
 	}
 	
 	Events_CheckAlivePlayers();
