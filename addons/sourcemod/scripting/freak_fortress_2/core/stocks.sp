@@ -65,6 +65,25 @@ bool HasCommandAccess(int client, const char[] main)
 	return !locked && CheckCommandAccess(client, main, 0);
 }
 
+// If admin_overrides.cfg has any of the command's names
+bool HasCommandOverride(const char[] main)
+{
+	ArrayList names;
+	if(!CommandNames || !CommandNames.GetValue(main, names))
+		return false;
+	
+	char command[32];
+	int flags;
+	int length = names.Length;
+	for(int i; i < length; i++)
+	{
+		names.GetString(i, command, sizeof(command));
+		if(GetCommandOverride(command, Override_Command, flags))
+			return true;
+	}
+	return false;
+}
+
 bool CanUseCommand(int client, const char[] main)
 {
 	if(HasCommandAccess(client, main))

@@ -10,7 +10,8 @@ static const char MainMenuCommands[][] =
 	"ff2_voice",
 	"ff2_weapons",
 	"ff2_hud",
-	"ff2_modifier"
+	"ff2_modifier",
+	"ff2_toggle"
 };
 
 static bool InMainMenu[MAXTF2PLAYERS];
@@ -166,9 +167,23 @@ void Menu_MainMenu(int client)
 		menu.AddItem("6", buffer);
 	}
 	
+	if(Preference_CanToggle(client) && Preference_HasToggle(client))
+	{
+		FormatEx(buffer, sizeof(buffer), "%t (/ff2toggle)", Preference_HasDisabled(client) ? "Enable Playing Boss" : "Disable Playing Boss");
+		menu.AddItem("7", buffer);
+	}
+	
 	menu.ExitButton = true;
 	
 	Forward_OnMenuPagePost(client, "menu.main", menu);
+	
+	// Up to 9 items fit on one page, but SourceMod only puts 7 on it by itself
+	if(menu.ItemCount > 7 && menu.ItemCount < 10)
+	{
+		menu.Pagination = MENU_NO_PAGINATION;
+		menu.ExitButton = true;
+	}
+	
 	if(!menu.ItemCount)
 	{
 		delete menu;
@@ -231,6 +246,10 @@ static int Menu_MainMenuH(Menu menu, MenuAction action, int client, int choice)
 				case 6:
 				{
 					Preference_DifficultyMenu(client);
+				}
+				case 7:
+				{
+					Preference_ToggleMenu(client);
 				}
 			}
 		}

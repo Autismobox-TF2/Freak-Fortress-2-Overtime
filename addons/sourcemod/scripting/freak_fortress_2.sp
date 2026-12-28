@@ -133,6 +133,10 @@ enum
 	
 	PrefBlacklist,
 	PrefToggle,
+	PrefToggleFlags,
+	PrefWhitelistFlags,
+	PrefBlacklistFlags,
+	PrefBlacklistLimits,
 	PrefSpecial,
 	
 	AllowSpectators,
