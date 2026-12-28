@@ -3077,6 +3077,7 @@ void StartCases(int client, ConfigData cfg)
 		CaseClosed[client][slot] = true;
 		CaseWeapon[client][slot] = EntIndexToEntRef(weapon);
 		RemovePlayerItem(client, weapon);
+		SetEdictFlags(weapon, (GetEdictFlags(weapon) & ~FL_EDICT_DONTSEND)|FL_EDICT_ALWAYS);	// Or players never hear that it's hidden now, and still see it in their hands
 		
 		int entity = CreateEntityByName("prop_physics_override");
 		if(entity == -1)
