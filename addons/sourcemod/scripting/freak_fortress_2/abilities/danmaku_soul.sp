@@ -2,7 +2,7 @@
 	"special_danmaku_soul": changes the boss's class and weapons during the round, with levels of difficulty
 	"rage_danmaku_resupply": gives new ones of these weapons, and can raise the difficulty
 
-	Goes in a plugin that has danmaku_records.sp, formula_parser.sp, player_count.sp and tf2items.sp
+	Goes in a plugin that has boss_config.sp, danmaku_records.sp, formula_parser.sp, player_count.sp and tf2items.sp
 
 	void DanmakuSoul_PluginStart()
 	void DanmakuSoul_BossPrecached(BossData boss)
@@ -700,39 +700,6 @@ static void DissolveProjectiles(int owner)
 		AcceptEntityInput(dissolver, "Dissolve");
 		AcceptEntityInput(dissolver, "Kill");
 	}
-}
-
-static float GetBossCharge(ConfigData cfg, const char[] slot, float defaul = 0.0)
-{
-	int length = strlen(slot)+7;
-	char[] buffer = new char[length];
-	Format(buffer, length, "charge%s", slot);
-	return cfg.GetFloat(buffer, defaul);
-}
-
-static void SetBossCharge(ConfigData cfg, const char[] slot, float amount)
-{
-	int length = strlen(slot)+7;
-	char[] buffer = new char[length];
-	Format(buffer, length, "charge%s", slot);
-	cfg.SetFloat(buffer, amount);
-}
-
-static bool GetBossNameCfg(ConfigData cfg, char[] buffer, int length, int lang = -1, const char[] string = "name")
-{
-	if(lang != -1)
-	{
-		GetLanguageInfo(lang, buffer, length);
-		Format(buffer, length, "%s_%s", string, buffer);
-		if(!cfg.GetString(buffer, buffer, length))
-			cfg.GetString(string, buffer, length);
-	}
-	else
-	{
-		cfg.GetString(string, buffer, length);
-	}
-	
-	return view_as<bool>(buffer[0]);
 }
 
 static void ShowGameText(int client, const char[] icon = "leaderboard_streak", int color = 0, const char[] buffer, any ...)
