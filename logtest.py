@@ -14,8 +14,8 @@ def change(name):
     while time.time()-st<240:
         time.sleep(3); q=logs(s)
         if any('WatchDog' in l for l in q): r='STOPPED BY THE WATCHDOG'; break
-        if any('hostname:' in l for l in q[-60:]) and any('Host_Changelevel' in l for l in q): r='ok'; break
-        S.run(['python3','../con.py','0.3','echo hostname:'],capture_output=True) if any('Host_Changelevel' in l for l in q) else 0
+        if any('hostname:' in l for l in q) and any('Host_Changelevel' in l for l in q): r='ok'; break
+        S.run(['python3','../con.py','0.3','status'],capture_output=True) if any('Host_Changelevel' in l for l in q) else 0
     a=next((t(l) for l in q if 'Host_Changelevel' in l),None); b=next((t(l) for l in q if 'hostname:' in l and a and t(l)>a+1),None)
     gaps=[]; 
     for i,l in enumerate(q):
