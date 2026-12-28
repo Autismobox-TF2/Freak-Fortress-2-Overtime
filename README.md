@@ -38,7 +38,7 @@ A guide on how to get from a TF2 server without any plugins to your first boss r
 11. Join the server and pick a team and a class.
 12. Let a friend join too, or type `tf_bot_add` in the server console. A round needs at least two players.
 
-When the round starts, one player is the boss.
+The first round starts after about a minute and a half. One player is then the boss.
 
 ## Updating:
 
