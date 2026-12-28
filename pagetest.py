@@ -59,10 +59,12 @@ def go(b):
     x(1,'ff2_pref_blacklist -1','ff2_game_ranks 0'); i=I['CC Long']; j=I['CC Partner']; two=sorted(int(q) for q in re.findall(r'TEST\] (\d+) \S+ class',x(1,'cc_who')))[:2]; print('  -- party of',two)
     A1,B1=two; x(1,f'pt_go {A1} en 0 {i} {i}'); x(1,f'pt_press {A1} "{a}" 2'); x(1,f'pt_press {A1} "{cp}" {i}'); x(1,f'pt_press {A1} "{pm}" {j}'); x(1,f'pt_press {A1} "{pi}" u{B1}')
     for q in (i,j): full(x(1,f'pt_press {B1} "{pm}" {q}')); (b=='before' or full(x(1,f'pt_step {B1} 6')),b=='before' or [full(x(1,f'pt_step {B1} -6')) for _ in range(2)])
+    if b in ('after','both'):
+        print('  -- closed on page 2 of CC Long, then the party command for it and Back twice'); x(1,'sm_flood_time 0',f'cc_as {A1} "say /ff2boss #{i}"',f'pt_step {A1} 6'); full(x(1,f'cc_as {A1} "ff2_party #{i}"')); full(x(1,f'pt_step {A1} -6'))
     print('  -- a boss with a long and a short description')
     for nm in ('CC Long','Asuna'):
         cc.x(1,'bot -team red -class soldier','bot -team red -class soldier','bot -team blue -class soldier'); r,bs,p,o=cc.players()
-        x(3,f'ff2_makeboss #{re.search(chr(35)+"?"+"([0-9]+)",str(A1))[1]} "#{I[nm]}"') if False else x(3,f'ff2_makeboss "{re.search(rf"TEST. {A1} (.*?) class",o)[1]}" "#{I[nm]}"')
+        x(3,f'ff2_makeboss "{re.search(rf"TEST. {A1} (.*?) class",o)[1]}" "#{I[nm]}"')
         for lang in ('en','ru'):
             x(1,f'pt_lang {A1} {lang}'); print('  ',nm,lang); full(x(1,f'cc_as {A1} "say /ff2weapons"'))
             if nm=='CC Long' and b in ('after','both'):
