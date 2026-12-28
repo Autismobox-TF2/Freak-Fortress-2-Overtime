@@ -1,6 +1,6 @@
 # Contributing to the engine
 
-This repository is a fork of [Batfoxkid/Freak-Fortress-2-Rewrite](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite). It holds the core plugin and its bundled ability plugins. Ported bosses live in a separate archive repository.
+This repository is Freak Fortress 2: Overtime, a fork of [Batfoxkid/Freak-Fortress-2-Rewrite](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite). It holds the core plugin and its bundled ability plugins. Ported bosses live in a separate archive repository.
 
 ## A fork of its own
 
@@ -41,12 +41,12 @@ Make pull requests as small as possible, and make them often.
 
 ### Links to bosses
 
-When an issue or pull request names a boss that doesn't come with FF2 Rewrite, link the name to the forum thread of that boss the first time you name it, for example `[Bowser Jr.](https://forums.alliedmods.net/showthread.php?t=283948)`. Then everyone can see who the boss is and download it.
+When an issue or pull request names a boss that doesn't come with Freak Fortress 2: Overtime, link the name to the forum thread of that boss the first time you name it, for example `[Bowser Jr.](https://forums.alliedmods.net/showthread.php?t=283948)`. Then everyone can see who the boss is and download it.
 
 - **Link the version you mean.** Some bosses have several versions with different abilities.
 - **No thread?** Link another public page where the boss can be found, such as its GitHub repository. If there is none, say so.
 - **Never link a private repository**, because most readers can't open it.
-- **Bosses that come with FF2 Rewrite** need no link. They are in `addons/sourcemod/configs/freak_fortress_2/`.
+- **Bosses that come with Freak Fortress 2: Overtime** need no link. They are in `addons/sourcemod/configs/freak_fortress_2/`.
 
 ### Proof
 
@@ -86,7 +86,7 @@ Start every issue and pull request title with one tag in brackets, for example `
 | --- | --- |
 | `[Fix]` | Something broken that now works |
 | `[Feature]` | New functionality or a reusable ability part |
-| `[Porting]` | Rewriting an old boss or plugin for FF2R |
+| `[Porting]` | Rewriting an old boss or plugin for FF2OT |
 | `[Compatibility]` | The compatibility layer, or keeping up with game and SourceMod updates |
 | `[Docs]` | Documentation only |
 | `[Extras]` | Anything else, such as tools and workflows |
@@ -249,6 +249,15 @@ Look especially at changed defaults, at natives, forwards, settings and plugins 
 - **A fix can change old bosses too.** Say when only the bug itself goes away, and when a boss could have relied on it.
 - **The reviewer checks this separately**, from the code and not from the text of the pull request. The review comment has its own line about old bosses. When something breaks, a clear warning comes first, right after the 🤖 line.
 - **Only the owner decides to merge a pull request that breaks something**, after reading that warning.
+
+## Automated tests
+
+Every pull request also runs the [automated tests](tests/README.md). They start a TF2 server on GitHub and play a round with bots for every boss that comes with FF2 Overtime. That takes about four minutes.
+
+- **They must pass** before a pull request is merged. The log says what failed.
+- **When you fix a bug** that these tests could have found, add a test that fails without your fix.
+- **When you change what a test checks on purpose**, change the test in the same pull request, and say so in its text.
+- **They don't replace the checks below.** They don't look at what an ability does or at anything a player sees.
 
 ## Testing on a server
 
