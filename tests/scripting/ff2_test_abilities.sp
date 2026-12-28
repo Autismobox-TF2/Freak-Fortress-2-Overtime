@@ -1,0 +1,147 @@
+/*
+	The other half of the tests, see tests/README.md. Never put this on a server where people play.
+
+	It is an ability plugin like any other. It counts how often each ability of a boss is used, in the config of that boss
+	as "test uses" and "test forwards", which the tests in rounds.sp look at. It also tests what ability plugins share in parts.sp.
+*/
+
+#include <sourcemod>
+#include <sdktools>
+#include <sdkhooks>
+#include <tf2>
+#include <tf2_stocks>
+#include <cfgmap>
+#include <ff2r>
+
+#pragma semicolon 1
+#pragma newdecls required
+
+#define MAXTF2PLAYERS	MAXPLAYERS+1
+
+#include "tests/harness.sp"
+#include "freak_fortress_2/parts.sp"
+
+public Plugin myinfo =
+{
+	name		=	"Freak Fortress 2: Overtime - Test Abilities",
+	author		=	"Autismobox",
+	description	=	"Counts abilities for the tests",
+	version		=	"1.0.0"
+}
+
+public void OnAllPluginsLoaded()
+{
+	Test_Run("parts: which players are chosen", Parts_Chosen);
+	Test_Run("parts: maximum distance", Parts_Distance);
+	Test_Run("parts: curve", Parts_Curve);
+	Test_Run("parts: colors", Parts_Colors);
+	Test_Run("parts: endless effects", Parts_Endless);
+	Test_Run("parts: end of a round", Parts_RoundOver);
+	Test_Write("DONE abilities");
+}
+
+static void Count(ConfigData cfg, const char[] key)
+{
+	cfg.SetInt(key, cfg.GetInt(key) + 1);
+}
+
+public Action FF2R_OnAbilityPre(int client, const char[] ability, AbilityData cfg, bool &result)
+{
+	if(StrEqual(ability, "special_test_blocked"))
+	{
+		result = false;
+		return Plugin_Changed;
+	}
+	return Plugin_Continue;
+}
+
+// Only for the abilities of this plugin
+public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
+{
+	Count(cfg, "test uses");
+}
+
+// For the abilities of every plugin
+public void FF2R_OnAbilityPost(int client, const char[] ability, AbilityData cfg)
+{
+	Count(cfg, "test forwards");
+}
+
+public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
+{
+	Count(cfg, setup ? "test setups" : "test starts");
+}
+
+static ConfigData Empty()
+{
+	return view_as<ConfigData>(new StringMap());
+}
+
+static void Parts_Chosen()
+{
+	ConfigData cfg = Empty();
+	Check(IsChosen(cfg, Group_Enemies, Group_Enemies), "the usual group without a choice");
+	Check(!IsChosen(cfg, Group_Boss, Group_Enemies), "another group without a choice");
+	
+	cfg.SetString("allies", "true");
+	Check(IsChosen(cfg, Group_Allies, Group_Enemies), "a chosen group");
+	Check(!IsChosen(cfg, Group_Enemies, Group_Enemies), "the usual group when another is chosen");
+	
+	cfg.SetString("allies", "");
+	cfg.SetString("enemies", "false");
+	Check(!IsChosen(cfg, Group_Enemies, Group_Enemies), "the usual group when it is turned off");
+	DeleteCfg(cfg);
+}
+
+static void Parts_Distance()
+{
+	ConfigData cfg = Empty();
+	CheckFloat(GetMaxDistance(cfg), NO_LIMIT, "without \"distance\"");
+	cfg.SetString("distance", "");
+	CheckFloat(GetMaxDistance(cfg), NO_LIMIT, "with a blank \"distance\"");
+	cfg.SetString("distance", "450.5");
+	CheckFloat(GetMaxDistance(cfg), 450.5, "with \"distance\"");
+	DeleteCfg(cfg);
+}
+
+static void Parts_Curve()
+{
+	CheckFloat(CurveDistance(0.3, 0.0), 0.3, "no curve");
+	CheckFloat(CurveDistance(0.3, 1.0), 0.3, "a straight curve");
+	CheckFloat(CurveDistance(0.0, 2.0), 0.0, "the start of a curve");
+	CheckFloat(CurveDistance(1.0, 2.0), 1.0, "the end of a curve");
+	CheckFloat(CurveDistance(0.5, 2.0), 0.866025, "halfway a curve");
+}
+
+static void Parts_Colors()
+{
+	ConfigData cfg = Empty();
+	int color[4];
+	Check(!GetColor(cfg, color), "a color was found in an empty config");
+	
+	cfg.SetString("color", "10 ; 20 ; 30 ; 40");
+	Check(GetColor(cfg, color), "a color with four numbers was not found");
+	Check(color[0] == 10 && color[1] == 20 && color[2] == 30 && color[3] == 40, "four numbers became %d %d %d %d", color[0], color[1], color[2], color[3]);
+	
+	cfg.SetString("color", "10 ; 20 ; 30");
+	GetColor(cfg, color);
+	CheckInt(color[3], 255, "alpha that was left out");
+	DeleteCfg(cfg);
+}
+
+static void Parts_Endless()
+{
+	Check(IsEndlessEffect("utaunt_beams_yellow"), "an effect of a taunt");
+	Check(IsEndlessEffect("unusual_storm"), "an effect of a hat");
+	Check(!IsEndlessEffect("yikes_fx"), "an effect that ends");
+	Check(!IsEndlessEffect(""), "no effect");
+}
+
+static void Parts_RoundOver()
+{
+	Check(!IsRoundOver(RoundState_Stalemate, RoundState_Stalemate), "during the same arena round");
+	Check(IsRoundOver(RoundState_Stalemate, RoundState_TeamWin), "when a team won");
+	Check(IsRoundOver(RoundState_Stalemate, RoundState_Preround), "when the next round is set up");
+	Check(IsRoundOver(RoundState_TeamWin, RoundState_Preround), "from the end of one round to the next");
+	Check(!IsRoundOver(RoundState_Preround, RoundState_Stalemate), "when a round starts after its setup");
+}
