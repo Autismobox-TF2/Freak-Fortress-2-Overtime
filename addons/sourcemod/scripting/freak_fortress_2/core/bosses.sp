@@ -12,6 +12,8 @@ void Bosses_PluginStart()
 	RegAdminCmd("ff2_makeboss", Bosses_MakeBossCmd, ADMFLAG_CHEATS, "Force a specific boss on a player");
 	RegAdminCmd("ff2_setcharge", Bosses_SetChargeCmd, ADMFLAG_CHEATS, "Give charge to a boss");
 	RegAdminCmd("ff2_setrage", Bosses_SetChargeCmd, ADMFLAG_CHEATS, "Give charge to a boss", _, FCVAR_HIDDEN);
+	AddCommandName("ff2_setcharge", "ff2_setcharge");
+	AddCommandName("ff2_setcharge", "ff2_setrage");
 	RegAdminCmd("ff2_reloadcharset", Bosses_ReloadCharsetCmd, ADMFLAG_RCON, "Reloads the current boss pack");
 	RegServerCmd("ff2_checkboss", Bosses_DebugCacheCmd, "Check's the boss config cache");
 	RegServerCmd("ff2_loadsubplugins", Bosses_DebugLoadCmd, "Loads freak subplugins");
@@ -161,6 +163,9 @@ static Action Bosses_MakeBossCmd(int client, int args)
 
 static Action Bosses_SetChargeCmd(int client, int args)
 {
+	if(!CanUseCommand(client, "ff2_setcharge"))
+		return Plugin_Handled;
+	
 	if(args && args < 4)
 	{
 		char buffer[64];

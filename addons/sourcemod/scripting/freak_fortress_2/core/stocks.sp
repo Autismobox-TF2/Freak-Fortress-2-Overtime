@@ -7,7 +7,11 @@ static StringMap CommandNames;
 void RegPlayerCmd(const char[] main, const char[] command, ConCmd callback, const char[] description = NULL_STRING, int flags = 0)
 {
 	RegConsoleCmd(command, callback, description, flags);
-	
+	AddCommandName(main, command);
+}
+
+void AddCommandName(const char[] main, const char[] command)
+{
 	if(!CommandNames)
 		CommandNames = new StringMap();
 	
