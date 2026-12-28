@@ -846,7 +846,9 @@ void ShowText(int client, int target, ConfigData cfg, const char[] setting = "te
 	
 	if(StrEqual(type, "chat", false))
 	{
-		CPrintToChatEx(target, client, "%s", text);
+		// With the boss as the author, players who muted the boss wouldn't see it
+		ReplaceString(text, sizeof(text), "{teamcolor}", GetClientTeam(client) == view_as<int>(TFTeam_Red) ? "{red}" : "{blue}", false);
+		CPrintToChat(target, "%s", text);
 		return;
 	}
 	
