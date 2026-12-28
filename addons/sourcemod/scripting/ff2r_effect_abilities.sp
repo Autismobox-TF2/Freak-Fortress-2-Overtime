@@ -160,7 +160,7 @@
 	{
 		"slot"			"0"			// Ability slot
 		"text"			"HELLO"		// Text. Can use "text_en", etc. {boss} is the boss's player name, {target} is the target's
-		"type"			"hud"		// Text type. "hud", "center", "hint" or "chat". Chat supports colors such as {olive}
+		"type"			"hud"		// Text type. "hud", "center", "hint" or "chat". Chat supports colors such as {olive}, and {teamcolor} for the boss's team
 		"duration"		"5.0"		// Duration of "hud" text
 		"x"				"-1.0"		// Horizontal position of "hud" text (-1.0=Center)
 		"y"				"0.3"		// Vertical position of "hud" text
@@ -184,7 +184,7 @@
 		"text"			"You will be unfrozen in %d seconds."	// Text. Can use "text_en", etc. %d is the seconds left
 		"end text"		""			// Text at the end. Can use "end text_en", etc. No text if left blank
 		"duration"		"5.0"		// Duration. The first text shows after one second
-		"type"			"hint"		// Text type. "hud", "center", "hint" or "chat". Chat supports colors such as {olive}
+		"type"			"hint"		// Text type. "hud", "center", "hint" or "chat". Chat supports colors such as {olive}, and {teamcolor} for the boss's team
 		"x"				"-1.0"		// Horizontal position of "hud" text (-1.0=Center)
 		"y"				"0.3"		// Vertical position of "hud" text
 		"color"			"255 ; 255 ; 255 ; 255"	// Red ; Green ; Blue ; Alpha of "hud" text
@@ -846,7 +846,7 @@ void ShowText(int client, int target, ConfigData cfg, const char[] setting = "te
 	
 	if(StrEqual(type, "chat", false))
 	{
-		CPrintToChat(target, "%s", text);
+		CPrintToChatEx(target, client, "%s", text);
 		return;
 	}
 	

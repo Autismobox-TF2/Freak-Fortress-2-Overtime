@@ -7271,7 +7271,7 @@
 				{
 					"name": "type",
 					"example": "hud",
-					"description": "Text type. \"hud\", \"center\", \"hint\" or \"chat\". Chat supports colors such as {olive}",
+					"description": "Text type. \"hud\", \"center\", \"hint\" or \"chat\". Chat supports colors such as {olive}, and {teamcolor} for the boss's team",
 					"type": "text"
 				},
 				{
@@ -7393,7 +7393,7 @@
 				{
 					"name": "type",
 					"example": "hint",
-					"description": "Text type. \"hud\", \"center\", \"hint\" or \"chat\". Chat supports colors such as {olive}",
+					"description": "Text type. \"hud\", \"center\", \"hint\" or \"chat\". Chat supports colors such as {olive}, and {teamcolor} for the boss's team",
 					"type": "text"
 				},
 				{
