@@ -4,7 +4,7 @@
 
 ## Installation:
 
-**[View Releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite/releases)**  
+**[View Releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime/releases)**  
 `New-Server` has everything for a server without Freak Fortress 2  
 `Update-Existing-Server` updates a server that already has it. Your bosses and settings stay
 

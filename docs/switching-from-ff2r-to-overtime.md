@@ -10,7 +10,7 @@ You need SourceMod 1.12 or newer.
 
 1. Stop the server.
 2. Make a copy of your `tf/addons/sourcemod` folder.
-3. Download `Update-Existing-Server` from the [latest release](https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite/releases/latest).
+3. Download `Update-Existing-Server` from the [latest release](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime/releases/latest).
 4. Copy everything inside the `Update-Existing-Server` folder of the zip to your `tf` folder. Overwrite the files that are there.
 5. In your server's `tf/addons/sourcemod/plugins` folder, delete `ff2r_epic_abilities.smx`, `ff2r_gray_abilities.smx` and `ff2r_danmaku_abilities.smx`. FF2OT has their abilities in other plugins, so your bosses keep working.
 6. Start the server.

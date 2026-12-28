@@ -10,7 +10,7 @@ You need SourceMod 1.12 or newer.
 
 1. Install [TF Econ Data](https://github.com/nosoop/SM-TFEconData). `ff2r_epic_abilities` of Batfoxkid's version doesn't load without it, and many bosses use that plugin.
 2. Install [VScript-Ext](https://github.com/Mikusch/vscript-ext). Without it, the rockets of sentry guns fill the server console with errors.
-3. Download `Ability-Plugins` from the [latest release](https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite/releases/latest).
+3. Download `Ability-Plugins` from the [latest release](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime/releases/latest).
 4. Copy everything inside the `Ability-Plugins` folder of the zip to your `tf` folder.
 5. Restart the server.
 
