@@ -1,17 +1,77 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-void RegFreakCmd(const char[] cmd, ConCmd callback, const char[] description = NULL_STRING, int flags = 0)
+// Main command -> every name that opens the same thing, such as "ff2_boss" -> "ff2_boss", "ff2boss", "hale_party"
+static StringMap CommandNames;
+
+void RegPlayerCmd(const char[] main, const char[] command, ConCmd callback, const char[] description = NULL_STRING, int flags = 0)
+{
+	RegConsoleCmd(command, callback, description, flags);
+	
+	if(!CommandNames)
+		CommandNames = new StringMap();
+	
+	ArrayList names;
+	if(!CommandNames.GetValue(main, names))
+	{
+		names = new ArrayList(ByteCountToCells(32));
+		CommandNames.SetValue(main, names);
+	}
+	
+	names.PushString(command);
+}
+
+// If the command is another name for a command, that command goes in main, without the prefix
+void RegFreakCmd(const char[] cmd, ConCmd callback, const char[] description = NULL_STRING, int flags = 0, const char[] main = NULL_STRING)
 {
 	static const char Prefixes[][] = { "ff2_", "ff2", "hale_", "hale", "vsh_", "vsh", "pony_", "pony" };
 	
-	int length = strlen(cmd)+6;
-	char[] command = new char[length];
+	char mainCommand[32], command[32];
+	FormatEx(mainCommand, sizeof(mainCommand), "ff2_%s", main[0] ? main : cmd);
+	
 	for(int i; i < sizeof(Prefixes); i++)
 	{
-		Format(command, length, "%s%s", Prefixes[i], cmd);
-		RegConsoleCmd(command, callback, description, i ? flags|FCVAR_HIDDEN : flags);
+		FormatEx(command, sizeof(command), "%s%s", Prefixes[i], cmd);
+		RegPlayerCmd(mainCommand, command, callback, description, i ? flags|FCVAR_HIDDEN : flags);
 	}
+}
+
+// SourceMod only checks the exact name a player types, so an override on "ff2_boss" doesn't cover "ff2boss" or a menu.
+// With overrides on several names, access to one of those is enough.
+bool HasCommandAccess(int client, const char[] main)
+{
+	ArrayList names;
+	if(!client || !CommandNames || !CommandNames.GetValue(main, names))
+		return true;
+	
+	bool locked;
+	char command[32];
+	int length = names.Length;
+	for(int i; i < length; i++)
+	{
+		names.GetString(i, command, sizeof(command));
+		
+		int flags;
+		if(GetCommandOverride(command, Override_Command, flags))
+		{
+			if(CheckCommandAccess(client, command, flags, true))
+				return true;
+			
+			locked = true;
+		}
+	}
+	
+	// Nothing on the names themselves, but there can be an override on the whole plugin
+	return !locked && CheckCommandAccess(client, main, 0);
+}
+
+bool CanUseCommand(int client, const char[] main)
+{
+	if(HasCommandAccess(client, main))
+		return true;
+	
+	ReplyToCommand(client, "[SM] %t", "No Access");
+	return false;
 }
 
 SectionType GetSectionType(const char[] buffer)

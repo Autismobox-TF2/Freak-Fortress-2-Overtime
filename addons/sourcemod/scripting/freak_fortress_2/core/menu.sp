@@ -1,19 +1,31 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+// Command of each main menu item
+static const char MainMenuCommands[][] =
+{
+	"ff2_boss",
+	"ff2_queue",
+	"ff2_music",
+	"ff2_voice",
+	"ff2_weapons",
+	"ff2_hud",
+	"ff2_modifier"
+};
+
 static bool InMainMenu[MAXTF2PLAYERS];
 
 void Menu_PluginStart()
 {
-	RegConsoleCmd("ff2", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu");
-	RegConsoleCmd("hale", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu", FCVAR_HIDDEN);
-	RegConsoleCmd("vsh", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu", FCVAR_HIDDEN);
-	RegConsoleCmd("pony", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu", FCVAR_HIDDEN);
+	RegPlayerCmd("ff2", "ff2", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu");
+	RegPlayerCmd("ff2", "hale", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu", FCVAR_HIDDEN);
+	RegPlayerCmd("ff2", "vsh", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu", FCVAR_HIDDEN);
+	RegPlayerCmd("ff2", "pony", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu", FCVAR_HIDDEN);
 	
 	RegFreakCmd("voice", Menu_VoiceToggle, "Freak Fortress 2 Voices Preference");
 	
 	RegFreakCmd("queue", Menu_QueueMenuCmd, "Freak Fortress 2 Queue Menu");
-	RegFreakCmd("next", Menu_QueueMenuCmd, "Freak Fortress 2 Queue Menu", FCVAR_HIDDEN);
+	RegFreakCmd("next", Menu_QueueMenuCmd, "Freak Fortress 2 Queue Menu", FCVAR_HIDDEN, "queue");
 	
 	RegFreakCmd("hud", Menu_HudToggle, "Freak Fortress 2 HUD Preference");
 	
@@ -32,6 +44,9 @@ bool Menu_BackButton(int client)
 
 static Action Menu_MainMenuCmd(int client, int args)
 {
+	if(!CanUseCommand(client, "ff2"))
+		return Plugin_Handled;
+	
 	if(!client)
 	{
 		PrintToServer("Freak Fortress 2: Overtime (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")");
@@ -100,7 +115,7 @@ static Action Menu_MainMenuCmd(int client, int args)
 
 void Menu_MainMenu(int client)
 {
-	if(!Forward_OnMenuPagePre(client, "menu.main"))
+	if(!HasCommandAccess(client, "ff2") || !Forward_OnMenuPagePre(client, "menu.main"))
 		return;
 	
 	Menu menu = new Menu(Menu_MainMenuH);
@@ -109,28 +124,43 @@ void Menu_MainMenu(int client)
 	char buffer[64];
 	SetGlobalTransTarget(client);
 	
-	FormatEx(buffer, sizeof(buffer), "%t", "Command Selection");
-	menu.AddItem("0", buffer);
+	if(HasCommandAccess(client, MainMenuCommands[0]))
+	{
+		FormatEx(buffer, sizeof(buffer), "%t", "Command Selection");
+		menu.AddItem("0", buffer);
+	}
 	
-	FormatEx(buffer, sizeof(buffer), "%t", "Command Queue");
-	menu.AddItem("1", buffer);
+	if(HasCommandAccess(client, MainMenuCommands[1]))
+	{
+		FormatEx(buffer, sizeof(buffer), "%t", "Command Queue");
+		menu.AddItem("1", buffer);
+	}
 	
-	FormatEx(buffer, sizeof(buffer), "%t", "Command Music");
-	menu.AddItem("2", buffer);
+	if(HasCommandAccess(client, MainMenuCommands[2]))
+	{
+		FormatEx(buffer, sizeof(buffer), "%t", "Command Music");
+		menu.AddItem("2", buffer);
+	}
 	
-	FormatEx(buffer, sizeof(buffer), "%t", "Command Voice");
-	menu.AddItem("3", buffer);
+	if(HasCommandAccess(client, MainMenuCommands[3]))
+	{
+		FormatEx(buffer, sizeof(buffer), "%t", "Command Voice");
+		menu.AddItem("3", buffer);
+	}
 	
-	if(Weapons_ConfigEnabled())
+	if(Weapons_ConfigEnabled() && HasCommandAccess(client, MainMenuCommands[4]))
 	{
 		FormatEx(buffer, sizeof(buffer), "%t", "Command Weapon");
 		menu.AddItem("4", buffer);
 	}
 	
-	FormatEx(buffer, sizeof(buffer), "%t", "Command Hud");
-	menu.AddItem("5", buffer);
+	if(HasCommandAccess(client, MainMenuCommands[5]))
+	{
+		FormatEx(buffer, sizeof(buffer), "%t", "Command Hud");
+		menu.AddItem("5", buffer);
+	}
 	
-	if(Preference_HasDifficulties())
+	if(Preference_HasDifficulties() && HasCommandAccess(client, MainMenuCommands[6]))
 	{
 		FormatEx(buffer, sizeof(buffer), "%t", "Command Difficulty");
 		menu.AddItem("6", buffer);
@@ -139,6 +169,13 @@ void Menu_MainMenu(int client)
 	menu.ExitButton = true;
 	
 	Forward_OnMenuPagePost(client, "menu.main", menu);
+	if(!menu.ItemCount)
+	{
+		delete menu;
+		PrintToChat(client, "[SM] %t", "No Access");
+		return;
+	}
+	
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -154,7 +191,16 @@ static int Menu_MainMenuH(Menu menu, MenuAction action, int client, int choice)
 		{
 			char buffer[16];
 			menu.GetItem(choice, buffer, sizeof(buffer));
-			switch(StringToInt(buffer))
+			int item = StringToInt(buffer);
+			
+			// Access can be taken away while the menu is open
+			if(item >= 0 && item < sizeof(MainMenuCommands) && !HasCommandAccess(client, MainMenuCommands[item]))
+			{
+				Menu_MainMenu(client);
+				return 0;
+			}
+			
+			switch(item)
 			{
 				case 0:
 				{
@@ -194,6 +240,9 @@ static int Menu_MainMenuH(Menu menu, MenuAction action, int client, int choice)
 
 static Action Menu_VoiceToggle(int client, int args)
 {
+	if(!CanUseCommand(client, "ff2_voice"))
+		return Plugin_Handled;
+	
 	if(client)
 	{
 		Client(client).NoVoice = !Client(client).NoVoice;
@@ -208,6 +257,9 @@ static Action Menu_VoiceToggle(int client, int args)
 
 static Action Menu_QueueMenuCmd(int client, int args)
 {
+	if(!CanUseCommand(client, "ff2_queue"))
+		return Plugin_Handled;
+	
 	if(GetCmdReplySource() == SM_REPLY_TO_CONSOLE)
 	{
 		int[] clients = new int[MaxClients];
@@ -348,6 +400,9 @@ static int ResetQueueMenuH(Menu menu, MenuAction action, int client, int choice)
 
 static Action Menu_HudToggle(int client, int args)
 {
+	if(!CanUseCommand(client, "ff2_hud"))
+		return Plugin_Handled;
+	
 	if(client)
 	{
 		Client(client).NoDmgHud = !Client(client).NoDmgHud;

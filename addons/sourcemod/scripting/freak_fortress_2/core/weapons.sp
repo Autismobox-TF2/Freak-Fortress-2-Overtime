@@ -26,9 +26,9 @@ static int OverfullClip[MAXTF2PLAYERS];
 void Weapons_PluginStart()
 {
 	#if defined IS_MAIN_FF2
-	RegFreakCmd("classinfo", Weapons_ChangeMenuCmd, "View Weapon Changes", FCVAR_HIDDEN);
+	RegFreakCmd("classinfo", Weapons_ChangeMenuCmd, "View Weapon Changes", FCVAR_HIDDEN, "weapons");
 	RegFreakCmd("weapons", Weapons_ChangeMenuCmd, "View Weapon Changes");
-	RegFreakCmd("weapon", Weapons_ChangeMenuCmd, "View Weapon Changes", FCVAR_HIDDEN);
+	RegFreakCmd("weapon", Weapons_ChangeMenuCmd, "View Weapon Changes", FCVAR_HIDDEN, "weapons");
 	RegAdminCmd("ff2_refresh", Weapons_DebugRefresh, ADMFLAG_CHEATS, "Refreshes weapons and attributes");
 	RegAdminCmd("ff2_reloadweapons", Weapons_DebugReload, ADMFLAG_RCON, "Reloads the weapons config");
 	#endif
@@ -863,6 +863,9 @@ static Action Weapons_DebugReload(int client, int args)
 
 static Action Weapons_ChangeMenuCmd(int client, int args)
 {
+	if(!CanUseCommand(client, "ff2_weapons"))
+		return Plugin_Handled;
+	
 	if(client)
 	{
 		Menu_Command(client);
@@ -986,7 +989,7 @@ void Weapons_ChangeMenu(int client, int time = MENU_TIME_FOREVER, int page = 0)
 			}
 		}
 	}
-	else if(Weapons_ConfigEnabled() && Client(client).MinionType != 1)
+	else if(Weapons_ConfigEnabled() && Client(client).MinionType != 1 && HasCommandAccess(client, "ff2_weapons"))
 	{
 		if(Forward_OnMenuPagePre(client, "weapons.changes"))
 		{
