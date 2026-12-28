@@ -1614,6 +1614,10 @@ static bool CanInviteMember(int client, int target)
 	if(GetClientTeam(target) <= TFTeam_Spectator && !IsPlayerAlive(target))
 		return false;
 	
+	// If they can't open the menu to accept. Bots join without it
+	if(!IsFakeClient(target) && !HasCommandAccess(target, "ff2_boss"))
+		return false;
+	
 	return true;
 }
 
