@@ -26,11 +26,11 @@ cp addons/sourcemod/configs/freak_fortress_2/non-default/blitzkrieg.cfg Blitzkri
 rm addons/sourcemod/configs/freak_fortress_2/non-default/blitzkrieg.cfg
 
 # Update for a server that already has FF2
-mkdir -p Update-Existing-Server/addons/sourcemod
-cp -r addons/sourcemod/scripting/plugins Update-Existing-Server/addons/sourcemod
-cp -r addons/sourcemod/translations Update-Existing-Server/addons/sourcemod
-cp -r addons/sourcemod/gamedata Update-Existing-Server/addons/sourcemod
-cp -r scripts Update-Existing-Server
+mkdir -p Update-Existing-Server-Files/addons/sourcemod
+cp -r addons/sourcemod/scripting/plugins Update-Existing-Server-Files/addons/sourcemod
+cp -r addons/sourcemod/translations Update-Existing-Server-Files/addons/sourcemod
+cp -r addons/sourcemod/gamedata Update-Existing-Server-Files/addons/sourcemod
+cp -r scripts Update-Existing-Server-Files
 
 # Ability Plugins Package, for servers with Batfoxkid's version. It leaves out the plugins that come with that version
 mkdir -p Ability-Plugins/addons/sourcemod/plugins
@@ -40,13 +40,13 @@ rm Ability-Plugins/addons/sourcemod/plugins/ff2r_menu_abilities.smx
 
 # Everything for a new server
 rmdir addons/sourcemod/configs/freak_fortress_2/non-default
-mkdir -p New-Server/addons/sourcemod
-cp -r custom/ff2r_defaults/models New-Server
-cp -r custom/ff2r_defaults/materials New-Server
-cp -r custom/ff2r_defaults/sound New-Server
-cp -r addons/sourcemod/scripting/plugins New-Server/addons/sourcemod
-cp -r addons/sourcemod/translations New-Server/addons/sourcemod
-cp -r addons/sourcemod/gamedata New-Server/addons/sourcemod
-cp -r addons/sourcemod/data New-Server/addons/sourcemod
-cp -r addons/sourcemod/configs New-Server/addons/sourcemod
-cp -r scripts New-Server
+mkdir -p New-Server-Files/addons/sourcemod
+cp -r custom/ff2r_defaults/models New-Server-Files
+cp -r custom/ff2r_defaults/materials New-Server-Files
+cp -r custom/ff2r_defaults/sound New-Server-Files
+cp -r addons/sourcemod/scripting/plugins New-Server-Files/addons/sourcemod
+cp -r addons/sourcemod/translations New-Server-Files/addons/sourcemod
+cp -r addons/sourcemod/gamedata New-Server-Files/addons/sourcemod
+cp -r addons/sourcemod/data New-Server-Files/addons/sourcemod
+cp -r addons/sourcemod/configs New-Server-Files/addons/sourcemod
+cp -r scripts New-Server-Files

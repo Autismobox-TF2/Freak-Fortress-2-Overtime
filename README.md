@@ -4,25 +4,46 @@ A boss fighting gamemode as a plugin for Team Fortress 2.
 
 ## Migrating
 
-Don't have Freak Fortress on your server yet? See the [installation](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime#installation)*  instructions.
+Don't have Freak Fortress on your server yet? See the [installation](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime#installation) instructions.  
 Already have FF2Rewrite and want to install FF2: Overtime? Your bosses and (sub)plugins should work in FF2 Overtime. See [Switching from FF2R to FF2OT](docs/switching-from-ff2r-to-overtime.md)  
-Want to use our bosses and abilities in FF2Rrewrite? See [Our bosses and abilities on Batfoxkid's version](docs/bosses-on-the-original.md)
+Want to use our bosses and abilities in FF2Rewrite? See [Our bosses and abilities on Batfoxkid's version](docs/bosses-on-the-original.md)
 
 
 ## Installation:
 
 **[View Releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime/releases)**  
-`New-Server` has everything for a server without Freak Fortress 2  
-`Update-Existing-Server` updates a server that already has it. Your bosses and settings stay
+`New-Server-Files` has everything for a server without Freak Fortress 2  
+`Update-Existing-Server-Files` updates a server that already has it. Your bosses and settings stay
+
+You need SourceMod 1.12 or newer.
 
 1. Download `New-Server-Files` from the [releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime/releases)
-2. Copy the `addons`, `materials`, `models`, `scripts` and `sounds` folders from the ZIP to your server's `tf` folder.
+2. Copy the `addons`, `materials`, `models`, `scripts` and `sound` folders from the ZIP to your server's `tf` folder.
 3. Restart the server.
+
+### Starting from a vanilla TF2 server
+
+A guide on how to get from a TF2 server without any plugins to your first boss round.
+
+1. Stop the server.
+2. Download the latest build of [Metamod:Source](https://www.sourcemm.net/downloads.php) for your server's system (Linux or Windows).
+3. Copy the `addons` folder from the download to your server's `tf` folder.
+4. Download the latest stable build of [SourceMod](https://www.sourcemod.net/downloads.php?branch=stable) for the same system.
+5. Copy the `addons` and `cfg` folders from the download to your server's `tf` folder.
+6. Download `New-Server-Files` from the [releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime/releases).
+7. Copy the `addons`, `materials`, `models`, `scripts` and `sound` folders from the ZIP to your server's `tf` folder.
+8. Start the server.
+9. Type `sm plugins list` in the server console. The list shows `Freak Fortress 2: Overtime`.
+10. Type `map arena_lumberyard` in the server console. Boss rounds need an `arena_` or `vsh_` map.
+11. Join the server and pick a team and a class.
+12. Let a friend join too, or type `tf_bot_add` in the server console. A round needs at least two players.
+
+When the round starts, one player is the boss.
 
 ## Updating:
 
-1. Download `Update-Existing-Server` updates a server that already has it. Your bosses and settings stay
-2. Copy the `addons`, `materials`, `models`, `scripts` and `sounds` folders from the ZIP to your server's `tf` folder.
+1. Download `Update-Existing-Server-Files` from the [releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime/releases)
+2. Copy the `addons` and `scripts` folders from the ZIP to your server's `tf` folder.
 3. Restart the server.
 
 ## Other plugins:
