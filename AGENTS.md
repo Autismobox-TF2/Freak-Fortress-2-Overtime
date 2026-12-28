@@ -1,6 +1,6 @@
 # Guide for agents
 
-Freak Fortress 2 Rewrite (FF2R) is a SourceMod plugin for Team Fortress 2 in which one player is a boss defined by a config file. Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code. It applies to you too.
+Freak Fortress 2: Overtime (FF2OT) is a SourceMod plugin for Team Fortress 2 in which one player is a boss defined by a config file. Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code. It applies to you too.
 
 This is a fork of its own. You may change code from the original when that makes it cleaner or better, and it doesn't have to stay easy to merge. Old bosses must not break, and our bosses and ability plugins must also work on the original. See "A fork of its own" in `CONTRIBUTING.md`.
 
@@ -28,7 +28,7 @@ This is a fork of its own. You may change code from the original when that makes
 ## Rules
 
 - Open an issue first, then make the smallest pull request that solves it, with `Fixes #number` in its text. One bug or feature per pull request. See "Issues and pull requests" in `CONTRIBUTING.md`.
-- When an issue or pull request names a boss that doesn't come with FF2 Rewrite, link its name to its forum thread. See "Links to bosses" in `CONTRIBUTING.md`.
+- When an issue or pull request names a boss that doesn't come with Freak Fortress 2: Overtime, link its name to its forum thread. See "Links to bosses" in `CONTRIBUTING.md`.
 - Give every issue and pull request about something players can see a `## Proof` section with screenshots or a video from the game. See "Proof" in `CONTRIBUTING.md`.
 - Give every issue and pull request one of the labels, and `compatibility` too when it is about old FF2 bosses and plugins. A pull request gets the same as its issue. An issue also gets a severity label, such as `severity: high`. See "Labels" in `CONTRIBUTING.md`.
 - The code of every pull request is reviewed by someone other than its author, who leaves a comment with "Approved", "Changes requested" or "Not needed" and the commit. "Not needed" is only for a problem that can never happen. Don't review your own work, and never merge without the owner's approval. See "Code review" in `CONTRIBUTING.md`.
@@ -42,7 +42,7 @@ This is a fork of its own. You may change code from the original when that makes
 - Describe every new or changed ability and setting in the opening comment of its plugin, in the style of "Writing a description" in `CONTRIBUTING.md`. Then run `python3 tools/list_parts.py` and `python3 tools/check_parts.py`. Don't change a description only to get past the check: read the code and write what the setting does.
 - When you fix a bug that the automated tests in `tests/` could have found, add a test for it. Never change or remove a test only to make it pass.
 - When a port needs an engine change, add it to `docs/porting-todo.md` with the boss's name. Do not work around it silently in the boss.
-- Do not extend the compatibility layer. Add the functionality to FF2R itself.
+- Do not extend the compatibility layer. Add the functionality to FF2OT itself.
 - Check for every pull request whether it would break old bosses, configs or plugins, and say the outcome in its text. Avoid a break when you can, and call it out clearly when you can't. A review checks this separately. See "Old bosses" in `CONTRIBUTING.md`.
 - Start the body of everything you write on GitHub with 🤖 and say an agent wrote it. Keep the emoji out of titles, which start with a tag such as `[Porting]`. Never claim a human reviewed it unless one did. The rules are under "Titles" and "Working with agents" in `CONTRIBUTING.md`.
 - Check every boss ability, and every addition or change to a plugin, on a server before you call a pull request ready. Compiling is not a test, the automated tests don't check what an ability does, and "not tested" is not a result. See "Testing on a server" in `CONTRIBUTING.md`.
