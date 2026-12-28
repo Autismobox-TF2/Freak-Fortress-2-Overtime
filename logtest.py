@@ -15,7 +15,7 @@ def change(name):
         time.sleep(3); q=logs(s)
         if any('WatchDog' in l for l in q): r='STOPPED BY THE WATCHDOG'; break
         if any('hostname:' in l for l in q[-60:]) and any('Host_Changelevel' in l for l in q): r='ok'; break
-        S.run(['python3','../con.py','0.3','status'],capture_output=True)
+        S.run(['python3','../con.py','0.3','echo hostname:'],capture_output=True) if any('Host_Changelevel' in l for l in q) else 0
     a=next((t(l) for l in q if 'Host_Changelevel' in l),None); b=next((t(l) for l in q if 'hostname:' in l and a and t(l)>a+1),None)
     gaps=[]; 
     for i,l in enumerate(q):
@@ -24,11 +24,13 @@ def change(name):
     print(f'{name}: {r}; whole map change {b-a:.1f} s;' if b else f'{name}: {r};','searching for a log name',gaps,'files of today',sh(f'ls {L} | grep -c ^l{day}').strip(),flush=True); return r=='ok'
 lock=open(f'/tmp/boss-test-{C[:8]}.lock','a'); fcntl.flock(lock,fcntl.LOCK_EX)
 try:
-    for n in (0,300,600,900):
+    if len(sys.argv)>1:   # with the server.cfg of now
+        fill(900)
+        for n in (1,2): print(time.strftime('%T'),end=' '); change(f'900 files, change {n}')
+    else:
+      for n in (0,300,600,900):
         fill(n); print(time.strftime('%T'),end=' ')
         if not change(f'{n} files'): break
-    else:
-        x(1,'sv_log_onefile 1'); change('900 files, sv_log_onefile 1 typed before')
 finally:
     for i in range(0,len(made),200): sh(f'cd {L} && find '+' '.join(made[i:i+200])+' -size 0 -delete')
     print('own files removed, left of today:',sh(f'ls {L} | grep -c ^l{day}').strip(),'DONE',flush=True)
