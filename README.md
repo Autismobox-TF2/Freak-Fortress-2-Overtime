@@ -11,9 +11,7 @@ Want to use our bosses and abilities in FF2Rewrite? See [Our bosses and abilitie
 
 ## Installation:
 
-**[View Releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime/releases)**  
-`New-Server-Files` has everything for a server without Freak Fortress 2  
-`Update-Existing-Server-Files` updates a server that already has it. Your bosses and settings stay
+### With SourceMod already installed:
 
 You need SourceMod 1.12 or newer.
 
@@ -25,8 +23,8 @@ You need SourceMod 1.12 or newer.
 
 A guide on how to get from a TF2 server without any plugins to your first boss round.
 
-1. Stop the server.
-2. Download the latest build of [Metamod:Source](https://www.sourcemm.net/downloads.php) for your server's system (Linux or Windows).
+1. Install a normal tf2 server and stop it
+2. Download the latest build of [Metamod:Source](https://www.sourcemm.net/downloads.php) for your server's system
 3. Copy the `addons` folder from the download to your server's `tf` folder.
 4. Download the latest stable build of [SourceMod](https://www.sourcemod.net/downloads.php?branch=stable) for the same system.
 5. Copy the `addons` and `cfg` folders from the download to your server's `tf` folder.
