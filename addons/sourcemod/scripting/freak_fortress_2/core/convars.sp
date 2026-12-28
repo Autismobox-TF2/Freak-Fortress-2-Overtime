@@ -109,7 +109,7 @@ static void GenerateConfig()
 	File file = OpenFile("cfg/sourcemod/FF2Rewrite.cfg", "wt");
 	if(file)
 	{
-		file.WriteLine("// Settings present are for Freak Fortress 2: Rewrite (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")");
+		file.WriteLine("// Settings present are for Freak Fortress 2: Overtime (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")");
 		file.WriteLine("// Updating the plugin version will generate new cvars and any non-FF2 commands will be lost");
 		file.WriteLine("ff2_version \"" ... PLUGIN_VERSION_FULL ... "\"");
 		file.WriteLine(NULL_STRING);

@@ -141,7 +141,7 @@ float DispensersInterval;
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Building Abilities",
+	name		=	"Freak Fortress 2: Overtime - Building Abilities",
 	author		=	"Autismobox",
 	description	=	"Parts for sentry guns and other buildings",
 	version		=	PLUGIN_VERSION,
