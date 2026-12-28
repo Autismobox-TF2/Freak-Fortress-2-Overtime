@@ -967,18 +967,45 @@ void Weapons_ChangeMenu(int client, int time = MENU_TIME_FOREVER, int page = 0)
 		{
 			if(Forward_OnMenuPagePre(client, "weapons.bossdesc"))
 			{
+				SetGlobalTransTarget(client);
+				
 				Menu menu = new Menu(Weapons_ChangeMenuH);
 				
-				menu.SetTitle("%s", buffer);
+				// Leaves room for the buttons
+				bool fits = strlen(buffer) < 440;
+				if(fits)
+					page = 0;
 				
-				if(time == MENU_TIME_FOREVER && Menu_BackButton(client))
+				char info[32], button[64];
+				FormatEx(button, sizeof(button), "%t", "Back");
+				if(page > 0)
 				{
-					FormatEx(buffer, sizeof(buffer), "%t", "Back");
-					menu.AddItem(NULL_STRING, buffer);
+					FormatEx(info, sizeof(info), "__page %d %d", page - 1, time);
+					menu.AddItem(info, button);
+				}
+				else if(time == MENU_TIME_FOREVER && Menu_BackButton(client))
+				{
+					menu.AddItem(NULL_STRING, button);
 				}
 				else
 				{
-					menu.AddItem(NULL_STRING, buffer, ITEMDRAW_SPACER);
+					menu.AddItem(NULL_STRING, button, ITEMDRAW_SPACER);
+				}
+				
+				if(fits)
+				{
+					menu.SetTitle("%s", buffer);
+				}
+				else if(Menu_SetLongTitle(client, menu, NULL_STRING, buffer, page, false))
+				{
+					for(int i = menu.ItemCount; i < 6; i++)
+					{
+						menu.AddItem(NULL_STRING, button, ITEMDRAW_SPACER);
+					}
+					
+					FormatEx(info, sizeof(info), "__page %d %d", page + 1, time);
+					FormatEx(button, sizeof(button), "%t", "Next");
+					menu.AddItem(info, button);
 				}
 
 				Forward_OnMenuPagePost(client, "weapons.bossdesc", menu);
@@ -1118,7 +1145,14 @@ static int Weapons_ChangeMenuH(Menu menu, MenuAction action, int client, int cho
 			menu.GetItem(choice, buffer, sizeof(buffer));
 			if(buffer[0])
 			{
-				if(StrEqual(buffer, "__nochanges"))
+				if(!StrContains(buffer, "__page "))
+				{
+					// The next or previous page of the boss's description
+					char values[3][16];
+					ExplodeString(buffer, " ", values, sizeof(values), sizeof(values[]));
+					Weapons_ChangeMenu(client, StringToInt(values[2]), StringToInt(values[1]));
+				}
+				else if(StrEqual(buffer, "__nochanges"))
 				{
 					Client(client).NoChanges = !Client(client).NoChanges;
 					Weapons_ChangeMenu(client, _, choice);

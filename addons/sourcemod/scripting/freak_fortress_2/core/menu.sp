@@ -549,7 +549,7 @@ static void AddQueuePoints(int client, int points, int[] target, int matches, co
  * also the buttons, so a text that is too long is split over pages. Use this after adding the other items.
  *
  * @param client	Client index, for the language of the buttons
- * @param menu		Menu to set the title of, with at most 6 items and a Back button
+ * @param menu		Menu to set the title of, with at most 6 items, and Back and Exit buttons
  * @param header	Text above the long text
  * @param text		The long text
  * @param page		Page of the text to show, starting at 0. Changes to the last page if there are less
