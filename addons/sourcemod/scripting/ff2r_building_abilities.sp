@@ -470,17 +470,19 @@ void PlaceSentry(int client, ConfigData cfg, const float at[3])
 		TeleportEntity(entity, pos, ang, {0.0, 0.0, 0.0});
 	}
 	
+	// This also ends the time limit of an earlier ability
+	int ref = EntIndexToEntRef(entity);
+	int index = BreakAt ? BreakAt.FindValue(ref) : -1;
+	if(index != -1)
+		BreakAt.Erase(index);
+	
 	float duration = cfg.GetFloat("duration");
 	if(duration > 0.0)
 	{
-		int ref = EntIndexToEntRef(entity);
-		int index = BreakAt ? BreakAt.FindValue(ref) : -1;
 		if(!BreakAt)
 			BreakAt = new ArrayList(2);
 		
-		if(index == -1)
-			index = BreakAt.Push(ref);
-		
+		index = BreakAt.Push(ref);
 		BreakAt.Set(index, GetGameTime() + duration, 1);
 		CreateTimer(duration, Timer_BreakSentry, ref, TIMER_FLAG_NO_MAPCHANGE);
 	}

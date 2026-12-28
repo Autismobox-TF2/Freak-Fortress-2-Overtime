@@ -1447,13 +1447,7 @@ void KillAfter(int entity, float time)
 
 void Rage_Disguise(int client, const char[] ability, ConfigData cfg)
 {
-	float delay = cfg.GetFloat("delay");
-	if(delay <= 0.0)
-	{
-		Disguise(client, cfg);
-		return;
-	}
-	
+	bool[] chosen = new bool[MaxClients + 1];
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
@@ -1463,15 +1457,31 @@ void Rage_Disguise(int client, const char[] ability, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			TF2Tools_AddCondition(players[i], TFCond_Disguising, delay, client);
+			chosen[players[i]] = true;
 		}
 	}
 	
-	DataPack pack;
-	CreateDataTimer(delay, Timer_Disguise, pack, TIMER_FLAG_NO_MAPCHANGE);
-	pack.WriteCell(GetClientUserId(client));
-	pack.WriteCell(BossLife[client]);
-	pack.WriteString(ability);
+	float delay = cfg.GetFloat("delay");
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!chosen[target])
+			continue;
+		
+		if(delay <= 0.0)
+		{
+			DisguisePlayer(target, client, cfg);
+			continue;
+		}
+		
+		TF2Tools_AddCondition(target, TFCond_Disguising, delay, client);
+		
+		DataPack pack;
+		CreateDataTimer(delay, Timer_Disguise, pack, TIMER_FLAG_NO_MAPCHANGE);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(BossLife[client]);
+		pack.WriteCell(GetClientUserId(target));
+		pack.WriteString(ability);
+	}
 }
 
 Action Timer_Disguise(Handle timer, DataPack pack)
@@ -1479,6 +1489,10 @@ Action Timer_Disguise(Handle timer, DataPack pack)
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
 	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Continue;
+	
+	int target = GetClientOfUserId(pack.ReadCell());
+	if(!target || !IsPlayerAlive(target))
 		return Plugin_Continue;
 	
 	char ability[64];
@@ -1490,25 +1504,9 @@ Action Timer_Disguise(Handle timer, DataPack pack)
 		cfg = boss.GetAbility(ability);
 	
 	if(cfg)
-		Disguise(client, cfg);
+		DisguisePlayer(target, client, cfg);
 	
 	return Plugin_Continue;
-}
-
-void Disguise(int client, ConfigData cfg)
-{
-	int players[MAXTF2PLAYERS];
-	for(int group; group < Group_MAX; group++)
-	{
-		if(!IsChosen(cfg, group, Group_Boss))
-			continue;
-		
-		int count = GetGroup(client, group, cfg, players);
-		for(int i; i < count; i++)
-		{
-			DisguisePlayer(players[i], client, cfg);
-		}
-	}
 }
 
 void DisguisePlayer(int client, int by, ConfigData cfg)
