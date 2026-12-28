@@ -19,4 +19,4 @@ You need SourceMod 1.12 or newer.
 
 ## Crashes
 
-If TF2 crashes when players spawn, look at [TF2Items](../README.md#tf2items) first.
+If TF2 crashes when players spawn, look at [TF2Items](tf2items.md) first.

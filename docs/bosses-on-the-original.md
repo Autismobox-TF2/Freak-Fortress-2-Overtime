@@ -37,4 +37,4 @@ An admin can test the boss by becoming it with the command `ff2_makeboss @me "Bo
 
 ## Crashes
 
-If TF2 crashes when players spawn, look at [TF2Items](../README.md#tf2items) first.
+If TF2 crashes when players spawn, look at [TF2Items](tf2items.md) first.
