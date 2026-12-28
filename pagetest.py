@@ -49,7 +49,7 @@ def go(b):
                 if t and (int(r[4]),int(r[5])) not in [sm(v) for v in t.values()]: lost.append((ids[int(r[0])],int(r[4]),[sm(v)[0] for v in t.values()]))
             print(f'   {mode} {lang}: {len(R)} bosses opened, {sum(int(r[1])>1 for r in R)} with more pages (most {max(int(r[1]) for r in R)}), longest menu {max(int(r[2]) for r in R)} bytes, {len(cut)} cut off {cut[:12]}, text not complete for {len(lost)} {[(a[:18],b,c) for a,b,c in lost if b not in (72,22)]}, not compared {un}',flush=True)
     x(1,'ff2_pref_blacklist 4','ff2_game_ranks 2'); I={n:i for i,n in ids.items()}; full=lambda o:print('  ','\n   '.join(l for l in re.sub(r'\n\[TEXT\] ','\n      ',o).split('\n') if l.startswith('[TEST]') or l.startswith('      ')),flush=True)
-    for n in ('CC Long','Asuna','CC None'):
+    for n in ('CC Long','Asuna','CC None','Kirito','SCP-173'):
         i=next((i for k,i in I.items() if n in k),None)
         if i is None: continue
         for lang in ('en','ru'): print('  --',n,lang); full(x(2,f'pt_go {who} {lang} 1 {i} {i}'))
@@ -59,7 +59,7 @@ def go(b):
     x(1,'ff2_pref_blacklist -1','ff2_game_ranks 0'); i=I['CC Long']; j=I['CC Partner']; two=sorted(int(q) for q in re.findall(r'TEST\] (\d+) \S+ class',x(1,'cc_who')))[:2]; print('  -- party of',two)
     A1,B1=two; x(1,f'pt_go {A1} en 0 {i} {i}'); x(1,f'pt_press {A1} "{a}" 2'); x(1,f'pt_press {A1} "{cp}" {i}'); x(1,f'pt_press {A1} "{pm}" {j}'); x(1,f'pt_press {A1} "{pi}" u{B1}')
     for q in (i,j): full(x(1,f'pt_press {B1} "{pm}" {q}')); (b=='before' or full(x(1,f'pt_step {B1} 6')),b=='before' or [full(x(1,f'pt_step {B1} -6')) for _ in range(2)])
-    if b in ('after','both'):
+    if b in ('after','both','letters'):
         print('  -- closed on page 2 of CC Long, then the party command for it and Back twice'); x(1,'sm_flood_time 0',f'cc_as {A1} "say /ff2boss #{i}"',f'pt_step {A1} 6'); full(x(1,f'cc_as {A1} "ff2_party #{i}"')); full(x(1,f'pt_step {A1} -6'))
     print('  -- a boss with a long and a short description')
     for nm in ('CC Long','Asuna'):
@@ -67,7 +67,7 @@ def go(b):
         x(3,f'ff2_makeboss "{re.search(rf"TEST. {A1} (.*?) class",o)[1]}" "#{I[nm]}"')
         for lang in ('en','ru'):
             x(1,f'pt_lang {A1} {lang}'); print('  ',nm,lang); full(x(1,f'cc_as {A1} "say /ff2weapons"'))
-            if nm=='CC Long' and b in ('after','both'):
+            if nm=='CC Long' and b in ('after','both','letters'):
                 for k in (6,0,0): print('  press',k+1); full(x(1,f'pt_press2 {A1} "{wm}" {k}'))
     e=[re.sub(r'^L .*?\[SM\]\s*','',l)[:150] for l in cc.errs()[n0-1:] if re.search('Exception|Blaming|::',l)]; print('   errors:',sum('Exception' in l for l in e),e[:6],flush=True)
 lock=open(f'/tmp/boss-test-{C[:8]}.lock','a'); fcntl.flock(lock,fcntl.LOCK_EX); A={**F,'list':cc.L}
