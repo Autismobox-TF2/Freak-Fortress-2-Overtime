@@ -874,7 +874,7 @@ static const char Spells[][][] =
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Attack Abilities",
+	name		=	"Freak Fortress 2: Overtime - Attack Abilities",
 	author		=	"Autismobox",
 	description	=	"Parts that hurt players",
 	version		=	PLUGIN_VERSION,
