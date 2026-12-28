@@ -200,6 +200,7 @@
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
+	
 	"rage_next_voice"	// The boss's next voice commands, such as calling for a Medic, activate slots
 	{
 		"slot"			"0"			// Ability slot

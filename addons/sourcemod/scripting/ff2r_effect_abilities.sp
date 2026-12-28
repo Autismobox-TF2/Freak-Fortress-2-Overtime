@@ -797,7 +797,7 @@ void Rage_Text(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			ShowText(client, players[i], cfg);
+			ShowText(client, players[i], cfg, _, _, _, cfg.GetFloat("duration", 5.0));
 		}
 	}
 	
@@ -807,11 +807,11 @@ void Rage_Text(int client, ConfigData cfg)
 	for(int target = 1; target <= MaxClients; target++)
 	{
 		if(target != client && IsClientInGame(target) && !IsPlayerAlive(target))
-			ShowText(client, target, cfg);
+			ShowText(client, target, cfg, _, _, _, cfg.GetFloat("duration", 5.0));
 	}
 }
 
-void ShowText(int client, int target, ConfigData cfg, const char[] setting = "text", const char[] usualType = "hud", int seconds = 0)
+void ShowText(int client, int target, ConfigData cfg, const char[] setting = "text", const char[] usualType = "hud", int seconds = 0, float stay = 5.0)
 {
 	if(IsFakeClient(target))
 		return;
@@ -863,7 +863,7 @@ void ShowText(int client, int target, ConfigData cfg, const char[] setting = "te
 	{
 		int color[4] = {255, 255, 255, 255};
 		GetColor(cfg, color);
-		SetHudTextParams(cfg.GetFloat("x", -1.0), cfg.GetFloat("y", 0.3), cfg.GetFloat("duration", 5.0), color[0], color[1], color[2], color[3], _, _, 0.1, 0.5);
+		SetHudTextParams(cfg.GetFloat("x", -1.0), cfg.GetFloat("y", 0.3), stay, color[0], color[1], color[2], color[3], _, _, 0.1, 0.5);
 		ShowSyncHudText(target, SyncText, "%s", text);
 	}
 }
@@ -933,7 +933,7 @@ Action Timer_Second(Handle timer, DataPack pack)
 	{
 		if(left > 0)
 		{
-			ShowText(client, target, cfg, _, "hint", left);
+			ShowText(client, target, cfg, _, "hint", left, 1.0);
 		}
 		else
 		{
