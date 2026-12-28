@@ -461,7 +461,7 @@ ConVar CvarTimeScale;
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Default Abilities",
+	name		=	"Freak Fortress 2: Overtime - Default Abilities",
 	author		=	"Batfoxkid",
 	description	=	"Contains too much excitement!",
 	version		=	PLUGIN_VERSION,
