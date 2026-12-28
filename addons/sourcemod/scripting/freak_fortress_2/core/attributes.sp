@@ -304,12 +304,17 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 		}
 	}
 	
-	if(damagetype & DMG_BLAST_SURFACE)
+	// Afterburn and bleeding aren't hits, but their damage does count towards a kill
+	bool isHit = damagecustom != TF_CUSTOM_BURNING && damagecustom != TF_CUSTOM_BLEEDING;
+	int killGoal = GetWeaponKillGoal(weapon, "kill from damage");
+	int kills = CountWeaponKills(killGoal, isHit, Client(attacker).GetDamage(slot), lastWeaponDamage);
+	
+	if((damagetype & DMG_BLAST_SURFACE) && (killGoal <= 1 || kills))
 	{
 		value = Attrib_FindOnPlayer(attacker, "kill refills meter", 2034);
 		if(value)
 		{
-			float charge = GetEntPropFloat(attacker, Prop_Send, "m_flChargeMeter") + (value * 100.0);
+			float charge = GetEntPropFloat(attacker, Prop_Send, "m_flChargeMeter") + (value * 100.0 * float(killGoal > 1 ? kills : 1));
 			if(charge > 100.0)
 				charge = 100.0;
 			
@@ -317,7 +322,7 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 		}
 	}
 	
-	if(damagecustom != TF_CUSTOM_BURNING && damagecustom != TF_CUSTOM_BLEEDING)
+	if(kills)
 	{
 		if(Attrib_FindOnWeapon(attacker, weapon, "fists have radial buff", 30))
 		{
@@ -335,7 +340,8 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 						int health = GetClientHealth(target);
 						if(health < maxhealth)
 						{
-							if(health+50 > maxhealth)
+							int healing = 50 * kills;
+							if(health + healing > maxhealth)
 							{
 								SetEntityHealth(target, maxhealth);
 								ApplyAllyHealEvent(attacker, target, maxhealth - health);
@@ -343,13 +349,13 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 							}
 							else
 							{
-								SetEntityHealth(target, health + 50);
-								ApplyAllyHealEvent(attacker, target, 50);
-								ApplySelfHealEvent(target, 50);
+								SetEntityHealth(target, health + healing);
+								ApplyAllyHealEvent(attacker, target, healing);
+								ApplySelfHealEvent(target, healing);
 							}
 						}
 						
-						Client(attacker).Assist += 100;
+						Client(attacker).Assist += 100 * kills;
 						Client(attacker).RefreshAt = 0.0;
 						
 						i = 0;
@@ -359,7 +365,7 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 
 							value = 1.0;
 							Attrib_Get(entity, "crit mod disabled hidden", 28, value);
-							Attrib_Set(entity, "crit mod disabled hidden", 28, value + 0.1);
+							Attrib_Set(entity, "crit mod disabled hidden", 28, value + 0.1 * float(kills));
 						}
 					}
 				}
@@ -373,7 +379,7 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 		value = Attrib_FindOnWeapon(attacker, weapon, "add cloak on kill", 158);
 		if(value)
 		{
-			float cloak = GetEntPropFloat(attacker, Prop_Send, "m_flCloakMeter") + value*100.0;
+			float cloak = GetEntPropFloat(attacker, Prop_Send, "m_flCloakMeter") + value * 100.0 * float(kills);
 			if(cloak > 100)
 			{
 				cloak = 100.0;
@@ -385,7 +391,10 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 			
 			SetEntPropFloat(attacker, Prop_Send, "m_flCloakMeter", cloak);
 		}
-		
+	}
+	
+	if(isHit)
+	{
 		if(Attrib_FindOnWeapon(attacker, weapon, "jarate duration", 175))
 		{
 			if(JarateDamage[victim] < 0)
@@ -423,7 +432,10 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 			if(MarkDamage[victim] <= 0.0)
 				TF2Tools_RemoveCondition(victim, TFCond_MarkedForDeath);
 		}
-		
+	}
+	
+	if(kills)
+	{
 		value = Attrib_FindOnWeapon(attacker, weapon, "heal on kill", 180);
 		if(value)
 		{
@@ -431,7 +443,7 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 			int health = GetClientHealth(attacker);
 			if(health < maxhealth)
 			{
-				int healing = RoundFloat(value);
+				int healing = RoundFloat(value) * kills;
 				if(health + healing > maxhealth)
 				{
 					SetEntityHealth(attacker, maxhealth);
@@ -447,7 +459,7 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 		
 		if(Attrib_FindOnWeapon(attacker, weapon, "decapitate type", 219) && !StrContains(classname, "tf_weapon_sword"))	// Eyelander
 		{
-			SetEntProp(attacker, Prop_Send, "m_iDecapitations", GetEntProp(attacker, Prop_Send, "m_iDecapitations")+1);
+			SetEntProp(attacker, Prop_Send, "m_iDecapitations", GetEntProp(attacker, Prop_Send, "m_iDecapitations")+kills);
 			TF2Tools_AddCondition(attacker, TFCond_DemoBuff);
 			SDKCall_SetSpeed(attacker);
 			
@@ -455,15 +467,16 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 			int health = GetClientHealth(attacker);
 			if(health < maxoverheal)
 			{
-				if(health + 15 > maxoverheal)
+				int healing = 15 * kills;
+				if(health + healing > maxoverheal)
 				{
 					SetEntityHealth(attacker, maxoverheal);
 					ApplySelfHealEvent(attacker, maxoverheal - health);
 				}
 				else
 				{
-					SetEntityHealth(attacker, health + 15);
-					ApplySelfHealEvent(attacker, 15);
+					SetEntityHealth(attacker, health + healing);
+					ApplySelfHealEvent(attacker, healing);
 				}
 			}
 		}
@@ -477,7 +490,7 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 			int maxoverheal = TF2U_GetMaxOverheal(attacker);
 			if(health < maxoverheal)
 			{
-				int healing = RoundFloat(float(maxhealth) * value / 200.0);
+				int healing = RoundFloat(float(maxhealth) * value / 200.0) * kills;
 				
 				if(health + healing > maxoverheal)
 				{
@@ -495,7 +508,7 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 		if(weapon != -1 && Attrib_FindOnWeapon(attacker, weapon, "honorbound", 226))
 		{
 			SetEntProp(weapon, Prop_Send, "m_bIsBloody", true);
-			SetEntProp(attacker, Prop_Send, "m_iKillCountSinceLastDeploy", GetEntProp(attacker, Prop_Send, "m_iKillCountSinceLastDeploy")+1);
+			SetEntProp(attacker, Prop_Send, "m_iKillCountSinceLastDeploy", GetEntProp(attacker, Prop_Send, "m_iKillCountSinceLastDeploy")+kills);
 		}
 		
 		if(Attrib_FindOnWeapon(attacker, weapon, "kill forces attacker to laugh", 409))
@@ -507,7 +520,7 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 		
 		if(Attrib_FindOnWeapon(attacker, weapon, "clipsize increase on kill", 644))
 		{
-			int amount = DamageGoal(375, Client(attacker).GetDamage(slot), lastWeaponDamage);
+			int amount = killGoal ? kills : DamageGoal(375, Client(attacker).GetDamage(slot), lastWeaponDamage);
 			if(amount)
 				SetEntProp(attacker, Prop_Send, "m_iDecapitations", GetEntProp(attacker, Prop_Send, "m_iDecapitations")+amount);
 		}
@@ -517,13 +530,24 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 			TF2Tools_AddCondition(attacker, TFCond_SpeedBuffAlly, value);
 		
 		if(Attrib_FindOnWeapon(attacker, weapon, "add_head_on_kill", 807))
-			SetEntProp(attacker, Prop_Send, "m_iDecapitations", GetEntProp(attacker, Prop_Send, "m_iDecapitations")+1);
+			SetEntProp(attacker, Prop_Send, "m_iDecapitations", GetEntProp(attacker, Prop_Send, "m_iDecapitations")+kills);
 		
-		if(damagecustom == TF_CUSTOM_HEADSHOT && StrEqual(classname, "tf_weapon_sniperrifle_decap")) // Bazaar Bargain
-			SetEntProp(attacker, Prop_Send, "m_iDecapitations", GetEntProp(attacker, Prop_Send, "m_iDecapitations")+1);
+		if((killGoal > 1 || damagecustom == TF_CUSTOM_HEADSHOT) && StrEqual(classname, "tf_weapon_sniperrifle_decap")) // Bazaar Bargain
+			SetEntProp(attacker, Prop_Send, "m_iDecapitations", GetEntProp(attacker, Prop_Send, "m_iDecapitations")+kills);
 	}
 	
-	int amount = DamageGoal(Cvar[StreakDamage].IntValue, Client(attacker).GetDamage(slot), lastWeaponDamage);
+	// Buildings use the setting of the build PDA, as they do for the killstreak itself
+	int streakGoal = GetWeaponKillGoal(slot == TFWeaponSlot_Building ? GetPlayerWeaponSlot(attacker, TFWeaponSlot_Grenade) : weapon, "killstreak from damage");
+	int amount;
+	if(streakGoal)
+	{
+		amount = CountWeaponKills(streakGoal, isHit, Client(attacker).GetDamage(slot), lastWeaponDamage);
+	}
+	else
+	{
+		amount = DamageGoal(Cvar[StreakDamage].IntValue, Client(attacker).GetDamage(slot), lastWeaponDamage);
+	}
+	
 	if(amount)
 	{
 		if(slot == TFWeaponSlot_Building)
@@ -579,6 +603,26 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 			}
 		}
 	}
+}
+
+/**
+ * Damage that counts as a kill with this weapon. 1 is every hit, 0 when the weapon doesn't say
+ */
+static int GetWeaponKillGoal(int weapon, const char[] name)
+{
+	float value;
+	if(weapon == -1 || !CustomAttrib_Get(weapon, name, value) || value <= 0.0)
+		return 0;
+	
+	return value < 1.0 ? 1 : RoundFloat(value);
+}
+
+static int CountWeaponKills(int goal, bool isHit, int current, int last)
+{
+	if(goal > 1)
+		return DamageGoal(goal, current, last);
+	
+	return isHit ? 1 : 0;
 }
 
 static Action Attributes_BoostDrainStack(Handle timer, DataPack pack)
