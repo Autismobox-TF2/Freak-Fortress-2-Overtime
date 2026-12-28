@@ -83,6 +83,7 @@
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration (0=Until it breaks or the round ends)
 		"damage"		"0.0"		// Damage multiplier (0.0=None, 0.25=A quarter)
+		"fight back"	""			// Damage multiplier for attackers who were hurt by the player during this. Uses "damage" if left blank
 		"types"			"bullet ; blast ; fire ; melee"	// Damage types to block. Blocks everything if left blank
 		"backstab"		"false"		// If it works on backstabs
 		"angle"			"180.0"		// Max angle to each side (60=Only the front, 180=All around)
@@ -343,6 +344,7 @@ int ShieldBy[MAXTF2PLAYERS][SHIELD_LAYERS];	// Boss who gave the shield
 float ShieldUntil[MAXTF2PLAYERS][SHIELD_LAYERS];	// 0.0 when there is no shield
 float ShieldHealth[MAXTF2PLAYERS][SHIELD_LAYERS];
 float ShieldSoundAt[MAXTF2PLAYERS];
+bool ShieldHurt[MAXTF2PLAYERS][MAXTF2PLAYERS];	// Who the player with the shield hurt since they got it
 char ShieldAbility[MAXTF2PLAYERS][SHIELD_LAYERS][64];
 int RepeatStop[MAXTF2PLAYERS];	// Goes up when the repeated parts of a boss have to end
 bool Reflecting;	// While a shield gives damage back
@@ -451,6 +453,9 @@ Action GiantMaxHealth(int client, int &maxhealth)
 void GiantTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
 	KeepGiantHealth(victim);
+	
+	if(damage > 0.0 && attacker > 0 && attacker <= MaxClients && attacker != victim && HasShield(attacker))
+		ShieldHurt[attacker][victim] = true;
 }
 
 // The game replaces the health of a player who becomes a giant or stops being one, so a boss gets the health from before back
@@ -1038,7 +1043,13 @@ void Rage_Shield(int client, const char[] ability, ConfigData cfg)
 		{
 			int target = players[i];
 			if(!HasShield(target))
+			{
+				for(int a; a < sizeof(ShieldHurt[]); a++)
+				{
+					ShieldHurt[target][a] = false;
+				}
 				SDKHook(target, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
+			}
 			
 			ShieldBy[target][layer] = client;
 			strcopy(ShieldAbility[target][layer], sizeof(ShieldAbility[][]), ability);
@@ -1145,6 +1156,13 @@ Action ShieldBlock(int victim, int layer, int attacker, int inflictor, float &da
 	}
 	
 	float through = cfg.GetFloat("damage");
+	if(attacker > 0 && attacker <= MaxClients && ShieldHurt[victim][attacker])
+	{
+		char buffer[16];
+		if(cfg.GetString("fight back", buffer, sizeof(buffer)))
+			through = StringToFloat(buffer);
+	}
+	
 	float heal = cfg.GetFloat("heal");
 	if(heal > 0.0)
 	{

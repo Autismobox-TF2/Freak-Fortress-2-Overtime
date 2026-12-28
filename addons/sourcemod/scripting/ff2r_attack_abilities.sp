@@ -215,6 +215,7 @@
 		"height"		"800.0"						// Height above the boss with "sky"
 		"steepness"		"50.0"						// Lowest angle they fall at with "sky", in degrees. 90.0 is straight down
 		"homing"		"0.0"						// Turn speed towards the closest enemy in view, in degrees per second. 0 means no homing. Not for pipes
+		"homing delay"	"0.0"						// Time before they start to turn
 		"spread"		"0.0"						// Spread in degrees with "eyes"
 		"speed"			"1100.0"					// Speed
 		"damage"		"60.0"						// Damage. Doesn't change spells. If left blank, rockets and pipes deal 60, energy balls deal none and others use their default
@@ -232,6 +233,7 @@
 		"sound"			""							// Sound for each shot
 		"model"			""							// Projectile model
 		"particle"		""							// Particle trail
+		"by target"		"false"						// If the target shoots them instead of the boss
 		
 		// Old settings that still work. Use "rage_hold" instead
 		"freeze"		"false"						// If the boss can't move while shooting
@@ -643,6 +645,7 @@
 		"speed"			"1100.0"	// Speed
 		"crit"			"0.05"		// Crit chance (0.0 to 1.0). Doesn't work with "tf_projectile_rocket", use "rage_projectiles" for that
 		"spread"		"0.0"		// Spread in degrees
+		"by target"		"false"		// If the target casts it instead of the boss
 		
 		// Old settings that still work. Use "rage_repeat" instead
 		"count"			"1"			// Number of spells
@@ -740,6 +743,7 @@ bool AnyBlackHole;	// If any boss had them since the map started
 
 // What to do when a projectile of "rage_projectiles" hits or ends
 int ShotRef[2049];
+int ShotBoss[2049];	// User id of the boss, who isn't always the one who shot it
 float ShotDamage[2049];	// 0.0 when the projectile knows its damage by itself
 float ShotStun[2049];
 int TouchingShot;	// The shot that touches a player right now, and that player
@@ -753,6 +757,7 @@ int ShotHitLow[2049];	// NO_SLOT for none
 int ShotHitHigh[2049];
 int ShotLastHit[2049];	// User id of the last enemy it touched, since some projectiles touch them more than once
 float ShotTurn[2049];
+float ShotTurnAt[2049];	// When it starts to turn
 ArrayList HomingShots;	// References
 
 char BeamAbility[MAXTF2PLAYERS][64];
@@ -2601,13 +2606,17 @@ void Rage_Projectiles(int client, const char[] ability, ConfigData cfg)
 
 void StartProjectiles(int client, const char[] ability, ConfigData cfg, Spot place)
 {
+	int shooter = GetCaster(client, cfg);
+	if(!shooter)
+		return;
+	
 	int count = cfg.GetInt("count", 1);
 	float interval = cfg.GetFloat("interval");
 	if(interval <= 0.0)
 	{
 		for(int i; i < count; i++)
 		{
-			ShootProjectile(client, cfg, i, place);
+			ShootProjectile(client, shooter, cfg, i, place);
 		}
 		return;
 	}
@@ -2616,7 +2625,7 @@ void StartProjectiles(int client, const char[] ability, ConfigData cfg, Spot pla
 		interval = 0.01;
 	
 	if(cfg.GetBool("freeze", false))
-		HoldPlayer(client, interval * float(count), true);
+		HoldPlayer(shooter, interval * float(count), true);
 	
 	DataPack pack;
 	
@@ -2625,6 +2634,7 @@ void StartProjectiles(int client, const char[] ability, ConfigData cfg, Spot pla
 	CreateDataTimer(interval < 0.1 ? 0.1 : interval, Timer_Projectiles, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(BossLife[client]);
+	pack.WriteCell(GetClientUserId(shooter));
 	pack.WriteString(ability);
 	pack.WriteCell(place.User);
 	pack.WriteFloatArray(place.Pos, sizeof(place.Pos));
@@ -2638,6 +2648,10 @@ Action Timer_Projectiles(Handle timer, DataPack pack)
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
 	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Stop;
+	
+	int shooter = GetClientOfUserId(pack.ReadCell());
+	if(!shooter || !IsPlayerAlive(shooter))
 		return Plugin_Stop;
 	
 	char ability[64];
@@ -2661,7 +2675,7 @@ Action Timer_Projectiles(Handle timer, DataPack pack)
 	
 	for(int i; i < burst && shot < count; i++)
 	{
-		ShootProjectile(client, cfg, shot, place);
+		ShootProjectile(client, shooter, cfg, shot, place);
 		shot++;
 	}
 	
@@ -2712,7 +2726,7 @@ float SkyAngle(ConfigData cfg)
 	return angle > 89.5 ? 89.5 : angle;
 }
 
-void ShootProjectile(int client, ConfigData cfg, int shot, Spot place)
+void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 {
 	char classname[48], from[16];
 	cfg.GetString("classname", classname, sizeof(classname), "tf_projectile_rocket");
@@ -2845,6 +2859,7 @@ void ShootProjectile(int client, ConfigData cfg, int shot, Spot place)
 	if(entity < sizeof(ShotRef))
 	{
 		ShotRef[entity] = EntIndexToEntRef(entity);
+		ShotBoss[entity] = GetClientUserId(boss);
 		ShotDamage[entity] = hit;
 		ShotStun[entity] = cfg.GetFloat("stun");
 		ShotBlast[entity] = cfg.GetFloat("blast");
@@ -2857,6 +2872,7 @@ void ShootProjectile(int client, ConfigData cfg, int shot, Spot place)
 		ShotHitLow[entity] = cfg.GetInt("hit low", ShotHitHigh[entity]);
 		ShotLastHit[entity] = 0;
 		ShotTurn[entity] = cfg.GetFloat("homing");
+		ShotTurnAt[entity] = GetGameTime() + cfg.GetFloat("homing delay");
 		if(ShotTurn[entity] > 0.0 && !pipe)
 		{
 			if(!HomingShots)
@@ -2913,7 +2929,7 @@ Action ShotTouch(int entity, int other)
 				
 				// After its own damage
 				DataPack pack = new DataPack();
-				pack.WriteCell(GetClientUserId(client));
+				pack.WriteCell(ShotBoss[entity]);
 				pack.WriteCell(ShotLastHit[entity]);
 				pack.WriteCell(ShotHitLow[entity]);
 				pack.WriteCell(ShotHitHigh[entity]);
@@ -2952,7 +2968,7 @@ void RunHoming()
 		}
 		
 		int client = GetProjectileOwner(entity);
-		if(!client)
+		if(!client || ShotTurnAt[entity] > GetGameTime())
 			continue;
 		
 		float pos[3], pos2[3], vel[3], want[3];
@@ -3032,6 +3048,7 @@ void BlastShot(int entity)
 	if(!client || !IsPlayerAlive(client))
 		return;
 	
+	int boss = GetClientOfUserId(ShotBoss[entity]);
 	float pos1[3], pos2[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos1);
 	int players[MAXTF2PLAYERS];
@@ -3045,10 +3062,10 @@ void BlastShot(int entity)
 		if(damage > 0.0)
 			SDKHooks_TakeDamage(players[i], client, client, damage, DMG_BLAST|DMG_PREVENT_PHYSICS_FORCE);
 		
-		if(low && IsPlayerAlive(players[i]))
+		if(low && boss && IsPlayerAlive(players[i]))
 		{
-			SetTarget(client, players[i]);
-			FF2R_DoBossSlot(client, low, high);
+			SetTarget(boss, players[i]);
+			FF2R_DoBossSlot(boss, low, high);
 		}
 	}
 	
@@ -5772,6 +5789,10 @@ void RemoveBall(int client)
 
 void Rage_Spell(int client, const char[] ability, ConfigData cfg)
 {
+	int caster = GetCaster(client, cfg);
+	if(!caster)
+		return;
+	
 	int count = cfg.GetInt("count", 1);
 	float interval = cfg.GetFloat("interval", 0.2);
 	if(count > 1 && interval > 0.0)
@@ -5780,6 +5801,7 @@ void Rage_Spell(int client, const char[] ability, ConfigData cfg)
 		CreateDataTimer(interval, Timer_Spell, pack, TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
 		pack.WriteCell(GetClientUserId(client));
 		pack.WriteCell(BossLife[client]);
+		pack.WriteCell(GetClientUserId(caster));
 		pack.WriteString(ability);
 		pack.WriteCell(count - 1);
 		count = 1;
@@ -5787,7 +5809,7 @@ void Rage_Spell(int client, const char[] ability, ConfigData cfg)
 	
 	for(int i; i < count; i++)
 	{
-		CastSpell(client, cfg);
+		CastSpell(caster, cfg);
 	}
 }
 
@@ -5796,6 +5818,10 @@ Action Timer_Spell(Handle timer, DataPack pack)
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
 	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Stop;
+	
+	int caster = GetClientOfUserId(pack.ReadCell());
+	if(!caster || !IsPlayerAlive(caster))
 		return Plugin_Stop;
 	
 	char ability[64];
@@ -5812,7 +5838,7 @@ Action Timer_Spell(Handle timer, DataPack pack)
 	if(!cfg || left < 1)
 		return Plugin_Stop;
 	
-	CastSpell(client, cfg);
+	CastSpell(caster, cfg);
 	if(left < 2)
 		return Plugin_Stop;
 	

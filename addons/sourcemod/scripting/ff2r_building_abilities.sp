@@ -24,6 +24,7 @@
 		"sound"			""			// Sound when it appears
 		"particle"		""			// Particle effect on the sentry gun
 		"beam"			""			// Particle beam from the boss to the sentry gun, such as "dxhr_sniper_rail_blue"
+		"by target"		"false"		// If the target places it instead of the boss
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
@@ -77,6 +78,18 @@
 		"damage"		"6.0"		// Damage per hit for each Dispenser
 		"interval"		"0.1"		// Time between hits
 		"color"			"0 ; 0 ; 0 ; 255"	// Dispenser color
+		
+		"plugin_name"	"ff2r_building_abilities"
+	}
+	
+	"rage_dispenser"	// Places a Dispenser
+	{
+		"slot"			"0"			// Ability slot
+		"level"			"1"			// Dispenser level
+		"distance"		"80.0"		// Distance in front of the boss
+		"duration"		"0.0"		// Time before it breaks. 0 means never
+		"max"			"0"			// Max Dispensers. Breaks the first one at the limit. 0 means no limit
+		"by target"		"false"		// If the target places it instead of the boss
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
@@ -233,6 +246,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 
 	if(!StrContains(ability, "rage_totem", false))
 		Rage_Totem(client, ability, cfg);
+	else if(!StrContains(ability, "rage_dispenser", false))
+		Rage_Dispenser(client, cfg);
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -355,13 +370,17 @@ int CreateSentry(int client, int level)
 
 void Rage_Sentry(int client, ConfigData cfg)
 {
+	int builder = GetCaster(client, cfg);
+	if(!builder)
+		return;
+	
 	ArrayList places;
 	if(cfg.GetFloat("speed") <= 0.0)
 		places = GetPlaces(client, cfg);
 	
 	if(!places)
 	{
-		PlaceSentry(client, cfg, NULL_VECTOR);
+		PlaceSentry(builder, cfg, NULL_VECTOR);
 		return;
 	}
 	
@@ -369,7 +388,7 @@ void Rage_Sentry(int client, ConfigData cfg)
 	{
 		Spot place;
 		places.GetArray(i, place);
-		PlaceSentry(client, cfg, place.Pos);
+		PlaceSentry(builder, cfg, place.Pos);
 	}
 	delete places;
 }
@@ -837,6 +856,83 @@ void RunDispensers(float time)
 	{
 		if(healers[target] > 0 && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
 			SDKHooks_TakeDamage(target, client, client, ConfigDamage(client, DispensersDamage * float(healers[target])), DMG_GENERIC|DMG_PREVENT_PHYSICS_FORCE);
+	}
+}
+
+void Rage_Dispenser(int client, ConfigData cfg)
+{
+	static const float Mins[] = { -24.0, -24.0, 0.0 };
+	static const float Maxs[] = { 24.0, 24.0, 55.0 };
+	
+	int builder = GetCaster(client, cfg);
+	if(!builder)
+		return;
+	
+	int max = cfg.GetInt("max");
+	int count, first = -1;
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "obj_dispenser")) != -1)
+	{
+		if(!IsSentryOf(entity, builder))
+			continue;
+		
+		count++;
+		if(first == -1)
+			first = entity;
+	}
+	
+	if(max > 0 && count >= max)
+	{
+		SetVariantInt(9999);
+		AcceptEntityInput(first, "RemoveHealth");
+	}
+	
+	float start[3], pos[3], ang[3];
+	GetClientAbsOrigin(builder, start);
+	start[2] += 18.0;
+	GetClientEyeAngles(builder, ang);
+	ang[0] = 0.0;
+	ang[2] = 0.0;
+	GetAngleVectors(ang, pos, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(pos, cfg.GetFloat("distance", 80.0));
+	AddVectors(start, pos, pos);
+	TR_TraceHullFilter(start, pos, Mins, Maxs, MASK_PLAYERSOLID, TraceRay_World);
+	TR_GetEndPosition(pos);
+	start = pos;
+	pos[2] -= 200.0;
+	TR_TraceHullFilter(start, pos, Mins, Maxs, MASK_PLAYERSOLID, TraceRay_World);
+	TR_GetEndPosition(pos);
+	
+	entity = CreateEntityByName("obj_dispenser");
+	if(entity == -1)
+		return;
+	
+	int level = cfg.GetInt("level", 1);
+	if(level < 1 || level > 3)
+		level = 1;
+	
+	int team = GetClientTeam(builder);
+	DispatchKeyValueVector(entity, "origin", pos);
+	DispatchKeyValueVector(entity, "angles", ang);
+	SetEntProp(entity, Prop_Send, "m_iUpgradeLevel", level);
+	SetEntProp(entity, Prop_Send, "m_iHighestUpgradeLevel", level);
+	SetEntProp(entity, Prop_Data, "m_spawnflags", 4);
+	SetEntProp(entity, Prop_Send, "m_bBuilding", true);
+	DispatchSpawn(entity);
+	SetVariantInt(team);
+	AcceptEntityInput(entity, "SetTeam");
+	SetEntProp(entity, Prop_Send, "m_nSkin", team - 2);
+	ActivateEntity(entity);
+	SetEntPropEnt(entity, Prop_Send, "m_hBuilder", builder);
+	
+	float duration = cfg.GetFloat("duration");
+	if(duration > 0.0)
+	{
+		char buffer[64];
+		FormatEx(buffer, sizeof(buffer), "OnUser1 !self:RemoveHealth:9999:%.1f:1", duration);
+		SetVariantString(buffer);
+		AcceptEntityInput(entity, "AddOutput");
+		AcceptEntityInput(entity, "FireUser1");
 	}
 }
 
