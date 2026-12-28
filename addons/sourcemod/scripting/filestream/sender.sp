@@ -85,7 +85,7 @@ enum struct Link
 	int ClientBits;
 	int Routable;
 	int Rate;			// The player's own rate
-	int UpdateSeq;		// The player's last packet that the last game update confirmed
+	int UpdateSeq;		// The player's last packet that the engine's last packet confirmed
 	int UpdateRel;		// The reliable bits that belong to it
 
 	bool Inside;		// The part goes along with the next game update
@@ -525,7 +525,7 @@ static bool Reserve(Address chan)
 
 /*
 	A normal packet also tells the player's game which of its moves arrived, together with the new position.
-	Ours have no position, so they repeat what the last game update told. And they end with a message number that
+	Ours have no position, so they repeat what the engine's last packet told. And they end with a message number that
 	doesn't exist: the game has taken the file part by then, stops reading, and doesn't treat it as a game update.
 */
 static void Transmit(int link, bool ending)
@@ -884,7 +884,7 @@ static float Work(int link)
 		return 0.0;
 	}
 
-	// Nothing before the first game update, so it's known what that confirmed
+	// Nothing before the engine's first packet, so it's known what that confirmed
 	if(!L[link].UpdateSeq || !Reserve(chan))
 		return 0.0;
 
