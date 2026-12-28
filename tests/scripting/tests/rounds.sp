@@ -442,6 +442,7 @@ static bool Step_Commands()
 	UnsetCommandOverride("haleparty", Override_Command);
 	
 	Check(HasCommandAccess(client, "ff2_boss"), "a command after its overrides are gone");
+	Check(!HasCommandAccess(client, "ff2_setcharge"), "an admin command without an override");
 	return true;
 }
 
