@@ -1864,10 +1864,16 @@ void RemoveRef(int ref)
 
 bool CanSee(const float from[3], const float to[3])
 {
-	Handle trace = TR_TraceRayFilterEx(from, to, MASK_SOLID_BRUSHONLY, RayType_EndPoint, TraceRay_NoPlayers);
+	Handle trace = TR_TraceRayFilterEx(from, to, MASK_SOLID_BRUSHONLY, RayType_EndPoint, TraceRay_Walls);
 	bool hit = TR_DidHit(trace);
 	delete trace;
 	return !hit;
+}
+
+// Projectiles have a box around them, which would block their own view
+bool TraceRay_Walls(int entity, int mask)
+{
+	return !entity || (entity > MaxClients && HasEntProp(entity, Prop_Send, "m_nSolidType") && GetEntProp(entity, Prop_Send, "m_nSolidType") != 2);
 }
 
 void GetMiddle(int client, float pos[3])
