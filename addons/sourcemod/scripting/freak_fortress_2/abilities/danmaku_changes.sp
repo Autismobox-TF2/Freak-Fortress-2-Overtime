@@ -58,9 +58,9 @@ void DanmakuChanges_BossCreated(int client, BossData boss, bool setup)
 					TF2_RemoveAllItems(target);
 					
 					int entity, i;
-					while(TF2U_GetWearable(client, entity, i))
+					while(TF2U_GetWearable(target, entity, i))
 					{
-						TF2Tools_RemoveWearable(client, entity);
+						TF2Tools_RemoveWearable(target, entity);
 					}
 
 					TF2Tools_RegeneratePlayer(target);
