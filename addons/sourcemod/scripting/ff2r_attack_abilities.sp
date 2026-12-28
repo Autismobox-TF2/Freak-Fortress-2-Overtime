@@ -131,6 +131,37 @@
 		"ambient/explosions/citadel_end_explosion1.wav"	""
 	}
 	
+	"rage_hammer"	// A giant Helltower hammer hits where players stand. It hurts everyone there, except for bosses
+	{
+		"slot"			"0"			// Ability slot
+		"damage"		"999999.0"	// Damage to players under the hammer. Nobody gets the kill
+		"radius"		"60.0"		// Reach of the damage
+		"push"			"500.0"		// Speed at which everyone nearby is thrown away, the boss too
+		"push distance"	"500.0"		// Reach of the push
+		"wait"			"false"		// If it waits for a player in midair to land. Skips them if false
+		"icon"			"necro_smasher"	// Kill feed icon. Uses "necro_smasher" if left blank
+		"boss"			"false"		// If to hit the boss
+		"target"		"false"		// If to hit the target
+		"enemies"		"true"		// If to hit enemies
+		"allies"		"false"		// If to hit allies
+		"aimed enemy"	"false"		// If to hit the enemy under the crosshair
+		"nearest enemy"	"false"		// If to hit the nearest enemy
+		"random enemy"	"false"		// If to hit a random enemy
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_attack_abilities"
+	}
+
+	"sound_hammer_hit"	// To everyone when a hammer hits somebody
+	{
+		"vo/halloween_merasmus/sf14_merasmus_necromasher_01.mp3"	""
+	}
+
+	"sound_hammer_miss"	// To everyone when a hammer hits nobody
+	{
+		"vo/halloween_merasmus/sf14_merasmus_necromasher_miss_02.mp3"	""
+	}
+	
 	"rage_touch"	// Hurts players the boss walks into
 	{
 		"slot"			"0"			// Ability slot
@@ -911,6 +942,25 @@ static const char Spells[][][] =
 	{ "teleport", "tf_projectile_spelltransposeteleport" }
 };
 
+enum struct Hammer
+{
+	int boss;
+	int life;
+	int target;		// Userid of who it waits for, 0 once it falls
+	float at;		// When it hits
+	bool whoosh;
+	float pos[3];
+	float damage;
+	float radius;
+	float push;
+	float reach;
+	char icon[32];
+}
+
+ArrayList HammerList;
+Handle HammerTimer;
+char HammerIcon[32];	// Only while a hammer hits
+
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Overtime - Attack Abilities",
@@ -931,12 +981,14 @@ public void OnPluginStart()
 	ParasiteList = new ArrayList(sizeof(Parasite));
 	MachineList = new ArrayList(sizeof(Machine));
 	HaywireList = new ArrayList(sizeof(Haywire));
+	HammerList = new ArrayList(sizeof(Hammer));
 
 	SyncText = CreateHudSynchronizer();
 	
 	DebrisList = new ArrayList(sizeof(Debris));
 
 	HookEvent("player_death", OnPlayerDeath);
+	HookEvent("player_death", OnHammerDeath, EventHookMode_Pre);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 
 	TF2Tools_PluginStart();
@@ -976,6 +1028,9 @@ public void OnMapStart()
 
 	HaloSprite = PrecacheModel("materials/sprites/halo01.vmt");
 	ExplosionSprite = PrecacheModel("materials/sprites/zerogxplode.vmt");
+	PrecacheSound("ambient/explosions/explode_1.wav");
+	PrecacheSound("misc/halloween/strongman_fast_impact_01.wav");
+	PrecacheSound("misc/halloween/strongman_fast_whoosh_01.wav");
 	PrecacheSound("weapons/explode1.wav");
 	PrecacheSound("weapons/sentry_rocket.wav");
 	PrecacheSound("player/pl_scout_dodge_can_drink.wav");
@@ -1002,6 +1057,8 @@ public void OnMapEnd()
 	ParasiteList.Clear();
 	MachineList.Clear();
 	HaywireList.Clear();
+	HammerList.Clear();
+	delete HammerTimer;
 
 	DebrisList.Clear();
 	for(int client = 1; client <= MaxClients; client++)
@@ -1111,6 +1168,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		Rage_Damage(client, ability, cfg);
 	else if(!StrContains(ability, "rage_strike", false))
 		Rage_Strike(client, ability, cfg);
+	else if(!StrContains(ability, "rage_hammer", false))
+		Rage_Hammer(client, cfg);
 	else if(!StrContains(ability, "rage_touch", false))
 		Rage_Touch(client, ability, cfg);
 	else if(!StrContains(ability, "rage_attack", false))
@@ -1724,7 +1783,7 @@ Action Timer_RepeatStrike(Handle timer, DataPack pack)
 }
 
 // The hammer of Helltower, which comes from behind the player
-void DropHammer(int client, const float where[3])
+void DropHammer(int client, const float where[3], int seconds = 3)
 {
 	static const char Models[][] = { "models/props_halloween/hammer_gears_mechanism.mdl", "models/props_halloween/hammer_mechanism.mdl", "models/props_halloween/bell_button.mdl" };
 	static const char SwingSound[] = "misc/halloween/strongman_fast_swing_01.wav";
@@ -1767,13 +1826,174 @@ void DropHammer(int client, const float where[3])
 		SetVariantString(i == 2 ? "OnUser2 !self:SetAnimation:hit:1.3:1" : "OnUser2 !self:SetAnimation:smash:0:1");
 		AcceptEntityInput(entity, "AddOutput");
 		AcceptEntityInput(entity, "FireUser2");
-		SetVariantString("OnUser1 !self:Kill::3.0:1");
+		char output[32];
+		FormatEx(output, sizeof(output), "OnUser1 !self:Kill::%d:1", seconds);
+		SetVariantString(output);
 		AcceptEntityInput(entity, "AddOutput");
 		AcceptEntityInput(entity, "FireUser1");
 	}
 	
 	PrecacheSound(SwingSound);
 	EmitSoundToAll(SwingSound, _, _, _, _, 0.25, _, _, where);
+}
+
+void Rage_Hammer(int client, ConfigData cfg)
+{
+	Hammer hammer;
+	hammer.boss = GetClientUserId(client);
+	hammer.life = BossLife[client];
+	hammer.damage = cfg.GetFloat("damage", 999999.0);
+	hammer.radius = cfg.GetFloat("radius", 60.0);
+	hammer.push = cfg.GetFloat("push", 500.0);
+	hammer.reach = cfg.GetFloat("push distance", 500.0);
+	if(!cfg.GetString("icon", hammer.icon, sizeof(hammer.icon)))
+		strcopy(hammer.icon, sizeof(hammer.icon), "necro_smasher");
+	
+	bool wait = cfg.GetBool("wait", false);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			bool ground = view_as<bool>(GetEntityFlags(players[i]) & FL_ONGROUND);
+			if(!ground && !wait)
+				continue;
+			
+			hammer.target = GetClientUserId(players[i]);
+			if(ground)
+				SwingHammer(hammer, players[i]);
+			
+			HammerList.PushArray(hammer);
+		}
+	}
+	
+	if(HammerList.Length && !HammerTimer)
+		HammerTimer = CreateTimer(0.1, Timer_Hammers, _, TIMER_REPEAT);
+}
+
+void SwingHammer(Hammer hammer, int client)
+{
+	GetClientAbsOrigin(client, hammer.pos);
+	DropHammer(client, hammer.pos, 5);
+	hammer.target = 0;
+	hammer.at = GetGameTime() + 1.3;	// The animation takes this long
+	hammer.whoosh = false;
+}
+
+Action Timer_Hammers(Handle timer)
+{
+	float time = GetGameTime() + 0.01;	// Timers can be a tick early
+	for(int i = HammerList.Length - 1; i >= 0; i--)
+	{
+		Hammer hammer;
+		HammerList.GetArray(i, hammer);
+		if(hammer.target)
+		{
+			int target = GetClientOfUserId(hammer.target);
+			if(!target || !IsClientInGame(target) || !IsPlayerAlive(target))
+			{
+				HammerList.Erase(i);
+			}
+			else if(GetEntityFlags(target) & FL_ONGROUND)
+			{
+				SwingHammer(hammer, target);
+				HammerList.SetArray(i, hammer);
+			}
+		}
+		else if(hammer.at <= time)
+		{
+			HammerList.Erase(i);
+			HitHammer(hammer);
+		}
+		else if(!hammer.whoosh && hammer.at - 0.3 <= time)
+		{
+			hammer.whoosh = true;
+			HammerList.SetArray(i, hammer);
+			EmitSoundToAll("misc/halloween/strongman_fast_whoosh_01.wav", _, _, _, _, _, _, _, hammer.pos);
+		}
+	}
+	
+	if(HammerList.Length)
+		return Plugin_Continue;
+	
+	HammerTimer = null;
+	return Plugin_Stop;
+}
+
+void HitHammer(Hammer hammer)
+{
+	EmitSoundToAll("ambient/explosions/explode_1.wav", _, _, _, _, _, _, _, hammer.pos);
+	EmitSoundToAll("misc/halloween/strongman_fast_impact_01.wav", _, _, _, _, _, _, _, hammer.pos);
+	ShakeGround(hammer.pos, 1500.0, 10.0, 1.0, 2.5);
+	
+	int entity = CreateEntityByName("info_target");
+	if(entity != -1)
+	{
+		DispatchSpawn(entity);
+		SetEdictFlags(entity, FL_EDICT_ALWAYS);
+		TeleportEntity(entity, hammer.pos);
+		AttachParticle(entity, "hammer_impact_button", 5.0, 10.0);
+		AttachParticle(entity, "hammer_bones_kickup", 5.0, 10.0);
+		KillLater(entity);
+	}
+	
+	bool hit;
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target) || !IsPlayerAlive(target))
+			continue;
+		
+		float vec[3];
+		GetClientAbsOrigin(target, vec);
+		float distance = GetVectorDistance(hammer.pos, vec);
+		if(hammer.push != 0.0 && distance <= hammer.reach)
+			ThrowFrom(target, hammer.pos, hammer.push);
+		
+		if(distance > hammer.radius)
+			continue;
+		
+		hit = true;
+		if(hammer.damage <= 0.0 || (FF2R_GetBossData(target) && !FF2R_GetClientMinion(target)))
+			continue;
+		
+		// They are their own attacker, so nobody gets the kill and teammates get hurt too
+		strcopy(HammerIcon, sizeof(HammerIcon), hammer.icon);
+		SDKHooks_TakeDamage(target, target, target, hammer.damage, DMG_CLUB|DMG_BLAST|DMG_ALWAYSGIB);
+		HammerIcon[0] = 0;
+	}
+	
+	int client = GetClientOfUserId(hammer.boss);
+	if(client && hammer.life == BossLife[client])
+		FF2R_EmitBossSoundToAll(hit ? "sound_hammer_hit" : "sound_hammer_miss", client);
+}
+
+// 30 degrees up, and half of the speed up on top of that
+void ThrowFrom(int client, const float from[3], float speed)
+{
+	float vec[3], ang[3];
+	GetClientAbsOrigin(client, vec);
+	SubtractVectors(vec, from, vec);
+	GetVectorAngles(vec, ang);
+	ang[0] -= 30.0;
+	GetAngleVectors(ang, vec, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(vec, speed);
+	vec[2] += FloatAbs(speed) * 0.5;
+	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vec);
+}
+
+Action OnHammerDeath(Event event, const char[] name, bool dontBroadcast)
+{
+	if(!HammerIcon[0])
+		return Plugin_Continue;
+	
+	event.SetString("weapon", HammerIcon);
+	event.SetString("weapon_logclassname", HammerIcon);
+	return Plugin_Changed;
 }
 
 void StrikeAt(int client, const char[] ability, ConfigData cfg, const float pos[3])
@@ -3499,6 +3719,7 @@ void DrainBeam(int client)
 // Ends everything that is going on
 void ClearAll()
 {
+	HammerList.Clear();
 	RocketList.Clear();
 	BarrageList.Clear();
 	MeteorList.Clear();

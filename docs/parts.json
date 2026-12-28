@@ -545,6 +545,129 @@
 			]
 		},
 		{
+			"name": "rage_hammer",
+			"plugin": "ff2r_attack_abilities",
+			"kind": "action",
+			"description": "A giant Helltower hammer hits where players stand. It hurts everyone there, except for bosses",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "damage",
+					"example": "999999.0",
+					"description": "Damage to players under the hammer. Nobody gets the kill",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "60.0",
+					"description": "Reach of the damage",
+					"type": "number"
+				},
+				{
+					"name": "push",
+					"example": "500.0",
+					"description": "Speed at which everyone nearby is thrown away, the boss too",
+					"type": "number"
+				},
+				{
+					"name": "push distance",
+					"example": "500.0",
+					"description": "Reach of the push",
+					"type": "number"
+				},
+				{
+					"name": "wait",
+					"example": "false",
+					"description": "If it waits for a player in midair to land. Skips them if false",
+					"type": "boolean"
+				},
+				{
+					"name": "icon",
+					"example": "necro_smasher",
+					"description": "Kill feed icon. Uses \"necro_smasher\" if left blank",
+					"default": "\"necro_smasher\"",
+					"type": "text"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to hit the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to hit the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to hit enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to hit allies",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to hit the enemy under the crosshair",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to hit the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to hit a random enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_hammer_hit",
+					"example": [
+						{
+							"name": "vo/halloween_merasmus/sf14_merasmus_necromasher_01.mp3",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_hammer_miss",
+					"example": [
+						{
+							"name": "vo/halloween_merasmus/sf14_merasmus_necromasher_miss_02.mp3",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "rage_touch",
 			"plugin": "ff2r_attack_abilities",
 			"kind": "action",
@@ -3120,6 +3243,79 @@
 							"type": "text"
 						}
 					]
+				},
+				{
+					"name": "sound_hold_end",
+					"example": [
+						{
+							"name": "physics/glass/glass_impact_bullet4.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_slap",
+			"plugin": "ff2r_control_abilities",
+			"kind": "action",
+			"description": "Slaps players in a random direction",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to slap the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to slap the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to slap enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to slap allies",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to slap the enemy under the crosshair",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to slap the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to slap a random enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
 				}
 			]
 		},
@@ -3151,6 +3347,12 @@
 					"name": "tilt",
 					"example": "0.0",
 					"description": "View tilt in degrees. 180 is upside down",
+					"type": "number"
+				},
+				{
+					"name": "random tilt",
+					"example": "0.0",
+					"description": "Max view tilt in degrees, picked at random every second. Replaces \"sway\" and \"tilt\"",
 					"type": "number"
 				},
 				{
@@ -7128,6 +7330,202 @@
 					"name": "dead",
 					"example": "true",
 					"description": "If dead players and spectators see the text",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_countdown",
+			"plugin": "ff2r_effect_abilities",
+			"kind": "action",
+			"description": "Shows players the seconds left",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "text",
+					"example": "You will be unfrozen in %d seconds.",
+					"description": "Text. Can use \"text_en\", etc. %d is the seconds left",
+					"type": "text"
+				},
+				{
+					"name": "end text",
+					"example": "",
+					"description": "Text at the end. Can use \"end text_en\", etc. No text if left blank",
+					"type": "text"
+				},
+				{
+					"name": "duration",
+					"example": "5.0",
+					"description": "Duration. The first text shows after one second",
+					"type": "number"
+				},
+				{
+					"name": "type",
+					"example": "hint",
+					"description": "Text type. \"hud\", \"center\", \"hint\" or \"chat\". Chat supports colors such as {olive}",
+					"type": "text"
+				},
+				{
+					"name": "x",
+					"example": "-1.0",
+					"description": "Horizontal position of \"hud\" text (-1.0=Center)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Center"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "y",
+					"example": "0.3",
+					"description": "Vertical position of \"hud\" text",
+					"type": "number"
+				},
+				{
+					"name": "color",
+					"example": "255 ; 255 ; 255 ; 255",
+					"description": "Red ; Green ; Blue ; Alpha of \"hud\" text",
+					"type": "text"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to show it to the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to show it to the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to show it to enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to show it to allies",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to show it to the enemy under the crosshair",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to show it to the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to show it to a random enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_flash",
+			"plugin": "ff2r_effect_abilities",
+			"kind": "action",
+			"description": "A sprite flashes at players every second",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "sprite",
+					"example": "materials/sprites/blueglow2.vmt",
+					"description": "Sprite material",
+					"type": "text"
+				},
+				{
+					"name": "duration",
+					"example": "5.0",
+					"description": "Duration. The first flash is after one second",
+					"type": "number"
+				},
+				{
+					"name": "size",
+					"example": "1.5",
+					"description": "Sprite size",
+					"type": "number"
+				},
+				{
+					"name": "brightness",
+					"example": "50",
+					"description": "Sprite brightness (0 to 255)",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to flash at the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to flash at the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to flash at enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to flash at allies",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to flash at the enemy under the crosshair",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to flash at the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to flash at a random enemy",
 					"type": "boolean"
 				},
 				{
@@ -12741,6 +13139,12 @@
 					"example": "false",
 					"description": "If the boss has to be on the ground",
 					"type": "boolean"
+				},
+				{
+					"name": "odd enemies",
+					"example": "0.0",
+					"description": "Distance in which there has to be an odd number of enemies. 0 means any number",
+					"type": "number"
 				},
 				{
 					"name": "low",

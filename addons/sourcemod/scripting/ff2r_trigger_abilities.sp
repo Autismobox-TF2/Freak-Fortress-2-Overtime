@@ -227,6 +227,7 @@
 		"target condition"	""		// Condition the target needs. No requirement if left blank
 		"lives"			"0"			// Exact amount of lives left. 0 means any
 		"ground"		"false"		// If the boss has to be on the ground
+		"odd enemies"	"0.0"		// Distance in which there has to be an odd number of enemies. 0 means any number
 		"low"			"11"		// Lowest slot to activate. Uses "high" if left blank
 		"high"			"11"		// Highest slot to activate. Uses "low" if left blank
 		"else low"		""			// Lowest slot to activate if a requirement isn't met. Uses "else high" if left blank
@@ -1427,6 +1428,14 @@ void Rage_Check(int client, ConfigData cfg)
 	
 	if(cfg.GetBool("ground") && !(GetEntityFlags(client) & FL_ONGROUND))
 		right = false;
+	
+	float distance = cfg.GetFloat("odd enemies");
+	if(distance > 0.0)
+	{
+		int players[MAXTF2PLAYERS];
+		if(!(GetGroupWithin(client, Group_Enemies, distance, 0.0, players) % 2))
+			right = false;
+	}
 	
 	if(right)
 	{

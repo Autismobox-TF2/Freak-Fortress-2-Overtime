@@ -308,16 +308,16 @@ stock bool NearGround(int client)
 	return hit;
 }
 
-stock void ShakeGround(const float pos[3], float radius)
+stock void ShakeGround(const float pos[3], float radius, float amplitude = 16.0, float duration = 5.0, float frequency = 255.0)
 {
 	int entity = CreateEntityByName("env_shake");
 	if(entity == -1)
 		return;
 	
-	DispatchKeyValueFloat(entity, "amplitude", 16.0);
+	DispatchKeyValueFloat(entity, "amplitude", amplitude);
 	DispatchKeyValueFloat(entity, "radius", radius);
-	DispatchKeyValueFloat(entity, "duration", 5.0);
-	DispatchKeyValueFloat(entity, "frequency", 255.0);
+	DispatchKeyValueFloat(entity, "duration", duration);
+	DispatchKeyValueFloat(entity, "frequency", frequency);
 	DispatchKeyValue(entity, "spawnflags", "4");	// Players in midair too
 	DispatchSpawn(entity);
 	TeleportEntity(entity, pos);
