@@ -648,15 +648,15 @@ static Action Preference_BossMenuCmd(int client, int args)
 				ConfigMap cfg = Bosses_GetConfig(special);
 				
 				int index;
-				if(BossListing[client] && (index = BossListing[client].FindValue(special)) != -1)
+				if(IsListed(client, special, blacklist))
 				{
 					UpdateDataBase[client] = true;
-					BossListing[client].Erase(index);
+					BossListing[client].Erase(BossListing[client].FindValue(special));
 					
 					if(blacklist > 0)
 					{
 						cfg.GetInt("charset", index);
-						index = GetBlacklistCount(client, index);
+						index = Max(GetBlacklistCount(client, index), blacklist);
 						FReplyToCommand(client, "%t (%d / %d)", "Boss Whitelisted", buffer, index, blacklist);
 					}
 					else
@@ -682,7 +682,7 @@ static Action Preference_BossMenuCmd(int client, int args)
 				else if(blacklist > 0)
 				{
 					cfg.GetInt("charset", index);
-					index = GetBlacklistCount(client, index);
+					index = Max(GetBlacklistCount(client, index), blacklist);
 					if(index < blacklist)
 					{
 						if(!BossListing[client])
@@ -836,7 +836,8 @@ static void BossMenu(int client)
 					}
 				}
 				
-				if(BossListing[client] && BossListing[client].FindValue(mainboss) != -1)
+				// One that is over the limit of a blacklist looks like it isn't in there
+				if(IsListed(client, mainboss, blacklist))
 				{
 					if(blacklist > 0)
 					{
@@ -844,7 +845,7 @@ static void BossMenu(int client)
 						if(charset < 0)
 							cfg.GetInt("charset", charset);
 						
-						count = GetBlacklistCount(client, charset);
+						count = Max(GetBlacklistCount(client, charset), blacklist);
 						
 						FormatEx(buffer, sizeof(buffer), "%t (%d / %d)", "Boss Whitelist", data, count, blacklist);
 					}
@@ -861,7 +862,7 @@ static void BossMenu(int client)
 					if(charset < 0)
 						cfg.GetInt("charset", charset);
 					
-					count = GetBlacklistCount(client, charset);
+					count = Max(GetBlacklistCount(client, charset), blacklist);
 					
 					FormatEx(buffer, sizeof(buffer), "%t (%d / %d)", "Boss Blacklist", data, count, blacklist);
 					menu.AddItem(count >= blacklist ? "0" : "1", buffer, count >= blacklist ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
@@ -1310,6 +1311,15 @@ bool Preference_HasDisabled(int client)
 			return true;
 	}
 	return false;
+}
+
+// If the toggle would turn being a boss back on, in the current pack
+bool Preference_IsToggledOff(int client)
+{
+	if(!Cvar[PrefToggle].BoolValue || Charset < 0)
+		return Preference_HasDisabled(client);
+	
+	return HasToggledOff(client, Charset);
 }
 
 // With ff2_pref_toggle off, players can only turn being a boss back on

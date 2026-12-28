@@ -169,7 +169,7 @@ void Menu_MainMenu(int client)
 	
 	if(Preference_CanToggle(client) && Preference_HasToggle(client))
 	{
-		FormatEx(buffer, sizeof(buffer), "%t (/ff2toggle)", Preference_HasDisabled(client) ? "Enable Playing Boss" : "Disable Playing Boss");
+		FormatEx(buffer, sizeof(buffer), "%t (/ff2toggle)", Preference_IsToggledOff(client) ? "Enable Playing Boss" : "Disable Playing Boss");
 		menu.AddItem("7", buffer);
 	}
 	

@@ -562,6 +562,16 @@ static bool Step_Toggle()
 	Check(!Preference_DisabledBoss(client, Charset), "a player who can be a boss");
 	Preference_AddBoss(client, entry);
 	Check(Preference_DisabledBoss(client, Charset), "a player who opted out");
+	Check(Preference_IsToggledOff(client), "the item of a player who opted out");
+	
+	FormatEx(entry, sizeof(entry), "#%d", Charset + 1);
+	Preference_ClearArrays(client);
+	Preference_AddBoss(client, entry);
+	Check(!Preference_IsToggledOff(client), "the item of a player who opted out of another pack");
+	Check(!Preference_DisabledBoss(client, Charset), "a player who opted out of another pack");
+	
+	FormatEx(entry, sizeof(entry), "#%d", Charset);
+	Preference_AddBoss(client, entry);
 	
 	Cvar[PrefToggleFlags].SetString("a");
 	Check(!Preference_CanToggle(client), "the toggle without the flags for it");
