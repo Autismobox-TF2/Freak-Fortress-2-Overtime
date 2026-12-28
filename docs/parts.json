@@ -5709,7 +5709,7 @@
 			"name": "special_mobility",
 			"plugin": "ff2r_default_abilities",
 			"kind": "passive",
-			"description": "Super Jump or teleport by holding and releasing a button",
+			"description": "Super Jump or teleport by holding and releasing a button. Use other names for up to two, such as \"special_mobility_teleport\"",
 			"settings": [
 				{
 					"name": "slot",
@@ -5876,7 +5876,6 @@
 					"type": "choice"
 				}
 			],
-			"single": true,
 			"sounds": [
 				{
 					"name": "sound_ability",
