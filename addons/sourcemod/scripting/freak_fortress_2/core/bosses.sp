@@ -3206,6 +3206,7 @@ static void EnableSubplugins()
 	{
 		char folder[128];
 		Cvar[SubpluginFolder].GetString(folder, sizeof(folder));
+		Moved_UnloadOldPlugins(folder);
 		if(folder[0])
 		{
 			PluginsEnabled = true;

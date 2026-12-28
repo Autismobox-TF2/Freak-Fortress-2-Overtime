@@ -468,6 +468,18 @@ static void AddAttributes()
 	attrib.SetCustom("description_ff2_string", "secondary ammo from damage");
 	attrib.Register();
 
+	attrib.SetName("kill from damage");
+	attrib.SetClass("ff2.mod_kill_from_damage");
+	attrib.SetDescriptionFormat("additive");
+	attrib.SetCustom("description_ff2_string", "");
+	attrib.Register();
+
+	attrib.SetName("killstreak from damage");
+	attrib.SetClass("ff2.mod_killstreak_from_damage");
+	attrib.SetDescriptionFormat("additive");
+	attrib.SetCustom("description_ff2_string", "");
+	attrib.Register();
+
 	attrib.SetName("backstab damage percent");
 	attrib.SetClass("ff2.mod_old_backstab");
 	attrib.SetDescriptionFormat("additive");
