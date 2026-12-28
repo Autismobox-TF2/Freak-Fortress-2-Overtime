@@ -669,7 +669,7 @@ Handle FriendlyTimer;
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Control Abilities",
+	name		=	"Freak Fortress 2: Overtime - Control Abilities",
 	author		=	"Autismobox",
 	description	=	"Parts that take control away from players",
 	version		=	PLUGIN_VERSION,
