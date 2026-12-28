@@ -177,12 +177,7 @@ void Menu_MainMenu(int client)
 	
 	Forward_OnMenuPagePost(client, "menu.main", menu);
 	
-	// Up to 9 items fit on one page, but SourceMod only puts 7 on it by itself
-	if(menu.ItemCount > 7 && menu.ItemCount < 10)
-	{
-		menu.Pagination = MENU_NO_PAGINATION;
-		menu.ExitButton = true;
-	}
+	Menu_FitPages(client, menu);
 	
 	if(!menu.ItemCount)
 	{
@@ -192,6 +187,65 @@ void Menu_MainMenu(int client)
 	}
 	
 	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+/**
+ * Puts a menu on one page, or on pages when it's too long for that. The game cuts off everything after
+ * 511 bytes, also the buttons, and a Russian letter is two bytes. Use this after adding the items.
+ *
+ * @param client	Client index, for the language of the buttons
+ * @param menu		Menu with an Exit button and no Back button
+ */
+void Menu_FitPages(int client, Menu menu)
+{
+	char buffer[512];
+	menu.GetTitle(buffer, sizeof(buffer));
+	int title = strlen(buffer) + 1;
+	
+	// Empty places are lines like " \n"
+	FormatEx(buffer, sizeof(buffer), " \n \n \n->0. %T\n", "Exit", client);
+	int space = sizeof(buffer) - 1 - title - strlen(buffer);
+	
+	// SourceMod only puts 7 items on a page by itself, but there is a key for 9
+	int items = menu.ItemCount;
+	if(items < 10 && GetLongestPage(menu, items) <= space)
+	{
+		if(items > 7)
+		{
+			menu.Pagination = MENU_NO_PAGINATION;
+			menu.ExitButton = true;	// MENU_NO_PAGINATION turns it off
+		}
+		return;
+	}
+	
+	FormatEx(buffer, sizeof(buffer), "->8. %T\n->9. %T\n", "Previous", client, "Next", client);
+	space -= strlen(buffer);
+	
+	int size = 7;
+	while(size > 1 && GetLongestPage(menu, size) > space)
+	{
+		size--;
+	}
+	menu.Pagination = size;
+}
+
+// Bytes of the longest page, with this many items on a page
+static int GetLongestPage(Menu menu, int size)
+{
+	char info[2], buffer[256];
+	int style, page, longest;
+	int items = menu.ItemCount;
+	for(int i; i < items; i++)
+	{
+		if(i % size == 0)
+			page = size < 7 ? (7 - size) * strlen(" \n") : 0;
+		
+		menu.GetItem(i, info, sizeof(info), style, buffer, sizeof(buffer));
+		page += strlen("->1. \n") + strlen(buffer);
+		if(page > longest)
+			longest = page;
+	}
+	return longest;
 }
 
 static int Menu_MainMenuH(Menu menu, MenuAction action, int client, int choice)

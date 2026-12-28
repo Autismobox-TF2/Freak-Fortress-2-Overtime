@@ -552,6 +552,35 @@ static bool Step_Listing()
 	return true;
 }
 
+static int GetPagination(int client, int items, int length)
+{
+	char buffer[64];
+	for(int i; i < length; i++)
+	{
+		buffer[i] = 'a';
+	}
+	
+	Menu menu = new Menu(PagesH);
+	menu.SetTitle("A title of a menu with a second line, such as the one with the address of the project\n ");
+	for(int i; i < items; i++)
+	{
+		menu.AddItem("", buffer);
+	}
+	
+	menu.ExitButton = true;
+	Menu_FitPages(client, menu);
+	
+	Check(menu.ExitButton, "the Exit button of a menu");
+	int pagination = menu.Pagination;
+	delete menu;
+	return pagination;
+}
+
+static int PagesH(Menu menu, MenuAction action, int client, int choice)
+{
+	return 0;
+}
+
 static bool Step_Toggle()
 {
 	int client = FindEnemy();
@@ -595,6 +624,12 @@ static bool Step_Toggle()
 	Check(Preference_DisabledBoss(client, Charset), "an opt-out after changing to a blacklist");
 	Cvar[PrefWhitelistFlags].SetString("");
 	Cvar[PrefBlacklistLimits].SetString("");
+	
+	// The game cuts a menu off after 511 bytes
+	Check(GetPagination(client, 7, 30) == 7, "a menu with 7 items");
+	Check(GetPagination(client, 8, 30) == MENU_NO_PAGINATION, "a menu with 8 items that fit on one page");
+	Check(GetPagination(client, 8, 55) == 6, "a menu with 8 items that don't fit on one page");
+	Check(GetPagination(client, 10, 30) == 7, "a menu with 10 items");
 	
 	Preference_ClearArrays(client);
 	return true;
