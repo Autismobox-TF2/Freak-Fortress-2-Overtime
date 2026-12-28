@@ -7853,6 +7853,12 @@
 					"type": "boolean"
 				},
 				{
+					"name": "everyone",
+					"example": "false",
+					"description": "If to play it from every chosen player. Only one of them if false",
+					"type": "boolean"
+				},
+				{
 					"name": "distance",
 					"example": "",
 					"description": "Max distance of enemies and allies",
@@ -13141,9 +13147,21 @@
 					"type": "boolean"
 				},
 				{
-					"name": "odd enemies",
-					"example": "0.0",
-					"description": "Distance in which there has to be an odd number of enemies. 0 means any number",
+					"name": "enemies",
+					"example": "0",
+					"description": "Amount of enemies needed within \"distance\"",
+					"type": "number"
+				},
+				{
+					"name": "odd",
+					"example": "false",
+					"description": "If there has to be an odd number of enemies within \"distance\"",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies for the two above. No max range if left blank",
 					"type": "number"
 				},
 				{

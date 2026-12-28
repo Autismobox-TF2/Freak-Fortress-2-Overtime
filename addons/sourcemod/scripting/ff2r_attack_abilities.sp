@@ -1951,20 +1951,21 @@ void HitHammer(Hammer hammer)
 		float vec[3];
 		GetClientAbsOrigin(target, vec);
 		float distance = GetVectorDistance(hammer.pos, vec);
-		if(hammer.push != 0.0 && distance <= hammer.reach)
+		if(distance <= hammer.radius)
+		{
+			hit = true;
+			if(hammer.damage > 0.0 && (!FF2R_GetBossData(target) || FF2R_GetClientMinion(target)))
+			{
+				// They are their own attacker, so nobody gets the kill and teammates get hurt too
+				strcopy(HammerIcon, sizeof(HammerIcon), hammer.icon);
+				SDKHooks_TakeDamage(target, target, target, hammer.damage, DMG_CLUB|DMG_BLAST|DMG_ALWAYSGIB);
+				HammerIcon[0] = 0;
+			}
+		}
+		
+		// After the damage, which would throw them too
+		if(hammer.push != 0.0 && distance <= hammer.reach && IsPlayerAlive(target))
 			ThrowFrom(target, hammer.pos, hammer.push);
-		
-		if(distance > hammer.radius)
-			continue;
-		
-		hit = true;
-		if(hammer.damage <= 0.0 || (FF2R_GetBossData(target) && !FF2R_GetClientMinion(target)))
-			continue;
-		
-		// They are their own attacker, so nobody gets the kill and teammates get hurt too
-		strcopy(HammerIcon, sizeof(HammerIcon), hammer.icon);
-		SDKHooks_TakeDamage(target, target, target, hammer.damage, DMG_CLUB|DMG_BLAST|DMG_ALWAYSGIB);
-		HammerIcon[0] = 0;
 	}
 	
 	int client = GetClientOfUserId(hammer.boss);

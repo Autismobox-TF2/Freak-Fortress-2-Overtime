@@ -311,6 +311,7 @@
 		"aimed enemy"	"false"	// If to play it from the enemy under the crosshair
 		"nearest enemy"	"false"	// If to play it from the nearest enemy
 		"random enemy"	"false"	// If to play it from a random enemy
+		"everyone"		"false"	// If to play it from every chosen player. Only one of them if false
 		"distance"		""		// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_effect_abilities"
@@ -705,16 +706,25 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	
 	if(!StrContains(ability, "rage_target_sound", false))
 	{
-		int target = GetOnePlayer(client, cfg);
-		if(target)
+		if(!cfg.GetBool("everyone", false))
 		{
-			char slot[12];
-			IntToString(cfg.GetInt("slot"), slot, sizeof(slot));
+			int target = GetOnePlayer(client, cfg);
+			if(target)
+				TargetSound(client, cfg, target);
 			
-			int count = cfg.GetInt("count", 1);
+			return;
+		}
+		
+		int players[MAXTF2PLAYERS];
+		for(int group = Group_Target; group < Group_MAX; group++)
+		{
+			if(!IsChosen(cfg, group, Group_Target))
+				continue;
+			
+			int count = GetGroup(client, group, cfg, players);
 			for(int i; i < count; i++)
 			{
-				FF2R_EmitBossSoundToAll("sound_target", client, slot, target, _, SNDLEVEL_TRAFFIC);
+				TargetSound(client, cfg, players[i]);
 			}
 		}
 	}
@@ -855,6 +865,18 @@ void ShowText(int client, int target, ConfigData cfg, const char[] setting = "te
 		GetColor(cfg, color);
 		SetHudTextParams(cfg.GetFloat("x", -1.0), cfg.GetFloat("y", 0.3), cfg.GetFloat("duration", 5.0), color[0], color[1], color[2], color[3], _, _, 0.1, 0.5);
 		ShowSyncHudText(target, SyncText, "%s", text);
+	}
+}
+
+void TargetSound(int client, ConfigData cfg, int target)
+{
+	char slot[12];
+	IntToString(cfg.GetInt("slot"), slot, sizeof(slot));
+	
+	int count = cfg.GetInt("count", 1);
+	for(int i; i < count; i++)
+	{
+		FF2R_EmitBossSoundToAll("sound_target", client, slot, target, _, SNDLEVEL_TRAFFIC);
 	}
 }
 
