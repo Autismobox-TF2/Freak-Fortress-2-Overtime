@@ -352,7 +352,10 @@ int CreateSentry(int client, int level)
 
 void Rage_Sentry(int client, ConfigData cfg)
 {
-	ArrayList places = cfg.GetFloat("speed") > 0.0 ? null : GetPlaces(client, cfg);
+	ArrayList places;
+	if(cfg.GetFloat("speed") <= 0.0)
+		places = GetPlaces(client, cfg);
+	
 	if(!places)
 	{
 		PlaceSentry(client, cfg, NULL_VECTOR);
@@ -801,7 +804,10 @@ void RunDispensers(float time)
 
 void Rage_Totem(int client, const char[] ability, ConfigData cfg)
 {
-	ArrayList places = GetWhere(cfg) == WHERE_LOOK ? null : GetPlaces(client, cfg);
+	ArrayList places;
+	if(GetWhere(cfg) != WHERE_LOOK)
+		places = GetPlaces(client, cfg);
+	
 	if(places)
 	{
 		for(int i; i < places.Length; i++)

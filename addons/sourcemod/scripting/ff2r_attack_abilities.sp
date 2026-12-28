@@ -2340,7 +2340,10 @@ void Rage_Projectiles(int client, const char[] ability, ConfigData cfg)
 {
 	char from[8];
 	cfg.GetString("from", from, sizeof(from), "eyes");
-	ArrayList places = StrEqual(from, "eyes", false) ? null : GetPlaces(client, cfg);
+	ArrayList places;
+	if(!StrEqual(from, "eyes", false))
+		places = GetPlaces(client, cfg);
+	
 	if(!places)
 	{
 		Spot place;
@@ -3017,7 +3020,10 @@ void Rage_Trap(int client, const char[] ability, ConfigData cfg)
 	}
 	
 	float throwing = cfg.GetFloat("throw");
-	ArrayList places = throwing > 0.0 ? null : GetPlaces(client, cfg);
+	ArrayList places;
+	if(throwing <= 0.0)
+		places = GetPlaces(client, cfg);
+	
 	if(!places)
 	{
 		float pos[3], ang[3];
