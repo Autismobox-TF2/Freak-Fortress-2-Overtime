@@ -54,15 +54,20 @@ jobs:
       - name: Setup Package
         run: bash .github/package.sh
       
-      - name: Package Full
+      - name: Package New Server
         uses: montudor/action-zip@v1.0.0
         with:
-          args: zip -qq -r New-Install-Package-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip New-Install-Package
+          args: zip -qq -r New-Server-Files-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip New-Server-Files
       
-      - name: Package Update
+      - name: Package Update Existing Server
         uses: montudor/action-zip@v1.0.0
         with:
-          args: zip -qq -r Update-Package-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip Update-Package
+          args: zip -qq -r Update-Existing-Server-Files-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip Update-Existing-Server-Files
+      
+      - name: Package Ability Plugins
+        uses: montudor/action-zip@v1.0.0
+        with:
+          args: zip -qq -r Ability-Plugins-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip Ability-Plugins
       
       - name: Package Epic Scout
         uses: montudor/action-zip@v1.0.0
@@ -85,8 +90,9 @@ jobs:
           tag_name: ${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}
           generate_release_notes: true
           files: |
-            Update-Package-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip
-            New-Install-Package-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip
+            Update-Existing-Server-Files-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip
+            New-Server-Files-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip
+            Ability-Plugins-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}.zip
             Epic-Scout-DLC.zip
             Gray-Mann-DLC.zip
             Blitzkrieg-DLC.zip
@@ -137,14 +143,20 @@ jobs:
       - name: Setup Package
         run: bash .github/package.sh
       
-      - name: Upload Full
+      - name: Upload New Server
         uses: actions/upload-artifact@master
         with:
-          name: New-Install-Package-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}
-          path: ./New-Install-Package
+          name: New-Server-Files-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}
+          path: ./New-Server-Files
       
-      - name: Upload Update
+      - name: Upload Update Existing Server
         uses: actions/upload-artifact@master
         with:
-          name: Update-Package-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}
-          path: ./Update-Package
+          name: Update-Existing-Server-Files-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}
+          path: ./Update-Existing-Server-Files
+      
+      - name: Upload Ability Plugins
+        uses: actions/upload-artifact@master
+        with:
+          name: Ability-Plugins-${{env.PLUGIN_VERSION}}.${{env.PLUGIN_VERSION_REVISION}}
+          path: ./Ability-Plugins
