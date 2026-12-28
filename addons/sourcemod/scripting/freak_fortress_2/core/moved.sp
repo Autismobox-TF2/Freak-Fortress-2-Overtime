@@ -6,6 +6,7 @@
 
 	void Moved_UpdateConfig(ConfigMap cfg, const char[] character = "")
 	bool Moved_IsOldPlugin(const char[] filename)
+	void Moved_UnloadOldPlugins(const char[] folder)
 	int Moved_GetPlugins(const char[] plugin, ArrayList list)
 */
 
@@ -109,6 +110,37 @@ bool Moved_IsOldPlugin(const char[] filename)
 	}
 	
 	return false;
+}
+
+// The packages of Batfoxkid's version have them in the plugins folder itself, where SourceMod loads them on every map
+// EnableSubplugins takes care of the ones in the subplugin folder
+void Moved_UnloadOldPlugins(const char[] folder)
+{
+	char filename[PLATFORM_MAX_PATH];
+	int length = strlen(folder);
+	Handle iter = GetPluginIterator();
+	while(MorePlugins(iter))
+	{
+		GetPluginFilename(ReadPlugin(iter), filename, sizeof(filename));
+		
+		// Windows uses backslashes, Linux uses forward slashes
+		int pos = FindCharInString(filename, '/', true);
+		int pos2 = FindCharInString(filename, '\\', true);
+		if(pos2 > pos)
+			pos = pos2;
+		
+		if(!Moved_IsOldPlugin(filename[pos + 1]))
+			continue;
+		
+		if(length && pos == length && !strncmp(filename, folder, length))
+			continue;
+		
+		InsertServerCommand("sm plugins unload \"%s\"", filename);
+		LogMessage("Switched off '%s', its abilities are in other plugins now. You can delete the file", filename);
+	}
+	
+	delete iter;
+	ServerExecute();
 }
 
 // Fills the list with the plugins that a section of a modifier is for
