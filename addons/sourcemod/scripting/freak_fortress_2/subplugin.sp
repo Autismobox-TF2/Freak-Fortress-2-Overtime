@@ -47,7 +47,7 @@ stock bool Subplugin_Enabled()
 stock BossData Subplugin_GetBossData(int client)
 {
 	if(GetFeatureStatus(FeatureType_Native, "FF2R_GetBossData") != FeatureStatus_Available)
-		return view_as<BossData>(null);
+		return null;
 	
 	return FF2R_GetBossData(client);
 }
