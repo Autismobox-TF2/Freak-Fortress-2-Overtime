@@ -447,7 +447,7 @@ public Plugin myinfo =
 	author		=	"Autismobox",
 	description	=	"Parts that move the boss or other players, or change how they move",
 	version		=	PLUGIN_VERSION,
-	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime"
 };
 
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)

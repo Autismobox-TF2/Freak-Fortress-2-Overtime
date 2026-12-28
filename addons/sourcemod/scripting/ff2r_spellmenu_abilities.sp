@@ -205,7 +205,7 @@ public Plugin myinfo =
 	author		=	"Batfoxkid, Autismobox",
 	description	=	"A menu of spells with buttons, modes and text on screen",
 	version		=	PLUGIN_VERSION,
-	url		=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+	url		=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime"
 }
 
 public void OnPluginStart()
