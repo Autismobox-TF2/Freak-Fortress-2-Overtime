@@ -33,7 +33,7 @@ def go(b):
     for f in own: cc.put(f'cfg/{f}.cfg',f'{CF}/{f}.cfg')
     cc.put('pcfg/list_page.cfg',cc.L)
     x(3,'sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2'); x(6,'tf_bot_quota 0','changelevel arena_lumberyard'); ready()
-    a,d=h(b); x(2,'sm plugins unload page_test','sm plugins load page_test',f'pt_handler "{a}" "{d}"','sv_cheats 1','tf_allow_server_hibernation 0','bot -team red -class soldier'); time.sleep(2)
+    a,d=h(b); x(2,'sm plugins unload page_test','sm plugins load page_test',f'pt_handler "{a}" "{d}"','sm_flood_time 0','sv_cheats 1','tf_allow_server_hibernation 0','bot -team red -class soldier'); time.sleep(2)
     who=int(re.search(r'TEST\] (\d+)',x(1,'cc_who'))[1]); ids=dict((int(i),n.strip()) for i,n in re.findall(r'(?m)^#(\d+) (.*)$',x(2,'ff2_boss'))); print('  ',len(ids),'bosses loaded, bot',who,'handlers',a,d); n0=len(cc.errs())
     names={}
     for f in pick:
@@ -43,14 +43,14 @@ def go(b):
         for lang in ('en','ru'):
             o='';top=max(ids)
             for i in range(0,top+1,20): o+=x(2,f'pt_go {who} {lang} 0 {i} {min(i+19,top)}')
-            R=re.findall(r'\[SUM\] #(\d+) pages (\d+) longest (\d+) cut (\d+) bytes (\d+) sum (\d+)',o); cut=[ids[int(r[0])] for r in R if int(r[3])]; lost=[]
+            R=re.findall(r'\[SUM\] #(\d+) pages (\d+) longest (\d+) cut (\d+) bytes (\d+) sum (\d+)',o); cut=[ids[int(r[0])] for r in R if int(r[3])]; lost=[]; un=0
             for r in R:
-                f=names.get(ids[int(r[0])]); t=texts(cfg[f]) if f else {}
+                w=ids[int(r[0])]; f=names.get(w) or names.get(w.split(' ',1)[-1]) or (w.split()[0] if w.split()[0] in cfg else None); un+=f is None; t=texts(cfg[f]) if f else {}
                 if t and (int(r[4]),int(r[5])) not in [sm(v) for v in t.values()]: lost.append((ids[int(r[0])],int(r[4]),[sm(v)[0] for v in t.values()]))
-            print(f'   {mode} {lang}: {len(R)} bosses opened, {sum(int(r[1])>1 for r in R)} with more pages (most {max(int(r[1]) for r in R)}), longest menu {max(int(r[2]) for r in R)} bytes, {len(cut)} cut off {cut[:12]}, text not complete for {len(lost)} {lost[:5]}',flush=True)
+            print(f'   {mode} {lang}: {len(R)} bosses opened, {sum(int(r[1])>1 for r in R)} with more pages (most {max(int(r[1]) for r in R)}), longest menu {max(int(r[2]) for r in R)} bytes, {len(cut)} cut off {cut[:12]}, text not complete for {len(lost)} {lost[:5]}, not compared {un}',flush=True)
     x(1,'ff2_pref_blacklist 4','ff2_game_ranks 2'); I={n:i for i,n in ids.items()}; full=lambda o:print('  ','\n   '.join(l for l in re.sub(r'\n\[TEXT\] ','\n      ',o).split('\n') if l.startswith('[TEST]') or l.startswith('      ')),flush=True)
     for n in ('CC Long','Asuna'):
-        i=next((i for k,i in I.items() if k.startswith(n)),None)
+        i=next((i for k,i in I.items() if n in k),None)
         if i is None: continue
         for lang in (('en','ru') if n=='CC Long' else ('en',)): print('  --',n,lang); full(x(2,f'pt_go {who} {lang} 1 {i} {i}'))
     if b!='before':
@@ -65,5 +65,5 @@ try:
 finally:
     for k,p in A.items(): cc.put(K+k,p)
     sh(f'rm -f {T}/plugins/cc_test.smx {T}/plugins/page_test.smx {T}/{CF}/cc_long*.cfg')
-    x(3,'ff2_pref_blacklist -1','ff2_game_ranks 0','sm plugins unload cc_test','sm plugins unload page_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','bot_kick all','changelevel arena_lumberyard')
+    x(3,'ff2_pref_blacklist -1','ff2_game_ranks 0','sm_flood_time 0.75','sm plugins unload cc_test','sm plugins unload page_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','bot_kick all','changelevel arena_lumberyard')
     print('same files:',all(sh(f'md5sum < {T}/{p}')==S.run(f'md5sum < {K}{k}',shell=True,capture_output=True,text=True).stdout for k,p in A.items()),'RESTORED',flush=True)
