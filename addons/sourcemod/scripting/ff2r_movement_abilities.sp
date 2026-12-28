@@ -1440,7 +1440,9 @@ void Rage_Launch(int client, ConfigData cfg)
 	float push = cfg.GetFloat("push");
 	bool sound;
 	
+	// Launches everyone once. Somebody in two groups gets the speed of the last one
 	int players[MAXTF2PLAYERS];
+	float speeds[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
 		float upward = cfg.GetFloat(GroupNames[group]);
@@ -1450,19 +1452,27 @@ void Rage_Launch(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			float vel[3], ang[3], dir[3];
-			GetEntPropVector(players[i], Prop_Data, "m_vecVelocity", vel);
-			GetClientEyeAngles(players[i], ang);
-			ang[0] = 0.0;
-			GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
-			vel[0] = vel[0] * forwards + dir[0] * push;
-			vel[1] = vel[1] * forwards + dir[1] * push;
-			vel[2] = upward;
-			SetEntPropEnt(players[i], Prop_Send, "m_hGroundEntity", -1);
-			SetEntityFlags(players[i], GetEntityFlags(players[i]) & ~FL_ONGROUND);
-			TeleportEntity(players[i], NULL_VECTOR, NULL_VECTOR, vel);
-			sound = true;
+			speeds[players[i]] = upward;
 		}
+	}
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!speeds[target])
+			continue;
+		
+		float vel[3], ang[3], dir[3];
+		GetEntPropVector(target, Prop_Data, "m_vecVelocity", vel);
+		GetClientEyeAngles(target, ang);
+		ang[0] = 0.0;
+		GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
+		vel[0] = vel[0] * forwards + dir[0] * push;
+		vel[1] = vel[1] * forwards + dir[1] * push;
+		vel[2] = speeds[target];
+		SetEntPropEnt(target, Prop_Send, "m_hGroundEntity", -1);
+		SetEntityFlags(target, GetEntityFlags(target) & ~FL_ONGROUND);
+		TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, vel);
+		sound = true;
 	}
 	
 	if(sound)

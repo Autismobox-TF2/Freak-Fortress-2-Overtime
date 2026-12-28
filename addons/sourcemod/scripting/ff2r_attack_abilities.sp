@@ -2934,7 +2934,8 @@ void Frame_ShotHit(DataPack pack)
 	int high = pack.ReadCell();
 	delete pack;
 	
-	if(client && target && IsPlayerAlive(client) && IsPlayerAlive(target))
+	// A Pyro who airblasts it becomes the owner
+	if(client && target && IsPlayerAlive(client) && IsPlayerAlive(target) && FF2R_GetBossData(client))
 	{
 		SetTarget(client, target);
 		FF2R_DoBossSlot(client, low, high);
@@ -3046,7 +3047,7 @@ void BlastShot(int entity)
 		if(damage > 0.0)
 			SDKHooks_TakeDamage(players[i], client, client, damage, DMG_BLAST|DMG_PREVENT_PHYSICS_FORCE);
 		
-		if(low && IsPlayerAlive(players[i]))
+		if(low && IsPlayerAlive(players[i]) && FF2R_GetBossData(client))	// A Pyro who airblasts it becomes the owner
 		{
 			SetTarget(client, players[i]);
 			FF2R_DoBossSlot(client, low, high);
