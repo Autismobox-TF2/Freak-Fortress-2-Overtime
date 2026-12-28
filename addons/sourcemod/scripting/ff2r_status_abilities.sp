@@ -312,6 +312,7 @@
 
 #define NO_VALUE	-987654.0	// No attribute has this
 
+int AttributeCount;	// Never starts over, so that an old timer doesn't end a new attribute
 StringMap AttributeUses;
 StringMap AttributeBefore;
 StringMap AttributeBy;	// User id of the boss
@@ -1283,7 +1284,8 @@ void Rage_Attributes(int client, ConfigData cfg)
 				FormatEx(key, sizeof(key), "%d ; %d", GetClientUserId(players[i]), index);
 				int uses;
 				bool running = AttributeUses.GetValue(key, uses);
-				AttributeUses.SetValue(key, ++uses);
+				uses = ++AttributeCount;
+				AttributeUses.SetValue(key, uses);
 				if(!running)
 					AttributeBefore.SetValue(key, before);
 				

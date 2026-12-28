@@ -3226,6 +3226,7 @@ void GiveWeaponBack(int client, int slot)
 		return;
 	}
 	
+	ShowEntityAgain(weapon);	// Packed while they were invisible. A power that still hides them does it again
 	EquipPlayerWeapon(client, weapon);
 }
 
