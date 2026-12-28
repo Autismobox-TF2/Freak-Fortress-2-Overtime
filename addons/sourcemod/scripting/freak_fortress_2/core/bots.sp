@@ -811,9 +811,14 @@ static bool Bots_UseMobility(int client, int &buttons, float angles[3], bool vis
 	if(!Client(client).IsBoss || !(cfg = Client(client).Cfg.GetSection("special_mobility")))
 		return false;
 	
+	// For a moment after the map hurts a boss, it's ready at once, and every hit starts it over
+	float emergencyFor;
+	cfg.GetFloat("emergencyfor", emergencyFor);
+	bool emergency = emergencyFor > time;
+	
 	bool cooldown = true;
 	cfg.GetBool("incooldown", cooldown, false);
-	if(cooldown)
+	if(cooldown && !emergency)
 	{
 		ChargeSince[client] = 0.0;
 		return false;
@@ -828,7 +833,7 @@ static bool Bots_UseMobility(int client, int &buttons, float angles[3], bool vis
 	{
 		// A jump only goes towards where the boss is walking, so it needs a clear view
 		bool far = distance > BOT_JUMP_DISTANCE;
-		if((teleport && far) || (jump && ((far && visible) || height > 100.0 || StuckCount[client] > 3 || InDanger[client])))
+		if(emergency || (teleport && far) || (jump && ((far && visible) || height > 100.0 || StuckCount[client] > 3 || InDanger[client])))
 			ChargeSince[client] = time;
 		else
 			return false;
@@ -846,7 +851,7 @@ static bool Bots_UseMobility(int client, int &buttons, float angles[3], bool vis
 		return false;
 	}
 	
-	if((time - ChargeSince[client]) < (charge + 0.2))
+	if((time - ChargeSince[client]) < (emergency ? 0.1 : charge + 0.2))
 	{
 		buttons |= (1 << button);
 		return true;
