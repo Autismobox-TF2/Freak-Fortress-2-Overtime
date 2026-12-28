@@ -16,7 +16,8 @@ void Database_PluginStart()
 		return;
 	}
 
-	// Otherwise every write waits for the disk about four times, which a slow disk can't keep up with.
+	// Otherwise every write waits for the disk about four times. When any plugin is unloaded, SourceMod makes the
+	// whole server wait until all queued writes are done, and FF2 unloads its ability plugins at every map change.
 	// After a power cut the last writes can be gone, which only means that a player gets those files again
 	SQL_FastQuery(Db, "PRAGMA journal_mode = WAL");
 	SQL_FastQuery(Db, "PRAGMA synchronous = NORMAL");
@@ -45,16 +46,35 @@ int Database_GetState(const char[] name)
 void Database_SetState(const char[] name, int value, bool wait = false)
 {
 	int old;
-	if(!Db || (Saved.GetValue(name, old) && old == value))
+	if(!Db || (!wait && Saved.GetValue(name, old) && old == value))
 		return;
 
 	Saved.SetValue(name, value);
 	char query[128];
 	FormatEx(query, sizeof(query), "REPLACE INTO state (name, value) VALUES ('%s', %d)", name, value);
 	if(wait)
+	{
 		SQL_FastQuery(Db, query);
-	else
-		Db.Query(Database_Ignore, query);
+		return;
+	}
+
+	DataPack pack = new DataPack();
+	pack.WriteString(name);
+	Db.Query(StateSaved, query, pack);
+}
+
+static void StateSaved(Database db, DBResultSet results, const char[] error, DataPack pack)
+{
+	if(!results)
+	{
+		// So the next time it's written again
+		char name[32];
+		pack.Reset();
+		pack.ReadString(name, sizeof(name));
+		Saved.Remove(name);
+		Log(0, "the database gives an error: %s", error);
+	}
+	delete pack;
 }
 
 void Database_Ignore(Database db, DBResultSet results, const char[] error, any data)
