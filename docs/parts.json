@@ -5087,7 +5087,7 @@
 				{
 					"name": "show",
 					"example": "true",
-					"description": "Weapon visibility",
+					"description": "If others can see the weapon. Always visible in first person",
 					"type": "boolean"
 				},
 				{
@@ -5129,7 +5129,7 @@
 				{
 					"name": "force switch",
 					"example": "false",
-					"description": "Always force weapon switch",
+					"description": "If to switch even when the game would refuse it. Switches normally if false",
 					"type": "boolean"
 				},
 				{
@@ -12862,7 +12862,7 @@
 				{
 					"name": "show",
 					"example": "true",
-					"description": "If the weapon is visible",
+					"description": "If others can see the weapon. Always visible in first person",
 					"type": "boolean"
 				},
 				{
@@ -12904,7 +12904,7 @@
 				{
 					"name": "force switch",
 					"example": "false",
-					"description": "If to force a weapon switch",
+					"description": "If to switch even when the game would refuse it. Switches normally if false",
 					"type": "boolean"
 				},
 				{
