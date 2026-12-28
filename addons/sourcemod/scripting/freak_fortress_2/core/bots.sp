@@ -275,23 +275,27 @@ static bool Bots_StopAtPit(int client, int &buttons, float vel[3], const float a
 	next[2] = pos[2];
 	
 	int team = GetClientTeam(client);
-	if(!Bots_IsAbovePit(client, next, team))
-		return false;
+	bool sliding = Bots_IsAbovePit(client, next, team);
 	
-	// Someone on the very edge is already above it, let them step back once they stopped
-	if(GetVectorLength(velocity) < 100.0 && Bots_IsAbovePit(client, pos, team))
+	// The place someone wants to walk or jump to
+	float yaw = DegToRad(angles[1]);
+	float move[3];
+	move[0] = vel[0] * Cosine(yaw) + vel[1] * Sine(yaw);
+	move[1] = vel[0] * Sine(yaw) - vel[1] * Cosine(yaw);
+	if(NormalizeVector(move, move) > 0.0)
 	{
-		float yaw = DegToRad(angles[1]);
-		float move[3];
-		move[0] = vel[0] * Cosine(yaw) + vel[1] * Sine(yaw);
-		move[1] = vel[0] * Sine(yaw) - vel[1] * Cosine(yaw);
-		if(NormalizeVector(move, move) > 0.0)
+		next[0] = pos[0] + move[0] * 60.0;
+		next[1] = pos[1] + move[1] * 60.0;
+		if(!Bots_IsAbovePit(client, next, team))
 		{
-			next[0] = pos[0] + move[0] * 60.0;
-			next[1] = pos[1] + move[1] * 60.0;
-			if(!Bots_IsAbovePit(client, next, team))
+			// Someone on the very edge is already above it, let them step back once they stopped
+			if(!sliding || GetVectorLength(velocity) < 100.0)
 				return false;
 		}
+	}
+	else if(!sliding)
+	{
+		return false;
 	}
 	
 	vel[0] = 0.0;
@@ -316,7 +320,8 @@ static bool Bots_IsAbovePit(int client, const float pos[3], int team)
 		return false;
 	
 	TR_GetEndPosition(end);
-	if((start[2] - end[2]) < 80.0)
+	// Anything lower than this is a step
+	if((start[2] - end[2]) < 60.0)
 		return false;
 	
 	int entity = -1;
