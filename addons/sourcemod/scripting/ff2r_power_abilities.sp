@@ -2681,6 +2681,7 @@ void StartTether(int client, ConfigData cfg)
 	SetEntPropFloat(entity, Prop_Send, "m_flModelScale", 1.5);
 	SetEntProp(entity, Prop_Send, "m_CollisionGroup", 11);	// Players walk through it
 	SetEntProp(entity, Prop_Data, "m_takedamage", 2);
+	SetEntProp(entity, Prop_Data, "m_iHealth", 1000000);	// Without health the game breaks it on the first hit
 	TeleportEntity(entity, pos);
 	SDKHook(entity, SDKHook_OnTakeDamage, TetherTakeDamage);
 	
@@ -3762,9 +3763,35 @@ void ThrowSpear(int boss, int client, const char[] ability, ConfigData cfg)
 	strcopy(SpearAbility[client], sizeof(SpearAbility[]), ability);
 	SDKHook(entity, SDKHook_StartTouch, SpearTouch);
 	SDKHook(entity, SDKHook_Touch, SpearTouch);
+	RequestFrame(Frame_SpearAllies, EntIndexToEntRef(entity));
 	AttachParticle(entity, "utaunt_electric_mist", 5.0, 0.0);
 	AttachParticle(entity, "spell_lightningball_parent_blue", 5.0, 0.0);
 	PlaySound(client, "misc/halloween/spell_lightning_ball_cast.wav", SNDLEVEL_TRAFFIC);
+}
+
+// Rockets fly through teammates who are close, so they are looked for here
+void Frame_SpearAllies(int ref)
+{
+	int entity = EntRefToEntIndex(ref);
+	int client = entity == -1 ? -1 : GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
+	if(client < 1 || client > MaxClients)
+		return;
+	
+	float pos[3], other[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target == client || !IsClientInGame(target) || !IsPlayerAlive(target) || GetClientTeam(target) != GetClientTeam(client))
+			continue;
+		
+		GetClientAbsOrigin(target, other);
+		if(FloatAbs(pos[0] - other[0]) > 32.0 || FloatAbs(pos[1] - other[1]) > 32.0 || pos[2] < other[2] || pos[2] > other[2] + 90.0)
+			continue;
+		
+		SpearTouch(entity, target);
+		return;
+	}
+	RequestFrame(Frame_SpearAllies, ref);
 }
 
 Action SpearTouch(int entity, int other)
