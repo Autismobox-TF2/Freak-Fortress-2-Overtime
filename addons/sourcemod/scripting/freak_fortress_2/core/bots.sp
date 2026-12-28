@@ -266,19 +266,20 @@ static bool Bots_StopAtPit(int client, int &buttons, float vel[3], const float a
 		return false;
 	
 	// Someone who stops still slides a quarter of a second further
-	float pos[3], next[3];
+	float pos[3], next[3], velocity[3];
 	GetClientAbsOrigin(client, pos);
-	GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", next);
-	next[0] = pos[0] + next[0] * 0.35;
-	next[1] = pos[1] + next[1] * 0.35;
+	GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", velocity);
+	velocity[2] = 0.0;
+	next[0] = pos[0] + velocity[0] * 0.35;
+	next[1] = pos[1] + velocity[1] * 0.35;
 	next[2] = pos[2];
 	
 	int team = GetClientTeam(client);
 	if(!Bots_IsAbovePit(client, next, team))
 		return false;
 	
-	// Someone on the very edge is already above it, let them step back
-	if(Bots_IsAbovePit(client, pos, team))
+	// Someone on the very edge is already above it, let them step back once they stopped
+	if(GetVectorLength(velocity) < 100.0 && Bots_IsAbovePit(client, pos, team))
 	{
 		float yaw = DegToRad(angles[1]);
 		float move[3];
