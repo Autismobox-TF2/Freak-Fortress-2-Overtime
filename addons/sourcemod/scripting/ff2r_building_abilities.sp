@@ -46,6 +46,7 @@
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
+	
 	"rage_sentry_level"	// Downgrades sentry guns
 	{
 		"slot"			"0"			// Ability slot

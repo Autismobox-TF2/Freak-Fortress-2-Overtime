@@ -1073,6 +1073,8 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if(client && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 	{
+		// No sound, because a dead player can't move again
+		HoldBy[client] = 0;
 		ReleaseHold(client);
 		UndoChanges(client);
 		NormalGravity(client);
