@@ -24,7 +24,7 @@ for p in raw.split('@@@')[1:]:
     f,t=p.split('\n',1); 
     if re.search(r'"?\bname',t) and D.search(t): cfg[f[2:-4]]=t
 L=sorted(cfg,key=lambda f:-max(map(len,texts(cfg[f]).values()))); pick=L[:60]+[f for f in L[60:] if 'companion' in cfg[f]][:15]+[f for f in L if 'asuna' in f]; pick=list(dict.fromkeys(pick))
-own={'cc_long':'cfg/cc_long.cfg','cc_long2':'cfg/cc_long2.cfg','cc_none':'cfg/cc_none.cfg','asuna':'cfg/page_asuna.cfg','asuna_duo':'../batches/15/asuna_duo.cfg'}
+own={'cc_long':'cfg/cc_long.cfg','cc_long2':'cfg/cc_long2.cfg','cc_none':'cfg/cc_none.cfg','asuna':'cfg/page_asuna.cfg','asuna_duo':'../batches/15/asuna_duo.cfg',}
 for f in own: cfg[f]=open(own[f]).read()
 pick=list(dict.fromkeys([*own,*pick])); open('pcfg/list_page.cfg','w').write('"Freak Fortress 2"\n{\n'+''.join(f'\t"{f}"\t""\n' for f in pick)+'}\n')
 print(len(pick),'bosses, longest descriptions',[max(len(v.encode()) for v in [*texts(cfg[f]).values(),'']) for f in pick[:12]])
@@ -38,6 +38,10 @@ def go(b):
     names={}
     for f in pick:
         m=re.search(r'"?\bname(?:_en)?"?\s+"([^"]*)"',cfg[f]); names.setdefault(m[1] if m else f,f)
+    if os.environ.get('DUO'):
+        I={n:i for i,n in ids.items()}; i=next(q for n,q in I.items() if 'Asuna (DUO)' in n); x(1,'ff2_pref_blacklist 4','ff2_game_ranks 2'); x(1,f'pt_go {who} en 0 {i} {i}')
+        for _ in range(3): print('  '+'\n   '.join(l for l in re.sub(r'\n\[TEXT\] ','\n      ',x(1,f'pt_step {who} 6')).split('\n') if l.startswith('      ')),flush=True)
+        return
     for mode in ('ff2_pref_blacklist -1;ff2_game_ranks 0','ff2_pref_blacklist 4;ff2_game_ranks 2'):
         x(1,*mode.split(';'))
         for lang in ('en','ru'):
@@ -77,6 +81,6 @@ try:
     for b in sys.argv[1:]: go(b)
 finally:
     for k,p in A.items(): cc.put(K+k,p)
-    sh(f'rm -f {T}/plugins/cc_test.smx {T}/plugins/page_test.smx {T}/{CF}/cc_long*.cfg {T}/{CF}/cc_none.cfg {T}/{CF}/asuna.cfg {T}/{CF}/asuna_duo.cfg')
+    sh(f'rm -f {T}/plugins/cc_test.smx {T}/plugins/page_test.smx {T}/{CF}/cc_long*.cfg {T}/{CF}/cc_none.cfg {T}/{CF}/asuna.cfg {T}/{CF}/asuna_duo.cfg'+(f'; cp {T}/{CF}/kirito_duo.cfg.keep {T}/{CF}/kirito_duo.cfg' if 0 else ''))
     x(3,'ff2_pref_blacklist -1','ff2_game_ranks 0','sm_flood_time 0.75','sm plugins unload cc_test','sm plugins unload page_test','sm plugins unload freak_fortress_2','sm plugins load freak_fortress_2','bot_kick all','changelevel arena_lumberyard')
     print('same files:',all(sh(f'md5sum < {T}/{p}')==S.run(f'md5sum < {K}{k}',shell=True,capture_output=True,text=True).stdout for k,p in A.items()),'RESTORED',flush=True)
