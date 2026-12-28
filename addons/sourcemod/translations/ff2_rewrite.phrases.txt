@@ -1170,6 +1170,11 @@
 		"#format"	"{1:s},{2:s},{3:s},{4:s}"
 		"en"		"On kill effects trigger when hitting a boss"
 	}
+	"kill from damage"
+	{
+		"#format"	"{1:s},{2:s},{3:s},{4:s}"
+		"en"		"Every {4} damage dealt to a boss counts as a kill"
+	}
 	"backstabs DISPLAY ONLY"
 	{
 		"#format"	"{1:s},{2:s},{3:s},{4:s}"

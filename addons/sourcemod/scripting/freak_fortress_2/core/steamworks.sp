@@ -55,12 +55,12 @@ public void SteamWorks_SetGameTitle(const char[] pack)
 		if(pack[0])
 		{
 			char buffer[64];
-			FormatEx(buffer, sizeof(buffer), "Freak Fortress 2: Rewrite (%s)", pack);
+			FormatEx(buffer, sizeof(buffer), "Freak Fortress 2: Overtime (%s)", pack);
 			SteamWorks_SetGameDescription(buffer);
 		}
 		else
 		{
-			SteamWorks_SetGameDescription("Freak Fortress 2: Rewrite (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")");
+			SteamWorks_SetGameDescription("Freak Fortress 2: Overtime (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")");
 		}
 	}
 	#endif
