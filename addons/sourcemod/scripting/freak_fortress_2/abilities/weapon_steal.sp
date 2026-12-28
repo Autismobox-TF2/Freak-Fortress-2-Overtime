@@ -608,7 +608,7 @@ static void RemoveRenderMode(int client, bool models)
 	if(BodyRef[client] != INVALID_ENT_REFERENCE)
 	{
 		int entity = EntRefToEntIndex(BodyRef[client]);
-		if(entity == INVALID_ENT_REFERENCE)
+		if(entity != INVALID_ENT_REFERENCE)
 			TF2_RemoveWearable(client, entity);
 		
 		if(models)
