@@ -40,6 +40,13 @@
 		"plugin_name"	"ff2r_building_abilities"
 	}
 	
+	"rage_sentry_remove"	// Removes the boss's sentry guns
+	{
+		"slot"			"0"			// Ability slot
+		"break"			"false"		// If they break apart. They vanish if false
+		
+		"plugin_name"	"ff2r_building_abilities"
+	}
 	"rage_sentry_level"	// Downgrades sentry guns
 	{
 		"slot"			"0"			// Ability slot
@@ -234,6 +241,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
 	if(!StrContains(ability, "rage_sentry_level", false))
 		Rage_SentryLevel(client, cfg);
+	else if(!StrContains(ability, "rage_sentry_remove", false))
+		Rage_SentryRemove(client, cfg);
 	else if(!StrContains(ability, "rage_sentry_hijack", false))
 		Rage_SentryHijack(client, cfg);
 	else if(!StrContains(ability, "rage_sentry_boost", false))
@@ -291,6 +300,22 @@ public void OnEntityCreated(int entity, const char[] classname)
 {
 	if(!StrContains(classname, "tf_projectile_"))
 		SDKHook(entity, SDKHook_SpawnPost, OnSentryProjectile);
+}
+
+void Rage_SentryRemove(int client, ConfigData cfg)
+{
+	bool broken = cfg.GetBool("break", false);
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "obj_sentrygun")) != -1)
+	{
+		if(!IsSentryOf(entity, client))
+			continue;
+		
+		if(broken)
+			SetVariantInt(9999);
+		
+		AcceptEntityInput(entity, broken ? "RemoveHealth" : "Kill");
+	}
 }
 
 void Rage_SentryLevel(int client, ConfigData cfg)
@@ -489,17 +514,19 @@ void PlaceSentry(int client, ConfigData cfg, const float at[3])
 		TeleportEntity(entity, pos, ang, {0.0, 0.0, 0.0});
 	}
 	
+	// This also ends the time limit of an earlier ability
+	int ref = EntIndexToEntRef(entity);
+	int index = BreakAt ? BreakAt.FindValue(ref) : -1;
+	if(index != -1)
+		BreakAt.Erase(index);
+	
 	float duration = cfg.GetFloat("duration");
 	if(duration > 0.0)
 	{
-		int ref = EntIndexToEntRef(entity);
-		int index = BreakAt ? BreakAt.FindValue(ref) : -1;
 		if(!BreakAt)
 			BreakAt = new ArrayList(2);
 		
-		if(index == -1)
-			index = BreakAt.Push(ref);
-		
+		index = BreakAt.Push(ref);
 		BreakAt.Set(index, GetGameTime() + duration, 1);
 		CreateTimer(duration, Timer_BreakSentry, ref, TIMER_FLAG_NO_MAPCHANGE);
 	}

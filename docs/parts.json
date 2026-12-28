@@ -2957,6 +2957,26 @@
 			]
 		},
 		{
+			"name": "rage_sentry_remove",
+			"plugin": "ff2r_building_abilities",
+			"kind": "action",
+			"description": "Removes the boss's sentry guns",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "break",
+					"example": "false",
+					"description": "If they break apart. They vanish if false",
+					"type": "boolean"
+				}
+			]
+		},
+		{
 			"name": "rage_sentry_level",
 			"plugin": "ff2r_building_abilities",
 			"kind": "action",
@@ -7918,6 +7938,12 @@
 					"name": "random enemy",
 					"example": "false",
 					"description": "If to play it from a random enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "everyone",
+					"example": "false",
+					"description": "If to play it from every chosen player. Only one of them if false",
 					"type": "boolean"
 				},
 				{
@@ -16680,6 +16706,46 @@
 			]
 		},
 		{
+			"name": "rage_next_voice",
+			"plugin": "ff2r_trigger_abilities",
+			"kind": "action",
+			"description": "The boss's next voice commands, such as calling for a Medic, activate slots",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "calls",
+					"example": "1",
+					"description": "Amount of voice commands",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Time limit. 0 means no limit",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. Uses \"high\" if left blank",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. Uses \"low\" if left blank",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
 			"name": "rage_target_class",
 			"plugin": "ff2r_trigger_abilities",
 			"kind": "action",
@@ -16802,9 +16868,21 @@
 					"type": "boolean"
 				},
 				{
-					"name": "odd enemies",
-					"example": "0.0",
-					"description": "Distance in which there has to be an odd number of enemies. 0 means any number",
+					"name": "enemies",
+					"example": "0",
+					"description": "Amount of enemies needed within \"distance\"",
+					"type": "number"
+				},
+				{
+					"name": "odd",
+					"example": "false",
+					"description": "If there has to be an odd number of enemies within \"distance\"",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies for the two above. No max range if left blank",
 					"type": "number"
 				},
 				{

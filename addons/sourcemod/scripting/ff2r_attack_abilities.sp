@@ -743,7 +743,8 @@ bool AnyBlackHole;	// If any boss had them since the map started
 
 // What to do when a projectile of "rage_projectiles" hits or ends
 int ShotRef[2049];
-int ShotBoss[2049];	// User id of the boss, who isn't always the one who shot it
+int ShotBoss[2049];	// User id of the boss
+int ShotUser[2049];	// User id of who shot it, which can be the boss's target
 float ShotDamage[2049];	// 0.0 when the projectile knows its damage by itself
 float ShotStun[2049];
 int TouchingShot;	// The shot that touches a player right now, and that player
@@ -1956,20 +1957,21 @@ void HitHammer(Hammer hammer)
 		float vec[3];
 		GetClientAbsOrigin(target, vec);
 		float distance = GetVectorDistance(hammer.pos, vec);
-		if(hammer.push != 0.0 && distance <= hammer.reach)
+		if(distance <= hammer.radius)
+		{
+			hit = true;
+			if(hammer.damage > 0.0 && (!FF2R_GetBossData(target) || FF2R_GetClientMinion(target)))
+			{
+				// They are their own attacker, so nobody gets the kill and teammates get hurt too
+				strcopy(HammerIcon, sizeof(HammerIcon), hammer.icon);
+				SDKHooks_TakeDamage(target, target, target, hammer.damage, DMG_CLUB|DMG_BLAST|DMG_ALWAYSGIB);
+				HammerIcon[0] = 0;
+			}
+		}
+		
+		// After the damage, which would throw them too
+		if(hammer.push != 0.0 && distance <= hammer.reach && IsPlayerAlive(target))
 			ThrowFrom(target, hammer.pos, hammer.push);
-		
-		if(distance > hammer.radius)
-			continue;
-		
-		hit = true;
-		if(hammer.damage <= 0.0 || (FF2R_GetBossData(target) && !FF2R_GetClientMinion(target)))
-			continue;
-		
-		// They are their own attacker, so nobody gets the kill and teammates get hurt too
-		strcopy(HammerIcon, sizeof(HammerIcon), hammer.icon);
-		SDKHooks_TakeDamage(target, target, target, hammer.damage, DMG_CLUB|DMG_BLAST|DMG_ALWAYSGIB);
-		HammerIcon[0] = 0;
 	}
 	
 	int client = GetClientOfUserId(hammer.boss);
@@ -2860,6 +2862,7 @@ void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 	{
 		ShotRef[entity] = EntIndexToEntRef(entity);
 		ShotBoss[entity] = GetClientUserId(boss);
+		ShotUser[entity] = GetClientUserId(client);
 		ShotDamage[entity] = hit;
 		ShotStun[entity] = cfg.GetFloat("stun");
 		ShotBlast[entity] = cfg.GetFloat("blast");
@@ -2923,7 +2926,7 @@ Action ShotTouch(int entity, int other)
 		if(ShotHitLow[entity] != NO_SLOT && ShotLastHit[entity] != GetClientUserId(other))
 		{
 			int client = GetProjectileOwner(entity);
-			if(client && IsPlayerAlive(client) && IsPlayerAlive(other) && GetClientTeam(client) != GetClientTeam(other))
+			if(client && GetClientUserId(client) == ShotUser[entity] && IsPlayerAlive(client) && IsPlayerAlive(other) && GetClientTeam(client) != GetClientTeam(other))	// A Pyro who airblasts it becomes the owner
 			{
 				ShotLastHit[entity] = GetClientUserId(other);
 				
@@ -2949,7 +2952,7 @@ void Frame_ShotHit(DataPack pack)
 	int high = pack.ReadCell();
 	delete pack;
 	
-	if(client && target && IsPlayerAlive(client) && IsPlayerAlive(target))
+	if(client && target && IsPlayerAlive(client) && IsPlayerAlive(target) && FF2R_GetBossData(client))
 	{
 		SetTarget(client, target);
 		FF2R_DoBossSlot(client, low, high);
@@ -3048,7 +3051,7 @@ void BlastShot(int entity)
 	if(!client || !IsPlayerAlive(client))
 		return;
 	
-	int boss = GetClientOfUserId(ShotBoss[entity]);
+	int boss = ShotUser[entity] == GetClientUserId(client) ? GetClientOfUserId(ShotBoss[entity]) : 0;
 	float pos1[3], pos2[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos1);
 	int players[MAXTF2PLAYERS];
@@ -3062,7 +3065,7 @@ void BlastShot(int entity)
 		if(damage > 0.0)
 			SDKHooks_TakeDamage(players[i], client, client, damage, DMG_BLAST|DMG_PREVENT_PHYSICS_FORCE);
 		
-		if(low && boss && IsPlayerAlive(players[i]))
+		if(low && boss && IsPlayerAlive(players[i]))	// A Pyro who airblasts it becomes the owner
 		{
 			SetTarget(boss, players[i]);
 			FF2R_DoBossSlot(boss, low, high);

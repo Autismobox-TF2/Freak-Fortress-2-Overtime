@@ -467,6 +467,9 @@ public void FF2R_OnBossPrecached(BossData boss, bool enabled, int index)
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	// From before this player was the boss
+	delete DisarmTimer[client];
+	
 	WeaponSteal_BossCreated(client, cfg);
 	DanmakuSoul_BossCreated(client, cfg, setup);
 	DanmakuRecords_BossCreated(client, cfg);

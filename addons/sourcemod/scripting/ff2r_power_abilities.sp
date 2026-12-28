@@ -1261,6 +1261,9 @@ void StartPower(int boss, int client, int power, const char[] ability, ConfigDat
 	
 	switch(power)
 	{
+		case Power_Voice, Power_BatSwarm:
+			Powers[at].Next = now + 0.05;	// Not for the call that started the rage
+		
 		case Power_Heartbeat:
 			Powers[at].Next = now + cfg.GetFloat("pause", 3.0);
 		
@@ -3951,7 +3954,7 @@ Action Timer_Orb(Handle timer, DataPack pack)
 // Count is 0 for normal, 1 while they turn into bats, 2 as bats and 3 while they turn back
 void ToggleSwarm(int client, int at, float now)
 {
-	if(Powers[at].Count != 0 && Powers[at].Count != 2)
+	if((Powers[at].Count != 0 && Powers[at].Count != 2) || Powers[at].Next > now)
 		return;
 	
 	AbilityData cfg = PowerConfig(client, Power_BatSwarm);
