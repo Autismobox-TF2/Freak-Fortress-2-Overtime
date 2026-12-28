@@ -55,7 +55,7 @@ void DanmakuProjectiles_EntityCreated(int entity, const char[] classname)
 static void ProjectileSpawn(int entity)
 {
 	int weapon = GetEntPropEnt(entity, Prop_Send, "m_hOriginalLauncher");
-	if(weapon == -1)
+	if(weapon == -1 || !HasEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"))	// Sentry guns have no attributes
 		return;
 	
 	float value;
