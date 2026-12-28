@@ -933,7 +933,7 @@ enum struct PowerState
 	float Pos[3];
 }
 
-PowerState Powers[MAXTF2PLAYERS * Power_MAX];
+PowerState Powers[(MAXTF2PLAYERS) * Power_MAX];
 int PowerCount[MAXTF2PLAYERS];
 
 float SpeedBase[MAXTF2PLAYERS];
