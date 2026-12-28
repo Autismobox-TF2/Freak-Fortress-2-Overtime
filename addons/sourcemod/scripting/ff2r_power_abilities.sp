@@ -17,7 +17,7 @@
 		"damage"		"20.0"			// Damage per hit
 		"interval"		"0.2"			// Time between hits. Higher than "duration" hits once
 		"radius"		"192.0"			// Radius
-		"particle"		"god_rays_fog"	// Particle effect for each hit. No effect if left blank
+		"particle"		"god_rays_fog"	// Particle effect for each hit. Uses "god_rays_fog" if left blank
 		"boss"			"false"			// If the boss gets this
 		"target"		"true"			// If the target gets this
 		"enemies"		"false"			// If enemies get this

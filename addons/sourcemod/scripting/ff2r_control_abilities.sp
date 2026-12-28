@@ -1396,6 +1396,8 @@ void Rage_Taunt(int client, const char[] ability, ConfigData cfg)
 		CreateDataTimer(cfg.GetFloat("interval", 3.0), Timer_RepeatTaunt, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
 		pack.WriteCell(GetClientUserId(client));
 		pack.WriteCell(BossLife[client]);
+		int target = GetTarget(client);
+		pack.WriteCell(target ? GetClientUserId(target) : 0);
 		pack.WriteString(ability);
 		pack.WriteCell(count);
 	}
@@ -1410,6 +1412,7 @@ Action Timer_RepeatTaunt(Handle timer, DataPack pack)
 	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
 		return Plugin_Stop;
 	
+	int target = GetClientOfUserId(pack.ReadCell());
 	char ability[64];
 	pack.ReadString(ability, sizeof(ability));
 	
@@ -1423,7 +1426,12 @@ Action Timer_RepeatTaunt(Handle timer, DataPack pack)
 	
 	DataPackPos position = pack.Position;
 	int left = pack.ReadCell() - 1;
+	
+	// The target stays the same, even when the boss has another one by now
+	int now = GetTarget(client);
+	SetTarget(client, target);
 	DoTaunt(client, cfg);
+	SetTarget(client, now);
 	if(left < 1)
 		return Plugin_Stop;
 	

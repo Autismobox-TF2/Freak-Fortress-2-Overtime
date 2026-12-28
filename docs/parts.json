@@ -10681,7 +10681,8 @@
 				{
 					"name": "particle",
 					"example": "god_rays_fog",
-					"description": "Particle effect for each hit. No effect if left blank",
+					"description": "Particle effect for each hit. Uses \"god_rays_fog\" if left blank",
+					"default": "\"god_rays_fog\"",
 					"type": "text"
 				},
 				{
