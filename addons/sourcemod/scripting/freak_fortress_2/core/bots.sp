@@ -44,7 +44,6 @@ static int TargetRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 static float ThinkAt[MAXTF2PLAYERS];
 static float NoWayFor[MAXTF2PLAYERS];
 static float NoSentriesFor[MAXTF2PLAYERS];
-static bool Waiting[MAXTF2PLAYERS];
 static bool InDanger[MAXTF2PLAYERS];
 static float Steps[MAXTF2PLAYERS][BOT_STEPS][3];
 static int StepCount[MAXTF2PLAYERS];
@@ -92,7 +91,6 @@ static void Bots_Reset(int client)
 	ThinkAt[client] = 0.0;
 	NoWayFor[client] = 0.0;
 	NoSentriesFor[client] = 0.0;
-	Waiting[client] = false;
 	InDanger[client] = false;
 	StepCount[client] = 0;
 	StepAt[client] = 0;
@@ -249,6 +247,90 @@ bool Bots_ShouldRage(int client)
 
 bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 {
+	bool changed = Bots_Steer(client, buttons, vel, angles);
+	if(Bots_StopAtPit(client, buttons, vel))
+		return true;
+	
+	return changed;
+}
+
+/**
+ * Stops a bot that is about to fall into a place where the map hurts, also when TF2's own bot code is in control
+ */
+static bool Bots_StopAtPit(int client, int &buttons, float vel[3])
+{
+	if(!Enabled || RoundStatus != 1 || !Cvar[BossBots].IntValue || !IsFakeClient(client) || !IsPlayerAlive(client))
+		return false;
+	
+	if(!(GetEntityFlags(client) & FL_ONGROUND) || (Cvar[BossBots].IntValue < 2 && !Bots_IsBossSide(client)))
+		return false;
+	
+	// Someone who stops still slides a quarter of a second further
+	float pos[3], speed[3];
+	GetClientAbsOrigin(client, pos);
+	GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", speed);
+	pos[0] += speed[0] * 0.35;
+	pos[1] += speed[1] * 0.35;
+	pos[2] += 20.0;
+	
+	float end[3];
+	end = pos;
+	end[2] -= 1000.0;
+	
+	TR_TraceRayFilter(pos, end, MASK_PLAYERSOLID, RayType_EndPoint, Bots_TraceFilter, client);
+	if(TR_StartSolid())
+		return false;
+	
+	TR_GetEndPosition(end);
+	if((pos[2] - end[2]) < 80.0)
+		return false;
+	
+	int team = GetClientTeam(client);
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "trigger_hurt")) != -1)
+	{
+		if(!Bots_IsDanger(entity, team))
+			continue;
+		
+		Handle trace = TR_ClipRayToEntityEx(pos, end, MASK_ALL, RayType_EndPoint, entity);
+		bool hit = TR_DidHit(trace);
+		delete trace;
+		
+		if(hit)
+		{
+			vel[0] = 0.0;
+			vel[1] = 0.0;
+			buttons &= ~(IN_FORWARD|IN_BACK|IN_MOVELEFT|IN_MOVERIGHT|IN_JUMP);
+			return true;
+		}
+	}
+	
+	return false;
+}
+
+/**
+ * If a trigger can hurt a team a lot now, the same as _FF2_IsBotDanger in freak_fortress_2.nut
+ */
+static bool Bots_IsDanger(int entity, int team)
+{
+	// It has to hurt players (1) or everything (64)
+	if(GetEntProp(entity, Prop_Data, "m_bDisabled") || GetEntPropFloat(entity, Prop_Data, "m_flDamage") < 20.0 || !(GetEntProp(entity, Prop_Data, "m_spawnflags") & 65))
+		return false;
+	
+	int filter = GetEntPropEnt(entity, Prop_Data, "m_hFilter");
+	if(filter == -1)
+		return true;
+	
+	char buffer[32];
+	GetEntityClassname(filter, buffer, sizeof(buffer));
+	if(!StrEqual(buffer, "filter_activator_tfteam"))
+		return false;
+	
+	return (GetEntProp(filter, Prop_Data, "m_iTeamNum") == team) != view_as<bool>(GetEntProp(filter, Prop_Data, "m_bNegated"));
+}
+
+static bool Bots_Steer(int client, int &buttons, float vel[3], float angles[3])
+{
 	if(!Bots_IsHunting(client))
 		return false;
 	
@@ -265,15 +347,6 @@ bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 		Bots_FindTarget(client, time);
 		if(NotTFBot[client])
 			return false;
-	}
-	
-	if(Waiting[client])
-	{
-		// TF2's own bot code still aims and shoots
-		vel[0] = 0.0;
-		vel[1] = 0.0;
-		buttons &= ~(IN_FORWARD|IN_BACK|IN_MOVELEFT|IN_MOVERIGHT|IN_JUMP);
-		return true;
 	}
 	
 	int target = EntRefToEntIndex(TargetRef[client]);
@@ -400,7 +473,6 @@ static void Bots_FindTarget(int client, float time)
 	if(!UpdateDoorsLast)
 		Bots_UpdateDoors(time);
 	
-	Waiting[client] = false;
 	int last = EntRefToEntIndex(TargetRef[client]);
 	
 	int target = Bots_PickTarget(client, pos, last, time);
@@ -448,9 +520,8 @@ static void Bots_FindTarget(int client, float time)
 		}
 		else
 		{
-			// Don't walk into a pit when an enemy is in or above it, TF2's own bot code would
+			// Don't walk into a pit when an enemy is in or above it
 			TargetRef[client] = INVALID_ENT_REFERENCE;
-			Waiting[client] = true;
 		}
 		
 		// Try the next best soon
