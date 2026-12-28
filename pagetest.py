@@ -27,7 +27,7 @@ L=sorted(cfg,key=lambda f:-max(map(len,texts(cfg[f]).values()))); pick=L[:60]+[f
 own={'cc_long':'cfg/cc_long.cfg','cc_long2':'cfg/cc_long2.cfg','asuna':'../batches/4/asuna.cfg','asuna_duo':'../batches/15/asuna_duo.cfg'}
 for f in own: cfg[f]=open(own[f]).read()
 pick=list(dict.fromkeys([*own,*pick])); open('pcfg/list_page.cfg','w').write('"Freak Fortress 2"\n{\n'+''.join(f'\t"{f}"\t""\n' for f in pick)+'}\n')
-print(len(pick),'bosses, longest descriptions',[max(len(v.encode()) for v in texts(cfg[f]).values()) for f in pick[:12]])
+print(len(pick),'bosses, longest descriptions',[max(len(v.encode()) for v in [*texts(cfg[f]).values(),'']) for f in pick[:12]])
 def go(b):
     print('#####',b,time.strftime('%T'),flush=True); cc.put(f'smx/page-{b}-core.smx',cc.P)
     for f in own: cc.put(own[f],f'{CF}/{f}.cfg')
