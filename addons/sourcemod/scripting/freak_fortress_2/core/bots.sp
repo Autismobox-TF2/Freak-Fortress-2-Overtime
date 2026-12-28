@@ -248,7 +248,7 @@ bool Bots_ShouldRage(int client)
 bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 {
 	bool changed = Bots_Steer(client, buttons, vel, angles);
-	if(Bots_StopAtPit(client, buttons, vel))
+	if(Bots_StopAtPit(client, buttons, vel, angles))
 		return true;
 	
 	return changed;
@@ -257,7 +257,7 @@ bool Bots_PlayerRunCmd(int client, int &buttons, float vel[3], float angles[3])
 /**
  * Stops a bot that is about to fall into a place where the map hurts, also when TF2's own bot code is in control
  */
-static bool Bots_StopAtPit(int client, int &buttons, float vel[3])
+static bool Bots_StopAtPit(int client, int &buttons, float vel[3], const float angles[3])
 {
 	if(!Enabled || RoundStatus != 1 || !Cvar[BossBots].IntValue || !IsFakeClient(client) || !IsPlayerAlive(client))
 		return false;
@@ -266,43 +266,70 @@ static bool Bots_StopAtPit(int client, int &buttons, float vel[3])
 		return false;
 	
 	// Someone who stops still slides a quarter of a second further
-	float pos[3], speed[3];
+	float pos[3], next[3];
 	GetClientAbsOrigin(client, pos);
-	GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", speed);
-	pos[0] += speed[0] * 0.35;
-	pos[1] += speed[1] * 0.35;
-	pos[2] += 20.0;
+	GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", next);
+	next[0] = pos[0] + next[0] * 0.35;
+	next[1] = pos[1] + next[1] * 0.35;
+	next[2] = pos[2];
 	
-	float end[3];
-	end = pos;
-	end[2] -= 1000.0;
+	int team = GetClientTeam(client);
+	if(!Bots_IsAbovePit(client, next, team))
+		return false;
 	
-	TR_TraceRayFilter(pos, end, MASK_PLAYERSOLID, RayType_EndPoint, Bots_TraceFilter, client);
+	// Someone on the very edge is already above it, let them step back
+	if(Bots_IsAbovePit(client, pos, team))
+	{
+		float yaw = DegToRad(angles[1]);
+		float move[3];
+		move[0] = vel[0] * Cosine(yaw) + vel[1] * Sine(yaw);
+		move[1] = vel[0] * Sine(yaw) - vel[1] * Cosine(yaw);
+		if(NormalizeVector(move, move) > 0.0)
+		{
+			next[0] = pos[0] + move[0] * 60.0;
+			next[1] = pos[1] + move[1] * 60.0;
+			if(!Bots_IsAbovePit(client, next, team))
+				return false;
+		}
+	}
+	
+	vel[0] = 0.0;
+	vel[1] = 0.0;
+	buttons &= ~(IN_FORWARD|IN_BACK|IN_MOVELEFT|IN_MOVERIGHT|IN_JUMP);
+	return true;
+}
+
+/**
+ * If someone would fall into a place where the map hurts from a position
+ */
+static bool Bots_IsAbovePit(int client, const float pos[3], int team)
+{
+	float start[3], end[3];
+	start = pos;
+	start[2] += 20.0;
+	end = start;
+	end[2] -= 20000.0;
+	
+	TR_TraceRayFilter(start, end, MASK_PLAYERSOLID, RayType_EndPoint, Bots_TraceFilter, client);
 	if(TR_StartSolid())
 		return false;
 	
 	TR_GetEndPosition(end);
-	if((pos[2] - end[2]) < 80.0)
+	if((start[2] - end[2]) < 80.0)
 		return false;
 	
-	int team = GetClientTeam(client);
 	int entity = -1;
 	while((entity = FindEntityByClassname(entity, "trigger_hurt")) != -1)
 	{
 		if(!Bots_IsDanger(entity, team))
 			continue;
 		
-		Handle trace = TR_ClipRayToEntityEx(pos, end, MASK_ALL, RayType_EndPoint, entity);
+		Handle trace = TR_ClipRayToEntityEx(start, end, MASK_ALL, RayType_EndPoint, entity);
 		bool hit = TR_DidHit(trace);
 		delete trace;
 		
 		if(hit)
-		{
-			vel[0] = 0.0;
-			vel[1] = 0.0;
-			buttons &= ~(IN_FORWARD|IN_BACK|IN_MOVELEFT|IN_MOVERIGHT|IN_JUMP);
 			return true;
-		}
 	}
 	
 	return false;
@@ -351,7 +378,7 @@ static bool Bots_Steer(int client, int &buttons, float vel[3], float angles[3])
 	
 	int target = EntRefToEntIndex(TargetRef[client]);
 	if(target == INVALID_ENT_REFERENCE)
-		return false;
+		return Bots_EscapeDanger(client, buttons, angles, time);
 	
 	float pos[3], goal[3], eye[3], aim[3];
 	GetClientAbsOrigin(client, pos);
@@ -369,8 +396,11 @@ static bool Bots_Steer(int client, int &buttons, float vel[3], float angles[3])
 	{
 		MovedAt[client] = 0.0;
 		ClosestAt[client] = 0.0;
-		ChargeSince[client] = 0.0;
 		AimedAt[client] = 0.0;
+		if(Bots_EscapeDanger(client, buttons, angles, time))
+			return true;
+		
+		ChargeSince[client] = 0.0;
 		return false;
 	}
 	
@@ -801,6 +831,34 @@ static void Bots_CheckChase(int client, int target, float distance, float time)
 }
 
 /**
+ * If the map just hurt a boss that can jump or teleport away
+ */
+static bool Bots_IsEmergency(int client, float time)
+{
+	ConfigMap cfg;
+	if(!Client(client).IsBoss || !(cfg = Client(client).Cfg.GetSection("special_mobility")))
+		return false;
+	
+	float emergencyFor;
+	cfg.GetFloat("emergencyfor", emergencyFor);
+	return emergencyFor > time;
+}
+
+/**
+ * Gets a boss out of a place where the map hurts while TF2's own bot code is in control
+ */
+static bool Bots_EscapeDanger(int client, int &buttons, float angles[3], float time)
+{
+	if(!Bots_IsEmergency(client, time))
+		return false;
+	
+	// Attacking can stop the jump
+	buttons &= ~(IN_ATTACK|IN_ATTACK2);
+	Bots_UseMobility(client, buttons, angles, false, 0.0, 0.0, time);
+	return true;
+}
+
+/**
  * Holds and lets go of the button of the boss's Super Jump or teleport
  * 
  * @return	If the bot is charging it
@@ -811,10 +869,8 @@ static bool Bots_UseMobility(int client, int &buttons, float angles[3], bool vis
 	if(!Client(client).IsBoss || !(cfg = Client(client).Cfg.GetSection("special_mobility")))
 		return false;
 	
-	// For a moment after the map hurts a boss, it's ready at once, and every hit starts it over
-	float emergencyFor;
-	cfg.GetFloat("emergencyfor", emergencyFor);
-	bool emergency = emergencyFor > time;
+	// It's ready at once then, but every hit starts it over
+	bool emergency = Bots_IsEmergency(client, time);
 	
 	bool cooldown = true;
 	cfg.GetBool("incooldown", cooldown, false);
