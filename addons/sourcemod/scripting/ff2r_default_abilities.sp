@@ -397,8 +397,6 @@
 
 #include "freak_fortress_2/tf2tools.sp"
 
-Handle SDKEquipWearable;
-Handle SDKGetMaxHealth;
 Handle SDKSetSpeed;
 Handle SDKSetBlastJumpState;
 Handle SyncHud;
@@ -452,7 +450,9 @@ ConVar CvarTimeScale;
 
 #include "freak_fortress_2/customattrib.sp"
 #include "freak_fortress_2/econdata.sp"
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/formula_parser.sp"
+#include "freak_fortress_2/item_tools.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2attributes.sp"
 #include "freak_fortress_2/tf2items.sp"
@@ -461,7 +461,7 @@ ConVar CvarTimeScale;
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Default Abilities",
+	name		=	"Freak Fortress 2: Overtime - Default Abilities",
 	author		=	"Batfoxkid",
 	description	=	"Contains too much excitement!",
 	version		=	PLUGIN_VERSION,
@@ -484,33 +484,9 @@ public void OnPluginStart()
 		SetFailState("Translation file \"ff2_rewrite.phrases\" is outdated");
 	
 	TF2Tools_PluginStart();
+	ItemTools_PluginStart();
 	
-	if(TF2Tools_Loaded())
-	{
-		GameData gamedata = new GameData("sm-tf2.games");
-		
-		StartPrepSDKCall(SDKCall_Player);
-		PrepSDKCall_SetVirtual(gamedata.GetOffset("RemoveWearable") - 1);
-		PrepSDKCall_AddParameter(SDKType_CBaseEntity, SDKPass_Pointer);
-		SDKEquipWearable = EndPrepSDKCall();
-		if(!SDKEquipWearable)
-			LogError("[Gamedata] Could not find RemoveWearable");
-		
-		delete gamedata;
-	}
-	
-	GameData gamedata = new GameData("sdkhooks.games");
-	
-	StartPrepSDKCall(SDKCall_Player);
-	PrepSDKCall_SetFromConf(gamedata, SDKConf_Virtual, "GetMaxHealth");
-	PrepSDKCall_SetReturnInfo(SDKType_PlainOldData, SDKPass_ByValue);
-	SDKGetMaxHealth = EndPrepSDKCall();
-	if(!SDKGetMaxHealth)
-		LogError("[Gamedata] Could not find GetMaxHealth");
-	
-	delete gamedata;
-	
-	gamedata = new GameData("ff2");
+	GameData gamedata = new GameData("ff2");
 	
 	StartPrepSDKCall(SDKCall_Entity);
 	if(PrepSDKCall_SetFromConf(gamedata, SDKConf_Signature, "CTFPlayer::TeamFortress_SetSpeed"))
@@ -528,16 +504,6 @@ public void OnPluginStart()
 		SDKSetBlastJumpState = EndPrepSDKCall();
 		if(!SDKSetBlastJumpState)
 			LogError("[Gamedata] Could not find CTFPlayer::SetBlastJumpState");
-	}
-	
-	if(!TF2Tools_Loaded())
-	{
-		StartPrepSDKCall(SDKCall_Player);
-		PrepSDKCall_SetVirtual(gamedata.GetOffset("CBasePlayer::EquipWearable"));
-		PrepSDKCall_AddParameter(SDKType_CBaseEntity, SDKPass_Pointer);
-		SDKEquipWearable = EndPrepSDKCall();
-		if(!SDKEquipWearable)
-			LogError("[Gamedata] Could not find CBasePlayer::EquipWearable");
 	}
 	
 	delete gamedata;
@@ -2494,52 +2460,6 @@ void Rage_NewWeapon(int client, ConfigData cfg, const char[] ability)
 	}
 }
 
-Action Timer_RemoveItem(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int entity = EntRefToEntIndex(pack.ReadCell());
-	if(entity != INVALID_ENT_REFERENCE)
-	{
-		int client = GetClientOfUserId(pack.ReadCell());
-		if(client)
-		{
-			if(pack.ReadCell())
-			{
-				TF2Tools_RemoveWearable(client, entity);
-			}
-			else
-			{
-				if(GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") == entity)
-				{
-					static int length;
-					if(!length)
-						length = GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons");
-
-					for(int i; i < length; i++)
-					{
-						int other = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
-						if(other != entity)
-						{
-							if(HasEntProp(entity, Prop_Send, "m_iWeaponState")) //Reset minigun-like weapons
-							{
-								SetEntProp(entity, Prop_Send, "m_iWeaponState", 0);
-								TF2Tools_RemoveCondition(client, TFCond_Slowed);
-							}
-
-							TF2U_SetPlayerActiveWeapon(client, other);
-							SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", other);
-							break;
-						}
-					}
-				}
-
-				TF2_RemoveItem(client, entity);
-			}
-		}
-	}
-	return Plugin_Continue;
-}
-
 void Rage_CloneAttack(int client, ConfigData cfg)
 {
 	int team1 = GetClientTeam(client);
@@ -3153,56 +3073,6 @@ float GetFormula(ConfigData cfg, const char[] key, int players, float defaul = 0
 	return ParseExpr(buffer, Formula_BasicValue, float(players));
 }
 
-float GetBossCharge(ConfigData cfg, const char[] slot, float defaul = 0.0)
-{
-	int length = strlen(slot)+7;
-	char[] buffer = new char[length];
-	Format(buffer, length, "charge%s", slot);
-	return cfg.GetFloat(buffer, defaul);
-}
-
-void SetBossCharge(ConfigData cfg, const char[] slot, float amount)
-{
-	int length = strlen(slot)+7;
-	char[] buffer = new char[length];
-	Format(buffer, length, "charge%s", slot);
-	cfg.SetFloat(buffer, amount);
-}
-
-bool GetBossNameCfg(ConfigData cfg, char[] buffer, int length, int lang = -1, const char[] string = "name")
-{
-	if(lang != -1)
-	{
-		GetLanguageInfo(lang, buffer, length);
-		Format(buffer, length, "%s_%s", string, buffer);
-		if(!cfg.GetString(buffer, buffer, length))
-			cfg.GetString(string, buffer, length);
-	}
-	else
-	{
-		cfg.GetString(string, buffer, length);
-	}
-	
-	return view_as<bool>(buffer[0]);
-}
-
-int SDKCall_GetMaxHealth(int client)
-{
-	return SDKGetMaxHealth ? SDKCall(SDKGetMaxHealth, client) : GetEntProp(client, Prop_Data, "m_iMaxHealth");
-}
-
-void SDKCall_EquipWearable(int client, int entity)
-{
-	if(SDKEquipWearable)
-	{
-		SDKCall(SDKEquipWearable, client, entity);
-	}
-	else
-	{
-		RemoveEntity(entity);
-	}
-}
-
 void SDKCall_SetJumpBlastState(int client, int state)
 {
 	if(SDKSetBlastJumpState)
@@ -3255,146 +3125,6 @@ void ConstrainDistance(const float[] startPoint, float[] endPoint, float distanc
 	endPoint[0] = ((endPoint[0] - startPoint[0]) * constrainFactor) + startPoint[0];
 	endPoint[1] = ((endPoint[1] - startPoint[1]) * constrainFactor) + startPoint[1];
 	endPoint[2] = ((endPoint[2] - startPoint[2]) * constrainFactor) + startPoint[2];
-}
-
-bool TF2_GetItem(int client, int &weapon, int &pos)
-{
-	static int maxWeapons;
-	if(!maxWeapons)
-		maxWeapons = GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons");
-	
-	if(pos < 0)
-		pos = 0;
-	
-	while(pos < maxWeapons)
-	{
-		weapon = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", pos);
-		pos++;
-		
-		if(weapon != -1)
-		{
-			if(GetEntProp(weapon, Prop_Send, "m_bDisguiseWeapon"))
-				continue;
-			
-			return true;
-		}
-	}
-	return false;
-}
-
-void GetClassWeaponClassname(TFClassType class, char[] name, int length)
-{
-	if(!StrContains(name, "saxxy"))
-	{ 
-		switch(class)
-		{
-			case TFClass_Scout:			strcopy(name, length, "tf_weapon_bat");
-			case TFClass_Pyro, TFClass_Heavy:	strcopy(name, length, "tf_weapon_fireaxe");
-			case TFClass_DemoMan:			strcopy(name, length, "tf_weapon_bottle");
-			case TFClass_Engineer:			strcopy(name, length, "tf_weapon_wrench");
-			case TFClass_Medic:			strcopy(name, length, "tf_weapon_bonesaw");
-			case TFClass_Sniper:			strcopy(name, length, "tf_weapon_club");
-			case TFClass_Spy:			strcopy(name, length, "tf_weapon_knife");
-			default:				strcopy(name, length, "tf_weapon_shovel");
-		}
-	}
-	else if(StrEqual(name, "tf_weapon_shotgun"))
-	{
-		switch(class)
-		{
-			case TFClass_Pyro:	strcopy(name, length, "tf_weapon_shotgun_pyro");
-			case TFClass_Heavy:	strcopy(name, length, "tf_weapon_shotgun_hwg");
-			case TFClass_Engineer:	strcopy(name, length, "tf_weapon_shotgun_primary");
-			default:		strcopy(name, length, "tf_weapon_shotgun_soldier");
-		}
-	}
-}
-
-void TF2_RemoveItem(int client, int weapon)
-{
-	int entity = GetEntPropEnt(weapon, Prop_Send, "m_hExtraWearable");
-	if(entity != -1)
-		TF2Tools_RemoveWearable(client, entity);
-
-	entity = GetEntPropEnt(weapon, Prop_Send, "m_hExtraWearableViewModel");
-	if(entity != -1)
-		TF2Tools_RemoveWearable(client, entity);
-
-	RemovePlayerItem(client, weapon);
-	RemoveEntity(weapon);
-}
-
-int TF2_GetClassnameSlot(const char[] classname, bool econ = false)
-{
-	if(StrEqual(classname, "player"))
-	{
-		return -1;
-	}
-	else if(StrEqual(classname, "tf_weapon_scattergun") ||
-	   StrEqual(classname, "tf_weapon_handgun_scout_primary") ||
-	   StrEqual(classname, "tf_weapon_soda_popper") ||
-	   StrEqual(classname, "tf_weapon_pep_brawler_blaster") ||
-	  !StrContains(classname, "tf_weapon_rocketlauncher") ||
-	   StrEqual(classname, "tf_weapon_particle_cannon") ||
-	   StrEqual(classname, "tf_weapon_flamethrower") ||
-	   StrEqual(classname, "tf_weapon_grenadelauncher") ||
-	   StrEqual(classname, "tf_weapon_cannon") ||
-	   StrEqual(classname, "tf_weapon_minigun") ||
-	   StrEqual(classname, "tf_weapon_shotgun_primary") ||
-	   StrEqual(classname, "tf_weapon_sentry_revenge") ||
-	   StrEqual(classname, "tf_weapon_drg_pomson") ||
-	   StrEqual(classname, "tf_weapon_shotgun_building_rescue") ||
-	   StrEqual(classname, "tf_weapon_syringegun_medic") ||
-	   StrEqual(classname, "tf_weapon_crossbow") ||
-	  !StrContains(classname, "tf_weapon_sniperrifle") ||
-	   StrEqual(classname, "tf_weapon_compound_bow"))
-	{
-		return TFWeaponSlot_Primary;
-	}
-	else if(!StrContains(classname, "tf_weapon_pistol") ||
-	  !StrContains(classname, "tf_weapon_lunchbox") ||
-	  !StrContains(classname, "tf_weapon_jar") ||
-	   StrEqual(classname, "tf_weapon_handgun_scout_secondary") ||
-	   StrEqual(classname, "tf_weapon_cleaver") ||
-	  !StrContains(classname, "tf_weapon_shotgun") ||
-	   StrEqual(classname, "tf_weapon_buff_item") ||
-	   StrEqual(classname, "tf_weapon_raygun") ||
-	  !StrContains(classname, "tf_weapon_flaregun") ||
-	  !StrContains(classname, "tf_weapon_rocketpack") ||
-	  !StrContains(classname, "tf_weapon_pipebomblauncher") ||
-	   StrEqual(classname, "tf_weapon_laser_pointer") ||
-	   StrEqual(classname, "tf_weapon_mechanical_arm") ||
-	   StrEqual(classname, "tf_weapon_medigun") ||
-	   StrEqual(classname, "tf_weapon_smg") ||
-	   StrEqual(classname, "tf_weapon_charged_smg"))
-	{
-		return TFWeaponSlot_Secondary;
-	}
-	else if(!StrContains(classname, "tf_weapon_r"))	// Revolver
-	{
-		return econ ? TFWeaponSlot_Secondary : TFWeaponSlot_Primary;
-	}
-	else if(StrEqual(classname, "tf_weapon_sa"))	// Sapper
-	{
-		return econ ? TFWeaponSlot_Building : TFWeaponSlot_Secondary;
-	}
-	else if(!StrContains(classname, "tf_weapon_i") || !StrContains(classname, "tf_weapon_pda_engineer_d"))	// Invis & Destory PDA
-	{
-		return econ ? TFWeaponSlot_Item1 : TFWeaponSlot_Building;
-	}
-	else if(!StrContains(classname, "tf_weapon_p"))	// Disguise Kit & Build PDA
-	{
-		return econ ? TFWeaponSlot_PDA : TFWeaponSlot_Grenade;
-	}
-	else if(!StrContains(classname, "tf_weapon_bu"))	// Builder Box
-	{
-		return econ ? TFWeaponSlot_Building : TFWeaponSlot_PDA;
-	}
-	else if(!StrContains(classname, "tf_weapon_sp"))	 // Spellbook
-	{
-		return TFWeaponSlot_Item1;
-	}
-	return TFWeaponSlot_Melee;
 }
 
 void Formula_BasicValue(const char[] var_name, int var_name_len, float &f, any data)
