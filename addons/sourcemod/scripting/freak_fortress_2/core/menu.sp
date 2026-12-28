@@ -543,3 +543,108 @@ static void AddQueuePoints(int client, int points, int[] target, int matches, co
 		FShowActivity(client, "%t", "Add Points To", points, "_s", name);
 	}
 }
+
+/**
+ * Sets the title of a menu with a long text below it. The game cuts off everything after 511 bytes,
+ * also the buttons, so a text that is too long is split over pages. Use this after adding the other items.
+ *
+ * @param client	Client index, for the language of the buttons
+ * @param menu		Menu to set the title of, with at most 6 items and a Back button
+ * @param header	Text above the long text
+ * @param text		The long text
+ * @param page		Page of the text to show, starting at 0. Changes to the last page if there are less
+ * @param next		If the menu gets a Next button after the last page as well
+ *
+ * @return			True if there is another page, and the menu needs a Next button
+ */
+bool Menu_SetLongTitle(int client, Menu menu, const char[] header, const char[] text, int &page, bool next)
+{
+	char buffer[512], info[2];
+	int style;
+	
+	// Lines are like "->1. Text\n", and " \n" when empty
+	int space = sizeof(buffer) - 1 - strlen(header) - strlen("\n \n");
+	for(int i; i < 7; i++)
+	{
+		buffer[0] = 0;
+		if(i < menu.ItemCount)
+			menu.GetItem(i, info, sizeof(info), style, buffer, sizeof(buffer));
+		
+		space -= buffer[0] ? strlen("->1. \n") + strlen(buffer) : strlen(" \n");
+	}
+	
+	FormatEx(buffer, sizeof(buffer), " \n->8. %T\n \n->0. %T\n", "Back", client, "Exit", client);
+	space -= strlen(buffer);
+	
+	FormatEx(buffer, sizeof(buffer), "->7. %T", "Next", client);
+	int button = strlen(buffer) - strlen(" ");
+	if(next)
+		space -= button;
+	
+	int length = strlen(text);
+	if(length <= space)
+	{
+		page = 0;
+		menu.SetTitle("%s%s\n ", header, text);
+		return false;
+	}
+	
+	if(!next)
+		space -= button;
+	
+	if(space < 64)
+		space = 64;
+	
+	int start, size;
+	for(int i; ; i++)
+	{
+		size = GetTextPageSize(text[start], space);
+		if(i == page || start + size >= length)
+		{
+			page = i;
+			break;
+		}
+		
+		start += size;
+	}
+	
+	strcopy(buffer, size + 1, text[start]);
+	TrimString(buffer);
+	menu.SetTitle("%s%s\n ", header, buffer);
+	return start + size < length;
+}
+
+// Ends a page after a line, otherwise after a word
+static int GetTextPageSize(const char[] text, int space)
+{
+	int length = strlen(text);
+	if(length <= space)
+		return length;
+	
+	int line, word;
+	for(int i; i < space; i++)
+	{
+		if(text[i] == '\n')
+		{
+			line = i + 1;
+		}
+		else if(text[i] == ' ')
+		{
+			word = i + 1;
+		}
+	}
+	
+	if(line > space / 2)
+		return line;
+	
+	if(word > space / 2)
+		return word;
+	
+	// Don't cut a character in half
+	int size = space;
+	while(size > 1 && (text[size] & 0xC0) == 0x80)
+	{
+		size--;
+	}
+	return size;
+}

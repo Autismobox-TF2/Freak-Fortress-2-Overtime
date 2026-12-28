@@ -8,6 +8,7 @@ static int BossOverride = -1;
 static int ViewingPack[MAXTF2PLAYERS];
 static int ViewingPage[MAXTF2PLAYERS];
 static ArrayList ViewingBoss[MAXTF2PLAYERS];
+static int ViewingText[MAXTF2PLAYERS];	// Page of a long boss description
 static int PartyLeader[MAXTF2PLAYERS];
 static int PartyChoice[MAXTF2PLAYERS];
 static int PartyMainBoss[MAXTF2PLAYERS];
@@ -519,6 +520,7 @@ static Action Preference_BossMenuCmd(int client, int args)
 		char buffer[64];
 		GetCmdArgString(buffer, sizeof(buffer));
 		
+		ViewingText[client] = 0;
 		if(buffer[0] == '#')
 		{
 			delete ViewingBoss[client];
@@ -570,6 +572,9 @@ static void BossMenu(int client)
 	int lang = GetClientLanguage(client);
 	
 	char data[64], buffer[512];
+	if(!ViewingBoss[client])
+		ViewingText[client] = 0;
+	
 	if(ViewingBoss[client])
 	{
 		int mainboss =  ViewingBoss[client].Get(0);
@@ -579,26 +584,19 @@ static void BossMenu(int client)
 		bool access = Preference_CanAccessBoss(client, mainboss, PREF_MENU, _, preview);
 		if(access || preview)
 		{
+			char header[128], description[512];
 			if(ViewingPack[client] >= 0)
 			{
 				Bosses_GetCharsetName(ViewingPack[client], data, sizeof(data), lang);
-				if(Bosses_GetBossName(subboss, buffer, sizeof(buffer), lang, "description"))
-				{
-					menu.SetTitle("%t%s\n \n%s\n ", "Boss Selection Command", data, buffer);
-				}
-				else
-				{
-					menu.SetTitle("%t%s\n \n%t\n ", "Boss Selection Command", data, "No Description");
-				}
-			}
-			else if(Bosses_GetBossName(subboss, buffer, sizeof(buffer), lang, "description"))
-			{
-				menu.SetTitle("%t\n%s\n ", "Boss Selection Command", buffer);
+				FormatEx(header, sizeof(header), "%t%s\n \n", "Boss Selection Command", data);
 			}
 			else
 			{
-				menu.SetTitle("%t\n%t\n ", "Boss Selection Command", "No Description");
+				FormatEx(header, sizeof(header), "%t\n", "Boss Selection Command");
 			}
+			
+			if(!Bosses_GetBossName(subboss, description, sizeof(description), lang, "description"))
+				FormatEx(description, sizeof(description), "%t", "No Description");
 
 			ConfigMap cfg = Bosses_GetConfig(mainboss);
 			ConfigMap subcfg = Bosses_GetConfig(subboss);
@@ -679,7 +677,9 @@ static void BossMenu(int client)
 			}
 
 			int count;
-			if(subcfg.GetInt("companion", count))
+			bool companion = subcfg.GetInt("companion", count) > 0;
+			bool more = Menu_SetLongTitle(client, menu, header, description, ViewingText[client], companion);
+			if(more || companion)
 			{
 				for(int i = menu.ItemCount; i < 6; i++)
 				{
@@ -687,7 +687,7 @@ static void BossMenu(int client)
 				}
 
 				FormatEx(buffer, sizeof(buffer), "%t", "Next");
-				menu.AddItem("4", buffer);
+				menu.AddItem(more ? "5" : "4", buffer);
 			}
 			
 			menu.ExitBackButton = true;
@@ -911,7 +911,12 @@ static int BossMenuH(Menu menu, MenuAction action, int client, int choice)
 				if(ViewingBoss[client])
 				{
 					int length = ViewingBoss[client].Length;
-					if(length > 1)
+					if(ViewingText[client] > 0)
+					{
+						ViewingText[client]--;
+						BossMenu(client);
+					}
+					else if(length > 1)
 					{
 						ViewingBoss[client].Erase(length - 1);
 						BossMenu(client);
@@ -945,12 +950,18 @@ static int BossMenuH(Menu menu, MenuAction action, int client, int choice)
 			{
 				switch(value)
 				{
+					case 5:
+					{
+						ViewingText[client]++;
+						BossMenu(client);
+					}
 					case 4:
 					{
 						int length = ViewingBoss[client].Length;
 						if(Bosses_GetConfig(ViewingBoss[client].Get(length - 1)).GetInt("companion", length))
 						{
 							ViewingBoss[client].Push(length);
+							ViewingText[client] = 0;
 							BossMenu(client);
 						}
 					}
@@ -1393,26 +1404,85 @@ static int PartyMenuH(Menu menu, MenuAction action, int client, int choice)
 					}
 				}
 			}
-			else if(Forward_OnMenuPagePre(client, "party.bossdesc"))
+			else
 			{
-				SetGlobalTransTarget(client);
-				
-				Menu menu2 = new Menu(PartyInviteH);
-				if(Bosses_GetBossName(special, buffer, sizeof(buffer), GetClientLanguage(client), "description"))
+				ViewingText[client] = 0;
+				PartyDescMenu(client, special);
+			}
+		}
+	}
+	return 0;
+}
+
+static void PartyDescMenu(int client, int special)
+{
+	if(!Forward_OnMenuPagePre(client, "party.bossdesc"))
+		return;
+	
+	Menu menu = new Menu(PartyDescMenuH);
+	
+	SetGlobalTransTarget(client);
+	
+	char header[128], description[512];
+	FormatEx(header, sizeof(header), "%t\n", "Boss Party Menu", NULL_STRING);
+	if(!Bosses_GetBossName(special, description, sizeof(description), GetClientLanguage(client), "description"))
+		FormatEx(description, sizeof(description), "%t", "No Description");
+	
+	char data[12], buffer[64];
+	IntToString(special, data, sizeof(data));
+	if(Menu_SetLongTitle(client, menu, header, description, ViewingText[client], false))
+	{
+		for(int i; i < 6; i++)
+		{
+			menu.AddItem(data, buffer, ITEMDRAW_SPACER);
+		}
+		
+		FormatEx(buffer, sizeof(buffer), "%t", "Next");
+		menu.AddItem(data, buffer);
+	}
+	else
+	{
+		menu.AddItem(data, NULL_STRING, ITEMDRAW_NOTEXT);
+	}
+	
+	menu.ExitBackButton = true;
+	Forward_OnMenuPagePost(client, "party.bossdesc", menu);
+	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+static int PartyDescMenuH(Menu menu, MenuAction action, int client, int choice)
+{
+	switch(action)
+	{
+		case MenuAction_End:
+		{
+			delete menu;
+		}
+		case MenuAction_Cancel:
+		{
+			if(choice == MenuCancel_ExitBack)
+			{
+				if(ViewingText[client] > 0)
 				{
-					menu2.SetTitle("%t\n%s\n ", "Boss Party Menu", NULL_STRING, buffer);
+					char buffer[12];
+					menu.GetItem(0, buffer, sizeof(buffer));
+					
+					ViewingText[client]--;
+					PartyDescMenu(client, StringToInt(buffer));
 				}
 				else
 				{
-					menu2.SetTitle("%t\n%t\n ", "Boss Party Menu", NULL_STRING, "No Description");
+					PartyMenu(client);
 				}
-				
-				menu2.AddItem("-1", NULL_STRING, ITEMDRAW_NOTEXT);
-				
-				menu2.ExitBackButton = true;
-				Forward_OnMenuPagePost(client, "party.bossdesc", menu2);
-				menu2.Display(client, MENU_TIME_FOREVER);
 			}
+		}
+		case MenuAction_Select:
+		{
+			char buffer[12];
+			menu.GetItem(choice, buffer, sizeof(buffer));
+			
+			ViewingText[client]++;
+			PartyDescMenu(client, StringToInt(buffer));
 		}
 	}
 	return 0;
