@@ -2938,7 +2938,7 @@ void HangShot(int entity, const float pos[3], const float ang[3], const float ve
 		at[i] = pos[i] + dir[i] * 100.0;
 	}
 	
-	TR_TraceRayFilter(pos, at, MASK_SOLID, RayType_EndPoint, TraceRay_NoPlayers);
+	TR_TraceRayFilter(pos, at, MASK_SOLID, RayType_EndPoint, TraceRay_World);
 	if(TR_DidHit())
 	{
 		TR_GetEndPosition(at);
