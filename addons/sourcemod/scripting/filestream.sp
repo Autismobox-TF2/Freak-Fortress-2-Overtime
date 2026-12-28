@@ -21,7 +21,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define PLUGIN_VERSION	"0.1.20"
+#define PLUGIN_VERSION	"0.1.21"
 
 #define MAX_FILES	32768	// More go in the normal download list
 #define MAX_SETS	1024	// In one map. The files of more go in the normal download list

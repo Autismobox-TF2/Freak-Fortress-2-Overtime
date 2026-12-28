@@ -1,7 +1,9 @@
 Database Db;
+static StringMap Saved;		// What the state table holds, so nothing is written twice
 
 void Database_PluginStart()
 {
+	Saved = new StringMap();
 	char error[256];
 	KeyValues kv = new KeyValues("filestream");
 	kv.SetString("driver", "sqlite");
@@ -13,6 +15,11 @@ void Database_PluginStart()
 		Log(0, "no database, so every visit starts from nothing: %s", error);
 		return;
 	}
+
+	// Otherwise every write waits for the disk about four times, which a slow disk can't keep up with.
+	// After a power cut the last writes can be gone, which only means that a player gets those files again
+	SQL_FastQuery(Db, "PRAGMA journal_mode = WAL");
+	SQL_FastQuery(Db, "PRAGMA synchronous = NORMAL");
 
 	SQL_FastQuery(Db, "CREATE TABLE IF NOT EXISTS player (account INTEGER PRIMARY KEY, marker TEXT, uploads INTEGER, seen INTEGER)");
 	SQL_FastQuery(Db, "CREATE TABLE IF NOT EXISTS file (id INTEGER PRIMARY KEY, path TEXT UNIQUE)");
@@ -31,14 +38,17 @@ int Database_GetState(const char[] name)
 	DBResultSet results = SQL_Query(Db, query);
 	int value = results && results.FetchRow() ? results.FetchInt(0) : 0;
 	delete results;
+	Saved.SetValue(name, value);
 	return value;
 }
 
 void Database_SetState(const char[] name, int value, bool wait = false)
 {
-	if(!Db)
+	int old;
+	if(!Db || (Saved.GetValue(name, old) && old == value))
 		return;
 
+	Saved.SetValue(name, value);
 	char query[128];
 	FormatEx(query, sizeof(query), "REPLACE INTO state (name, value) VALUES ('%s', %d)", name, value);
 	if(wait)
