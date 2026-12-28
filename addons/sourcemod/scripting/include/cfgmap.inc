@@ -833,6 +833,18 @@ static stock void ReplaceEscapeSeq(char[] str, int size)
 		{ "\n", "\\n" },
 		{ "\r", "\\r" }
 	};
+	/// Each of these takes one more character. Without room for that, ReplaceString
+	/// overwrites the character after it, so keep them as they are.
+	int length = strlen(str);
+	for( int i; str[i] != 0; i++ ) {
+		if( str[i]=='\t' || str[i]=='\n' || str[i]=='\r' ) {
+			length++;
+		}
+	}
+	if( length >= size ) {
+		return;
+	}
+	
 	for( int i; i<sizeof(list); i++ ) {
 		ReplaceString(str, size, list[i][0], list[i][1]);
 	}
