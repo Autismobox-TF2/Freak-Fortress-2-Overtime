@@ -763,6 +763,7 @@ int ShotLastHit[2049];	// User id of the last enemy it touched, since some proje
 float ShotTurn[2049];
 float ShotTurnAt[2049];	// When it starts to turn
 float ShotDirect[2049];	// Damage without an explosion
+bool ShotCrit[2049];
 ArrayList HomingShots;	// References
 
 char BeamAbility[MAXTF2PLAYERS][64];
@@ -2914,6 +2915,7 @@ void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 		if(!cfg.GetBool("splash", true) && (StrEqual(classname, "tf_projectile_rocket") || StrEqual(classname, "tf_projectile_sentryrocket")))
 		{
 			ShotDirect[entity] = damage;
+			ShotCrit[entity] = crit;
 			SDKHook(entity, SDKHook_StartTouch, DirectTouch);
 			SDKHook(entity, SDKHook_Touch, DirectTouch);
 		}
@@ -2962,6 +2964,19 @@ Action Timer_ReleaseShot(Handle timer, DataPack pack)
 	
 	float vel[3];
 	pack.ReadFloatArray(vel, sizeof(vel));
+	
+	// A Pyro who airblasted it in the meantime sends it where they look
+	int client = GetProjectileOwner(entity);
+	if(client && GetClientUserId(client) != ShotUser[entity])
+	{
+		float ang[3], dir[3];
+		GetClientEyeAngles(client, ang);
+		GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
+		ScaleVector(dir, GetVectorLength(vel));
+		TeleportEntity(entity, NULL_VECTOR, ang, dir);
+		return Plugin_Continue;
+	}
+	
 	TeleportEntity(entity, NULL_VECTOR, NULL_VECTOR, vel);
 	return Plugin_Continue;
 }
@@ -2979,7 +2994,7 @@ Action DirectTouch(int entity, int other)
 	SDKHook(entity, SDKHook_Touch, BlockTouch);
 	
 	if(client && other && HasEntProp(other, Prop_Send, "m_iTeamNum") && GetEntProp(other, Prop_Send, "m_iTeamNum") != GetClientTeam(client))
-		SDKHooks_TakeDamage(other, entity, client, ShotDirect[entity], DMG_CLUB|DMG_PREVENT_PHYSICS_FORCE);
+		SDKHooks_TakeDamage(other, entity, client, ShotDirect[entity], (ShotCrit[entity] ? DMG_CRIT : DMG_GENERIC)|DMG_PREVENT_PHYSICS_FORCE);
 	
 	RequestFrame(Frame_RemoveShot, EntIndexToEntRef(entity));
 	return Plugin_Handled;

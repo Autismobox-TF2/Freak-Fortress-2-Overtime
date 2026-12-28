@@ -167,6 +167,7 @@ float DispensersDamage;
 float DispensersInterval;
 
 ArrayList BreakAt;	// Sentry guns that break after a while (Reference), and when
+ArrayList Placed;	// Buildings that abilities placed (Reference), the first one first
 
 public Plugin myinfo =
 {
@@ -406,7 +407,7 @@ void Rage_Sentry(int client, ConfigData cfg)
 	
 	if(!places)
 	{
-		PlaceSentry(builder, cfg, NULL_VECTOR);
+		PlaceSentry(builder, cfg, NULL_VECTOR, builder != client);
 		return;
 	}
 	
@@ -414,7 +415,7 @@ void Rage_Sentry(int client, ConfigData cfg)
 	{
 		Spot place;
 		places.GetArray(i, place);
-		PlaceSentry(builder, cfg, place.Pos);
+		PlaceSentry(builder, cfg, place.Pos, builder != client);
 	}
 	delete places;
 }
@@ -439,8 +440,17 @@ Action Timer_BreakSentry(Handle timer, int ref)
 	return Plugin_Continue;
 }
 
-// In front of the boss, or at a place
-void PlaceSentry(int client, ConfigData cfg, const float at[3])
+// Buildings of abilities, the first one first
+void RememberPlaced(int entity)
+{
+	if(!Placed)
+		Placed = new ArrayList();
+	
+	Placed.Push(EntIndexToEntRef(entity));
+}
+
+// In front of the boss, or at a place. With "onlyPlaced", what an Engineer built doesn't count
+void PlaceSentry(int client, ConfigData cfg, const float at[3], bool onlyPlaced)
 {
 	static const float Mins[] = { -20.0, -20.0, 0.0 };
 	static const float Maxs[] = { 20.0, 20.0, 66.0 };
@@ -485,7 +495,7 @@ void PlaceSentry(int client, ConfigData cfg, const float at[3])
 	int entity = -1;
 	while((entity = FindEntityByClassname(entity, "obj_sentrygun")) != -1)
 	{
-		if(!IsSentryOf(entity, client))
+		if(!IsSentryOf(entity, client) || (onlyPlaced && (!Placed || Placed.FindValue(EntIndexToEntRef(entity)) == -1)))
 			continue;
 		
 		count++;
@@ -500,9 +510,13 @@ void PlaceSentry(int client, ConfigData cfg, const float at[3])
 	}
 	
 	int max = cfg.GetInt("max");
-	entity = (max > 0 && count >= max) ? furthest : CreateSentry(client, level);
+	bool moves = max > 0 && count >= max;
+	entity = moves ? furthest : CreateSentry(client, level);
 	if(entity == -1)
 		return;
+	
+	if(!moves)
+		RememberPlaced(entity);
 	
 	if(speed > 0.0)
 	{
@@ -899,9 +913,18 @@ void Rage_Dispenser(int client, ConfigData cfg)
 	int max = cfg.GetInt("max");
 	int count, first = -1;
 	int entity = -1;
-	while((entity = FindEntityByClassname(entity, "obj_dispenser")) != -1)
+	for(int i; Placed && i < Placed.Length; i++)
 	{
-		if(!IsSentryOf(entity, builder))
+		entity = EntRefToEntIndex(Placed.Get(i));
+		if(entity == -1)
+		{
+			Placed.Erase(i--);
+			continue;
+		}
+		
+		char classname[32];
+		GetEntityClassname(entity, classname, sizeof(classname));
+		if(!StrEqual(classname, "obj_dispenser") || !IsSentryOf(entity, builder))
 			continue;
 		
 		count++;
@@ -952,6 +975,7 @@ void Rage_Dispenser(int client, ConfigData cfg)
 	SetEntProp(entity, Prop_Send, "m_nSkin", team - 2);
 	ActivateEntity(entity);
 	SetEntPropEnt(entity, Prop_Send, "m_hBuilder", builder);
+	RememberPlaced(entity);
 	
 	float duration = cfg.GetFloat("duration");
 	if(duration > 0.0)

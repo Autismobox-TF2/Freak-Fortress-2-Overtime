@@ -7,6 +7,7 @@
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
 	The enemies of a player are the other team, so a power can also turn one of the boss's enemies against the boss.
+	Bosses can't hurt themselves, so a power that hurts its own player does nothing to the boss's health.
 	A power ends when the player dies, and when the boss who gave it is gone. Giving it again starts it over.
 	With two numbers, such as "2.0 ; 4.0", the game picks one in between each time.
 	
@@ -923,7 +924,7 @@ static const char PowerNames[Power_MAX][] =
 enum struct PowerState
 {
 	int Boss;			// User id of the boss who gave it, 0 when the player doesn't have it
-	char Ability[48];
+	char Ability[64];
 	float Until;
 	float Next;
 	float Next2;
@@ -943,13 +944,13 @@ bool SpeedHooked[MAXTF2PLAYERS];
 
 int CaseRef[MAXTF2PLAYERS][CASES];
 bool CaseClosed[MAXTF2PLAYERS][CASES];
+int CaseWeapon[MAXTF2PLAYERS][CASES];	// The weapon itself, which nobody holds for now
+TFClassType CaseClass[MAXTF2PLAYERS];
 int AmmoClip[MAXTF2PLAYERS][3];		// The most seen for each weapon while ammo is endless
 int AmmoLeft[MAXTF2PLAYERS][3];
 int AmmoWeapon[MAXTF2PLAYERS][3];
 float BlindClearAt[MAXTF2PLAYERS];
 int OrbRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
-int SpearBoss[MAXTF2PLAYERS];
-char SpearAbility[MAXTF2PLAYERS][48];
 float SpearUntil[MAXTF2PLAYERS];
 float SpearFactor[MAXTF2PLAYERS];
 bool Mirroring;
@@ -964,6 +965,18 @@ enum struct Shot
 	bool Following;	// Has found an enemy to follow
 }
 ArrayList Shots;
+
+enum struct Spear
+{
+	int Ref;
+	int Boss;	// User id
+	char Ability[64];
+}
+ArrayList Spears;
+
+int FadedRef[2049];	// What an entity looked like before it became invisible
+RenderMode FadedMode[2049];
+int FadedAlpha[2049];
 
 int LaserSprite;
 int HaloSprite;
@@ -984,6 +997,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 public void OnPluginStart()
 {
 	Shots = new ArrayList(sizeof(Shot));
+	Spears = new ArrayList(sizeof(Spear));
 	
 	AddCommandListener(OnVoiceMenu, "voicemenu");
 	HookEvent("player_death", OnPlayerDeath);
@@ -1032,6 +1046,7 @@ public void OnMapEnd()
 {
 	EndEverything();
 	Shots.Clear();
+	Spears.Clear();
 }
 
 public void OnClientPutInServer(int client)
@@ -1401,7 +1416,7 @@ void EndPower(int client, int power, bool natural)
 		}
 		case Power_Invisible:
 		{
-			SetAlpha(client, 255);
+			ShowAgain(client);
 			TF2_RemoveCondition(client, TFCond_DisguisedAsDispenser);
 		}
 		
@@ -1889,6 +1904,9 @@ int GetEnemies(int client, const float pos[3], float radius, int players[MAXTF2P
 {
 	int count;
 	int team = GetClientTeam(client);
+	if(team <= view_as<int>(TFTeam_Spectator))
+		return 0;	// Went to the spectators in the meantime
+	
 	float at[3];
 	for(int target = 1; target <= MaxClients; target++)
 	{
@@ -1941,10 +1959,56 @@ void SetAlpha(int client, int alpha)
 
 void SetEntityAlpha(int entity, int alpha)
 {
-	SetEntityRenderMode(entity, alpha < 255 ? RENDER_TRANSCOLOR : RENDER_NORMAL);
 	int red, green, blue, old;
 	GetEntityRenderColor(entity, red, green, blue, old);
+	
+	int ref = EntIndexToEntRef(entity);
+	if(FadedRef[entity] != ref)
+	{
+		RenderMode mode = GetEntityRenderMode(entity);
+		if(!old || mode == RENDER_ENVIRONMENTAL || mode == RENDER_NONE)
+			return;	// Weapons hidden by their config stay hidden
+		
+		FadedRef[entity] = ref;
+		FadedMode[entity] = mode;
+		FadedAlpha[entity] = old;
+	}
+	
+	SetEntityRenderMode(entity, RENDER_TRANSCOLOR);
 	SetEntityRenderColor(entity, red, green, blue, alpha);
+}
+
+// Everything looks like it did before SetAlpha
+void ShowAgain(int client)
+{
+	ShowEntityAgain(client);
+	
+	int length = GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons");
+	for(int i; i < length; i++)
+	{
+		int weapon = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
+		if(weapon > MaxClients)
+			ShowEntityAgain(weapon);
+	}
+	
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
+	{
+		if(GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client)
+			ShowEntityAgain(entity);
+	}
+}
+
+void ShowEntityAgain(int entity)
+{
+	if(FadedRef[entity] != EntIndexToEntRef(entity))
+		return;
+	
+	FadedRef[entity] = 0;
+	int red, green, blue, old;
+	GetEntityRenderColor(entity, red, green, blue, old);
+	SetEntityRenderMode(entity, FadedMode[entity]);
+	SetEntityRenderColor(entity, red, green, blue, FadedAlpha[entity]);
 }
 
 void Blink(int client)
@@ -2154,7 +2218,7 @@ void RunCough(int client, int at, ConfigData cfg, float now)
 	
 	float scale = Powers[at].Value;
 	int user = Powers[at].Boss;
-	char ability[48];
+	char ability[64];
 	strcopy(ability, sizeof(ability), Powers[at].Ability);
 	
 	PlaySound(client, Coughs[GetURandomInt() % sizeof(Coughs)]);
@@ -2947,7 +3011,7 @@ void ComeBack(int client, PowerState state, ConfigData cfg)
 {
 	RemoveRef(state.Ref);
 	SetEntProp(client, Prop_Data, "m_takedamage", 2);
-	SetAlpha(client, 255);
+	ShowAgain(client);
 	SetThirdPerson(client, false);
 	TF2_RemoveCondition(client, TFCond_DisguisedAsDispenser);
 	SetEntPropFloat(client, Prop_Send, "m_flNextAttack", GetGameTime());
@@ -3005,11 +3069,14 @@ void StartCases(int client, ConfigData cfg)
 	{
 		CaseClosed[client][slot] = false;
 		CaseRef[client][slot] = INVALID_ENT_REFERENCE;
-		if(GetPlayerWeaponSlot(client, slot) == -1)
+		CaseWeapon[client][slot] = INVALID_ENT_REFERENCE;
+		int weapon = GetPlayerWeaponSlot(client, slot);
+		if(weapon == -1)
 			continue;
 		
 		CaseClosed[client][slot] = true;
-		TF2Tools_RemoveWeaponSlot(client, slot);
+		CaseWeapon[client][slot] = EntIndexToEntRef(weapon);
+		RemovePlayerItem(client, weapon);
 		
 		int entity = CreateEntityByName("prop_physics_override");
 		if(entity == -1)
@@ -3035,6 +3102,7 @@ void StartCases(int client, ConfigData cfg)
 		CaseRef[client][slot] = EntIndexToEntRef(entity);
 	}
 	
+	CaseClass[client] = TF2_GetPlayerClass(client);
 	UseWeapon(client, GetPlayerWeaponSlot(client, TFWeaponSlot_Melee));
 }
 
@@ -3130,55 +3198,48 @@ void OpenCase(int client, int slot, bool heal)
 		RemoveEntity(entity);
 	}
 	
-	CaseClosed[client][slot] = false;
 	CaseRef[client][slot] = INVALID_ENT_REFERENCE;
-	GiveWeaponsBack(client, heal);
+	GiveWeaponBack(client, slot);
+	
+	if(heal && IsPlayerAlive(client))
+	{
+		if(GetClientHealth(client) < GetMaxHealth(client))
+			SetEntityHealth(client, GetMaxHealth(client));
+		
+		GivePlayerAmmo(client, 999, slot + 1, true);
+	}
 }
 
-// Gives everything back, and then takes away what is still in a case
-void GiveWeaponsBack(int client, bool heal)
+// The same weapon as before, so also one from an ability
+void GiveWeaponBack(int client, int slot)
 {
-	if(!IsPlayerAlive(client) || FF2R_GetBossData(client))
+	CaseClosed[client][slot] = false;
+	int weapon = EntRefToEntIndex(CaseWeapon[client][slot]);
+	CaseWeapon[client][slot] = INVALID_ENT_REFERENCE;
+	if(weapon <= MaxClients)
 		return;
 	
-	int health = GetClientHealth(client);
-	int active = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-	bool melee = active > MaxClients && active == GetPlayerWeaponSlot(client, TFWeaponSlot_Melee);
-	TF2Tools_RegeneratePlayer(client);
-	if(!heal)
-		SetEntityHealth(client, health);
-	
-	for(int slot; slot < CASES; slot++)
+	// They got other weapons in the meantime
+	if(!IsPlayerAlive(client) || TF2_GetPlayerClass(client) != CaseClass[client] || GetPlayerWeaponSlot(client, slot) != -1)
 	{
-		if(CaseClosed[client][slot])
-			TF2Tools_RemoveWeaponSlot(client, slot);
+		RemoveEntity(weapon);
+		return;
 	}
 	
-	if(melee)
-		UseWeapon(client, GetPlayerWeaponSlot(client, TFWeaponSlot_Melee));
+	EquipPlayerWeapon(client, weapon);
 }
 
 void EndCases(int client, bool natural)
 {
-	bool closed;
 	for(int slot; slot < CASES; slot++)
 	{
-		if(CaseClosed[client][slot])
-			closed = true;
-		
-		CaseClosed[client][slot] = false;
 		RemoveRef(CaseRef[client][slot]);
 		CaseRef[client][slot] = INVALID_ENT_REFERENCE;
+		if(CaseClosed[client][slot])
+			GiveWeaponBack(client, slot);
 	}
 	
-	if(!IsPlayerAlive(client))
-		return;
-	
-	// Weapons don't always come back when a case breaks right after they were packed
-	if(closed || GetPlayerWeaponSlot(client, TFWeaponSlot_Primary) == -1 || GetPlayerWeaponSlot(client, TFWeaponSlot_Secondary) == -1)
-		GiveWeaponsBack(client, false);
-	
-	if(natural)
+	if(natural && IsPlayerAlive(client))
 		PlaySound(client, "items/regenerate.wav");
 }
 
@@ -3370,14 +3431,19 @@ void RunShots()
 			continue;
 		}
 		
+		// A Pyro who airblasts it becomes the owner, and it turns to their enemies from then on
+		int owner = GetShotOwner(entity);
+		if(!owner)
+			owner = client;
+		
 		if(shot.Turn > 0.0)
 		{
-			TurnShot(entity, client, shot.Turn, GetClientOfUserId(shot.Target));
+			TurnShot(entity, owner, shot.Turn, owner == client ? GetClientOfUserId(shot.Target) : 0);
 			continue;
 		}
 		
 		AbilityData cfg;
-		if(HasPower(client, Power_Traitor) && (cfg = PowerConfig(client, Power_Traitor)) && now - shot.At >= cfg.GetFloat("delay", 1.0))
+		if(owner == client && HasPower(client, Power_Traitor) && (cfg = PowerConfig(client, Power_Traitor)) && now - shot.At >= cfg.GetFloat("delay", 1.0))
 		{
 			Shots.Erase(i);
 			TurnAgainst(entity, client, cfg.GetFloat("speed", 600.0), cfg.GetFloat("turn", 360.0));
@@ -3386,7 +3452,7 @@ void RunShots()
 		
 		if(HasPower(client, Power_Homing) && (cfg = PowerConfig(client, Power_Homing)) && now - shot.At >= cfg.GetFloat("delay", 0.2))
 		{
-			if(TurnShot(entity, client, cfg.GetFloat("turn", 720.0), 0) && !shot.Following)
+			if(TurnShot(entity, owner, cfg.GetFloat("turn", 720.0), 0) && !shot.Following)
 			{
 				shot.Following = true;
 				Shots.SetArray(i, shot);
@@ -3407,6 +3473,12 @@ void RunShots()
 			TeleportEntity(entity, NULL_VECTOR, ang, vel);
 		}
 	}
+}
+
+int GetShotOwner(int entity)
+{
+	int owner = GetEntPropEnt(entity, Prop_Send, HasEntProp(entity, Prop_Send, "m_hThrower") ? "m_hThrower" : "m_hOwnerEntity");
+	return (owner > 0 && owner <= MaxClients && IsClientInGame(owner)) ? owner : 0;
 }
 
 // Turns a projectile towards one player, or the closest enemy it can see
@@ -3776,9 +3848,21 @@ void ThrowSpear(int boss, int client, const char[] ability, ConfigData cfg)
 	if(entity == -1)
 		return;
 	
+	PrecacheModel("models/empty.mdl");
 	SetEntityModel(entity, "models/empty.mdl");
-	SpearBoss[client] = GetClientUserId(boss);
-	strcopy(SpearAbility[client], sizeof(SpearAbility[]), ability);
+	
+	for(int i = Spears.Length - 1; i >= 0; i--)
+	{
+		if(EntRefToEntIndex(Spears.Get(i, Spear::Ref)) == -1)
+			Spears.Erase(i);
+	}
+	
+	Spear spear;
+	spear.Ref = EntIndexToEntRef(entity);
+	spear.Boss = GetClientUserId(boss);
+	strcopy(spear.Ability, sizeof(spear.Ability), ability);
+	Spears.PushArray(spear);
+	
 	SDKHook(entity, SDKHook_StartTouch, SpearTouch);
 	SDKHook(entity, SDKHook_Touch, SpearTouch);
 	RequestFrame(Frame_SpearAllies, EntIndexToEntRef(entity));
@@ -3832,9 +3916,16 @@ Action SpearTouch(int entity, int other)
 	if(other < 1 || other > MaxClients || client < 1 || client > MaxClients)
 		return Plugin_Handled;
 	
-	int boss = GetClientOfUserId(SpearBoss[client]);
+	int at = Spears.FindValue(EntIndexToEntRef(entity), Spear::Ref);
+	if(at == -1)
+		return Plugin_Handled;
+	
+	Spear spear;
+	Spears.GetArray(at, spear);
+	Spears.Erase(at);
+	int boss = GetClientOfUserId(spear.Boss);
 	BossData data = boss ? FF2R_GetBossData(boss) : null;
-	AbilityData cfg = data ? data.GetAbility(SpearAbility[client]) : null;
+	AbilityData cfg = data ? data.GetAbility(spear.Ability) : null;
 	if(!cfg)
 		return Plugin_Handled;
 	
@@ -4067,7 +4158,7 @@ void RunSwarm(int client, int at, ConfigData cfg, float now)
 
 void EndSwarm(int client, bool boost)
 {
-	SetAlpha(client, 255);
+	ShowAgain(client);
 	TF2_RemoveCondition(client, TFCond_UberchargedCanteen);
 	TF2_RemoveCondition(client, TFCond_MegaHeal);
 	

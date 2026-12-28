@@ -314,6 +314,7 @@
 
 StringMap AttributeUses;
 StringMap AttributeBefore;
+StringMap AttributeBy;	// User id of the boss
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 
@@ -386,6 +387,7 @@ public void OnPluginStart()
 {
 	AttributeUses = new StringMap();
 	AttributeBefore = new StringMap();
+	AttributeBy = new StringMap();
 
 	HookEvent("player_death", OnPlayerDeath);
 
@@ -531,6 +533,7 @@ public void FF2R_OnBossRemoved(int client)
 	
 	StopConditions(client);
 	EndShields(client);
+	EndAttributesOf(client);
 	ConditionsCount[client] = 0;
 	
 	BossLife[client]++;
@@ -1284,6 +1287,7 @@ void Rage_Attributes(int client, ConfigData cfg)
 				if(!running)
 					AttributeBefore.SetValue(key, before);
 				
+				AttributeBy.SetValue(key, GetClientUserId(client));
 				TF2Attrib_SetByDefIndex(players[i], index, value);
 				
 				DataPack pack;
@@ -1324,13 +1328,35 @@ Action Timer_Attribute(Handle timer, DataPack pack)
 	char key[24];
 	FormatEx(key, sizeof(key), "%d ; %d", userid, index);
 	int uses;
-	if(!AttributeUses.GetValue(key, uses) || uses != pack.ReadCell())
-		return Plugin_Continue;
+	if(AttributeUses.GetValue(key, uses) && uses == pack.ReadCell())
+		EndAttribute(key, userid, index);
 	
+	return Plugin_Continue;
+}
+
+// Those that a boss gave to anyone
+void EndAttributesOf(int client)
+{
+	int user = GetClientUserId(client);
+	StringMapSnapshot list = AttributeBy.Snapshot();
+	for(int i; i < list.Length; i++)
+	{
+		char key[24], parts[2][12];
+		list.GetKey(i, key, sizeof(key));
+		int by;
+		if(AttributeBy.GetValue(key, by) && by == user && ExplodeString(key, " ; ", parts, sizeof(parts), sizeof(parts[])) == 2)
+			EndAttribute(key, StringToInt(parts[0]), StringToInt(parts[1]));
+	}
+	delete list;
+}
+
+void EndAttribute(const char[] key, int userid, int index)
+{
 	float before = NO_VALUE;
 	AttributeBefore.GetValue(key, before);
 	AttributeUses.Remove(key);
 	AttributeBefore.Remove(key);
+	AttributeBy.Remove(key);
 	
 	int client = GetClientOfUserId(userid);
 	if(client && LibraryExists("tf2attributes"))
@@ -1349,7 +1375,6 @@ Action Timer_Attribute(Handle timer, DataPack pack)
 		if(IsPlayerAlive(client))
 			TF2Tools_AddCondition(client, TFCond_SpeedBuffAlly, 0.001);
 	}
-	return Plugin_Continue;
 }
 
 void DoHeal(int client, ConfigData cfg)

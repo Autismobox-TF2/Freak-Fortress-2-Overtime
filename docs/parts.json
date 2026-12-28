@@ -4065,6 +4065,13 @@
 					"description": "Time between repeats",
 					"old": true,
 					"type": "number"
+				},
+				{
+					"name": "same target",
+					"example": "false",
+					"description": "If the target stays the same for every repeat",
+					"old": true,
+					"type": "boolean"
 				}
 			]
 		},

@@ -767,6 +767,11 @@ public void OnMapEnd()
 
 public void OnClientPutInServer(int client)
 {
+	for(int i; i < sizeof(LastRolls[]); i++)
+	{
+		LastRolls[client][i] = NO_SLOT;
+	}
+	
 	SDKHook(client, SDKHook_OnTakeDamage, HazardTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamageAlivePost, PlayerTookDamage);
 	SDKHook(client, SDKHook_OnTakeDamage, HitTakeDamage);
@@ -2815,17 +2820,29 @@ ConfigData GetRoll(ConfigData cfg, int number)
 	return rolls ? rolls.GetSection(key) : null;
 }
 
-// A random slot that fits the player
+// A random slot that fits the player. When too few are left, the oldest rolls can come back
 int PickSlot(int target, ConfigData cfg, int low, int high)
 {
 	int avoid = cfg.GetInt("no repeats");
-	if(avoid > sizeof(LastRolls[]))
+	if(avoid < 0)
+		avoid = 0;
+	else if(avoid > sizeof(LastRolls[]))
 		avoid = sizeof(LastRolls[]);
 	
 	ConfigData rolls = cfg.GetSection("rolls");
 	if(!rolls && avoid < 1)
 		return GetRandomInt(low, high);
 	
+	int slot = NO_SLOT;
+	for(; slot == NO_SLOT && avoid >= 0; avoid--)
+	{
+		slot = PickNewSlot(target, cfg, rolls, low, high, avoid);
+	}
+	return slot;
+}
+
+int PickNewSlot(int target, ConfigData cfg, ConfigData rolls, int low, int high, int avoid)
+{
 	int slot = NO_SLOT;
 	ArrayList slots = new ArrayList(2);	// Slot, and which kind it is
 	ArrayList kinds = new ArrayList(ByteCountToCells(32));
