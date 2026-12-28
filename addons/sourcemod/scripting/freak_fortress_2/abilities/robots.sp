@@ -531,6 +531,9 @@ static Action OnRobotSound(int clients[MAXPLAYERS], int &numClients, char sample
 {
 	if(entity > 0 && entity <= MaxClients)
 	{
+		if(!IsClientInGame(entity))	// A sound can come from a player who just left
+			return Plugin_Continue;
+		
 		int client = entity;
 		if(TF2_IsPlayerInCondition(entity, TFCond_Disguised))
 		{
