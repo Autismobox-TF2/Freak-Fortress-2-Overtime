@@ -51,7 +51,7 @@ public Plugin myinfo =
 	author		=	"Autismobox",
 	description	=	"Sends files to players while they play",
 	version		=	PLUGIN_VERSION,
-	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime"
 };
 
 public APLRes AskPluginLoad2(Handle self, bool late, char[] error, int err_max)
