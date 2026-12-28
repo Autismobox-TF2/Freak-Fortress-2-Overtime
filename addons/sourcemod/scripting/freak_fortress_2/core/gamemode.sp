@@ -483,7 +483,8 @@ static Action Gamemode_SetControlPoint(Handle timer)
 	}
 	else if(time > -0.001)
 	{
-		SetArenaCapEnableTime(0.0);
+		// With 0, the game opens the point when the round starts, which also starts the dome
+		SetArenaCapEnableTime(Dome_Enabled() ? 0.0 : 999999.0);
 		SetControlPoint(false);
 	}
 	return Plugin_Continue;
