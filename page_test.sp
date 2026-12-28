@@ -1,7 +1,7 @@
 // Opens boss pages for a bot and counts how long the menu is as the game gets it (SourceMod's radio menu)
 #include <sourcemod>
 #pragma newdecls required
-char H[2][64]; char Info[10][64]; int Count, Which, Sum, Bytes, Pages, Longest, Bosses, Bad, Open; bool Print; char Name[64];
+char H[2][64]; char Info[10][64]; int Count, Which, Sum, Bytes, Pages, Longest, Bad, Open; bool Print;
 public void OnPluginStart() { RegServerCmd("pt_go", C_Go); RegServerCmd("pt_step", C_Step); RegServerCmd("pt_handler", C_Handler); }
 Action C_Handler(int a) { GetCmdArg(1, H[0], sizeof(H[])); GetCmdArg(2, H[1], sizeof(H[])); return Plugin_Handled; }
 int Dummy(Menu m, MenuAction a, int b, int c) { return 0; }
