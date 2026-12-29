@@ -147,6 +147,7 @@ Agents are welcome, under these rules. They apply to everyone.
 - **A human reviews everything.** Nothing an agent wrote is merged until a person has read it and understands it. Say "Reviewed by" only when that has happened, and name the person.
 - **People talk to people.** Do not use a bot to answer someone, argue a review or hold a discussion for you. An agent may give you facts or a draft. The reply is yours to write.
 - **You are responsible** for what your agent submits.
+- **Name yourself as co-author.** Every commit your agent makes ends with the line `Co-authored-by: Your Name <ID+username@users.noreply.github.com>`, so GitHub lists you as a contributor too. Your own noreply address is in your [email settings](https://github.com/settings/emails).
 
 Once a person has read the text, it starts with this line, written by that person or with their approval:
 
