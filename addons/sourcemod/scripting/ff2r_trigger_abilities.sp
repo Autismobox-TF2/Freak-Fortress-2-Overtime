@@ -428,7 +428,10 @@
 		"slot"			"0"			// Ability slot
 		"ability"		"special_mobility"	// Ability name
 		"setting"		"options"	// Setting name. Only works for settings that are read during the round
-		"value"			"2"			// New value
+		"value"			"2"			// New value, or the number to add or multiply by
+		"change"		"set"		// How to change it. "set", "add" or "multiply". The last two need the other ability to have a number for the setting
+		"minimum"		""			// Lowest number after adding or multiplying. No limit if left blank
+		"maximum"		""			// Highest number after adding or multiplying. No limit if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
@@ -968,16 +971,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		}
 	}
 	else if(!StrContains(ability, "rage_change_setting", false))
-	{
-		char name[64], setting[64], value[256];
-		BossData boss = FF2R_GetBossData(client);
-		if(boss && cfg.GetString("ability", name, sizeof(name)) && cfg.GetString("setting", setting, sizeof(setting)) && cfg.GetString("value", value, sizeof(value)))
-		{
-			AbilityData other = boss.GetAbility(name);
-			if(other)
-				other.Set(setting, value);
-		}
-	}
+		Rage_ChangeSetting(client, cfg);
 
 	if(!StrContains(ability, "rage_random_slot", false))
 		Rage_RandomSlot(client, cfg);
@@ -1418,6 +1412,52 @@ Action Timer_Repeat(Handle timer, DataPack pack)
 	
 	StartRepeat(client, ability, cfg, uses, target, left);
 	return Plugin_Stop;
+}
+
+void Rage_ChangeSetting(int client, ConfigData cfg)
+{
+	char name[64], setting[64], value[256], change[16];
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss || !cfg.GetString("ability", name, sizeof(name)) || !cfg.GetString("setting", setting, sizeof(setting)) || !cfg.GetString("value", value, sizeof(value)))
+		return;
+	
+	AbilityData other = boss.GetAbility(name);
+	if(!other)
+		return;
+	
+	cfg.GetString("change", change, sizeof(change));
+	bool multiply = StrEqual(change, "multiply", false);
+	if(!multiply && !StrEqual(change, "add", false))
+	{
+		other.Set(setting, value);
+		return;
+	}
+	
+	// Only the other ability knows what it uses when the setting is left out
+	char buffer[256];
+	if(!other.GetString(setting, buffer, sizeof(buffer)))
+	{
+		LogError("[Boss] rage_change_setting needs a number for '%s' of '%s'", setting, name);
+		return;
+	}
+	
+	float number = StringToFloat(buffer);
+	if(multiply)
+	{
+		number *= StringToFloat(value);
+	}
+	else
+	{
+		number += StringToFloat(value);
+	}
+	
+	if(cfg.GetString("minimum", buffer, sizeof(buffer)) && number < StringToFloat(buffer))
+		number = StringToFloat(buffer);
+	
+	if(cfg.GetString("maximum", buffer, sizeof(buffer)) && number > StringToFloat(buffer))
+		number = StringToFloat(buffer);
+	
+	other.SetFloat(setting, number);
 }
 
 void Rage_ButtonUses(int client, ConfigData cfg)
