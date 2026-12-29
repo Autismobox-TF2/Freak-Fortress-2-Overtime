@@ -634,7 +634,7 @@
 				{
 					"name": "damage",
 					"example": "55.0",
-					"description": "Bomb damage",
+					"description": "Bomb damage. Only the explosion hurts, a direct hit does nothing",
 					"type": "number"
 				},
 				{
