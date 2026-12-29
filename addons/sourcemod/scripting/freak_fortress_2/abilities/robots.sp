@@ -1157,7 +1157,7 @@ static Action AnnounceDelay(Handle timer)
 			}
 			case Announce_EngineerDead:
 			{
-				if(TeleporterList)
+				if(TeleporterList && TeleporterList.Length)
 				{
 					EmitGameSound(targets, count, "Announcer.MVM_An_Engineer_Bot_Is_Dead_But_Not_Teleporter");
 				}
