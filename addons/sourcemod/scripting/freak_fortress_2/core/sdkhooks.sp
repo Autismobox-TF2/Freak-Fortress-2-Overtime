@@ -17,6 +17,7 @@ enum CritType
 static char SoundCache[PLATFORM_MAX_PATH];
 static int SoundCacheTarget;
 static bool OTDLoaded;
+static int HitSlots[MAXTF2PLAYERS];	// Bits of the slots that wait for a hit
 
 void SDKHook_PluginStart()
 {
@@ -63,6 +64,8 @@ void SDKHook_HookClient(int client)
 	if(!OTDLoaded)
 		SDKHook(client, SDKHook_OnTakeDamage, SDKHook_TakeDamage);
 	
+	HitSlots[client] = 0;
+	SDKHook(client, SDKHook_OnTakeDamageAlive, SDKHook_TakeDamageAlive);
 	SDKHook(client, SDKHook_OnTakeDamageAlivePost, SDKHook_TakeDamagePost);
 	SDKHook(client, SDKHook_WeaponSwitchPost, SDKHook_SwitchPost);
 }
@@ -100,6 +103,59 @@ static Action SDKHook_TakeDamage(int victim, int &attacker, int &inflictor, floa
 {
 	CritType crit = (damagetype & DMG_CRIT) ? CritType_Crit : CritType_None;
 	return TF2_OnTakeDamage(victim, attacker, inflictor, damage, damagetype, weapon, damageForce, damagePosition, damagecustom, crit);
+}
+
+/*
+	Slots for being hit, called from TF2_OnTakeDamage.
+	The server crashes when an ability hurts a player inside the forward of tf_ontakedamage,
+	so with that plugin they wait until just before this hit takes health.
+*/
+void SDKHook_UseHitSlot(int client, int slot)
+{
+	if(!OTDLoaded)
+	{
+		Bosses_UseSlot(client, slot, slot);
+		return;
+	}
+	
+	HitSlots[client] |= 1 << slot;
+	RequestFrame(Frame_HitSlots, GetClientUserId(client));	// If the game ignores the hit
+}
+
+static Action SDKHook_TakeDamageAlive(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+{
+	if(!HitSlots[victim])
+		return Plugin_Continue;
+	
+	StartHitSlots(victim);
+	
+	// The game looked at this before an ability made the boss invulnerable
+	if(!IsInvuln(victim))
+		return Plugin_Continue;
+	
+	damage = 0.0;
+	return Plugin_Changed;
+}
+
+static void Frame_HitSlots(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if(client && HitSlots[client])
+		StartHitSlots(client);
+}
+
+static void StartHitSlots(int client)
+{
+	int slots = HitSlots[client];
+	HitSlots[client] = 0;	// An ability can hurt this boss too
+	
+	for(int slot; slots; slot++)
+	{
+		if((slots & (1 << slot)) && Client(client).IsBoss)
+			Bosses_UseSlot(client, slot, slot);
+		
+		slots &= ~(1 << slot);
+	}
 }
 
 public Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom, CritType &critType)
@@ -234,7 +290,7 @@ public Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float 
 					damage *= multi;
 					Client(victim).LastStabTime = gameTime;
 					
-					Bosses_UseSlot(victim, 6, 6);
+					SDKHook_UseHitSlot(victim, 6);
 					
 					if(action == Plugin_Continue)
 						action = Plugin_Changed;
