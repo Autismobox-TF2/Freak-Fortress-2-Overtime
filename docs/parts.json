@@ -10898,7 +10898,7 @@
 			"name": "rage_aura_heal",
 			"plugin": "ff2r_power_abilities",
 			"kind": "action",
-			"description": "Players heal themselves and their teammates nearby",
+			"description": "Players heal themselves and their teammates nearby, except cloaked and disguised Spies",
 			"settings": [
 				{
 					"name": "slot",

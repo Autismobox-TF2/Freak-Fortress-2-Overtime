@@ -53,7 +53,7 @@
 		"plugin_name"	"ff2r_power_abilities"
 	}
 	
-	"rage_aura_heal"	// Players heal themselves and their teammates nearby
+	"rage_aura_heal"	// Players heal themselves and their teammates nearby, except cloaked and disguised Spies
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration. 0 lasts until the round ends
@@ -2269,6 +2269,11 @@ void RunAuraHeal(int client, ConfigData cfg)
 	for(int i; i < count; i++)
 	{
 		int target = players[i];
+		
+		// It would give them away
+		if(i && (TF2_IsPlayerInCondition(target, TFCond_Cloaked) || TF2_IsPlayerInCondition(target, TFCond_Disguised)))
+			continue;
+		
 		near[target] = true;
 		
 		int health = GetClientHealth(target);
