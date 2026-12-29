@@ -177,6 +177,7 @@ static Action Events_RoundStart(Event event, const char[] name, bool dontBroadca
 {
 	FirstBlood = true;
 	LastMann = false;
+	Bots_RoundStart();
 	Gamemode_RoundStart();
 
 	// Disables the siren noise
@@ -483,7 +484,7 @@ static Action Events_PlayerHurt(Event event, const char[] name, bool dontBroadca
 						Client(victim).RageDebuff = 1.0;
 					
 					rage += (damage * 100.0 * debuff / ragedmg);
-					if(rage > maxrage)
+					if(rage >= maxrage)
 					{
 						Bosses_PlaySoundToAll(victim, "sound_full_rage", _, victim, SNDCHAN_AUTO, SNDLEVEL_AIRCRAFT, _, SNDVOL_BOSS);
 						rage = maxrage;
@@ -558,7 +559,7 @@ static Action Events_PlayerHurt(Event event, const char[] name, bool dontBroadca
 								{
 									merc[mercs++] = i;
 									
-									Bosses_GetBossNameCfg(Client(victim).Cfg, buffer, sizeof(buffer), GetClientLanguage(victim));
+									Bosses_GetBossNameCfg(Client(victim).Cfg, buffer, sizeof(buffer), GetClientLanguage(i));
 									if(lives == 1)
 									{
 										ShowGameText(i, "ico_notify_flag_moving_alt", team, "%t", "Lost Life", buffer);
@@ -619,7 +620,10 @@ static void Events_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 			if(!deadRinger)
 			{
 				if(Cvar[AggressiveOverlay].BoolValue)
+				{
 					Client(victim).OverlayFor = 1.0;
+					Client(victim).SetOverlayFile("");
+				}
 				
 				Events_CheckAlivePlayers(victim);
 				CustomAttrib_PlayerDeath(victim);

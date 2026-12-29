@@ -37,3 +37,18 @@ stock bool GetBossNameCfg(ConfigData cfg, char[] buffer, int length, int lang = 
 	
 	return view_as<bool>(buffer[0]);
 }
+
+// Uses the default if the setting is left out, and nothing if it is left blank. False if there is nothing
+stock bool GetStringOrBlank(ConfigData cfg, const char[] key, char[] buffer, int length, const char[] defaul)
+{
+	if(view_as<ConfigMap>(cfg).GetKeyValType(key) == KeyValType_Value)
+	{
+		cfg.GetString(key, buffer, length);
+	}
+	else
+	{
+		strcopy(buffer, length, defaul);
+	}
+	
+	return view_as<bool>(buffer[0]);
+}

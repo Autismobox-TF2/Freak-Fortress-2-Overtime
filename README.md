@@ -2,6 +2,11 @@
 
 A boss fighting gamemode as a plugin for Team Fortress 2.
 
+## AI Disclaimer
+
+Humans created the art, balance, and design decisions for this project.  
+AI is used to write and review code, and for automated testing.
+
 ## Migrating
 
 Don't have Freak Fortress on your server yet? See the [installation](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime#installation) instructions.  
@@ -64,6 +69,16 @@ Supported:
 - [Custom Weapons 3](https://forums.alliedmods.net/showthread.php?t=285258) (Weapon Config Section)
 - [Goomba](https://github.com/Flyflo/SM-Goomba-Stomp-Addons) (Boss Supported)
 
+## Bots:
+
+TF2's own bots (`tf_bot_add` or `tf_bot_quota`) go after the nearest enemy, as the boss and against it. They need a navigation file of the map to find the way. TF2 has none for `arena_` and `vsh_` maps, so make one for each map you play with bots:
+
+1. Load the map on a server without players.
+2. Type `sv_cheats 1` and then `nav_generate` in the server console.
+3. Wait three to twelve minutes, depending on the map. The map loads again when `maps/MAPNAME.nav` is ready.
+
+Without the file, bots only walk straight at an enemy. `ff2_boss_bots` is the setting: `0` leaves everything to TF2's own bots, `1` helps only bosses and their minions, and `2` helps all bots.
+
 ## Credits
 
 - [Batfoxkid](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite) - The original Freak Fortress 2 Rewrite, which this is a fork of
@@ -71,4 +86,5 @@ Supported:
 - [Artvin](https://github.com/artvin01) - Boss vs Boss testing and support
 - [Marxvee](https://github.com/Marxvee) - HUDs, scores, disguises, menu abilities
 - [Kirillian](https://github.com/KirillianAmu) - Dome model from [VSH Rewrite](https://github.com/redsunservers/VSH-Rewrite)
+- Authors of the older ability plugins that many of our abilities were based on. They are named in [Old plugins behind our abilities](docs/old-plugin-credits.md)
 - Contributors to the [classic](https://github.com/Steell/Freak-Fortress-2), [better](https://github.com/50DKP/FF2-Official), [spicy](https://github.com/shadow93/FreakFortressBBG), and [crazy](https://github.com/Batfoxkid/FreakFortressBat) versions of FF2.

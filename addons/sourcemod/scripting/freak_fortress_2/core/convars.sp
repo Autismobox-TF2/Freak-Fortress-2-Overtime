@@ -28,6 +28,7 @@ void ConVar_PluginStart()
 	Cvar[BossCrits] = CreateConVar("ff2_boss_crits", "0", "If v1 bosses can perform random crits by default", _, true, 0.0, true, 1.0);
 	Cvar[BossHealing] = CreateConVar("ff2_boss_healing", "0", "If v1 bosses can be healed by default, 1 = Self Healing Only, 2 = Other Healing Only, 3 = Both", _, true, 0.0, true, 3.0);
 	Cvar[BossKnockback] = CreateConVar("ff2_boss_knockback", "0", "If v1 bosses can perform self-knockback by default, 2 will also allow self-damage", _, true, 0.0, true, 2.0);
+	Cvar[BossBots] = CreateConVar("ff2_boss_bots", "2", "If bots get help to find enemies in arena, 0 = no, 1 = bosses and minions, 2 = players against the boss too", _, true, 0.0, true, 2.0);
 	Cvar[PrefBlacklist] = CreateConVar("ff2_pref_blacklist", "-1", "If boss selection whitelist is a blacklist instead with the limit being the value of this cvar", FCVAR_NOTIFY, true, -1.0);
 	Cvar[PrefToggle] = CreateConVar("ff2_pref_toggle", "1", "If players can opt out playing bosses and reset queue points", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 	Cvar[PrefToggleFlags] = CreateConVar("ff2_pref_toggle_flags", "", "Admin flags needed to opt out of playing bosses with /ff2toggle, such as \"a\". Without the flags, an earlier opt-out no longer counts.\nBlank allows everyone who can use /ff2boss. An override on \"ff2_toggle\" in admin_overrides.cfg goes before this");
@@ -82,6 +83,37 @@ void ConVar_PluginStart()
 	ConVar_Add("mp_humans_must_join_team", "any");
 	ConVar_Add("mp_teams_unbalance_limit", "0");
 	ConVar_Add("mp_waitingforplayers_time", "90.0", false);
+	
+	Cvar[BossBots].AddChangeHook(ConVar_OnBotsChanged);
+	ConVar_OnBotsChanged(Cvar[BossBots], "", "");
+}
+
+static void ConVar_OnBotsChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	bool enable = convar.IntValue != 0;
+	
+	// Bots stop looking for enemies when the round timer is below this, and arena has no round timer
+	ConVar_Toggle("tf_bot_offense_must_push_time", "0", enable);
+	
+	// Bots kill themselves in their spawn to change class
+	ConVar_Toggle("tf_bot_reevaluate_class_in_spawnroom", "0", enable);
+}
+
+static void ConVar_Toggle(const char[] name, const char[] value, bool enable)
+{
+	ConVar cvar = FindConVar(name);
+	if(!cvar)
+		return;
+	
+	bool added = CvarList.FindValue(cvar, CvarInfo::cvar) != -1;
+	if(enable && !added)
+	{
+		ConVar_Add(name, value, false);
+	}
+	else if(!enable && added)
+	{
+		ConVar_Remove(name);
+	}
 }
 
 void ConVar_ConfigsExecuted()
@@ -105,7 +137,13 @@ void ConVar_ConfigsExecuted()
 		GenerateConfig();
 	
 	if(Enabled)
+	{
 		ConVar_Enable();
+	}
+	else
+	{
+		ConVar_Disable();
+	}
 }
 
 static void GenerateConfig()
@@ -192,7 +230,7 @@ static void ConVar_Add(const char[] name, const char[] value, bool enforce = tru
 	CvarList.PushArray(info);
 }
 
-stock void ConVar_Remove(const char[] name)
+void ConVar_Remove(const char[] name)
 {
 	ConVar cvar = FindConVar(name);
 	int index = CvarList.FindValue(cvar, CvarInfo::cvar);

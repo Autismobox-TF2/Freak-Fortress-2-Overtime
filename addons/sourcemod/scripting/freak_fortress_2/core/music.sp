@@ -11,7 +11,8 @@ enum struct MusicEnum
 static ArrayList Playlist;
 static char CurrentTheme[MAXTF2PLAYERS][PLATFORM_MAX_PATH];
 static int CurrentVolume[MAXTF2PLAYERS];
-static int CurrentSource[MAXTF2PLAYERS];
+static int CurrentSource[MAXTF2PLAYERS];	// Userid of the boss, or a boss of the list when CurrentFromList
+static bool CurrentFromList[MAXTF2PLAYERS];
 static float NextThemeAt[MAXTF2PLAYERS];
 static bool DeniedByFileNet[MAXTF2PLAYERS];
 
@@ -52,7 +53,7 @@ void Music_BossCreated(int boss)
 		for(int client = 1; client <= MaxClients; client++)
 		{
 			if(((Enabled && RoundStatus == 0) || !CurrentTheme[client][0]) && IsClientInGame(client))
-				Music_PlaySongToClient(client, sound, boss);
+				Music_PlaySongToClient(client, sound, GetClientUserId(boss));
 		}
 	}
 }
@@ -83,7 +84,7 @@ void Music_RoundEnd(int[] clients, int amount, int winner)
 			int boss;
 			SoundEnum sound;
 			sound.Default();
-			if(Client(clients[i]).MusicShuffle)
+			if(CurrentFromList[clients[i]])
 			{
 				ConfigMap cfg = Bosses_GetConfig(CurrentSource[clients[i]]);
 				if(cfg)
@@ -123,7 +124,7 @@ void Music_RoundEnd(int[] clients, int amount, int winner)
 			if(sound.Sound[0])
 			{
 				sound.Time = 0.0;
-				Music_PlaySongToClient(clients[i], sound, boss);
+				Music_PlaySongToClient(clients[i], sound, boss ? GetClientUserId(boss) : 0);
 			}
 		}
 	}
@@ -185,7 +186,7 @@ void Music_PlayNextSong(int client = 0)
 						sound.Default();
 						if(Bosses_GetSpecificSoundCfg(cfg, music.Section, music.Key, sizeof(music.Key), sound) && FileNet_HasFile(client, sound.FileNet))
 						{
-							Music_PlaySongToClient(client, sound, music.Special);
+							Music_PlaySongToClient(client, sound, music.Special, true);
 							return;
 						}
 					}
@@ -208,7 +209,7 @@ void Music_PlayNextSong(int client = 0)
 	}
 }
 
-void Music_PlaySong(const int[] clients, int numClients, SoundEnum sound = {}, int source = 0)
+void Music_PlaySong(const int[] clients, int numClients, SoundEnum sound = {}, int source = 0, bool fromList = false)
 {
 	for(int i; i < numClients; i++)
 	{
@@ -306,6 +307,7 @@ void Music_PlaySong(const int[] clients, int numClients, SoundEnum sound = {}, i
 				NextThemeAt[client] = clientTime ? clientTime + GetGameTime() : FAR_FUTURE;
 				CurrentVolume[client] = count;
 				CurrentSource[client] = source;
+				CurrentFromList[client] = fromList;
 
 				for(int c; c < count; c++)
 				{
@@ -328,14 +330,14 @@ void Music_PlaySong(const int[] clients, int numClients, SoundEnum sound = {}, i
 	}
 }
 
-void Music_PlaySongToClient(int client, SoundEnum sound = {}, int source = 0)
+void Music_PlaySongToClient(int client, SoundEnum sound = {}, int source = 0, bool fromList = false)
 {
 	int clients[1];
 	clients[0] = client;
-	Music_PlaySong(clients, 1, sound, source);
+	Music_PlaySong(clients, 1, sound, source, fromList);
 }
 
-void Music_PlaySongToAll(SoundEnum sound = {}, int source = 0)
+void Music_PlaySongToAll(SoundEnum sound = {}, int source = 0, bool fromList = false)
 {
 	int[] clients = new int[MaxClients];
 	int total;
@@ -346,7 +348,7 @@ void Music_PlaySongToAll(SoundEnum sound = {}, int source = 0)
 			clients[total++] = client;
 	}
 	
-	Music_PlaySong(clients, total, sound, source);
+	Music_PlaySong(clients, total, sound, source, fromList);
 }
 
 static Action Music_Command(int client, int args)
@@ -397,7 +399,7 @@ static Action Music_Command(int client, int args)
 							
 							bool toggle = Client(client).NoMusic;
 							Client(client).NoMusic = false;
-							Music_PlaySongToClient(client, sound, music.Special);
+							Music_PlaySongToClient(client, sound, music.Special, true);
 							Client(client).NoMusic = toggle;
 						}
 					}
@@ -711,7 +713,7 @@ static int Music_PlaylistMenuH(Menu menu, MenuAction action, int client, int cho
 					{
 						bool toggle = Client(client).NoMusic;
 						Client(client).NoMusic = false;
-						Music_PlaySongToClient(client, sound, music.Special);
+						Music_PlaySongToClient(client, sound, music.Special, true);
 						Client(client).NoMusic = toggle;
 					}
 				}

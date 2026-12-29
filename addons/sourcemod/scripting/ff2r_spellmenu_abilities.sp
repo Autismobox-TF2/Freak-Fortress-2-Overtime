@@ -205,7 +205,7 @@ public Plugin myinfo =
 	author		=	"Batfoxkid, Autismobox",
 	description	=	"A menu of spells with buttons, modes and text on screen",
 	version		=	PLUGIN_VERSION,
-	url		=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+	url		=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime"
 }
 
 public void OnPluginStart()
@@ -393,7 +393,7 @@ float SetFloatFromFormula(ConfigData cfg, const char[] key, int players, const c
 {
 	static char buffer[1024];
 	cfg.GetString(key, buffer, sizeof(buffer), defaul);
-	float value = ParseExpr(buffer, Formula_BasicValue, players);
+	float value = ParseExpr(buffer, Formula_BasicValue, float(players));
 	cfg.SetFloat(key, value);
 	return value;
 }

@@ -8,12 +8,14 @@ static int BossOverride = -1;
 static int ViewingPack[MAXTF2PLAYERS];
 static int ViewingPage[MAXTF2PLAYERS];
 static ArrayList ViewingBoss[MAXTF2PLAYERS];
+static int ViewingText[MAXTF2PLAYERS];	// Page of a long boss description
 static int PartyLeader[MAXTF2PLAYERS];
 static int PartyChoice[MAXTF2PLAYERS];
 static int PartyMainBoss[MAXTF2PLAYERS];
 static int PartyInvite[MAXTF2PLAYERS][MAXTF2PLAYERS];
 static bool UpdateDataBase[MAXTF2PLAYERS];
 static char DiffOverride[MAXTF2PLAYERS][64];
+static bool DiffChosen[MAXTF2PLAYERS];	// DiffOverride is set, blank for no modifier
 static ArrayList BossListing[MAXTF2PLAYERS];	// The boss list in use, and every boss pack the player disabled as -1 - X
 static ArrayList SpareListing[MAXTF2PLAYERS];	// The whitelist of a player who uses a blacklist, or the other way around
 static bool ListingIsBlacklist[MAXTF2PLAYERS];	// If BossListing holds a blacklist
@@ -171,6 +173,7 @@ void Preference_ClearArrays(int client)
 {
 	UpdateDataBase[client] = false;
 	DiffOverride[client][0] = 0;
+	DiffChosen[client] = false;
 	
 	delete BossListing[client];
 	delete SpareListing[client];
@@ -676,6 +679,7 @@ static Action Preference_BossMenuCmd(int client, int args)
 						delete ViewingBoss[client];
 						ViewingBoss[client] = new ArrayList();
 						ViewingBoss[client].Push(special);
+						ViewingText[client] = 0;
 						CreateParty(client);
 					}
 				}
@@ -736,6 +740,7 @@ static Action Preference_BossMenuCmd(int client, int args)
 		char buffer[64];
 		GetCmdArgString(buffer, sizeof(buffer));
 		
+		ViewingText[client] = 0;
 		if(buffer[0] == '#')
 		{
 			delete ViewingBoss[client];
@@ -788,6 +793,9 @@ static void BossMenu(int client)
 	int lang = GetClientLanguage(client);
 	
 	char data[64], buffer[512];
+	if(!ViewingBoss[client])
+		ViewingText[client] = 0;
+	
 	if(ViewingBoss[client])
 	{
 		int mainboss =  ViewingBoss[client].Get(0);
@@ -797,26 +805,19 @@ static void BossMenu(int client)
 		bool access = Preference_CanAccessBoss(client, mainboss, PREF_MENU, _, preview);
 		if(access || preview)
 		{
+			char header[128], description[512];
 			if(ViewingPack[client] >= 0)
 			{
 				Bosses_GetCharsetName(ViewingPack[client], data, sizeof(data), lang);
-				if(Bosses_GetBossName(subboss, buffer, sizeof(buffer), lang, "description"))
-				{
-					menu.SetTitle("%t%s\n \n%s\n ", "Boss Selection Command", data, buffer);
-				}
-				else
-				{
-					menu.SetTitle("%t%s\n \n%t\n ", "Boss Selection Command", data, "No Description");
-				}
-			}
-			else if(Bosses_GetBossName(subboss, buffer, sizeof(buffer), lang, "description"))
-			{
-				menu.SetTitle("%t\n%s\n ", "Boss Selection Command", buffer);
+				FormatEx(header, sizeof(header), "%t%s\n \n", "Boss Selection Command", data);
 			}
 			else
 			{
-				menu.SetTitle("%t\n%t\n ", "Boss Selection Command", "No Description");
+				FormatEx(header, sizeof(header), "%t\n", "Boss Selection Command");
 			}
+			
+			if(!Bosses_GetBossName(subboss, description, sizeof(description), lang, "description"))
+				FormatEx(description, sizeof(description), "%t", "No Description");
 
 			ConfigMap cfg = Bosses_GetConfig(mainboss);
 			ConfigMap subcfg = Bosses_GetConfig(subboss);
@@ -898,7 +899,9 @@ static void BossMenu(int client)
 			}
 
 			int count;
-			if(subcfg.GetInt("companion", count))
+			bool companion = subcfg.GetInt("companion", count) > 0;
+			bool more = Menu_SetLongTitle(client, menu, header, description, ViewingText[client], companion);
+			if(more || companion)
 			{
 				for(int i = menu.ItemCount; i < 6; i++)
 				{
@@ -906,7 +909,7 @@ static void BossMenu(int client)
 				}
 
 				FormatEx(buffer, sizeof(buffer), "%t", "Next");
-				menu.AddItem("4", buffer);
+				menu.AddItem(more ? "5" : "4", buffer);
 			}
 			
 			menu.ExitBackButton = true;
@@ -1074,9 +1077,15 @@ static int BossMenuH(Menu menu, MenuAction action, int client, int choice)
 				if(ViewingBoss[client])
 				{
 					int length = ViewingBoss[client].Length;
-					if(length > 1)
+					if(ViewingText[client] > 0)
+					{
+						ViewingText[client]--;
+						BossMenu(client);
+					}
+					else if(length > 1)
 					{
 						ViewingBoss[client].Erase(length - 1);
+						ViewingText[client] = 99;	// Goes to the last page
 						BossMenu(client);
 					}
 					else
@@ -1116,12 +1125,18 @@ static int BossMenuH(Menu menu, MenuAction action, int client, int choice)
 			{
 				switch(value)
 				{
+					case 5:
+					{
+						ViewingText[client]++;
+						BossMenu(client);
+					}
 					case 4:
 					{
 						int length = ViewingBoss[client].Length;
 						if(Bosses_GetConfig(ViewingBoss[client].Get(length - 1)).GetInt("companion", length))
 						{
 							ViewingBoss[client].Push(length);
+							ViewingText[client] = 0;
 							BossMenu(client);
 						}
 					}
@@ -1522,6 +1537,7 @@ bool Preference_ClientDisconnect(int client)
 	for(int i = 1; i <= MaxClients; i++)
 	{
 		PartyInvite[client][i] = -1;
+		PartyInvite[i][client] = -1;
 	}
 	
 	if(!PartyLeader[client])
@@ -1531,14 +1547,15 @@ bool Preference_ClientDisconnect(int client)
 	char buffer[64];
 	for(int target = 1; target <= MaxClients; target++)
 	{
-		PartyInvite[target][client] = -1;
-		
 		if(target != client && PartyLeader[client] == PartyLeader[target])
 		{
 			if(PartyLeader[client] == client)
 			{
 				if(!newLeader)
+				{
 					newLeader = target;
+					PartyMainBoss[newLeader] = PartyMainBoss[client];
+				}
 				
 				PartyLeader[target] = newLeader;
 			}
@@ -1779,26 +1796,85 @@ static int PartyMenuH(Menu menu, MenuAction action, int client, int choice)
 					}
 				}
 			}
-			else if(Forward_OnMenuPagePre(client, "party.bossdesc"))
+			else
 			{
-				SetGlobalTransTarget(client);
-				
-				Menu menu2 = new Menu(PartyInviteH);
-				if(Bosses_GetBossName(special, buffer, sizeof(buffer), GetClientLanguage(client), "description"))
+				ViewingText[client] = 0;
+				PartyDescMenu(client, special);
+			}
+		}
+	}
+	return 0;
+}
+
+static void PartyDescMenu(int client, int special)
+{
+	if(!Forward_OnMenuPagePre(client, "party.bossdesc"))
+		return;
+	
+	Menu menu = new Menu(PartyDescMenuH);
+	
+	SetGlobalTransTarget(client);
+	
+	char header[128], description[512];
+	FormatEx(header, sizeof(header), "%t\n", "Boss Party Menu", NULL_STRING);
+	if(!Bosses_GetBossName(special, description, sizeof(description), GetClientLanguage(client), "description"))
+		FormatEx(description, sizeof(description), "%t", "No Description");
+	
+	char data[12], buffer[64];
+	IntToString(special, data, sizeof(data));
+	if(Menu_SetLongTitle(client, menu, header, description, ViewingText[client], false))
+	{
+		for(int i; i < 6; i++)
+		{
+			menu.AddItem(data, buffer, ITEMDRAW_SPACER);
+		}
+		
+		FormatEx(buffer, sizeof(buffer), "%t", "Next");
+		menu.AddItem(data, buffer);
+	}
+	else
+	{
+		menu.AddItem(data, NULL_STRING, ITEMDRAW_NOTEXT);
+	}
+	
+	menu.ExitBackButton = true;
+	Forward_OnMenuPagePost(client, "party.bossdesc", menu);
+	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+static int PartyDescMenuH(Menu menu, MenuAction action, int client, int choice)
+{
+	switch(action)
+	{
+		case MenuAction_End:
+		{
+			delete menu;
+		}
+		case MenuAction_Cancel:
+		{
+			if(choice == MenuCancel_ExitBack)
+			{
+				if(ViewingText[client] > 0)
 				{
-					menu2.SetTitle("%t\n%s\n ", "Boss Party Menu", NULL_STRING, buffer);
+					char buffer[12];
+					menu.GetItem(0, buffer, sizeof(buffer));
+					
+					ViewingText[client]--;
+					PartyDescMenu(client, StringToInt(buffer));
 				}
 				else
 				{
-					menu2.SetTitle("%t\n%t\n ", "Boss Party Menu", NULL_STRING, "No Description");
+					PartyMenu(client);
 				}
-				
-				menu2.AddItem("-1", NULL_STRING, ITEMDRAW_NOTEXT);
-				
-				menu2.ExitBackButton = true;
-				Forward_OnMenuPagePost(client, "party.bossdesc", menu2);
-				menu2.Display(client, MENU_TIME_FOREVER);
 			}
+		}
+		case MenuAction_Select:
+		{
+			char buffer[12];
+			menu.GetItem(choice, buffer, sizeof(buffer));
+			
+			ViewingText[client]++;
+			PartyDescMenu(client, StringToInt(buffer));
 		}
 	}
 	return 0;
@@ -1872,7 +1948,7 @@ static bool InviteMenu(int client)
 			SetGlobalTransTarget(client);
 			int lang = GetClientLanguage(client);
 			
-			int special = PartyMainBoss[PartyLeader[client]];
+			int special = PartyMainBoss[target];
 			
 			char buffer1[64], buffer2[128];
 			if(!Bosses_GetBossName(special, buffer1, sizeof(buffer1), lang, "group"))
@@ -2011,6 +2087,11 @@ int Preference_IsInParty(int client)
 
 void Preference_FinishParty(int client)
 {
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		PartyInvite[target][client] = -1;
+	}
+	
 	PartyLeader[client] = 0;
 	Client(client).Queue = 0;
 }
@@ -2393,12 +2474,12 @@ void Preference_ApplyDifficulty(int client, int leader, bool delay)
 	if(Preference_HasDifficulties())
 	{
 		char choosen[64];
-		if(!delay && DiffOverride[client][0])
+		if(!delay && DiffChosen[client])
 		{
 			strcopy(choosen, sizeof(choosen), DiffOverride[client]);
-			DiffOverride[client][0] = 0;
+			DiffChosen[client] = false;
 		}
-		else if(Cvar[PrefSpecial].BoolValue && Cvar[PrefSpecial].FloatValue >= GetURandomFloat())
+		else if(Cvar[PrefSpecial].FloatValue > GetURandomFloat())
 		{
 			if(!DiffListing[leader])
 			{
@@ -2416,100 +2497,113 @@ void Preference_ApplyDifficulty(int client, int leader, bool delay)
 				DiffListing[leader].GetString((GetTime() + leader) % lengt, choosen, sizeof(choosen));
 		}
 		
-		if(choosen[0])
+		if(delay)
 		{
-			if(delay)
+			strcopy(DiffOverride[client], sizeof(DiffOverride[]), choosen);
+			DiffChosen[client] = true;
+		}
+		else if(choosen[0])
+		{
+			ConfigMap cfg = Difficulties.GetSection(choosen);
+			if(cfg)
 			{
-				strcopy(DiffOverride[client], sizeof(DiffOverride[]), choosen);
-			}
-			else
-			{
-				ConfigMap cfg = Difficulties.GetSection(choosen);
-				if(cfg)
+				char buffer1[128];
+				StringMapSnapshot snap = cfg.Snapshot();
+				
+				PackVal val;
+				int entries = snap.Length;
+				for(int i; i < entries; i++)
 				{
-					char buffer1[128];
-					StringMapSnapshot snap = cfg.Snapshot();
-					
-					PackVal val;
-					int entries = snap.Length;
-					for(int i; i < entries; i++)
+					int length = snap.KeyBufferSize(i)+1;
+					char[] section = new char[length];
+					snap.GetKey(i, section, length);
+					if(cfg.GetArray(section, val, sizeof(val)) && val.tag == KeyValType_Section && val.cfg)
 					{
-						int length = snap.KeyBufferSize(i)+1;
-						char[] section = new char[length];
-						snap.GetKey(i, section, length);
-						if(cfg.GetArray(section, val, sizeof(val)) && val.tag == KeyValType_Section && val.cfg)
+						ArrayList plugins = new ArrayList(ByteCountToCells(64));
+						Moved_GetPlugins(section, plugins);
+						
+						char plugin[64];
+						int amount = plugins.Length;
+						for(int a; a < amount; a++)
 						{
-							ArrayList plugins = new ArrayList(ByteCountToCells(64));
-							Moved_GetPlugins(section, plugins);
-							
-							char plugin[64];
-							int amount = plugins.Length;
-							for(int a; a < amount; a++)
-							{
-								plugins.GetString(a, plugin, sizeof(plugin));
-								ApplyModifier(client, plugin, val.cfg, choosen, !StrEqual(plugin, section, false));
-							}
-							
-							delete plugins;
+							plugins.GetString(a, plugin, sizeof(plugin));
+							ApplyModifier(client, plugin, val.cfg, choosen, !StrEqual(plugin, section, false));
 						}
+						
+						delete plugins;
 					}
-					
-					delete snap;
-					
-					// Set "name_X" and "group_X" for any present on the boss
-					snap = Client(client).Cfg.Snapshot();
-					
-					char buffer2[64], buffer3[64], buffer4[64];
-					entries = snap.Length;
-					for(int i; i < entries; i++)
+				}
+				
+				delete snap;
+				
+				// Set "name_X" and "group_X" for any present on the boss
+				snap = Client(client).Cfg.Snapshot();
+				
+				char buffer2[64], buffer3[64], buffer4[64];
+				entries = snap.Length;
+				for(int i; i < entries; i++)
+				{
+					snap.GetKey(i, buffer3, sizeof(buffer3));
+					if((!StrContains(buffer3, "name_") || !StrContains(buffer3, "group_")) && Client(client).Cfg.Get(buffer3, buffer2, sizeof(buffer2)))
 					{
-						snap.GetKey(i, buffer3, sizeof(buffer3));
-						if((!StrContains(buffer3, "name_") || !StrContains(buffer3, "group_")) && Client(client).Cfg.Get(buffer3, buffer2, sizeof(buffer2)))
+						strcopy(buffer4, sizeof(buffer4), buffer3);
+						ReplaceStringEx(buffer4, sizeof(buffer4), "group_", "name_");
+						if(!cfg.Get(buffer4, buffer1, sizeof(buffer1)))
 						{
-							strcopy(buffer4, sizeof(buffer4), buffer3);
-							ReplaceStringEx(buffer4, sizeof(buffer4), "group_", "name_");
-							if(!cfg.Get(buffer4, buffer1, sizeof(buffer1)))
-							{
-								if(!cfg.Get("name", buffer1, sizeof(buffer1)))
-									strcopy(buffer1, sizeof(buffer1), choosen);
-							}
-							
-							Format(buffer2, sizeof(buffer2), "%s [%s]", buffer2, buffer1);
+							if(!cfg.Get("name", buffer1, sizeof(buffer1)))
+								strcopy(buffer1, sizeof(buffer1), choosen);
+						}
+						
+						Format(buffer2, sizeof(buffer2), "%s [%s]", buffer2, buffer1);
+						Client(client).Cfg.Set(buffer3, buffer2);
+					}
+				}
+				
+				delete snap;
+				
+				snap = cfg.Snapshot();
+				
+				entries = snap.Length;
+				for(int i; i < entries; i++)
+				{
+					snap.GetKey(i, buffer3, sizeof(buffer3));
+					if(!StrContains(buffer3, "name_") && cfg.Get(buffer3, buffer2, sizeof(buffer2)))
+					{
+						// Set "name_X" for any present on the diff but not on the boss
+						if(!Client(client).Cfg.Get(buffer3, buffer1, sizeof(buffer1)))
+						{
+							Client(client).Cfg.Get("name", buffer1, sizeof(buffer1));
+							Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
+							Client(client).Cfg.Set(buffer3, buffer2);
+						}
+						
+						// Set "group_X" for any present on the diff but not on the boss but has a group
+						if(ReplaceStringEx(buffer3, sizeof(buffer3), "name_", "group_") != -1 && !Client(client).Cfg.Get(buffer3, buffer1, sizeof(buffer1)) && Client(client).Cfg.Get("group", buffer1, sizeof(buffer1)))
+						{
+							Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
 							Client(client).Cfg.Set(buffer3, buffer2);
 						}
 					}
-					
-					delete snap;
-					
-					snap = cfg.Snapshot();
-					
-					entries = snap.Length;
-					for(int i; i < entries; i++)
-					{
-						snap.GetKey(i, buffer3, sizeof(buffer3));
-						if(!StrContains(buffer3, "name_") && cfg.Get(buffer3, buffer2, sizeof(buffer2)))
-						{
-							// Set "name_X" for any present on the diff but not on the boss
-							if(!Client(client).Cfg.Get(buffer3, buffer1, sizeof(buffer1)))
-							{
-								Client(client).Cfg.Get("name", buffer1, sizeof(buffer1));
-								Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
-								Client(client).Cfg.Set(buffer3, buffer2);
-							}
-							
-							// Set "group_X" for any present on the diff but not on the boss but has a group
-							if(ReplaceStringEx(buffer3, sizeof(buffer3), "name_", "group_") != -1 && !Client(client).Cfg.Get(buffer3, buffer1, sizeof(buffer1)) && Client(client).Cfg.Get("group", buffer1, sizeof(buffer1)))
-							{
-								Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
-								Client(client).Cfg.Set(buffer3, buffer2);
-							}
-						}
-					}
-					
-					delete snap;
-					
-					// Set "name"
-					Client(client).Cfg.Get("name", buffer1, sizeof(buffer1));
+				}
+				
+				delete snap;
+				
+				// Set "name"
+				Client(client).Cfg.Get("name", buffer1, sizeof(buffer1));
+				if(cfg.Get("name", buffer2, sizeof(buffer2)))
+				{
+					Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
+				}
+				else
+				{
+					Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, choosen);
+				}
+				
+				Client(client).Cfg.Set("name", buffer2);
+				
+				// Set "group"
+				if(Client(client).Cfg.Get("group", buffer1, sizeof(buffer1)))
+				{
 					if(cfg.Get("name", buffer2, sizeof(buffer2)))
 					{
 						Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
@@ -2519,22 +2613,7 @@ void Preference_ApplyDifficulty(int client, int leader, bool delay)
 						Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, choosen);
 					}
 					
-					Client(client).Cfg.Set("name", buffer2);
-					
-					// Set "group"
-					if(Client(client).Cfg.Get("group", buffer1, sizeof(buffer1)))
-					{
-						if(cfg.Get("name", buffer2, sizeof(buffer2)))
-						{
-							Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
-						}
-						else
-						{
-							Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, choosen);
-						}
-						
-						Client(client).Cfg.Set("group", buffer2);
-					}
+					Client(client).Cfg.Set("group", buffer2);
 				}
 			}
 		}
@@ -2556,7 +2635,7 @@ static Action Preference_DifficultyMenuCmd(int client, int args)
 	
 	if(GetCmdReplySource() == SM_REPLY_TO_CONSOLE)
 	{
-		if(Cvar[PrefSpecial].BoolValue)
+		if(Cvar[PrefSpecial].FloatValue > 0.0)
 		{
 			if(DiffListing[client])
 			{
@@ -2575,9 +2654,9 @@ static Action Preference_DifficultyMenuCmd(int client, int args)
 		{
 			int lang = GetClientLanguage(client);
 			
-			char buffer[64];
-			GetCmdArgString(buffer, sizeof(buffer));
-			if(GetDiffByName(buffer, buffer, sizeof(buffer), lang))
+			char name[64], buffer[64];
+			GetCmdArgString(name, sizeof(name));
+			if(GetDiffByName(name, buffer, sizeof(buffer), lang))
 			{
 				int index = -1;
 				if(DiffListing[client])
@@ -2647,9 +2726,9 @@ static Action Preference_DifficultyMenuCmd(int client, int args)
 	{
 		Menu_Command(client);
 		
-		char buffer[64];
-		GetCmdArgString(buffer, sizeof(buffer));
-		if(GetDiffByName(buffer, buffer, sizeof(buffer), GetClientLanguage(client)))
+		char name[64], buffer[64];
+		GetCmdArgString(name, sizeof(name));
+		if(GetDiffByName(name, buffer, sizeof(buffer), GetClientLanguage(client)))
 		{
 			ViewingPage[client] = 0;
 			DifficultyMenu(client, buffer);
@@ -2696,7 +2775,7 @@ static void DifficultyMenu(int client, const char[] name = NULL_STRING)
 				menu.SetTitle("%t\n%t\n ", "Difficulty Menu", "No Description");
 			}
 			
-			if(Cvar[PrefSpecial].BoolValue)
+			if(Cvar[PrefSpecial].FloatValue > 0.0)
 			{
 				menu.AddItem(NULL_STRING, NULL_STRING, ITEMDRAW_NOTEXT);
 			}
@@ -2720,7 +2799,7 @@ static void DifficultyMenu(int client, const char[] name = NULL_STRING)
 		
 		menu.SetTitle("%t", "Difficulty Menu");
 		
-		bool random = Cvar[PrefSpecial].BoolValue;
+		bool random = Cvar[PrefSpecial].FloatValue > 0.0;
 		char buffer[64];
 		if(random)
 		{

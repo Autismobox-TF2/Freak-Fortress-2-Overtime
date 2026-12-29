@@ -61,7 +61,7 @@ void DodgeHitscan_Rage(int client, AbilityData cfg)
 	float duration = cfg.GetFloat("duration", 7.5) * timescale;
 	
 	char particle[48];
-	if(cfg.GetString("particle", particle, sizeof(particle), GetClientTeam(client) % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
+	if(GetStringOrBlank(cfg, "particle", particle, sizeof(particle), GetClientTeam(client) % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
 	{
 		AttachDodgeParticle(client, particle, duration);
 		TF2_AddCondition(client, TFCond_Stealthed, duration);
@@ -144,7 +144,7 @@ static Action Timer_RestoreTime(Handle timer, int userid)
 	UnhookEvent("teamplay_round_win", OnDodgeRoundEnd, EventHookMode_PostNoCopy);
 	
 	int client = GetClientOfUserId(userid);
-	if(client && !FF2R_GetBossData(client))
+	if(client && !Subplugin_GetBossData(client))
 		client = 0;
 	
 	TimescaleSound(client, CvarTimeScale.FloatValue, 1.0);
