@@ -631,7 +631,7 @@ float MarkAt[MAXTF2PLAYERS];	// Of the boss
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Overtime - Trigger Abilities",
-	author		=	"Autismobox",
+	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts that decide when something happens",
 	version		=	PLUGIN_VERSION,
 	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"

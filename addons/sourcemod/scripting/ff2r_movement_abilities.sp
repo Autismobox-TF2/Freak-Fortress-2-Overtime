@@ -448,7 +448,7 @@ bool HasPlaces[MAXTF2PLAYERS];
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Overtime - Movement Abilities",
-	author		=	"Autismobox",
+	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts that move the boss or other players, or change how they move",
 	version		=	PLUGIN_VERSION,
 	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
@@ -2246,226 +2246,134 @@ void StopFlying(int client)
 	StopSound(client, SNDCHAN_STATIC, sound);
 }
 
-// Based on the point teleport by sarysa
-void Rage_TeleportAim(int client, ConfigData ability)
+void Rage_TeleportAim(int client, ConfigData cfg)
 {
-	float size = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
-	float startPos[3], endPos[3], testPos[3], tmpPos[3];
-	int team = GetClientTeam(client);
-	GetClientEyePosition(client, startPos);
-	GetClientEyeAngles(client, tmpPos);
-	TR_TraceRayFilter(startPos, tmpPos, MASK_PLAYERSOLID, RayType_Infinite, TraceRay_TeamPlayers, team);
-	TR_GetEndPosition(endPos);
-
-	// don't even try if the distance is less than 82
-	float distance = GetVectorDistance(startPos, endPos);
-	if(distance < 82.0)
+	float eyes[3], ang[3], point[3], dir[3];
+	GetClientEyePosition(client, eyes);
+	GetClientEyeAngles(client, ang);
+	
+	TR_TraceRayFilter(eyes, ang, MASK_PLAYERSOLID, RayType_Infinite, TraceRay_NoAllies, client);
+	TR_GetEndPosition(point);
+	
+	MakeVectorFromPoints(eyes, point, dir);
+	float length = NormalizeVector(dir, dir);
+	if(length < 82.0)	// Too close to be worth a teleport
 		return;
 	
-	float maxDist = ability.GetFloat("distance", 9999.9);
+	length -= 1.0;	// Not inside of what the boss looks at
+	float limit = cfg.GetFloat("distance", 9999.9);
+	if(length > limit)
+		length = limit;
 	
-	if(maxDist > (distance - 1.0))
-		maxDist = distance - 1.0;	// shave just a tiny bit off the end position so our point isn't directly on top of a wall
-	
-	ConstrainDistance(startPos, endPos, distance, maxDist);
-
-	// The tests below leave out an axis on which both positions are the same
-	testPos = endPos;
-
 	float mins[3] = {-24.0, -24.0, 0.0};
 	float maxs[3] = {24.0, 24.0, 82.0};
+	float size = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
 	ScaleVector(mins, size);
 	ScaleVector(maxs, size);
 	
-	// now for the tests. I go 1 extra on the standard mins/maxs on purpose.
-	bool found = false;
-	for(int x; x < 3; x++)
-	{
-		if(found)
-			break;
-
-		float xOffset;
-		if(x == 1)
-		{
-			xOffset = 12.5 * size;
-		}
-		else if(x != 0)
-		{
-			xOffset = 25.0 * size;
-		}
-		
-		if(endPos[0] < startPos[0])
-		{
-			testPos[0] = endPos[0] + xOffset;
-		}
-		else if(endPos[0] > startPos[0])
-		{
-			testPos[0] = endPos[0] - xOffset;
-		}
-		else if(xOffset != 0.0)
-		{
-			break; // super rare but not impossible, no sense wasting on unnecessary tests
-		}
-	
-		for(int y; y < 3; y++)
-		{
-			if(found)
-				break;
-
-			float yOffset;
-			if(y == 1)
-			{
-				yOffset = 12.5 * size;
-			}
-			else if(y != 0)
-			{
-				yOffset = 25.0 * size;
-			}
-
-			if(endPos[1] < startPos[1])
-			{
-				testPos[1] = endPos[1] + yOffset;
-			}
-			else if(endPos[1] > startPos[1])
-			{
-				testPos[1] = endPos[1] - yOffset;
-			}
-			else if(yOffset != 0.0)
-			{
-				break; // super rare but not impossible, no sense wasting on unnecessary tests
-			}
-		
-			for(int z; z < 3; z++)
-			{
-				if(found)
-					break;
-
-				float zOffset;
-				if(z == 1)
-				{
-					zOffset = 41.5 * size;
-				}
-				else if(z != 0)
-				{
-					zOffset = 83.0 * size;
-				}
-
-				if(endPos[2] < startPos[2])
-				{
-					testPos[2] = endPos[2] + zOffset;
-				}
-				else if(endPos[2] > startPos[2])
-				{
-					testPos[2] = endPos[2] - zOffset;
-				}
-				else if(zOffset != 0.0)
-				{
-					break; // super rare but not impossible, no sense wasting on unnecessary tests
-				}
-
-				// before we test this position, ensure it has line of sight from the point our player looked from
-				// this ensures the player can't teleport through walls
-				Handle trace = TR_TraceRayFilterEx(endPos, testPos, MASK_PLAYERSOLID, RayType_EndPoint, TraceRay_WallsOnly);
-				TR_GetEndPosition(tmpPos, trace);
-				delete trace;
-
-				if(testPos[0] != tmpPos[0] || testPos[1] != tmpPos[1] || testPos[2] != tmpPos[2])
-					continue;
-				
-				// isspotstuck
-				trace = TR_TraceHullFilterEx(testPos, testPos, mins, maxs, MASK_PLAYERSOLID, TraceRay_TeamPlayers, team);
-				found = !TR_DidHit(trace);
-				delete trace;
-			}
-		}
-	}
-	
-	if(!found)
-		return;
-	
-	TeleportEntity(client, testPos, _, ability.GetBool("preserve") ? NULL_VECTOR : {0.0, 0.0, 0.0});
-	FF2R_EmitBossSoundToAll("sound_teleport_aim", client);
-
-	char buffer[64];
-	if(ability.GetString("oldparticle", buffer, sizeof(buffer)))
-		ParticleEffectAt(startPos, buffer);
-	
-	if(ability.GetString("newparticle", buffer, sizeof(buffer)))
-		ParticleEffectAt(testPos, buffer);
-	
-	// empty clip?
-	if(ability.GetBool("emptyclip"))
-	{
-		int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-		if(weapon != -1)
-		{
-			int clip = GetEntProp(weapon, Prop_Send, "m_iClip1");
-			if(clip > 0)
-			{
-				int type = GetEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType");
-				if(type >= 0)
-					SetEntProp(client, Prop_Data, "m_iAmmo", GetEntProp(client, Prop_Data, "m_iAmmo", _, type) + clip, _, type);
-				
-				SetEntProp(weapon, Prop_Send, "m_iClip1", 0);
-			}
-		}
-	}
-	
-	// attack delay?
-	float delay = ability.GetFloat("delay");
-	if(delay > 0.0)
-	{
-		delay += GetGameTime();
-		
-		float current = GetEntPropFloat(client, Prop_Send, "m_flNextAttack");
-		if(delay > current)
-			SetEntPropFloat(client, Prop_Send, "m_flNextAttack", delay);
-	}
-}
-
-void ConstrainDistance(const float startPoint[3], float endPoint[3], float distance, float maxDistance)
-{
-	float constrainFactor = maxDistance / distance;
-
+	float spot[3];
 	for(int i; i < 3; i++)
 	{
-		endPoint[i] = ((endPoint[i] - startPoint[i]) * constrainFactor) + startPoint[i];
+		point[i] = eyes[i] + dir[i] * length;
 	}
+	
+	if(!FindRoom(client, eyes, point, mins, maxs, spot))
+		return;
+	
+	TeleportEntity(client, spot, _, cfg.GetBool("preserve") ? NULL_VECTOR : {0.0, 0.0, 0.0});
+	AfterTeleport(client, cfg, eyes, spot);
 }
 
-int ParticleEffectAt(const float position[3], const char[] effectName, float duration = 0.1)
+void AfterTeleport(int client, ConfigData cfg, const float from[3], const float to[3])
 {
-	int particle = CreateEntityByName("info_particle_system");
-	if(particle != -1)
-	{
-		TeleportEntity(particle, position);
-		DispatchKeyValue(particle, "effect_name", effectName);
-		DispatchSpawn(particle);
-		ActivateEntity(particle);
-		AcceptEntityInput(particle, "start");
+	FF2R_EmitBossSoundToAll("sound_teleport_aim", client);
+	
+	char particle[64];
+	if(cfg.GetString("oldparticle", particle, sizeof(particle)))
+		ShortParticle(from, particle);
+	
+	if(cfg.GetString("newparticle", particle, sizeof(particle)))
+		ShortParticle(to, particle);
+	
+	if(cfg.GetBool("emptyclip"))
+		EmptyClip(client);
+	
+	float next = GetGameTime() + cfg.GetFloat("delay");
+	if(next > GetGameTime() && next > GetEntPropFloat(client, Prop_Send, "m_flNextAttack"))
+		SetEntPropFloat(client, Prop_Send, "m_flNextAttack", next);
+}
 
-		if(duration > 0.0)
+// Finds a place for the boss's box at the point: right there, or up to the size of the box closer to where the boss came from. Height goes first
+bool FindRoom(int client, const float from[3], const float point[3], const float mins[3], const float maxs[3], float spot[3])
+{
+	float half[3];	// Half the way from the middle of the box to its side, and a bit more
+	for(int axis; axis < 3; axis++)
+	{
+		half[axis] = maxs[axis] * (axis == 2 ? 41.5 / 82.0 : 12.5 / 24.0);
+		if(from[axis] < point[axis])
 		{
-			char buffer[64];
-			FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", duration);
-			SetVariantString(buffer);
-			AcceptEntityInput(particle, "AddOutput");
-			AcceptEntityInput(particle, "FireUser1");
+			half[axis] = -half[axis];
+		}
+		else if(from[axis] == point[axis])
+		{
+			half[axis] = 0.0;
 		}
 	}
-
-	return particle;
-}
-
-bool TraceRay_TeamPlayers(int entity, int mask, any data)
-{
-	if(entity > 0 && entity <= MaxClients)
-		return GetClientTeam(entity) != data;
 	
-	return IsValidEntity(entity);
+	for(int i; i < 27; i++)
+	{
+		spot[0] = point[0] + half[0] * (i / 9);
+		spot[1] = point[1] + half[1] * (i / 3 % 3);
+		spot[2] = point[2] + half[2] * (i % 3);
+		
+		// Not on the other side of a wall
+		TR_TraceRayFilter(point, spot, MASK_PLAYERSOLID, RayType_EndPoint, TraceNoEntities);
+		if(TR_DidHit())
+			continue;
+		
+		TR_TraceHullFilter(spot, spot, mins, maxs, MASK_PLAYERSOLID, TraceRay_NoAllies, client);
+		if(!TR_DidHit())
+			return true;
+	}
+	
+	return false;
 }
 
-bool TraceRay_WallsOnly(int entity, int mask)
+// Puts the loaded ammo back, so the weapon has to be reloaded
+void EmptyClip(int client)
 {
-	return false;
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if(weapon == -1)
+		return;
+	
+	int clip = GetEntProp(weapon, Prop_Send, "m_iClip1");
+	if(clip < 1)
+		return;
+	
+	SetEntProp(weapon, Prop_Send, "m_iClip1", 0);
+	
+	int type = GetEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType");
+	if(type != -1)
+		SetEntProp(client, Prop_Data, "m_iAmmo", GetEntProp(client, Prop_Data, "m_iAmmo", _, type) + clip, _, type);
+}
+
+// A particle that starts once at a place. What it made stays until it fades out
+void ShortParticle(const float pos[3], const char[] effect)
+{
+	int entity = CreateEntityByName("info_particle_system");
+	if(entity == -1)
+		return;
+	
+	DispatchKeyValueVector(entity, "origin", pos);
+	DispatchKeyValue(entity, "effect_name", effect);
+	DispatchSpawn(entity);
+	ActivateEntity(entity);
+	AcceptEntityInput(entity, "Start");
+	CreateTimer(0.1, Timer_KillParticle, EntIndexToEntRef(entity), TIMER_FLAG_NO_MAPCHANGE);
+}
+
+// Hits the world, buildings and enemies
+bool TraceRay_NoAllies(int entity, int mask, int client)
+{
+	return entity < 1 || entity > MaxClients || GetClientTeam(entity) != GetClientTeam(client);
 }
