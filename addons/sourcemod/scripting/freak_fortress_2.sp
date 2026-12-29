@@ -20,7 +20,7 @@
 
 #define PLUGIN_VERSION		"1.3"
 #define PLUGIN_VERSION_REVISION	"custom"
-#define PLUGIN_VERSION_FULL	"Rewrite " ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION
+#define PLUGIN_VERSION_FULL	"Overtime " ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION
 #define IS_MAIN_FF2
 
 #define FILE_CHARACTERS	"data/freak_fortress_2/characters.cfg"
@@ -104,6 +104,7 @@ enum
 	BossCrits,
 	BossHealing,
 	BossKnockback,
+	BossBots,
 	
 	BossVsBoss,
 	BossTeam,
@@ -163,6 +164,7 @@ Handle ThisPlugin;
 
 #include "freak_fortress_2/core/attributes.sp"
 #include "freak_fortress_2/core/bosses.sp"
+#include "freak_fortress_2/core/bots.sp"
 #include "freak_fortress_2/core/commands.sp"
 #include "freak_fortress_2/core/configs.sp"
 #include "freak_fortress_2/core/convars.sp"
@@ -197,7 +199,7 @@ Handle ThisPlugin;
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite",
+	name		=	"Freak Fortress 2: Overtime",
 	author		=	"Batfoxkid based on the original done by many others",
 	description	=	"It's like Christmas Morning",
 	version		=	PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION,
@@ -240,6 +242,7 @@ public void OnPluginStart()
 	Attrib_PluginStart();
 	Attributes_PluginStart();
 	Bosses_PluginStart();
+	Bots_PluginStart();
 	Command_PluginStart();
 	ConVar_PluginStart();
 	CustomAttrib_PluginStart();
@@ -382,6 +385,7 @@ public void OnClientPostAdminCheck(int client)
 public void OnClientDisconnect(int client)
 {
 	Bosses_ClientDisconnect(client);
+	Bots_ClientDisconnect(client);
 	Database_ClientDisconnect(client);
 	Events_CheckAlivePlayers(client);
 	FileNet_ClientDisconnect(client);
@@ -391,13 +395,14 @@ public void OnClientDisconnect(int client)
 	Client(client).ResetByAll();
 }
 
-public Action OnPlayerRunCmd(int client, int &buttons)
+public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3])
 {
+	bool changed = Bots_PlayerRunCmd(client, buttons, vel, angles);
 	Bosses_PlayerRunCmd(client, buttons);
 	Gamemode_PlayerRunCmd(client, buttons);
 	Music_PlayerRunCmd(client);
 	Weapons_PlayerRunCmd(client, buttons);
-	return Plugin_Continue;
+	return changed ? Plugin_Changed : Plugin_Continue;
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons)

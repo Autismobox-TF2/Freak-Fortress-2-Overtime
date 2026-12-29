@@ -325,6 +325,8 @@ void WeaponSteal_Disconnect(int client)
 	BodyRef[client] = INVALID_ENT_REFERENCE;
 	HandRef[client] = INVALID_ENT_REFERENCE;
 	WeapRef[client] = INVALID_ENT_REFERENCE;
+	RazorbackDeployed[client] = INVALID_ENT_REFERENCE;
+	HookedWeaponSwap[client] = false;
 }
 
 static Action OnShieldBlocked(UserMsg msg_id, BfRead bf, const int[] players, int playersNum, bool reliable, bool init)
@@ -696,7 +698,7 @@ static bool PickupWeaponEntity(int client, int weapon)
 
 static void CheckWeaponSwapHooks(int client)
 {
-	if(RazorbackRef[client] == INVALID_ENT_REFERENCE && !ClassSwap[client] && BodyRef[client] == INVALID_ENT_REFERENCE && WeapRef[client] != INVALID_ENT_REFERENCE)
+	if(RazorbackRef[client] == INVALID_ENT_REFERENCE && !ClassSwap[client] && BodyRef[client] == INVALID_ENT_REFERENCE)
 		RemoveWeaponSwapHooks(client);
 }
 
@@ -704,7 +706,7 @@ static void RemoveWeaponSwapHooks(int client)
 {
 	OnWeaponSwitch(client, -2);
 	
-	if(RazorbackRef[client] == INVALID_ENT_REFERENCE && !ClassSwap[client] && BodyRef[client] == INVALID_ENT_REFERENCE && WeapRef[client] != INVALID_ENT_REFERENCE)
+	if(RazorbackRef[client] == INVALID_ENT_REFERENCE && !ClassSwap[client] && BodyRef[client] == INVALID_ENT_REFERENCE && WeapRef[client] == INVALID_ENT_REFERENCE)
 	{
 		SDKUnhook(client, SDKHook_WeaponSwitchPost, OnWeaponSwitch);
 		HookedWeaponSwap[client] = false;

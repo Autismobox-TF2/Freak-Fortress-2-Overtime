@@ -37,7 +37,8 @@ void SentryBuster_ConditionRemoved(int client, TFCond condition)
 	if(condition == TFCond_PreventDeath)
 	{
 		BossData boss = FF2R_GetBossData(client);
-		if(boss.GetAbility("rage_sentry_buster").IsMyPlugin())
+		AbilityData ability = boss.GetAbility("rage_sentry_buster");
+		if(ability.IsMyPlugin() && ability.GetBool("death", true))
 			SentryBuster_Rage(client);
 	}
 }
