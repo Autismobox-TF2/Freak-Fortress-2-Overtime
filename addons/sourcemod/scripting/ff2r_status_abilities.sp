@@ -1125,7 +1125,7 @@ Action ShieldBlock(int victim, int layer, int attacker, int inflictor, float &da
 		int current = GetClientHealth(victim);
 		int health = current + RoundToCeil(damage * (1.0 - through) * heal);
 		BossData own = FF2R_GetBossData(victim);
-		int maximum = own ? own.MaxHealth * own.Lives : GetEntProp(victim, Prop_Data, "m_iMaxHealth");
+		int maximum = own ? own.MaxHealth : GetEntProp(victim, Prop_Data, "m_iMaxHealth");
 		if(health > maximum)
 			health = maximum;
 		

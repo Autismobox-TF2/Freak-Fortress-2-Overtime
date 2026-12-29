@@ -1476,10 +1476,15 @@ void DoDamage(int client, ConfigData cfg)
 	
 	if(healed >= 1.0 && IsPlayerAlive(client))
 	{
-		int health = GetClientHealth(client) + RoundToFloor(healed);
+		int current = GetClientHealth(client);
+		int health = current + RoundToFloor(healed);
 		BossData boss = FF2R_GetBossData(client);
-		int maximum = boss ? boss.MaxHealth * boss.Lives : health;
-		SetEntityHealth(client, health > maximum ? maximum : health);
+		int maximum = boss ? boss.MaxHealth : health;	// Of one life
+		if(health > maximum)
+			health = maximum;
+		
+		if(health > current)	// Somebody can have more than their maximum
+			SetEntityHealth(client, health);
 	}
 	
 	if(hit && combo > 0.0)
