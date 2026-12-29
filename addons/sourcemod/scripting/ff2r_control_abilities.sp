@@ -533,6 +533,7 @@ float WaterSoundAt[MAXTF2PLAYERS];
 int WaterBoss;	// Userid of the boss with a water arena
 int WaterLife;
 float WaterAt;
+char WaterOverlay[PLATFORM_MAX_PATH];	// What the arena puts on the screens
 bool WaterReady[MAXTF2PLAYERS];
 bool WaterOnlyMoves[MAXTF2PLAYERS];	// Swims without the condition that the others have
 float WaterMovesUntil[MAXTF2PLAYERS];
@@ -550,6 +551,7 @@ float SwallowSoundAt[MAXTF2PLAYERS];
 float SwallowPos[MAXTF2PLAYERS][3];	// Last place where the boss stood, which has room for a player
 char SwallowAbility[MAXTF2PLAYERS][64];
 int SwallowedBy[MAXTF2PLAYERS];
+char SwallowOverlay[MAXTF2PLAYERS][PLATFORM_MAX_PATH];	// What was put on the screen of the swallowed player
 float SwallowedSince[MAXTF2PLAYERS];
 float SafeUntil[MAXTF2PLAYERS];
 float SafePos[MAXTF2PLAYERS][3];
@@ -2299,12 +2301,6 @@ void Rage_Reverse(int client, ConfigData cfg)
 	}
 }
 
-void SetOverlay(int client, const char[] overlay)
-{
-	SetVariantString(overlay);
-	AcceptEntityInput(client, "SetScriptOverlayMaterial", client, client);
-}
-
 // The settings of the water arena, or null when there is none
 AbilityData GetWater(int &client)
 {
@@ -2319,7 +2315,7 @@ void EndWater()
 		if(!IsClientInGame(client))
 			continue;
 		
-		SetOverlay(client, "");
+		EndOverlay(client, WaterOverlay);
 		TF2_RemoveCondition(client, TFCond_SwimmingCurse);
 		StopFood(client);
 		if(WaterMinicrits[client])
@@ -2328,6 +2324,7 @@ void EndWater()
 		WaterReady[client] = false;
 		WaterMinicrits[client] = false;
 	}
+	WaterOverlay[0] = 0;
 }
 
 void RunWater()
@@ -2354,8 +2351,8 @@ void RunWater()
 			engineers = true;
 	}
 	
-	char overlay[PLATFORM_MAX_PATH], sound[PLATFORM_MAX_PATH], current[PLATFORM_MAX_PATH];
-	cfg.GetString("overlay", overlay, sizeof(overlay));
+	char sound[PLATFORM_MAX_PATH], current[PLATFORM_MAX_PATH];
+	cfg.GetString("overlay", WaterOverlay, sizeof(WaterOverlay));
 	if(cfg.GetString("sound", sound, sizeof(sound)))
 		PrecacheSound(sound);
 	
@@ -2366,8 +2363,8 @@ void RunWater()
 		
 		// Another ability may have used the overlay
 		GetEntPropString(target, Prop_Send, "m_szScriptOverlayMaterial", current, sizeof(current));
-		if(overlay[0] && !current[0])
-			SetOverlay(target, overlay);
+		if(WaterOverlay[0] && !current[0])
+			SetOverlay(target, WaterOverlay);
 		
 		if(!IsPlayerAlive(target))
 			continue;
@@ -2876,12 +2873,8 @@ void Swallow(int client, int target, ConfigData cfg)
 	SetEntProp(target, Prop_Send, "m_CollisionGroup", 2);	// Only triggers
 	TF2Tools_AddCondition(target, TFCond_StealthedUserBuffFade, 9999.0, client);
 	
-	char overlay[PLATFORM_MAX_PATH];
-	if(cfg.GetString("overlay", overlay, sizeof(overlay)))
-	{
-		SetVariantString(overlay);
-		AcceptEntityInput(target, "SetScriptOverlayMaterial", target, target);
-	}
+	if(cfg.GetString("overlay", SwallowOverlay[target], sizeof(SwallowOverlay[])))
+		SetOverlay(target, SwallowOverlay[target]);
 }
 
 void EndSwallow(int client)
@@ -2901,8 +2894,7 @@ void SpitOut(int target)
 	if(!IsClientInGame(target))
 		return;
 	
-	SetVariantString("");
-	AcceptEntityInput(target, "SetScriptOverlayMaterial", target, target);
+	EndOverlay(target, SwallowOverlay[target]);
 	TF2Tools_RemoveCondition(target, TFCond_StealthedUserBuffFade);
 	
 	if(!IsPlayerAlive(target))

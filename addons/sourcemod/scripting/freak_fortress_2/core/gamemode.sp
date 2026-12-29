@@ -673,7 +673,10 @@ void Gamemode_RoundEnd(int winteam)
 			teams[total] = GetClientTeam(client);
 			clients[total++] = client;
 			if(overlay)
+			{
 				Client(client).OverlayFor = 1.0;
+				Client(client).SetOverlayFile("");
+			}
 		}
 	}
 	
@@ -1317,8 +1320,15 @@ void Gamemode_PlayerRunCmd(int client, int buttons)
 	{
 		Client(client).OverlayFor = 0.0;
 
-		SetVariantString(NULL_STRING);
-		AcceptEntityInput(client, "SetScriptOverlayMaterial", client, client);
+		// A newer overlay of an ability stays
+		char file[PLATFORM_MAX_PATH], current[PLATFORM_MAX_PATH];
+		Client(client).GetOverlayFile(file, sizeof(file));
+		GetEntPropString(client, Prop_Send, "m_szScriptOverlayMaterial", current, sizeof(current));
+		if(!file[0] || StrEqual(current, file, false))
+		{
+			SetVariantString(NULL_STRING);
+			AcceptEntityInput(client, "SetScriptOverlayMaterial", client, client);
+		}
 	}
 }
 
