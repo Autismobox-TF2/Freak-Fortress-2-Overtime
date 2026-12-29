@@ -17748,8 +17748,26 @@
 				{
 					"name": "value",
 					"example": "2",
-					"description": "New value",
+					"description": "New value, or the number to add or multiply by",
 					"type": "number"
+				},
+				{
+					"name": "change",
+					"example": "set",
+					"description": "How to change it. \"set\", \"add\" or \"multiply\". The last two need the other ability to have a number for the setting",
+					"type": "text"
+				},
+				{
+					"name": "minimum",
+					"example": "",
+					"description": "Lowest number after adding or multiplying. No limit if left blank",
+					"type": "text"
+				},
+				{
+					"name": "maximum",
+					"example": "",
+					"description": "Highest number after adding or multiplying. No limit if left blank",
+					"type": "text"
 				}
 			]
 		},
