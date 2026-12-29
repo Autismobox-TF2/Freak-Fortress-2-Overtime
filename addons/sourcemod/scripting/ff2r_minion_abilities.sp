@@ -168,6 +168,7 @@
 	{
 		"stun on death"	"20.0"	// Time to stun team's minions on death
 		"boss refund"	"40.0"	// RAGE refund for killing a boss minion
+		"refund by health"	"false"	// If a hurt boss minion gives less refund, by the health and lives it has left
 
 		"plugin_name"	"ff2r_minion_abilities"
 	}
