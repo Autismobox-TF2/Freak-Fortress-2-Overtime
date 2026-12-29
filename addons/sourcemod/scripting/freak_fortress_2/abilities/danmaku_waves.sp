@@ -175,7 +175,7 @@ static void SetWave(int wave)
 // No kill binds during wave revives
 static Action OnWaveSuicide(int client, const char[] command, int args)
 {
-	if(IsPlayerAlive(client) && GetClientTeam(client) == WaveTeam && WaveRevives > 0)
+	if(client && IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) == WaveTeam && WaveRevives > 0)
 		return Plugin_Handled;
 
 	return Plugin_Continue;
