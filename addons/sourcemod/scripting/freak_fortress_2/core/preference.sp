@@ -2178,9 +2178,9 @@ static Action Preference_DifficultyMenuCmd(int client, int args)
 		{
 			int lang = GetClientLanguage(client);
 			
-			char buffer[64];
-			GetCmdArgString(buffer, sizeof(buffer));
-			if(GetDiffByName(buffer, buffer, sizeof(buffer), lang))
+			char name[64], buffer[64];
+			GetCmdArgString(name, sizeof(name));
+			if(GetDiffByName(name, buffer, sizeof(buffer), lang))
 			{
 				int index = -1;
 				if(DiffListing[client])
@@ -2250,9 +2250,9 @@ static Action Preference_DifficultyMenuCmd(int client, int args)
 	{
 		Menu_Command(client);
 		
-		char buffer[64];
-		GetCmdArgString(buffer, sizeof(buffer));
-		if(GetDiffByName(buffer, buffer, sizeof(buffer), GetClientLanguage(client)))
+		char name[64], buffer[64];
+		GetCmdArgString(name, sizeof(name));
+		if(GetDiffByName(name, buffer, sizeof(buffer), GetClientLanguage(client)))
 		{
 			ViewingPage[client] = 0;
 			DifficultyMenu(client, buffer);
