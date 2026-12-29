@@ -10731,8 +10731,7 @@
 				{
 					"name": "particle",
 					"example": "god_rays_fog",
-					"description": "Particle effect for each hit. Uses \"god_rays_fog\" if left blank",
-					"default": "\"god_rays_fog\"",
+					"description": "Particle effect for each hit. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -11682,7 +11681,7 @@
 				{
 					"name": "sound",
 					"example": "buttons/blip1.wav",
-					"description": "Sound for each ring",
+					"description": "Sound for each ring. No sound if left blank",
 					"type": "text"
 				},
 				{
@@ -11922,7 +11921,7 @@
 				{
 					"name": "sounds",
 					"example": "misc/halloween/duck_pickup_neg_01.wav",
-					"description": "Sounds of the jumps, picked at random",
+					"description": "Sounds of the jumps, picked at random. No sound if left blank",
 					"type": "text"
 				},
 				{

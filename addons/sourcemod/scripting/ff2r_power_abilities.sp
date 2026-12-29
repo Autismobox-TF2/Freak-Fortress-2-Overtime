@@ -18,7 +18,7 @@
 		"damage"		"20.0"			// Damage per hit
 		"interval"		"0.2"			// Time between hits. Higher than "duration" hits once
 		"radius"		"192.0"			// Radius
-		"particle"		"god_rays_fog"	// Particle effect for each hit. Uses "god_rays_fog" if left blank
+		"particle"		"god_rays_fog"	// Particle effect for each hit. No effect if left blank
 		"boss"			"false"			// If the boss gets this
 		"target"		"true"			// If the target gets this
 		"enemies"		"false"			// If enemies get this
@@ -227,7 +227,7 @@
 		"duration"		"10.0"				// Duration. 0 lasts until the round ends
 		"interval"		"0.5"				// Time between rings
 		"radius"		"375.0"				// Ring radius
-		"sound"			"buttons/blip1.wav"	// Sound for each ring
+		"sound"			"buttons/blip1.wav"	// Sound for each ring. No sound if left blank
 		"boss"			"false"				// If the boss gets this
 		"target"		"true"				// If the target gets this
 		"enemies"		"false"				// If enemies get this
@@ -281,7 +281,7 @@
 		"up"			"300.0"									// Upward speed of the jumps
 		"forward"		"0.0"									// Speed in the direction they walk. Above 0 they can only move by jumping
 		"interval"		"0.25"									// Time on the ground before the next jump
-		"sounds"		"misc/halloween/duck_pickup_neg_01.wav"	// Sounds of the jumps, picked at random
+		"sounds"		"misc/halloween/duck_pickup_neg_01.wav"	// Sounds of the jumps, picked at random. No sound if left blank
 		"boss"			"false"									// If the boss gets this
 		"target"		"true"									// If the target gets this
 		"enemies"		"false"									// If enemies get this
@@ -826,6 +826,7 @@
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
@@ -2098,8 +2099,7 @@ void RunToxic(int client, ConfigData cfg)
 	GetMiddle(client, pos);
 	
 	char particle[64];
-	cfg.GetString("particle", particle, sizeof(particle), "god_rays_fog");
-	if(particle[0])
+	if(GetStringOrBlank(cfg, "particle", particle, sizeof(particle), "god_rays_fog"))
 		ShowEffect(particle, pos, 1.0);
 	
 	float damage = cfg.GetFloat("damage", 20.0);
@@ -2196,8 +2196,7 @@ void RunBeacon(int client, ConfigData cfg)
 	}
 	
 	char sound[PLATFORM_MAX_PATH];
-	cfg.GetString("sound", sound, sizeof(sound), "buttons/blip1.wav");
-	if(sound[0])
+	if(GetStringOrBlank(cfg, "sound", sound, sizeof(sound), "buttons/blip1.wav"))
 		PlaySound(client, sound, SNDLEVEL_TRAFFIC);
 }
 
@@ -2502,11 +2501,9 @@ void RunHop(int client, int at, ConfigData cfg, float now)
 	Powers[at].Next = 0.0;
 	
 	char buffer[512], list[8][PLATFORM_MAX_PATH];
-	cfg.GetString("sounds", buffer, sizeof(buffer), "misc/halloween/duck_pickup_neg_01.wav");
-	int count = buffer[0] ? ExplodeString(buffer, ";", list, sizeof(list), sizeof(list[])) : 0;
-	if(count)
+	if(GetStringOrBlank(cfg, "sounds", buffer, sizeof(buffer), "misc/halloween/duck_pickup_neg_01.wav"))
 	{
-		int kind = GetURandomInt() % count;
+		int kind = GetURandomInt() % ExplodeString(buffer, ";", list, sizeof(list), sizeof(list[]));
 		TrimString(list[kind]);
 		PlaySound(client, list[kind], _, GetRandomInt(80, 120));
 	}
