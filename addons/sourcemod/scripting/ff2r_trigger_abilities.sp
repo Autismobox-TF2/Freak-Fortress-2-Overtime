@@ -1254,6 +1254,7 @@ void Rage_Delay(int client, const char[] ability, ConfigData cfg)
 	pack.WriteCell(BossLife[client]);
 	pack.WriteCell(uses);
 	pack.WriteCell(GetKilledUserId(client));
+	pack.WriteCell(FF2R_GetBossData(client).GetInt("slot userid"));
 	pack.WriteString(ability);
 }
 
@@ -1314,6 +1315,7 @@ Action Timer_Delay(Handle timer, DataPack pack)
 	
 	int uses = pack.ReadCell();
 	int killed = pack.ReadCell();
+	int about = pack.ReadCell();
 	char ability[64];
 	pack.ReadString(ability, sizeof(ability));
 	
@@ -1322,8 +1324,30 @@ Action Timer_Delay(Handle timer, DataPack pack)
 		return Plugin_Continue;
 	
 	AbilityData cfg = boss.GetAbility(ability);
-	if(cfg && (!cfg.GetBool("restart", true) || cfg.GetInt("uses") == uses))
+	if(!cfg || (cfg.GetBool("restart", true) && cfg.GetInt("uses") != uses))
+		return Plugin_Continue;
+	
+	if(!about)
+	{
 		DoSlotsForKill(client, killed, cfg, "low", "high");
+		return Plugin_Continue;
+	}
+	
+	// The slot that started the wait was about a player, such as the Spy of a backstab. They are the target again
+	int before = boss.GetInt("target userid");
+	int aboutBefore = boss.GetInt("slot userid");
+	boss.SetInt("target userid", about);
+	boss.SetInt("slot userid", about);
+	DoSlotsForKill(client, killed, cfg, "low", "high");
+	
+	// The slots can end the round, and with it the boss
+	boss = FF2R_GetBossData(client);
+	if(boss)
+	{
+		boss.SetInt("slot userid", aboutBefore);
+		if(boss.GetInt("target userid") == about)
+			boss.SetInt("target userid", before);
+	}
 	
 	return Plugin_Continue;
 }
