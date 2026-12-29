@@ -2410,20 +2410,7 @@ void CountKill(int client)
 		return;
 	
 	StreakKills[client] = 0;
-	
-	// Kills by these slots can finish the next streak. That one waits, as many inside each other run out of memory
-	static int streaks[MAXTF2PLAYERS];
-	if(++streaks[client] > 1)
-		return;
-	
-	do
-	{
-		DoSlots(client, cfg, "low", "high");
-		cfg = GetSettings(client, "special_kill_streak");
-	}
-	while(--streaks[client] > 0 && cfg);
-	
-	streaks[client] = 0;
+	DoSlots(client, cfg, "low", "high");
 }
 
 void OnAirblast(Event event, const char[] name, bool dontBroadcast)

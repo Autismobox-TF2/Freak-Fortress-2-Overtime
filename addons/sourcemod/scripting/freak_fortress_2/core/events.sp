@@ -629,27 +629,8 @@ static Action Events_PlayerDeathPre(Event event, const char[] name, bool dontBro
 static void Events_PlayerDeathFrame(int userid)
 {
 	int client = GetClientOfUserId(userid);
-	if(client)
+	if(client && IsClientInGame(client))
 		SetEntityFlags(client, GetEntityFlags(client) & ~FL_GODMODE);
-}
-
-/**
- * Uses the abilities for a kill. When one of them kills more players,
- * their turn comes after it instead of inside it, as many kills inside each other run out of memory.
- */
-static void UseKillSlot(int client)
-{
-	static int kills[MAXTF2PLAYERS];
-	if(++kills[client] > 1)
-		return;
-	
-	do
-	{
-		Bosses_UseSlot(client, 4, 4);
-	}
-	while(--kills[client] > 0 && Client(client).IsBoss);
-	
-	kills[client] = 0;
 }
 
 static void Events_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
@@ -793,7 +774,7 @@ static void Events_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 					}
 					
 					Client(attacker).LastKillTime = engineTime;
-					UseKillSlot(attacker);
+					Bosses_UseSlot(attacker, 4, 4);
 				}
 				
 				FirstBlood = false;
