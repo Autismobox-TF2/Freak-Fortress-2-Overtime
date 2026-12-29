@@ -100,7 +100,7 @@ static float BombNextAt;
 static Handle BombTimer;
 static int PointsCapping;
 static int TheAnnouncer = -1;
-static int AnnouncedBefore[Announce_MAX];
+static bool AnnouncedBefore[Announce_MAX];
 static Handle AnnounceTimer;
 static ArrayList AnnounceList;
 
@@ -1222,6 +1222,8 @@ static Action AnnounceDelay(Handle timer)
 				EmitGameSoundToAll("Announcer.MVM_Game_Over_Loss");
 			}
 		}
+
+		AnnouncedBefore[item] = true;
 
 		if(TheAnnouncer != -1)
 		{
