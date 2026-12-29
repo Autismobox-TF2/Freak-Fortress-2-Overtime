@@ -60,13 +60,15 @@
 	"rage_damage"	// Damages players
 	{
 		"slot"			"0"			// Ability slot
+		"boss"			""			// Damage to the boss
 		"target"		""			// Damage to the target
 		"enemies"		"25.0"		// Damage to enemies
+		"allies"		""			// Damage to allies
 		"aimed enemy"	""			// Damage to the enemy under the crosshair
 		"nearest enemy"	""			// Damage to the nearest enemy
 		"random enemy"	""			// Damage to a random enemy
 		"max health"	"0.0"		// Extra damage based on the victim's max health (1.0=All of it)
-		"distance"		"500.0"		// Max distance of enemies
+		"distance"		"500.0"		// Max distance of enemies and allies
 		"share"			"1.0"		// Fraction of enemies in range that get hurt, picked at random. 0.5 is half of them. Always at least one
 		"angle"			"0.0"		// Max angle from the boss's crosshair, in degrees. Needs line of sight. 0 hits all around the boss
 		"combo"			"0.0"		// Added to the damage multiplier each time this hits anyone
@@ -180,6 +182,8 @@
 		"where distance"	""						// Max distance of the players from "where". No max range if left blank
 		"radius"		"450.0"						// Radius around the boss with "sky" and "ground"
 		"height"		"800.0"						// Height above the boss with "sky"
+		"steepness"		"50.0"						// Lowest angle they fall at with "sky", in degrees. 90.0 is straight down
+		"homing"		"0.0"						// Turn speed towards the closest enemy in view, in degrees per second. 0 means no homing. Not for pipes
 		"spread"		"0.0"						// Spread in degrees with "eyes"
 		"speed"			"1100.0"					// Speed
 		"damage"		"60.0"						// Damage. Doesn't change spells. If left blank, rockets and pipes deal 60, energy balls deal none and others use their default
@@ -187,6 +191,8 @@
 		"cannonball"	"false"						// If pipes act like Loose Cannon cannonballs. They push players and only explode after "fuse"
 		"crit"			"false"						// If they crit, or the crit chance (0.0 to 1.0)
 		"stun"			"0.0"						// Stun duration on hit
+		"hit low"		""							// Lowest slot to activate for every enemy a projectile touches, who becomes the target. Uses "hit high" if left blank
+		"hit high"		""							// Highest slot to activate for every enemy a projectile touches. Uses "hit low" if left blank
 		"blast"			"0.0"						// Damage to enemies near the impact
 		"blast radius"	"150.0"						// Blast radius
 		"blast buildings"	"0.0"					// Damage to enemy buildings near the impact
@@ -713,6 +719,11 @@ float ShotRadius[2049];
 float ShotBuildings[2049];
 int ShotLow[2049];
 int ShotHigh[2049];
+int ShotHitLow[2049];	// NO_SLOT for none
+int ShotHitHigh[2049];
+int ShotLastHit[2049];	// User id of the last enemy it touched, since some projectiles touch them more than once
+float ShotTurn[2049];
+ArrayList HomingShots;	// References
 
 char BeamAbility[MAXTF2PLAYERS][64];
 float BeamAt[MAXTF2PLAYERS];	// Next hit, 0.0 when there is no beam
@@ -1487,9 +1498,9 @@ void DoDamage(int client, ConfigData cfg)
 	GetClientAbsOrigin(client, pos1);
 	
 	int players[MAXTF2PLAYERS];
-	for(int group = Group_Target; group < Group_MAX; group++)
+	for(int group; group < Group_MAX; group++)
 	{
-		float damage = group == Group_Allies ? 0.0 : cfg.GetFloat(GroupNames[group]);
+		float damage = cfg.GetFloat(GroupNames[group]);
 		if(damage <= 0.0)
 			continue;
 		
@@ -1512,6 +1523,13 @@ void DoDamage(int client, ConfigData cfg)
 			if(amount > 0.0)
 			{
 				hit = true;
+				if(group == Group_Boss || group == Group_Allies)
+				{
+					// TF2 stops damage from teammates, so this comes from the map
+					SDKHooks_TakeDamage(players[i], 0, 0, amount * multiply, type | DMG_PREVENT_PHYSICS_FORCE);
+					continue;
+				}
+				
 				healed += amount * multiply * heal;
 				SDKHooks_TakeDamage(players[i], client, client, amount * multiply, type | DMG_PREVENT_PHYSICS_FORCE);
 			}
@@ -2475,6 +2493,12 @@ bool AimAtEnemy(int client, const float pos[3], float ang[3], float limit)
 	return true;
 }
 
+float SkyAngle(ConfigData cfg)
+{
+	float angle = cfg.GetFloat("steepness", 50.0);
+	return angle > 89.5 ? 89.5 : angle;
+}
+
 void ShootProjectile(int client, ConfigData cfg, int shot, Spot place)
 {
 	char classname[48], from[16];
@@ -2507,7 +2531,7 @@ void ShootProjectile(int client, ConfigData cfg, int shot, Spot place)
 		pos[0] += GetRandomFloat(-radius, radius);
 		pos[1] += GetRandomFloat(-radius, radius);
 		pos[2] += sky ? cfg.GetFloat("height", 800.0) : 10.0;
-		ang[0] = sky ? GetRandomFloat(50.0, 89.5) : -90.0;
+		ang[0] = sky ? GetRandomFloat(SkyAngle(cfg), 89.5) : -90.0;
 		ang[1] = GetRandomFloat(-180.0, 180.0);
 		
 		// Below a roof they fall from the ceiling
@@ -2617,7 +2641,19 @@ void ShootProjectile(int client, ConfigData cfg, int shot, Spot place)
 		ShotLow[entity] = cfg.GetInt("blast low", cfg.GetInt("blast high"));
 		ShotHigh[entity] = cfg.GetInt("blast high", ShotLow[entity]);
 		
-		if(hit > 0.0 || ShotStun[entity] > 0.0)
+		ShotHitHigh[entity] = cfg.GetInt("hit high", cfg.GetInt("hit low", NO_SLOT));
+		ShotHitLow[entity] = cfg.GetInt("hit low", ShotHitHigh[entity]);
+		ShotLastHit[entity] = 0;
+		ShotTurn[entity] = cfg.GetFloat("homing");
+		if(ShotTurn[entity] > 0.0 && !pipe)
+		{
+			if(!HomingShots)
+				HomingShots = new ArrayList();
+			
+			HomingShots.Push(ShotRef[entity]);
+		}
+		
+		if(hit > 0.0 || ShotStun[entity] > 0.0 || ShotHitLow[entity] != NO_SLOT)
 		{
 			SDKHook(entity, SDKHook_Touch, ShotTouch);
 			SDKHook(entity, SDKHook_TouchPost, ShotTouchPost);
@@ -2655,8 +2691,116 @@ Action ShotTouch(int entity, int other)
 	{
 		TouchingShot = entity;
 		TouchedPlayer = other;
+		
+		if(ShotHitLow[entity] != NO_SLOT && ShotLastHit[entity] != GetClientUserId(other))
+		{
+			int client = GetProjectileOwner(entity);
+			if(client && IsPlayerAlive(client) && IsPlayerAlive(other) && GetClientTeam(client) != GetClientTeam(other))
+			{
+				ShotLastHit[entity] = GetClientUserId(other);
+				
+				// After its own damage
+				DataPack pack = new DataPack();
+				pack.WriteCell(GetClientUserId(client));
+				pack.WriteCell(ShotLastHit[entity]);
+				pack.WriteCell(ShotHitLow[entity]);
+				pack.WriteCell(ShotHitHigh[entity]);
+				RequestFrame(Frame_ShotHit, pack);
+			}
+		}
 	}
 	return Plugin_Continue;
+}
+
+void Frame_ShotHit(DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	int target = GetClientOfUserId(pack.ReadCell());
+	int low = pack.ReadCell();
+	int high = pack.ReadCell();
+	delete pack;
+	
+	// A Pyro who airblasts it becomes the owner
+	if(client && target && IsPlayerAlive(client) && IsPlayerAlive(target) && FF2R_GetBossData(client))
+	{
+		SetTarget(client, target);
+		FF2R_DoBossSlot(client, low, high);
+	}
+}
+
+void RunHoming()
+{
+	for(int i = HomingShots.Length - 1; i >= 0; i--)
+	{
+		int entity = EntRefToEntIndex(HomingShots.Get(i));
+		if(entity == INVALID_ENT_REFERENCE)
+		{
+			HomingShots.Erase(i);
+			continue;
+		}
+		
+		int client = GetProjectileOwner(entity);
+		if(!client)
+			continue;
+		
+		float pos[3], pos2[3], vel[3], want[3];
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsVelocity", vel);
+		float speed = NormalizeVector(vel, vel);
+		if(speed < 1.0)
+			continue;
+		
+		int players[MAXTF2PLAYERS];
+		int count = GetGroup(client, Group_Enemies, null, players);
+		float nearest = NO_LIMIT;
+		for(int a; a < count; a++)
+		{
+			if(TF2_IsPlayerInCondition(players[a], TFCond_Cloaked))
+				continue;
+			
+			GetClientAbsOrigin(players[a], pos2);
+			pos2[2] += 45.0;
+			float distance = GetVectorDistance(pos, pos2);
+			if(distance < nearest && CanSee(pos, pos2))
+			{
+				nearest = distance;
+				SubtractVectors(pos2, pos, want);
+			}
+		}
+		
+		if(nearest == NO_LIMIT)
+			continue;
+		
+		// Turns by at most this part of the way
+		NormalizeVector(want, want);
+		float dot = GetVectorDotProduct(vel, want);
+		float angle = RadToDeg(ArcCosine(dot > 1.0 ? 1.0 : (dot < -1.0 ? -1.0 : dot)));
+		float turn = ShotTurn[entity] * GetTickInterval();
+		if(angle > turn)
+		{
+			// Straight behind there is no way to turn, so it goes around by the side
+			if(angle > 179.0)
+			{
+				want[0] = -vel[1];
+				want[1] = vel[0];
+				want[2] = 0.0;
+			}
+			
+			float part = Sine(DegToRad(turn)) / Sine(DegToRad(angle > 179.0 ? 90.0 : angle));
+			float rest = Sine(DegToRad((angle > 179.0 ? 90.0 : angle) - turn)) / Sine(DegToRad(angle > 179.0 ? 90.0 : angle));
+			for(int a; a < 3; a++)
+			{
+				want[a] = vel[a] * rest + want[a] * part;
+			}
+			NormalizeVector(want, want);
+		}
+		
+		float ang[3];
+		GetVectorAngles(want, ang);
+		ScaleVector(want, speed);
+		TeleportEntity(entity, NULL_VECTOR, ang, want);
+	}
 }
 
 void ShotTouchPost(int entity, int other)
@@ -2690,7 +2834,7 @@ void BlastShot(int entity)
 		if(damage > 0.0)
 			SDKHooks_TakeDamage(players[i], client, client, damage, DMG_BLAST|DMG_PREVENT_PHYSICS_FORCE);
 		
-		if(low && IsPlayerAlive(players[i]))
+		if(low && IsPlayerAlive(players[i]) && FF2R_GetBossData(client))	// A Pyro who airblasts it becomes the owner
 		{
 			SetTarget(client, players[i]);
 			FF2R_DoBossSlot(client, low, high);
@@ -3420,6 +3564,9 @@ public void OnGameFrame()
 {
 	if(BlastList.Length)
 		RunBlasts();
+	
+	if(HomingShots && HomingShots.Length)
+		RunHoming();
 	
 	if(BarrageList.Length)
 		RunBarrages();

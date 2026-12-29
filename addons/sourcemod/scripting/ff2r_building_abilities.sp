@@ -20,6 +20,7 @@
 		"speed"			"0.0"		// Throw speed. 0 places it in front of the boss
 		"distance"		"80.0"		// Distance in front of the boss
 		"health"		"0"			// Health cost. Never kills the boss
+		"duration"		"0.0"		// Time before it breaks. 0 means never
 		"sound"			""			// Sound when it appears
 		"particle"		""			// Particle effect on the sentry gun
 		"beam"			""			// Particle beam from the boss to the sentry gun, such as "dxhr_sniper_rail_blue"
@@ -143,6 +144,8 @@ float DispensersAt;
 int DispensersBoss;	// Userid
 float DispensersDamage;
 float DispensersInterval;
+
+ArrayList BreakAt;	// Sentry guns that break after a while (Reference), and when
 
 public Plugin myinfo =
 {
@@ -371,6 +374,26 @@ void Rage_Sentry(int client, ConfigData cfg)
 	delete places;
 }
 
+Action Timer_BreakSentry(Handle timer, int ref)
+{
+	int at = BreakAt.FindValue(ref);
+	if(at == -1)
+		return Plugin_Continue;
+	
+	// It was moved in the meantime, which gives it more time
+	int entity = EntRefToEntIndex(ref);
+	if(entity != INVALID_ENT_REFERENCE && GetGameTime() < view_as<float>(BreakAt.Get(at, 1)) - 0.15)
+		return Plugin_Continue;
+	
+	BreakAt.Erase(at);
+	if(entity != INVALID_ENT_REFERENCE)
+	{
+		SetVariantInt(9999);
+		AcceptEntityInput(entity, "RemoveHealth");
+	}
+	return Plugin_Continue;
+}
+
 // In front of the boss, or at a place
 void PlaceSentry(int client, ConfigData cfg, const float at[3])
 {
@@ -445,6 +468,23 @@ void PlaceSentry(int client, ConfigData cfg, const float at[3])
 	else
 	{
 		TeleportEntity(entity, pos, ang, {0.0, 0.0, 0.0});
+	}
+	
+	// This also ends the time limit of an earlier ability
+	int ref = EntIndexToEntRef(entity);
+	int index = BreakAt ? BreakAt.FindValue(ref) : -1;
+	if(index != -1)
+		BreakAt.Erase(index);
+	
+	float duration = cfg.GetFloat("duration");
+	if(duration > 0.0)
+	{
+		if(!BreakAt)
+			BreakAt = new ArrayList(2);
+		
+		index = BreakAt.Push(ref);
+		BreakAt.Set(index, GetGameTime() + duration, 1);
+		CreateTimer(duration, Timer_BreakSentry, ref, TIMER_FLAG_NO_MAPCHANGE);
 	}
 	
 	int cost = cfg.GetInt("health");

@@ -34,6 +34,14 @@
 		"slot"			"0"			// Ability slot
 		"skin"			"1"			// Skin number. "random" picks one of the first "count"
 		"count"			"2"			// Amount of skins to pick from with "random"
+		"boss"			"true"		// If to change the boss
+		"target"		"false"		// If to change the target
+		"enemies"		"false"		// If to change enemies
+		"allies"		"false"		// If to change allies
+		"aimed enemy"	"false"		// If to change the enemy under the crosshair
+		"nearest enemy"	"false"		// If to change the nearest enemy
+		"random enemy"	"false"		// If to change a random enemy
+		"distance"		""			// Max distance of enemies and allies
 		"duration"		"0.0"		// Duration. 0 lasts until changed again
 		
 		"plugin_name"	"ff2r_effect_abilities"
@@ -170,9 +178,12 @@
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"special_hud_text"	// Always shows a text to the boss
+	"special_hud_text"	// Always shows a text
 	{
 		"text"			"HELLO"	// Text. Can use "text_en", etc.
+		"boss"			"true"	// If the boss sees it
+		"enemies"		"false"	// If enemies see it
+		"allies"		"false"	// If allies see it
 		"x"				"-1.0"	// Horizontal position (0.0 to 1.0). -1.0 is the center
 		"y"				"0.78"	// Vertical position (0.0 to 1.0). -1.0 is the center
 		"red"			"255"	// Text color
@@ -196,17 +207,25 @@
 	
 	"special_ragdoll"	// Changes the ragdolls of players the boss kills
 	{
-		"type"			"ice"		// Ragdoll type. "ice", "gold", "ash", "fire", "electro", "gibs", "cloak" or "none"
+		"type"			"ice"		// Ragdoll type. "ice", "gold", "ash", "fire", "electro", "gibs", "cloak", "dissolve" or "none"
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
 	
-	"rage_disguise"	// Disguises the boss as an enemy
+	"rage_disguise"	// Disguises players as one of their enemies
 	{
 		"slot"			"0"			// Ability slot
+		"boss"			"true"		// If to disguise the boss
+		"target"		"false"		// If to disguise the target
+		"enemies"		"false"		// If to disguise enemies
+		"allies"		"false"		// If to disguise allies
+		"aimed enemy"	"false"		// If to disguise the enemy under the crosshair
+		"nearest enemy"	"false"		// If to disguise the nearest enemy
+		"random enemy"	"false"		// If to disguise a random enemy
+		"distance"		""			// Max distance of enemies and allies
 		"delay"			"0.0"		// Time to disguise
 		"duration"		"10.0"		// Duration. 0 lasts until the disguise is lost
-		"class"			"random"	// Class name. "random" copies the class of a random enemy, "target" copies the target
+		"class"			"random"	// Class name. "random" copies the class of a random enemy, "target" copies the boss's target
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -412,7 +431,7 @@ int MusicBy;
 Handle MusicTimer;
 
 bool Disguised[MAXTF2PLAYERS];
-bool HasSkin[MAXTF2PLAYERS];
+int SkinBy[MAXTF2PLAYERS];	// Boss that changed the skin, 0 if nobody did
 Handle SkinTimer[MAXTF2PLAYERS];
 bool Stomps[MAXTF2PLAYERS];
 
@@ -523,7 +542,7 @@ public void OnMapEnd()
 		ForgetChanges(client);
 		FogOn[client] = false;
 		Disguised[client] = false;
-		HasSkin[client] = false;
+		SkinBy[client] = 0;
 		delete SkinTimer[client];
 	}
 }
@@ -547,7 +566,7 @@ public void OnClientDisconnect(int client)
 	ForgetChanges(client);
 	FogOn[client] = false;
 	Disguised[client] = false;
-	HasSkin[client] = false;
+	SkinBy[client] = 0;
 	delete SkinTimer[client];
 }
 
@@ -603,6 +622,9 @@ public void FF2R_OnBossRemoved(int client)
 
 		if(ModelBy[target] == client || target == client)
 			UndoModel(target);
+		
+		if(SkinBy[target] == client)
+			UndoSkin(target);
 
 		if(OutlineBy[target] == client || target == client)
 			UndoOutline(target);
@@ -704,7 +726,7 @@ public Action OnPlayerRunCmd(int client)
 
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
-	if(HasHudText[client] && !(buttons & IN_SCORE) && IsPlayerAlive(client))
+	if(HasHudText[client] && IsPlayerAlive(client))
 		DrawHudText(client);
 
 	if(MakesActionSounds(client))
@@ -784,7 +806,7 @@ void ShowText(int client, int target, ConfigData cfg)
 void DrawHudText(int client)
 {
 	float time = GetEngineTime();
-	if(HudTextAt[client] > time || !FF2R_GetClientHud(client))
+	if(HudTextAt[client] > time)
 		return;
 	
 	HudTextAt[client] = time + 0.2;
@@ -797,14 +819,30 @@ void DrawHudText(int client)
 	if(!cfg)
 		return;
 	
-	char lang[8], key[16], text[256];
-	GetLanguageInfo(GetClientLanguage(client), lang, sizeof(lang));
-	FormatEx(key, sizeof(key), "text_%s", lang);
-	if(!cfg.GetString(key, text, sizeof(text)) && !cfg.GetString("text", text, sizeof(text)))
-		cfg.GetString("text_en", text, sizeof(text));
-	
 	SetHudTextParams(cfg.GetFloat("x", -1.0), cfg.GetFloat("y", 0.78), 0.35, cfg.GetInt("red", 255), cfg.GetInt("green", 255), cfg.GetInt("blue", 255), 255, _, _, 0.01, 0.5);
-	ShowSyncHudText(client, SyncHud, "%s", text);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if((group != Group_Boss && group != Group_Enemies && group != Group_Allies) || !IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, null, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			if((GetClientButtons(target) & IN_SCORE) || !FF2R_GetClientHud(target))
+				continue;
+			
+			char lang[8], key[16], text[256];
+			GetLanguageInfo(GetClientLanguage(target), lang, sizeof(lang));
+			FormatEx(key, sizeof(key), "text_%s", lang);
+			if(!cfg.GetString(key, text, sizeof(text)) && !cfg.GetString("text", text, sizeof(text)))
+				cfg.GetString("text_en", text, sizeof(text));
+			
+			ShowSyncHudText(target, SyncHud, "%s", text);
+		}
+	}
 }
 
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
@@ -1368,6 +1406,8 @@ void UndoChanges(int client)
 	UndoOutline(client);
 	UndoModel(client);
 	UndoScale(client);
+	if(SkinBy[client] != client)	// Bosses keep theirs
+		UndoSkin(client);
 }
 
 // For players who are leaving
@@ -1394,19 +1434,41 @@ void KillAfter(int entity, float time)
 
 void Rage_Disguise(int client, const char[] ability, ConfigData cfg)
 {
-	float delay = cfg.GetFloat("delay");
-	if(delay <= 0.0)
+	bool[] chosen = new bool[MaxClients + 1];
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
 	{
-		Disguise(client, cfg);
-		return;
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			chosen[players[i]] = true;
+		}
 	}
 	
-	TF2Tools_AddCondition(client, TFCond_Disguising, delay, client);
-	DataPack pack;
-	CreateDataTimer(delay, Timer_Disguise, pack, TIMER_FLAG_NO_MAPCHANGE);
-	pack.WriteCell(GetClientUserId(client));
-	pack.WriteCell(BossLife[client]);
-	pack.WriteString(ability);
+	float delay = cfg.GetFloat("delay");
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!chosen[target])
+			continue;
+		
+		if(delay <= 0.0)
+		{
+			DisguisePlayer(target, client, cfg);
+			continue;
+		}
+		
+		TF2Tools_AddCondition(target, TFCond_Disguising, delay, client);
+		
+		DataPack pack;
+		CreateDataTimer(delay, Timer_Disguise, pack, TIMER_FLAG_NO_MAPCHANGE);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(BossLife[client]);
+		pack.WriteCell(GetClientUserId(target));
+		pack.WriteString(ability);
+	}
 }
 
 Action Timer_Disguise(Handle timer, DataPack pack)
@@ -1414,6 +1476,10 @@ Action Timer_Disguise(Handle timer, DataPack pack)
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
 	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Continue;
+	
+	int target = GetClientOfUserId(pack.ReadCell());
+	if(!target || !IsPlayerAlive(target))
 		return Plugin_Continue;
 	
 	char ability[64];
@@ -1425,12 +1491,12 @@ Action Timer_Disguise(Handle timer, DataPack pack)
 		cfg = boss.GetAbility(ability);
 	
 	if(cfg)
-		Disguise(client, cfg);
+		DisguisePlayer(target, client, cfg);
 	
 	return Plugin_Continue;
 }
 
-void Disguise(int client, ConfigData cfg)
+void DisguisePlayer(int client, int by, ConfigData cfg)
 {
 	int players[MAXTF2PLAYERS];
 	int count = GetGroup(client, Group_Enemies, null, players);
@@ -1443,7 +1509,7 @@ void Disguise(int client, ConfigData cfg)
 	cfg.GetString("class", buffer, sizeof(buffer), "random");
 	if(StrEqual(buffer, "target", false))
 	{
-		target = GetTarget(client);
+		target = GetTarget(by);
 		if(!target)
 			return;
 	}
@@ -1463,7 +1529,7 @@ void Disguise(int client, ConfigData cfg)
 		GetEntPropString(client, Prop_Send, "m_iszCustomModel", ModelOld[client], sizeof(ModelOld[]));
 		ModelOldAnims[client] = view_as<bool>(GetEntProp(client, Prop_Send, "m_bUseClassAnimations"));
 	}
-	ModelBy[client] = client;
+	ModelBy[client] = by;
 	delete ModelTimer[client];
 	SetModel(client, "", true);
 	
@@ -1488,15 +1554,28 @@ void Rage_Skin(int client, ConfigData cfg)
 {
 	char buffer[16];
 	cfg.GetString("skin", buffer, sizeof(buffer), "1");
-	int skin = StrEqual(buffer, "random", false) ? GetURandomInt() % cfg.GetInt("count", 2) : StringToInt(buffer);
-	SetEntProp(client, Prop_Send, "m_bForcedSkin", true);
-	SetEntProp(client, Prop_Send, "m_nForcedSkin", skin);
-	HasSkin[client] = true;
-	
-	delete SkinTimer[client];
 	float duration = cfg.GetFloat("duration");
-	if(duration > 0.0)
-		SkinTimer[client] = CreateTimer(duration, Timer_UndoSkin, client);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			int skin = StrEqual(buffer, "random", false) ? GetURandomInt() % cfg.GetInt("count", 2) : StringToInt(buffer);
+			SetEntProp(target, Prop_Send, "m_bForcedSkin", true);
+			SetEntProp(target, Prop_Send, "m_nForcedSkin", skin);
+			SkinBy[target] = client;
+			
+			delete SkinTimer[target];
+			if(duration > 0.0)
+				SkinTimer[target] = CreateTimer(duration, Timer_UndoSkin, target);
+		}
+	}
 }
 
 Action Timer_UndoSkin(Handle timer, int client)
@@ -1509,9 +1588,9 @@ Action Timer_UndoSkin(Handle timer, int client)
 void UndoSkin(int client)
 {
 	delete SkinTimer[client];
-	if(HasSkin[client])
+	if(SkinBy[client])
 	{
-		HasSkin[client] = false;
+		SkinBy[client] = 0;
 		SetEntProp(client, Prop_Send, "m_bForcedSkin", false);
 		SetEntProp(client, Prop_Send, "m_nForcedSkin", 0);
 	}
@@ -1549,6 +1628,20 @@ void Frame_Ragdoll(DataPack pack)
 	if(StrEqual(type, "none", false))
 	{
 		RemoveEntity(old);
+		return;
+	}
+	
+	if(StrEqual(type, "dissolve", false))
+	{
+		int dissolver = CreateEntityByName("env_entity_dissolver");
+		if(dissolver != -1)
+		{
+			DispatchKeyValue(dissolver, "dissolvetype", "0");
+			DispatchKeyValue(dissolver, "magnitude", "200");
+			DispatchKeyValue(dissolver, "target", "!activator");
+			AcceptEntityInput(dissolver, "Dissolve", old);
+			RemoveEntity(dissolver);
+		}
 		return;
 	}
 	

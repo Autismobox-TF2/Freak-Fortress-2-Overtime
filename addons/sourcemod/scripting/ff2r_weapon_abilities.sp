@@ -35,12 +35,14 @@
 		"slots"			"0 ; 1"		// Weapon slots to remove. 0 is primary, 1 is secondary, 2 is melee
 		"random"		"0"			// Amount of random slots to remove. 0 removes all of them
 		"duration"		"0.0"		// Time before they get their weapons back. 0 means never
+		"boss"			"false"		// If to affect the boss
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
+		"allies"		"false"		// If to affect allies
 		"aimed enemy"	"false"		// If to affect the enemy under the crosshair
 		"nearest enemy"	"false"		// If to affect the nearest enemy
 		"random enemy"	"false"		// If to affect a random enemy
-		"distance"		"500.0"		// Max distance of enemies
+		"distance"		"500.0"		// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
@@ -98,9 +100,12 @@
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
 	
-	"rage_restore_loadout"	// Resets the boss's class, model and weapons to the config. Keeps health and lives
+	"rage_restore_loadout"	// Resets the boss's class, model or weapons to the config. Keeps health and lives
 	{
 		"slot"			"0"		// Ability slot
+		"class"			"true"	// If to reset the class
+		"model"			"true"	// If to reset the model
+		"weapons"		"true"	// If to give the weapons back
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
@@ -462,6 +467,9 @@ public void FF2R_OnBossPrecached(BossData boss, bool enabled, int index)
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	// From before this player was the boss
+	delete DisarmTimer[client];
+	
 	WeaponSteal_BossCreated(client, cfg);
 	DanmakuSoul_BossCreated(client, cfg, setup);
 	DanmakuRecords_BossCreated(client, cfg);
@@ -561,7 +569,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_disarm", false))
 		Rage_Disarm(client, cfg);
 	else if(!StrContains(ability, "rage_restore_loadout", false))
-		RestoreLoadout(client);
+		RestoreLoadout(client, cfg.GetBool("class", true), cfg.GetBool("model", true), cfg.GetBool("weapons", true));
 }
 
 Handle PrepGiveNamedItem()
@@ -969,9 +977,9 @@ void Rage_Disarm(int client, ConfigData cfg)
 	float duration = cfg.GetFloat("duration");
 	
 	int players[MAXTF2PLAYERS];
-	for(int group = Group_Target; group < Group_MAX; group++)
+	for(int group; group < Group_MAX; group++)
 	{
-		if(group == Group_Allies || !IsChosen(cfg, group, Group_Enemies))
+		if(!IsChosen(cfg, group, Group_Enemies))
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
@@ -993,7 +1001,7 @@ void Rage_Disarm(int client, ConfigData cfg)
 			
 			SwitchToFirstWeapon(target);
 			
-			if(duration > 0.0 && !FF2R_GetBossData(target))
+			if(duration > 0.0 && (target == client || !FF2R_GetBossData(target)))
 			{
 				delete DisarmTimer[target];
 				DisarmTimer[target] = CreateTimer(duration, Timer_Rearm, target);
@@ -1005,7 +1013,14 @@ void Rage_Disarm(int client, ConfigData cfg)
 Action Timer_Rearm(Handle timer, int client)
 {
 	DisarmTimer[client] = null;
-	if(IsPlayerAlive(client) && !FF2R_GetBossData(client))
+	if(!IsPlayerAlive(client))
+		return Plugin_Continue;
+	
+	if(FF2R_GetBossData(client))
+	{
+		RestoreLoadout(client, false, false, true);
+	}
+	else
 	{
 		int health = GetClientHealth(client);
 		TF2_RegeneratePlayer(client);
@@ -1224,7 +1239,7 @@ void TF2_RemoveAllItems(int client)
 
 // Gives the boss the class, model and weapons it started with. Rewrite can only do that for a new boss,
 // so this reads the config the same way
-void RestoreLoadout(int client)
+void RestoreLoadout(int client, bool resetClass, bool resetModel, bool weapons)
 {
 	BossData boss = FF2R_GetBossData(client);
 	int health = GetClientHealth(client);
@@ -1233,16 +1248,17 @@ void RestoreLoadout(int client)
 	TF2Tools_RemoveCondition(client, TFCond_Zoomed);
 	TF2Tools_RemoveCondition(client, TFCond_Slowed);
 	TF2Tools_RemovePlayerDisguise(client);
-	TF2_RemoveAllItems(client);
+	if(weapons)
+		TF2_RemoveAllItems(client);
 	
 	// Rewrite replaced the name of the class by its number
 	TFClassType class = view_as<TFClassType>(boss.GetInt("class"));
-	if(class != TFClass_Unknown)
+	if(resetClass && class != TFClass_Unknown)
 		TF2_SetPlayerClass(client, class, _, !GetEntProp(client, Prop_Send, "m_iDesiredPlayerClass"));
 	
 	int i, entity;
 	bool cosmetics = boss.GetBool("cosmetics", false);
-	while(TF2U_GetWearable(client, entity, i))
+	while(weapons && TF2U_GetWearable(client, entity, i))
 	{
 		switch(GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex"))
 		{
@@ -1263,15 +1279,18 @@ void RestoreLoadout(int client)
 		}
 	}
 	
-	char model[PLATFORM_MAX_PATH];
-	boss.GetString("model", model, sizeof(model));
-	SetVariantString(model);
-	AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
+	if(resetModel)
+	{
+		char model[PLATFORM_MAX_PATH];
+		boss.GetString("model", model, sizeof(model));
+		SetVariantString(model);
+		AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
+	}
 	
 	bool equip = true;
 	StringMapSnapshot snap = boss.Snapshot();
 	int entries = snap.Length;
-	for(i = 0; i < entries; i++)
+	for(i = 0; weapons && i < entries; i++)
 	{
 		int length = snap.KeyBufferSize(i) + 1;
 		char[] name = new char[length];
@@ -1291,6 +1310,6 @@ void RestoreLoadout(int client)
 	// So abilities that change the weapons or model do that again
 	Call_StartForward(EquippedForward);
 	Call_PushCell(client);
-	Call_PushCell(true);
+	Call_PushCell(weapons);
 	Call_Finish();
 }

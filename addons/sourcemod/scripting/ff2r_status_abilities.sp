@@ -93,8 +93,12 @@
 		"layer"			"0"			// Shield layer (0 to 3). Replaces an active shield on the same layer. Lower layers block first
 		"boss"			"true"		// If the boss gets it
 		"target"		"false"		// If the target gets it
+		"enemies"		"false"		// If enemies get it
 		"allies"		"false"		// If allies get it
-		"distance"		""			// Max distance of allies
+		"aimed enemy"	"false"		// If the enemy under the crosshair gets it
+		"nearest enemy"	"false"		// If the nearest enemy gets it
+		"random enemy"	"false"		// If a random enemy gets it
+		"distance"		""			// Max distance of enemies and allies
 		"low"			""			// Lowest slot to activate when it ends. Uses "high" if left blank
 		"high"			""			// Highest slot to activate when it ends. Uses "low" if left blank
 		
