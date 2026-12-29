@@ -66,8 +66,7 @@ void FileNet_MapEnd()
 	}
 
 	delete FileList;
-
-	FileNet_PluginStart();
+	FileList = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 	#endif
 }
 
