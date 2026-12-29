@@ -2787,6 +2787,51 @@
 			]
 		},
 		{
+			"name": "special_airblast_speed",
+			"plugin": "ff2r_attack_abilities",
+			"kind": "passive",
+			"description": "Projectiles speed up each time they are airblasted",
+			"settings": [
+				{
+					"name": "multiplier",
+					"example": "1.2",
+					"description": "Speed multiplier per airblast. 1.2 is 20% faster",
+					"type": "number"
+				},
+				{
+					"name": "maximum",
+					"example": "3000.0",
+					"description": "Max speed. A normal rocket has 1100",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If it works for airblasts by the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If it works for airblasts by the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If it works for airblasts by enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If it works for airblasts by allies",
+					"type": "boolean"
+				}
+			],
+			"single": true
+		},
+		{
 			"name": "special_damage_multi",
 			"plugin": "ff2r_attack_abilities",
 			"kind": "passive",
