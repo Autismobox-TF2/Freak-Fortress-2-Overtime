@@ -1762,7 +1762,11 @@ bool Bosses_GetBossNameCfg(ConfigMap cfg, char[] buffer, int length, int lang = 
 		GetLanguageInfo(lang, buffer, length);
 		Format(buffer, length, "%s_%s", string, buffer);
 		if(!cfg.Get(buffer, buffer, length) && !cfg.Get(string, buffer, length))
-			buffer[0] = 0;
+		{
+			// A description in English is better than none
+			if(!StrEqual(string, "description") || !cfg.Get("description_en", buffer, length))
+				buffer[0] = 0;
+		}
 	}
 	else if(!cfg.Get(string, buffer, length))
 	{
