@@ -1,0 +1,32 @@
+#include <sourcemod>
+#include <sdktools>
+#include <sdkhooks>
+#include <tf2_stocks>
+#include <cfgmap>
+#include <ff2r>
+#pragma semicolon 1
+#pragma newdecls required
+int Who, At; float End;
+public void OnPluginStart() { RegServerCmd("sb_stab", C_Stab); RegServerCmd("sb_boss", C_Boss); RegServerCmd("sb_who", C_Who); HookEvent("player_hurt", OnHurt); HookEvent("player_death", OnDeath); }
+void OnHurt(Event e, const char[] n, bool d) { PrintToServer("[SB] hurt %d by %d for %d custom %d", GetClientOfUserId(e.GetInt("userid")), GetClientOfUserId(e.GetInt("attacker")), e.GetInt("damageamount"), e.GetInt("custom")); }
+void OnDeath(Event e, const char[] n, bool d) { PrintToServer("[SB] death of %d by %d custom %d", GetClientOfUserId(e.GetInt("userid")), GetClientOfUserId(e.GetInt("attacker")), e.GetInt("customkill")); }
+Action C_Who(int a) { for(int c = 1; c <= MaxClients; c++) if(IsClientInGame(c)) { char w[64]; int i = GetEntPropEnt(c, Prop_Send, "m_hActiveWeapon"); if(i != -1) GetEntityClassname(i, w, sizeof(w)); PrintToServer("[SB] %d class %d team %d alive %d hp %d boss %d %s", c, TF2_GetPlayerClass(c), GetClientTeam(c), IsPlayerAlive(c), GetClientHealth(c), FF2R_GetBossData(c) != null, w); } PrintToServer("[SB] round %d", GameRules_GetRoundState()); return Plugin_Handled; }
+Action C_Boss(int a) { char n[64], f[64]; GetCmdArg(2, n, sizeof(n)); for(int i; i < FF2R_GetSpecialCount(); i++) { ConfigData d = FF2R_GetSpecialData(i); if(d) { d.GetString("filename", f, sizeof(f)); if(StrEqual(f, n)) { FF2R_CreateBoss(GetCmdArgInt(1), view_as<BossData>(d), GetClientTeam(GetCmdArgInt(1))); PrintToServer("[SB] %d is %s", GetCmdArgInt(1), n); } } } return Plugin_Handled; }
+Action C_Stab(int a) { Who = GetCmdArgInt(1); At = GetCmdArgInt(2); int w = GetPlayerWeaponSlot(Who, 2); if(w != -1) SetEntPropEnt(Who, Prop_Send, "m_hActiveWeapon", w); End = GetGameTime() + 0.8; if(a > 2) SetEntityHealth(Who, GetCmdArgInt(3)); return Plugin_Handled; }
+public Action OnPlayerRunCmd(int c, int &b, int &imp, float v[3], float a[3])
+{
+	if(GetGameTime() >= End || !IsPlayerAlive(c)) return Plugin_Continue;
+	if(c == At) { a = view_as<float>({0.0, 180.0, 0.0}); TeleportEntity(c, _, a); return Plugin_Changed; }
+	if(c != Who) return Plugin_Continue;
+	float p[3]; GetClientAbsOrigin(At, p); p[0] += 50.0; a = view_as<float>({0.0, 180.0, 0.0}); TeleportEntity(c, p, a, {0.0, 0.0, 0.0}); if(End - GetGameTime() < 0.5) b |= IN_ATTACK; return Plugin_Changed;
+}
+public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
+{
+	PrintToServer("[SB] ability %s", ability);
+	for(int t = 1; t <= MaxClients; t++) if(IsClientInGame(t) && IsPlayerAlive(t) && GetClientTeam(t) != GetClientTeam(client))
+	{
+		if(StrEqual(ability, "rage_test_spy") && t == Who || StrEqual(ability, "rage_test_other") && t != Who || StrEqual(ability, "rage_test_hooks") && t != Who || StrEqual(ability, "rage_test_kill") && t == Who)
+			SDKHooks_TakeDamage(t, client, client, StrEqual(ability, "rage_test_kill") ? 500.0 : 12.0, 1024, _, _, _, !StrEqual(ability, "rage_test_hooks"));
+	}
+	PrintToServer("[SB] ability is done");
+}
