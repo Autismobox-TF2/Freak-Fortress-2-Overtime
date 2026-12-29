@@ -49,7 +49,8 @@ void Events_CheckAlivePlayers(int exclude = 0, bool alive = true, bool resetMax 
 		if(i != exclude && IsClientInGame(i) && Client(i).MinionType != 2)
 		{
 			int team = GetClientTeam(i);
-			if((spec || team > TFTeam_Spectator) && ((!alive && team > TFTeam_Spectator) || IsPlayerAlive(i)))
+			// A player who is dying still counts as alive for the game, but has no health left
+			if((spec || team > TFTeam_Spectator) && ((!alive && team > TFTeam_Spectator) || (IsPlayerAlive(i) && GetClientHealth(i) > 0)))
 			{
 				nonTeuton[team] = true;
 				if(Client(i).MinionType)
