@@ -2,14 +2,13 @@
 #include <sdktools>
 #include <sdkhooks>
 #include <tf2_stocks>
-#include <tf2items>
 #include <cfgmap>
 #include <ff2r>
 #pragma semicolon 1
 #pragma newdecls required
 int Who, At; float End; bool Garden;
 // A real hit with the Market Gardener in the air
-Action C_Garden(int a) { int c = GetCmdArgInt(1); TF2_RemoveWeaponSlot(c, 2); Handle h = TF2Items_CreateItem(OVERRIDE_ALL|FORCE_GENERATION); TF2Items_SetClassname(h, "tf_weapon_shovel"); TF2Items_SetItemIndex(h, 416); TF2Items_SetLevel(h, 1); TF2Items_SetQuality(h, 6); TF2Items_SetNumAttributes(h, 0); int w = TF2Items_GiveNamedItem(c, h); delete h; EquipPlayerWeapon(c, w); Garden = true; return Plugin_Handled; }
+Action C_Garden(int a) { int c = GetCmdArgInt(1); TF2_RemoveWeaponSlot(c, 2); int w = CreateEntityByName("tf_weapon_shovel"); SetEntProp(w, Prop_Send, "m_iItemDefinitionIndex", 416); SetEntProp(w, Prop_Send, "m_bInitialized", 1); SetEntProp(w, Prop_Send, "m_iEntityQuality", 6); SetEntProp(w, Prop_Send, "m_iEntityLevel", 1); DispatchSpawn(w); EquipPlayerWeapon(c, w); Garden = true; return Plugin_Handled; }
 Action C_Hit(int a) { int v = GetCmdArgInt(1); PrintToServer("[SB] hit on %d", v); SDKHooks_TakeDamage(v, GetCmdArgInt(2), GetCmdArgInt(2), 10.0, DMG_CLUB|DMG_PREVENT_PHYSICS_FORCE, _, _, _, false); return Plugin_Handled; }
 Action C_Slot(int a) { FF2R_DoBossSlot(GetCmdArgInt(1), GetCmdArgInt(2)); return Plugin_Handled; }
 public void OnPluginStart() { RegServerCmd("sb_stab", C_Stab); for(int c = 1; c <= MaxClients; c++) if(IsClientInGame(c)) OnClientPutInServer(c); RegServerCmd("sb_boss", C_Boss); RegServerCmd("sb_garden", C_Garden); RegServerCmd("sb_hit", C_Hit); RegServerCmd("sb_slot", C_Slot); RegServerCmd("sb_who", C_Who); HookEvent("player_hurt", OnHurt); HookEvent("player_death", OnDeath); }
