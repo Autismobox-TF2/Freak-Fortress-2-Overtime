@@ -129,6 +129,13 @@ static Action SDKHook_TakeDamageAlive(int victim, int &attacker, int &inflictor,
 	
 	StartHitSlots(victim);
 	
+	// An ability can kill the boss. The game would do that again after this hit, because it only looks at the health
+	if(!IsPlayerAlive(victim))
+	{
+		SetEntityHealth(victim, 1);
+		return Plugin_Handled;
+	}
+	
 	// The game looked at this before an ability made the boss invulnerable
 	if(!IsInvuln(victim))
 		return Plugin_Continue;
