@@ -155,9 +155,9 @@ static void NextRound()
 		AddStep(Step_RageCharge);
 		AddStep(Step_RageUse);
 		AddStep(Step_Slots);
+		AddStep(Step_Passive);
 		AddStep(Step_EndlessAmmo);
 		AddStep(Step_EndlessAmmoFilled);
-		AddStep(Step_Passive);
 		AddStep(Step_LoseLife);
 		AddStep(Step_LastLifeRage);
 	}
@@ -703,6 +703,11 @@ static bool Step_Slots()
 	return true;
 }
 
+static bool Step_Passive()
+{
+	return Uses("special_test_passive") > 3;
+}
+
 // For someone who used up all ammo before
 static bool Step_EndlessAmmo()
 {
@@ -716,11 +721,6 @@ static bool Step_EndlessAmmoFilled()
 {
 	Check(GetEntProp(FindEnemy(), Prop_Data, "m_iAmmo", _, 1) > 0, "a player with endless ammo has none");
 	return true;
-}
-
-static bool Step_Passive()
-{
-	return Uses("special_test_passive") > 3;
 }
 
 static bool Step_LoseLife()
