@@ -842,7 +842,7 @@ static void Bots_CheckChase(int client, int target, float distance, float time)
 }
 
 /**
- * Looks up which "special_mobility" abilities a boss can use now
+ * Looks up which "special_mobility" abilities a boss can use now, a teleport first because it always gets out of a pit
  */
 static void Bots_FindMobility(int client, float time)
 {
@@ -863,8 +863,20 @@ static void Bots_FindMobility(int client, float time)
 		
 		// The ability plugin only sets this for the ones it runs
 		ConfigMap cfg = Client(client).Cfg.GetSection(key);
-		if(cfg && cfg.GetSize("incooldown"))
-			strcopy(MobilityName[client][count++], sizeof(MobilityName[][]), key);
+		if(!cfg || !cfg.GetSize("incooldown"))
+			continue;
+		
+		int options = 1;
+		cfg.GetInt("options", options);
+		
+		int at = (options & 2) ? 0 : count;
+		for(int a = count; a > at; a--)
+		{
+			strcopy(MobilityName[client][a], sizeof(MobilityName[][]), MobilityName[client][a - 1]);
+		}
+		
+		strcopy(MobilityName[client][at], sizeof(MobilityName[][]), key);
+		count++;
 	}
 	delete snap;
 	
