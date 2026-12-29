@@ -13031,7 +13031,7 @@
 				{
 					"name": "particle",
 					"example": "",
-					"description": "Particle effect on them at that moment. {team} becomes \"red\" or \"blue\", the player's team",
+					"description": "Particle effect over their body at that moment. Only for effects that end by themselves. {team} becomes \"red\" or \"blue\", the player's team",
 					"type": "text"
 				},
 				{

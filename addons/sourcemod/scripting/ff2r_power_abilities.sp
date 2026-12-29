@@ -519,7 +519,7 @@
 		"duration"		"10.0"		// Duration. 0 lasts until the round ends
 		"blink"			"0.5"		// Time they can be seen after firing or getting hurt
 		"bump"			"false"		// If bumping into an enemy counts too
-		"particle"		""			// Particle effect on them at that moment. {team} becomes "red" or "blue", the player's team
+		"particle"		""			// Particle effect over their body at that moment. Only for effects that end by themselves. {team} becomes "red" or "blue", the player's team
 		"sound"			""			// Sound from them at that moment
 		"boss"			"false"		// If the boss gets this
 		"target"		"true"		// If the target gets this
@@ -2088,7 +2088,12 @@ void Blink(int client)
 	if(cfg.GetString("particle", buffer, sizeof(buffer)))
 	{
 		PutTeam(client, buffer, sizeof(buffer));
-		AttachParticle(client, buffer, 1.0, 26.0);
+		int index = GetEffectIndex(buffer);
+		if(index != INVALID_STRING_INDEX)
+		{
+			StartEffect(index, client, 1);	// Follows the player, and can spread over the model
+			TE_SendToAll();
+		}
 	}
 	if(cfg.GetString("sound", buffer, sizeof(buffer)))
 		PlaySound(client, buffer);
