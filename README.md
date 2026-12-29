@@ -2,6 +2,11 @@
 
 A boss fighting gamemode as a plugin for Team Fortress 2.
 
+## AI Disclaimer
+
+Humans created the art, balance, and design decisions for this project.  
+AI is used to write and review code, and for automated testing.
+
 ## Migrating
 
 Don't have Freak Fortress on your server yet? See the [installation](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime#installation) instructions.  
