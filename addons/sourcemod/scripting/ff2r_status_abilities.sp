@@ -6,6 +6,7 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
+	Most of these also have "aimed enemy", "nearest enemy" and "random enemy": groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
@@ -17,6 +18,9 @@
 		"target"		"50 ; 2.0"		// Conditions and durations for the target
 		"enemies"		"30 ; 8.0"		// Conditions and durations for enemies
 		"allies"		"16 ; 8.0"		// Conditions and durations for allies
+		"aimed enemy"	""				// Conditions and durations for the enemy under the crosshair
+		"nearest enemy"	""				// Conditions and durations for the nearest enemy
+		"random enemy"	""				// Conditions and durations for a random enemy
 		"distance"		"800.0"			// Max distance of enemies and allies
 		"chance"		"100.0"			// Chance per condition and player, in percent
 		"remove"		"false"			// If to remove the conditions instead. Ignores the durations
@@ -62,7 +66,12 @@
 		"target"		"false"		// If to heal the target
 		"enemies"		"false"		// If to heal enemies
 		"allies"		"false"		// If to heal allies
+		"aimed enemy"	"false"		// If to heal the enemy under the crosshair
+		"nearest enemy"	"false"		// If to heal the nearest enemy
+		"random enemy"	"false"		// If to heal a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		
+		// Old settings that still work. Use "rage_repeat" instead
 		"repeat"		"0"			// Extra times to repeat the heal. Heals everyone in range at that moment. -1 stops active repeats
 		"interval"		"1.0"		// Time between repeats
 		
@@ -111,6 +120,9 @@
 		"target"		"false"		// If to change the target
 		"enemies"		"false"		// If to change enemies
 		"allies"		"false"		// If to change allies
+		"aimed enemy"	"false"		// If to change the enemy under the crosshair
+		"nearest enemy"	"false"		// If to change the nearest enemy
+		"random enemy"	"false"		// If to change a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_status_abilities"
@@ -222,6 +234,9 @@
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
 		"allies"		"false"		// If to affect allies
+		"aimed enemy"	"false"		// If to affect the enemy under the crosshair
+		"nearest enemy"	"false"		// If to affect the nearest enemy
+		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_status_abilities"
@@ -233,6 +248,13 @@
 		"conditions"	"90 ; 91 ; 92 ; 93 ; 94 ; 95 ; 96 ; 97 ; 103 ; 109 ; 110 ; 111"	// Conditions to steal
 		"extra"			"65"		// Conditions to steal along with the others. Not stolen on their own
 		"duration"		"20.0"		// Duration on the boss
+		"target"		"true"		// If to steal from the target
+		"enemies"		"false"		// If to steal from a random one of the enemies in range
+		"allies"		"false"		// If to steal from a random ally in range
+		"aimed enemy"	"false"		// If to steal from the enemy under the crosshair
+		"nearest enemy"	"false"		// If to steal from the nearest enemy
+		"random enemy"	"false"		// If to steal from a random enemy
+		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
@@ -702,8 +724,8 @@ bool GetRandomAmount(ConfigData cfg, const char[] key, float &amount)
 
 void Rage_StealConditions(int client, ConfigData cfg)
 {
-	int target = GetTarget(client);
-	if(!target || !IsPlayerAlive(target))
+	int target = GetOnePlayer(client, cfg);
+	if(!target)
 		return;
 	
 	char buffer[256], parts[32][8];

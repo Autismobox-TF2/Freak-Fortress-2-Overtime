@@ -19,6 +19,16 @@ The goal is that as many servers as possible use our work. So it must be as smoo
 
 A new boss does not belong here. Neither does an ability that does several things for one boss: split it into parts first.
 
+### One ability does one thing
+
+The boss creator website shows every ability as a card, so an ability should do one thing well. A boss gets the rest by adding more abilities.
+
+- **Don't add a second effect as a setting.** Flooding the map and changing how much damage weapons do are two abilities.
+- **Use the shared target settings** in `freak_fortress_2/parts.sp` to choose who is hit. Don't make one ability for enemies and another for every player.
+- **Use the shared `"where"` setting** to choose the place, such as where the boss looks, on the target or on every enemy.
+- **Don't add settings to repeat an ability.** `rage_repeat` repeats any ability.
+- **Old settings keep working.** Move them below a line that says `// Old settings that still work` in the comment at the top of the plugin. The website then leaves them out of new cards.
+
 ## Making a change
 
 1. Look in [docs/porting-todo.md](docs/porting-todo.md) for an existing item.
@@ -171,7 +181,7 @@ When you add or change an ability:
 
 The check reads the code as text, so it can miss a setting. When it can't tell which ability a setting belongs to, it accepts the setting if the comment has it anywhere. It also can't tell if a description is right or reads well. The reviewer looks at both.
 
-A setting that works for every ability of a plugin can be explained once, above the first ability. The check then accepts that name for all abilities of that plugin, so still list it at an ability where it matters. An old name that still works gets a line of its own that starts with `//`.
+A setting that works for every ability of a plugin can be explained once, above the first ability. The check then accepts that name for all abilities of that plugin, so still list it at an ability where it matters. An old name that still works gets a line of its own that starts with `//`. A setting that still works, but that new bosses shouldn't use, goes below the line `// Old settings that still work` at the end of its ability.
 
 ### Writing a description
 

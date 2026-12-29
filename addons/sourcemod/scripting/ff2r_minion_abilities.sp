@@ -6,6 +6,7 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
+	Most of these also have "aimed enemy", "nearest enemy" and "random enemy": groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
@@ -20,6 +21,13 @@
 		{
 			// Boss Config
 		}
+		"target"		"true"	// If to change the target
+		"enemies"		"false"	// If to change a random one of the enemies in range
+		"allies"		"false"	// If to change a random ally in range
+		"aimed enemy"	"false"	// If to change the enemy under the crosshair
+		"nearest enemy"	"false"	// If to change the nearest enemy
+		"random enemy"	"false"	// If to change a random enemy
+		"distance"		""		// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_minion_abilities"
 	}
@@ -68,6 +76,9 @@
 		"uber"			"1.0"		// Invulnerability duration after switching
 		"target"		"false"		// If the target switches
 		"enemies"		"true"		// If enemies switch
+		"aimed enemy"	"false"		// If the enemy under the crosshair switches
+		"nearest enemy"	"false"		// If the nearest enemy switches
+		"random enemy"	"false"		// If a random enemy switches
 		"distance"		"800.0"		// Max distance of enemies
 		"back"			"false"		// If to return everyone who switched instead
 		
@@ -451,7 +462,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	
 	if(!StrContains(ability, "rage_target_boss", false))
 	{
-		int target = GetTarget(client);
+		int target = GetOnePlayer(client, cfg);
 		if(target)
 			Rage_TargetBoss(client, target, ability, cfg);
 	}
@@ -771,9 +782,9 @@ void Rage_SwitchTeam(int client, ConfigData cfg)
 	}
 	
 	int players[MAXTF2PLAYERS];
-	for(int group = Group_Target; group <= Group_Enemies; group++)
+	for(int group = Group_Target; group < Group_MAX; group++)
 	{
-		if(!IsChosen(cfg, group, Group_Enemies))
+		if(group == Group_Allies || !IsChosen(cfg, group, Group_Enemies))
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);

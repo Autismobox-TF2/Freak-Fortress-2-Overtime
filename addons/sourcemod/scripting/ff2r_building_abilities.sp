@@ -6,12 +6,15 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
+	Most of these also have "aimed enemy", "nearest enemy" and "random enemy": groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	
 	"rage_sentry"	// Places or throws a sentry gun
 	{
 		"slot"			"0"			// Ability slot
+		"where"			""			// Where to place it. In front of the boss if left blank. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
 		"level"			"1"			// Sentry level
 		"max"			"0"			// Max sentry guns. Moves the furthest one here when at the limit. 0 means no limit
 		"speed"			"0.0"		// Throw speed. 0 places it in front of the boss
@@ -80,6 +83,8 @@
 	"rage_totem"	// Places a Dispenser that gives conditions to nearby players until destroyed
 	{
 		"slot"			"0"			// Ability slot
+		"where"			"look"		// Where to place it. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
 		"health"		"450"		// Dispenser health
 		"duration"		"0.0"		// Lifetime (0=Unlimited)
 		"distance"		"1000.0"	// Max placement distance
@@ -347,6 +352,28 @@ int CreateSentry(int client, int level)
 
 void Rage_Sentry(int client, ConfigData cfg)
 {
+	ArrayList places;
+	if(cfg.GetFloat("speed") <= 0.0)
+		places = GetPlaces(client, cfg);
+	
+	if(!places)
+	{
+		PlaceSentry(client, cfg, NULL_VECTOR);
+		return;
+	}
+	
+	for(int i; i < places.Length; i++)
+	{
+		Spot place;
+		places.GetArray(i, place);
+		PlaceSentry(client, cfg, place.Pos);
+	}
+	delete places;
+}
+
+// In front of the boss, or at a place
+void PlaceSentry(int client, ConfigData cfg, const float at[3])
+{
 	static const float Mins[] = { -20.0, -20.0, 0.0 };
 	static const float Maxs[] = { 20.0, 20.0, 66.0 };
 	
@@ -358,13 +385,17 @@ void Rage_Sentry(int client, ConfigData cfg)
 	GetAngleVectors(ang, vel, NULL_VECTOR, NULL_VECTOR);
 	
 	float speed = cfg.GetFloat("speed");
-	float distance = cfg.GetFloat("distance", 80.0);
+	float distance = IsNullVector(at) ? cfg.GetFloat("distance", 80.0) : 0.0;
 	pos = vel;
 	ScaleVector(pos, distance);
 	
 	// Up to the first wall, from a place where the boss surely fits
 	float start[3];
-	GetClientAbsOrigin(client, start);
+	if(IsNullVector(at))
+		GetClientAbsOrigin(client, start);
+	else
+		start = at;
+	
 	start[2] += 18.0;
 	AddVectors(start, pos, pos);
 	TR_TraceHullFilter(start, pos, Mins, Maxs, MASK_PLAYERSOLID, TraceRay_World);
@@ -773,6 +804,23 @@ void RunDispensers(float time)
 
 void Rage_Totem(int client, const char[] ability, ConfigData cfg)
 {
+	ArrayList places;
+	if(GetWhere(cfg) != WHERE_LOOK)
+		places = GetPlaces(client, cfg);
+	
+	if(places)
+	{
+		for(int i; i < places.Length; i++)
+		{
+			Spot place;
+			places.GetArray(i, place);
+			place.Pos[2] += 40.0;
+			PlaceTotem(client, ability, cfg, place.Pos);
+		}
+		delete places;
+		return;
+	}
+	
 	float pos[3], ang[3], end[3];
 	GetClientEyePosition(client, pos);
 	GetClientEyeAngles(client, ang);
@@ -794,10 +842,17 @@ void Rage_Totem(int client, const char[] ability, ConfigData cfg)
 		}
 	}
 	delete trace;
-	
+	PlaceTotem(client, ability, cfg, end);
+}
+
+// Puts it on the ground below
+void PlaceTotem(int client, const char[] ability, ConfigData cfg, const float end[3])
+{
+	float pos[3], ang[3];
+	GetClientEyeAngles(client, ang);
 	pos = end;
 	pos[2] -= 4000.0;
-	trace = TR_TraceRayFilterEx(end, pos, MASK_SOLID, RayType_EndPoint, TraceRay_NoPlayers);
+	Handle trace = TR_TraceRayFilterEx(end, pos, MASK_SOLID, RayType_EndPoint, TraceRay_NoPlayers);
 	TR_GetEndPosition(pos, trace);
 	delete trace;
 	

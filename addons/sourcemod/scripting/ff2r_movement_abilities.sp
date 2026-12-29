@@ -6,6 +6,7 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
+	Most of these also have "aimed enemy", "nearest enemy" and "random enemy": groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
@@ -74,6 +75,9 @@
 		"target"		""			// Speed of the target
 		"enemies"		"150.0"		// Speed of enemies
 		"allies"		""			// Speed of allies
+		"aimed enemy"	""			// Speed of the enemy under the crosshair
+		"nearest enemy"	""			// Speed of the nearest enemy
+		"random enemy"	""			// Speed of a random enemy
 		"distance"		"500.0"		// Max distance of enemies and allies
 		"duration"		"10.0"		// Duration
 		
@@ -99,6 +103,9 @@
 		"target"		""			// Gravity of the target
 		"enemies"		""			// Gravity of enemies
 		"allies"		""			// Gravity of allies
+		"aimed enemy"	""			// Gravity of the enemy under the crosshair
+		"nearest enemy"	""			// Gravity of the nearest enemy
+		"random enemy"	""			// Gravity of a random enemy
 		"distance"		"500.0"		// Max distance of enemies and allies
 		"duration"		"10.0"		// Duration
 		
@@ -248,6 +255,13 @@
 	"rage_target_swap"	// Swaps the positions of the boss and the target
 	{
 		"slot"			"0"		// Ability slot
+		"target"		"true"	// If to swap with the target
+		"enemies"		"false"	// If to swap with a random one of the enemies in range
+		"allies"		"false"	// If to swap with a random ally in range
+		"aimed enemy"	"false"	// If to swap with the enemy under the crosshair
+		"nearest enemy"	"false"	// If to swap with the nearest enemy
+		"random enemy"	"false"	// If to swap with a random enemy
+		"distance"		""		// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -260,6 +274,9 @@
 		"boss"			"false"		// If to shuffle the boss
 		"enemies"		"true"		// If to shuffle enemies
 		"allies"		"false"		// If to shuffle allies
+		"aimed enemy"	"false"		// If to shuffle the enemy under the crosshair
+		"nearest enemy"	"false"		// If to shuffle the nearest enemy
+		"random enemy"	"false"		// If to shuffle a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_movement_abilities"
@@ -268,6 +285,8 @@
 	"rage_teleport_aim"	// Teleports the boss to where it looks
 	{
 		"slot"			"0"			// Ability slot
+		"where"			"look"		// Where to teleport. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
 		"distance"		"9999.9"	// Max distance
 		"preserve"		"false"		// If the boss keeps its speed
 		"oldparticle"	""			// Particle effect at the old position
@@ -417,6 +436,9 @@ bool HasSteady[MAXTF2PLAYERS];
 
 Handle SyncText;
 
+#define COLLISION_PLAYER	5	// COLLISION_GROUP_PLAYER
+#define COLLISION_GHOST		17	// COLLISION_GROUP_PUSHAWAY
+
 #define ROPE_INTERVAL	0.05	// Time between changes of the speed on a rope
 #define ROPE_SLACK		100.0	// How much closer than its length the boss has to be for the rope to hang loose
 
@@ -444,6 +466,7 @@ Handle SyncFlight;
 float Places[MAXTF2PLAYERS][MAXPLACES][3];
 int Place[MAXTF2PLAYERS];
 bool HasPlaces[MAXTF2PLAYERS];
+Handle GhostTimer[MAXTF2PLAYERS];	// While a player doesn't touch other players after a teleport
 
 public Plugin myinfo =
 {
@@ -505,6 +528,8 @@ public void OnPluginEnd()
 			UndoChanges(client);
 			EndClimb(client);
 			EndNoclip(client);
+			if(GhostTimer[client])
+				EndGhost(client);
 			
 			if(GetSpecialGravity(client) != 1.0)
 				SetEntityGravity(client, 1.0);
@@ -539,6 +564,7 @@ public void OnClientDisconnect(int client)
 {
 	WallJump_Disconnect(client);
 	ForgetChanges(client);
+	delete GhostTimer[client];
 	MoveState[client] = Move_None;
 	NoclipUntil[client] = 0.0;
 }
@@ -612,6 +638,8 @@ public void FF2R_OnBossRemoved(int client)
 	DanmakuTeleport_BossRemoved(client);
 	WallJump_BossRemoved(client);
 	EndMove(client);
+	if(GhostTimer[client])
+		EndGhost(client);
 	
 	EndClimb(client);
 	HasClimb[client] = false;
@@ -669,7 +697,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		Rage_Shuffle(client, cfg);
 	else if(!StrContains(ability, "rage_target_swap", false))
 	{
-		int target = GetTarget(client);
+		int target = GetOnePlayer(client, cfg);
 		if(target)
 			SwapPlaces(client, target);
 	}
@@ -771,6 +799,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 void Rage_Shuffle(int client, ConfigData cfg)
 {
 	int players[MAXTF2PLAYERS], all[MAXTF2PLAYERS], total;
+	bool chosen[MAXTF2PLAYERS];	// Two groups can have the same player
 	for(int group; group < Group_MAX; group++)
 	{
 		if(group == Group_Target || !IsChosen(cfg, group, Group_Enemies))
@@ -779,6 +808,10 @@ void Rage_Shuffle(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
+			if(chosen[players[i]])
+				continue;
+			
+			chosen[players[i]] = true;
 			all[total++] = players[i];
 		}
 	}
@@ -2248,6 +2281,17 @@ void StopFlying(int client)
 
 void Rage_TeleportAim(int client, ConfigData cfg)
 {
+	int where = GetWhere(cfg);
+	if(where != -1 && where != WHERE_LOOK)
+	{
+		int players[MAXTF2PLAYERS];
+		int count = where == Group_Boss ? 0 : GetGroupWithin(client, where, GetWhereDistance(cfg), 0.0, players);
+		if(count)
+			TeleportToPlayer(client, players[GetURandomInt() % count], cfg);
+		
+		return;
+	}
+	
 	float eyes[3], ang[3], point[3], dir[3];
 	GetClientEyePosition(client, eyes);
 	GetClientEyeAngles(client, ang);
@@ -2282,6 +2326,74 @@ void Rage_TeleportAim(int client, ConfigData cfg)
 	
 	TeleportEntity(client, spot, _, cfg.GetBool("preserve") ? NULL_VECTOR : {0.0, 0.0, 0.0});
 	AfterTeleport(client, cfg, eyes, spot);
+}
+
+// Both would be stuck in each other, so for a moment the boss doesn't touch players
+void TeleportToPlayer(int client, int target, ConfigData cfg)
+{
+	float from[3], to[3], vel[3];
+	GetClientEyePosition(client, from);
+	GetClientAbsOrigin(target, to);
+	GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+	
+	// The boss can't leave an enemy who still touches players, so that goes for both
+	StartGhost(client, 2.0);
+	StartGhost(target, 0.2);
+	
+	TF2Tools_AddCondition(target, TFCond_UberchargedHidden, 0.2, client);	// Landing on someone's head hurts them
+	MoveDucked(client, to);
+	if(cfg.GetBool("preserve"))
+		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+	
+	AfterTeleport(client, cfg, from, to);
+}
+
+void StartGhost(int client, float time)
+{
+	SetGhost(client);
+	delete GhostTimer[client];
+	GhostTimer[client] = CreateTimer(time, Timer_EndGhost, client);
+}
+
+Action Timer_EndGhost(Handle timer, int client)
+{
+	GhostTimer[client] = null;
+	
+	// Not while they are still in each other
+	if(IsClientInGame(client) && IsPlayerAlive(client) && IsInsideEnemy(client))
+	{
+		SetGhost(client);
+		GhostTimer[client] = CreateTimer(0.2, Timer_EndGhost, client);
+		return Plugin_Continue;
+	}
+	
+	EndGhost(client);
+	return Plugin_Continue;
+}
+
+// Players walk through, but shots still hit. Other abilities use other groups, so those stay as they are
+void SetGhost(int client)
+{
+	if(GetEntProp(client, Prop_Send, "m_CollisionGroup") == COLLISION_PLAYER)
+		SetEntityCollisionGroup(client, COLLISION_GHOST);
+}
+
+bool IsInsideEnemy(int client)
+{
+	float pos[3], mins[3], maxs[3];
+	GetClientAbsOrigin(client, pos);
+	GetClientMins(client, mins);
+	GetClientMaxs(client, maxs);
+	TR_TraceHullFilter(pos, pos, mins, maxs, MASK_PLAYERSOLID, TraceRay_NoAllies, client);
+	int target = TR_GetEntityIndex();
+	return TR_DidHit() && target > 0 && target <= MaxClients;
+}
+
+void EndGhost(int client)
+{
+	delete GhostTimer[client];
+	if(IsClientInGame(client) && GetEntProp(client, Prop_Send, "m_CollisionGroup") == COLLISION_GHOST)
+		SetEntityCollisionGroup(client, COLLISION_PLAYER);
 }
 
 void AfterTeleport(int client, ConfigData cfg, const float from[3], const float to[3])

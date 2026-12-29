@@ -6,6 +6,7 @@
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
 	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
+	Most of these also have "aimed enemy", "nearest enemy" and "random enemy": groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
@@ -20,6 +21,9 @@
 		"target"		"false"		// If to change the target
 		"enemies"		"false"		// If to change enemies
 		"allies"		"false"		// If to change allies
+		"aimed enemy"	"false"		// If to change the enemy under the crosshair
+		"nearest enemy"	"false"		// If to change the nearest enemy
+		"random enemy"	"false"		// If to change a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_effect_abilities"
@@ -42,6 +46,9 @@
 		"target"		""			// Size of the target
 		"enemies"		"0.5"		// Size of enemies
 		"allies"		""			// Size of allies
+		"aimed enemy"	""			// Size of the enemy under the crosshair
+		"nearest enemy"	""			// Size of the nearest enemy
+		"random enemy"	""			// Size of a random enemy
 		"distance"		"500.0"		// Max distance of enemies and allies
 		"duration"		"10.0"		// Duration
 		
@@ -63,6 +70,9 @@
 		"target"		"false"		// If to outline the target
 		"enemies"		"true"		// If to outline enemies
 		"allies"		"false"		// If to outline allies
+		"aimed enemy"	"false"		// If to outline the enemy under the crosshair
+		"nearest enemy"	"false"		// If to outline the nearest enemy
+		"random enemy"	"false"		// If to outline a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_effect_abilities"
@@ -79,6 +89,9 @@
 		"target"		"false"		// If to show it on the target
 		"enemies"		"false"		// If to show it on enemies
 		"allies"		"false"		// If to show it on allies
+		"aimed enemy"	"false"		// If to show it on the enemy under the crosshair
+		"nearest enemy"	"false"		// If to show it on the nearest enemy
+		"random enemy"	"false"		// If to show it on a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_effect_abilities"
@@ -93,6 +106,9 @@
 		"target"		"false"		// If to color the target
 		"enemies"		"false"		// If to color enemies
 		"allies"		"false"		// If to color allies
+		"aimed enemy"	"false"		// If to color the enemy under the crosshair
+		"nearest enemy"	"false"		// If to color the nearest enemy
+		"random enemy"	"false"		// If to color a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_effect_abilities"
@@ -145,6 +161,9 @@
 		"target"		"false"		// If the target sees the text
 		"enemies"		"true"		// If enemies see the text
 		"allies"		"true"		// If allies see the text
+		"aimed enemy"	"false"		// If the enemy under the crosshair sees the text
+		"nearest enemy"	"false"		// If the nearest enemy sees the text
+		"random enemy"	"false"		// If a random enemy sees the text
 		"dead"			"true"		// If dead players and spectators see the text
 		"distance"		""			// Max distance of enemies and allies
 		
@@ -226,6 +245,13 @@
 	{
 		"slot"			"0"		// Ability slot. Also the value of the sound in "sound_target"
 		"count"			"1"		// Times to play the sound at once. Raise it for quiet sounds
+		"target"		"true"	// If to play it from the target
+		"enemies"		"false"	// If to play it from a random one of the enemies in range
+		"allies"		"false"	// If to play it from a random ally in range
+		"aimed enemy"	"false"	// If to play it from the enemy under the crosshair
+		"nearest enemy"	"false"	// If to play it from the nearest enemy
+		"random enemy"	"false"	// If to play it from a random enemy
+		"distance"		""		// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -253,6 +279,9 @@
 		"target"		"false"								// If the target sees it at any distance. The target is the killed player in slot 4, also after a "rage_delay"
 		"enemies"		"true"								// If enemies see the overlay
 		"allies"		"false"								// If allies see the overlay
+		"aimed enemy"	"false"								// If the enemy under the crosshair sees the overlay
+		"nearest enemy"	"false"								// If the nearest enemy sees the overlay
+		"random enemy"	"false"								// If a random enemy sees the overlay
 		"distance"		""									// Max distance of enemies and allies
 		"blind"			"false"								// If the rest of the screen goes black. For overlays with transparent parts
 		"muffle"		"false"								// If affected players can't see other players during this
@@ -613,7 +642,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	
 	if(!StrContains(ability, "rage_target_sound", false))
 	{
-		int target = GetTarget(client);
+		int target = GetOnePlayer(client, cfg);
 		if(target)
 		{
 			char slot[12];
@@ -687,7 +716,7 @@ void Rage_Text(int client, ConfigData cfg)
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
-		if(!cfg.GetBool(GroupNames[group], group != Group_Target))
+		if(!cfg.GetBool(GroupNames[group], group == Group_Boss || group == Group_Enemies || group == Group_Allies))
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
@@ -1662,6 +1691,15 @@ void Rage_Picture(int client, ConfigData cfg)
 	}
 	int team = GetClientTeam(client);
 	float distance = cfg.GetFloat("distance");
+	
+	// The groups of one enemy
+	bool found[MAXTF2PLAYERS];
+	int one[MAXTF2PLAYERS];
+	for(int group = Group_Aimed; group <= Group_Random; group++)
+	{
+		if(chosen[group] && GetGroupWithin(client, group, distance > 0.0 ? distance : NO_LIMIT, 0.0, one))
+			found[one[0]] = true;
+	}
 	distance *= distance;
 	
 	float pos[3], other[3];
@@ -1676,7 +1714,7 @@ void Rage_Picture(int client, ConfigData cfg)
 			if(!chosen[Group_Boss])
 				continue;
 		}
-		else if(target != only)
+		else if(target != only && !found[target])
 		{
 			if(!IsPlayerAlive(target) || !chosen[GetClientTeam(target) == team ? Group_Allies : Group_Enemies])
 				continue;

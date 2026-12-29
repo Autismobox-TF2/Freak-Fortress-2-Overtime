@@ -17,6 +17,7 @@ OUTPUT = ROOT / "docs/parts.json"
 
 ENTRY = re.compile(r'^"([^"]*)"\s*(?:"([^"]*)")?\s*(?://\s*(.*))?$')
 OPTION = re.compile(r"^//\s*(-?\d+):\s*(.*)$")
+OLD = "// Old settings that still work"  # The settings below this line, up to the end of the ability
 INLINE_OPTION = re.compile(r"(-?\d+)\s*=\s*([^,)]+)")
 
 # Settings that name a slot to activate
@@ -57,7 +58,7 @@ def setting_type(name, value, options):
 
 def read_block(lines, index):
     """Reads settings until the closing brace. Returns them and the next line's index."""
-    settings, last = [], None
+    settings, last, old = [], None, False
     while index < len(lines):
         line = lines[index]
         index += 1
@@ -68,6 +69,9 @@ def read_block(lines, index):
             last["type"] = "section"
             last.pop("example", None)
             continue
+        if line.startswith(OLD):
+            old = True
+            continue
         option = OPTION.match(line)
         if option and last:
             last.setdefault("options", []).append({"value": int(option.group(1)), "text": option.group(2)})
@@ -75,6 +79,8 @@ def read_block(lines, index):
         entry = ENTRY.match(line)
         if entry:
             last = {"name": entry.group(1), "example": entry.group(2) or "", "description": entry.group(3) or ""}
+            if old and last["name"] != "plugin_name":
+                last["old"] = True  # Something else does this now, but bosses that have it keep working
             settings.append(last)
     for setting in settings:
         if setting.get("type") == "section":
