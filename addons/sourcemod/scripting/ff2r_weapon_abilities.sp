@@ -133,14 +133,14 @@
 		"clip"			"1"								// Weapon clip (Can be a formula)
 		"ammo"			"n"								// Weapon ammo (Can be a formula)
 		"max"			"5"								// Max ammo, for formulas
-		"show"			"true"							// If the weapon is visible
+		"show"			"true"							// If others can see the weapon. Always visible in first person
 		"worldmodel"	""								// Weapon model
 		"alpha"			"255"							// Weapon alpha
 		"red"			"255"							// Weapon color
 		"green"			"255"							// Weapon green
 		"blue"			"255"							// Weapon blue
 		"class"			""								// Class to give the weapon as
-		"force switch"	"false"							// If to force a weapon switch
+		"force switch"	"false"							// If to switch even when the game would refuse it. Switches normally if false
 		"lifetime"		""								// Weapon lifetime. Doesn't replace the current weapon if set
 		"boss"			"true"							// If to give it to the boss
 		"target"		"false"							// If to give it to the target

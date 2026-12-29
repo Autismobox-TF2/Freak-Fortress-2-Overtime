@@ -133,14 +133,14 @@
 		"clip"			"1"								// Weapon clip
 		"ammo"			"n"								// Weapon ammo
 		"max"			"5"								// Max weapon ammo (For forumla purposes)
-		"show"			"true"							// Weapon visibility
+		"show"			"true"							// If others can see the weapon. Always visible in first person
 		"worldmodel"	""								// Weapon worldmodel
 		"alpha"			"255"							// Weapon alpha
 		"red"			"255"							// Weapon red
 		"green"			"255"							// Weapon green
 		"blue"			"255"							// Weapon blue
 		"class"			""								// Override class setup
-		"force switch"	"false"							// Always force weapon switch
+		"force switch"	"false"							// If to switch even when the game would refuse it. Switches normally if false
 		"lifetime"		""								// Weapon lifetime (Won't replace weapon slot if used)
 		
 		"plugin_name"	"ff2r_default_abilities"
