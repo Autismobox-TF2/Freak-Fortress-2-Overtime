@@ -15,4 +15,5 @@ case) # case BOSS [extra console command]: boots when needed, one backstab
 garden) B=1; echo "=== garden $2"; con 6 "sb_boss 1 $2" "cc_class 2 3" "sb_garden 2" "sb_stab 2 1 200" | grep "^\[SB\]\|SIG\|^=>\|^#[0-6] \|rror" | cut -c1-170;;
 hits) echo "=== hits $2"; con 1 "sb_boss 1 $2" "sb_slot 1 20" "cc_hp 2 ${HP:-200}" "cc_hp 3 ${HP:-200}" "cc_hp 4 ${HP:-200}" > /dev/null; con ${3:-6} "sb_hit 2 1" > /tmp/sbh; grep "SIG\|^=>\|^#[0-6] \|rror\|andles" /tmp/sbh | cut -c1-170 | head -20; echo "damage events $(grep -c "\[SB\] hurt" /tmp/sbh), deaths $(grep -c "\[SB\] death" /tmp/sbh), uses $(grep -c "ability rage_test_count" /tmp/sbh)";;
 hop) echo "=== hop $2"; con 6 "sb_boss 1 $2" "sb_hop 1" "sb_slot 1 20" | grep "hops in";;
+rick) echo "=== $2 of Rick"; con 1 "sb_boss 1 b_rick" "cc_kill 3 1" "cc_kill 4 1" > /dev/null; bash stab.sh ${2} b_rick; con 1 sb_who | grep "SB";;
 esac
