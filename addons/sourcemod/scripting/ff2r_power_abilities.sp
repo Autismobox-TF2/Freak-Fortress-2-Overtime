@@ -3282,6 +3282,14 @@ void RunEndlessAmmo(int client, ConfigData cfg)
 		if(EntRefToEntIndex(AmmoWeapon[client][slot]) != weapon)
 		{
 			AmmoWeapon[client][slot] = EntIndexToEntRef(weapon);
+			
+			// With too little left they could never fire, or never airblast
+			if(type >= 0)
+			{
+				GivePlayerAmmo(client, 999, type, true);
+				left = GetReserve(client, weapon, type);
+			}
+			
 			AmmoClip[client][slot] = clip;
 			AmmoLeft[client][slot] = left;
 			if(clip == 0)	// Nothing loaded would stay nothing
