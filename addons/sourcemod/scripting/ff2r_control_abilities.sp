@@ -546,6 +546,7 @@ float GravityBefore[MAXTF2PLAYERS];	// Before "rage_pull" or "rage_abduct" took 
 
 int PropRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 Handle PropTimer[MAXTF2PLAYERS];
+bool PropForDeath[MAXTF2PLAYERS];	// Put there because they died, so it stays after that
 
 enum struct AbductBeam
 {
@@ -1096,7 +1097,9 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 		ReleaseHold(client);
 		UndoChanges(client);
 		NormalGravity(client);
-		RemoveProp(client);
+		if(!PropForDeath[client])
+			RemoveProp(client);
+		
 		CharmUntil[client] = 0.0;
 	}
 }
@@ -1974,6 +1977,7 @@ void Rage_Prop(int client, const char[] ability, ConfigData cfg)
 			}
 			
 			PropRef[target] = EntIndexToEntRef(prop);
+			PropForDeath[target] = GetClientHealth(target) < 1;
 			PropTimer[target] = CreateTimer(duration, Timer_RemoveProp, target);
 			FF2R_EmitBossSoundToAll("sound_prop", client, _, target, _, SNDLEVEL_TRAFFIC);
 		}
