@@ -133,10 +133,11 @@
 		"plugin_name"	"ff2r_status_abilities"
 	}
 	
-	"rage_charge"	// Adds or removes rage
+	"rage_charge"	// Adds, removes or sets rage
 	{
 		"slot"			"4"			// Ability slot
-		"amount"		"10.0"		// Rage to add. Below 0 removes rage
+		"amount"		"10.0"		// Rage to add. Below 0 removes rage. Formulas supported, "n" is the amount of living enemies
+		"set"			"false"		// If the boss's rage becomes "amount" instead of adding it
 		"block"			"0.0"		// Time the boss can't gain rage after this
 		
 		"plugin_name"	"ff2r_status_abilities"
@@ -305,6 +306,7 @@
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
+#include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
@@ -581,7 +583,11 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_charge", false))
 	{
 		BossData boss = FF2R_GetBossData(client);
-		float rage = boss.GetFloat("charge0") + cfg.GetFloat("amount", 10.0);
+		char amount[256];
+		float rage = cfg.GetString("amount", amount, sizeof(amount)) ? ParseExpr(amount, Formula_Enemies, client) : cfg.GetFloat("amount", 10.0);	// 0 when left blank
+		if(!cfg.GetBool("set", false))
+			rage += boss.GetFloat("charge0");
+		
 		float maximum = boss.RageMax;
 		rage = rage < 0.0 ? 0.0 : rage > maximum ? maximum : rage;
 		boss.SetFloat("charge0", rage);
@@ -1613,6 +1619,11 @@ AbilityData GetSettings(int client, const char[] ability)
 {
 	BossData boss = FF2R_GetBossData(client);
 	return boss ? boss.GetAbility(ability) : null;
+}
+
+void Formula_Enemies(const char[] name, int length, float &value, any client)
+{
+	value = float(CountEnemies(client));
 }
 
 int CountEnemies(int client)

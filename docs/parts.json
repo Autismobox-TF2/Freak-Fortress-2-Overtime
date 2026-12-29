@@ -15462,7 +15462,7 @@
 			"name": "rage_charge",
 			"plugin": "ff2r_status_abilities",
 			"kind": "action",
-			"description": "Adds or removes rage",
+			"description": "Adds, removes or sets rage",
 			"settings": [
 				{
 					"name": "slot",
@@ -15473,8 +15473,14 @@
 				{
 					"name": "amount",
 					"example": "10.0",
-					"description": "Rage to add. Below 0 removes rage",
+					"description": "Rage to add. Below 0 removes rage. Formulas supported, \"n\" is the amount of living enemies",
 					"type": "number"
+				},
+				{
+					"name": "set",
+					"example": "false",
+					"description": "If the boss's rage becomes \"amount\" instead of adding it",
+					"type": "boolean"
 				},
 				{
 					"name": "block",
