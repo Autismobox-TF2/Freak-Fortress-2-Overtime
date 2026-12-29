@@ -24,9 +24,10 @@
 		"plugin_name"	"ff2r_minion_abilities"
 	}
 	
-	"special_respawn"	// Enemies respawn a limited number of times. The round still ends when all enemies are dead
+	"special_respawn"	// Enemies respawn a limited number of times
 	{
 		"lives"			"2"			// Respawns per enemy
+		"needs teammate"	"false"	// If a teammate has to be alive to respawn. The round goes on without one if false. Uses "true" if left blank
 		"delay"			"10.0"		// Respawn time
 		"place"			"2"			// Respawn location (0=Where they died, 1=At a random teammate, 2=At their spawn)
 		"uber"			"5.0"		// Invulnerability duration after respawning
@@ -212,6 +213,7 @@
 #include <sdkhooks>
 #include <sdktools>
 #include <tf2_stocks>
+#include <dhooks>
 #include <morecolors>
 #include <cfgmap>
 #undef REQUIRE_EXTENSIONS
@@ -260,6 +262,9 @@ int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timer
 int MarkersLeft[MAXTF2PLAYERS];	// Revive markers this round
 bool DiedAsMinion[MAXTF2PLAYERS];	// FF2R forgets that a player is a minion before OnPlayerDeath
 int LivesUsed[MAXTF2PLAYERS];
+int RespawnBoss[MAXTF2PLAYERS];	// The boss that brings them back, while the round waits for it
+
+DynamicHook SetWinningTeam;
 
 int SwitchedBy[MAXTF2PLAYERS];
 int SwitchedFrom[MAXTF2PLAYERS];
@@ -320,6 +325,13 @@ public void OnPluginStart()
 	}
 
 	Subplugin_PluginStart();
+	
+	GameData gamedata = new GameData("ff2");
+	SetWinningTeam = DynamicHook.FromConf(gamedata, "CTeamplayRules::SetWinningTeam");
+	if(!SetWinningTeam)
+		LogError("[Gamedata] Could not find CTeamplayRules::SetWinningTeam");
+	
+	delete gamedata;
 }
 
 void FF2R_PluginLoaded()
@@ -347,6 +359,9 @@ public void OnPluginEnd()
 public void OnMapStart()
 {
 	Robots_MapStart();
+	
+	if(SetWinningTeam)
+		SetWinningTeam.HookGamerules(Hook_Pre, SetWinningTeamPre);
 }
 
 public void OnMapEnd()
@@ -370,6 +385,7 @@ public void OnClientDisconnect(int client)
 	DanmakuWaves_Disconnect(client);
 	ForgetClone(client);
 	LivesUsed[client] = 0;
+	RespawnBoss[client] = 0;
 	MarkersLeft[client] = 0;
 	SwitchedBy[client] = 0;
 	delete SwitchTimer[client];
@@ -380,6 +396,7 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		LivesUsed[client] = 0;
+		RespawnBoss[client] = 0;
 		MarkersLeft[client] = 0;
 	}
 }
@@ -409,6 +426,9 @@ public void FF2R_OnBossRemoved(int client)
 
 	for(int target = 1; target <= MaxClients; target++)
 	{
+		if(RespawnBoss[target] == client)
+			RespawnBoss[target] = 0;
+		
 		if(!IsClientInGame(target))
 			continue;
 
@@ -536,6 +556,7 @@ void StartRespawn(int client)
 		return;
 	
 	LivesUsed[client]++;
+	RespawnBoss[client] = cfg.GetBool("needs teammate", true) ? 0 : by;
 	float delay = cfg.GetFloat("delay", 10.0);
 	
 	char buffer[PLATFORM_MAX_PATH];
@@ -586,6 +607,9 @@ Action Timer_Respawn(Handle timer, DataPack pack)
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
 	int by = GetClientOfUserId(pack.ReadCell());
+	if(client)
+		RespawnBoss[client] = 0;
+	
 	RoundState state = GameRules_GetRoundState();
 	if(!client || !by || pack.ReadCell() != BossLife[by] || !IsPlayerAlive(by) || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
 		return Plugin_Continue;
@@ -642,6 +666,23 @@ Action Timer_Respawn(Handle timer, DataPack pack)
 	
 	FF2R_EmitBossSoundToAll("sound_respawn", by, _, client, _, SNDLEVEL_TRAFFIC);
 	return Plugin_Continue;
+}
+
+// Keeps the round going while a dead player still comes back
+MRESReturn SetWinningTeamPre(DHookParam param)
+{
+	if(param.Get(2) != WINREASON_OPPONENTS_DEAD)
+		return MRES_Ignored;
+	
+	int winner = param.Get(1);
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		int boss = RespawnBoss[client];
+		if(boss && IsClientInGame(client) && GetClientTeam(client) != winner && IsClientInGame(boss) && IsPlayerAlive(boss) && GetClientTeam(boss) == winner)
+			return MRES_Supercede;
+	}
+	
+	return MRES_Ignored;
 }
 
 void DropReviveMarker(int client)

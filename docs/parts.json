@@ -7276,13 +7276,20 @@
 			"name": "special_respawn",
 			"plugin": "ff2r_minion_abilities",
 			"kind": "passive",
-			"description": "Enemies respawn a limited number of times. The round still ends when all enemies are dead",
+			"description": "Enemies respawn a limited number of times",
 			"settings": [
 				{
 					"name": "lives",
 					"example": "2",
 					"description": "Respawns per enemy",
 					"type": "number"
+				},
+				{
+					"name": "needs teammate",
+					"example": "false",
+					"description": "If a teammate has to be alive to respawn. The round goes on without one if false. Uses \"true\" if left blank",
+					"default": "\"true\"",
+					"type": "boolean"
 				},
 				{
 					"name": "delay",
