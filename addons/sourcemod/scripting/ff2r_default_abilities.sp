@@ -1129,7 +1129,7 @@ void RunMobility(int client, AbilityData ability, int index, int buttons, const 
 		if(jump || tele)
 		{
 			SetGlobalTransTarget(client);
-			float y = index ? 0.74 : 0.88;	// The second one goes above the rage text and TF2's item meters, which are at 0.78
+			float y = index ? 0.67 : 0.88;	// The second one goes above the rage text and TF2's item meters, which reach up to 0.72
 			if(!emergency && cooldown)
 			{
 				float time = timeIn - gameTime + 0.09;
