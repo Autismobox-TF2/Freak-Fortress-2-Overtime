@@ -21,7 +21,7 @@ def go(w):
     for b in B: cc.put(f'kcfg/{b}.cfg',f'configs/freak_fortress_2/{b}.cfg')
     cc.put('kcfg/list.cfg',cc.L)
     x(3,'sm plugins unload freak_fortress_2','sm plugins unload kill_test','sm plugins load kill_test','sm plugins load freak_fortress_2'); x(6,'tf_bot_quota 0','changelevel arena_lumberyard'); ready()
-    x(2,'sm plugins unload cc_test','sm plugins load cc_test'); cc.bots(20)
+    x(2,'sm plugins unload cc_test','sm plugins load cc_test'); cc.bots(int(os.environ.get('BOTS','20')))
     case('no ability that hurts','k_none',0,after=True)
     case('chain lightning, one enemy can die','k_chain',0,after=True)
     case('chain lightning, 4 can die','k_chain',3)
