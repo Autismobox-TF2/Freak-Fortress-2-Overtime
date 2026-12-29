@@ -380,6 +380,27 @@ stock void KillLater(int entity)
 	AcceptEntityInput(entity, "FireUser1");
 }
 
+// One of up to 8 sounds, such as "a.wav ; b.wav". False when there is none
+stock bool PickSound(const char[] sounds, char[] sound, int length)
+{
+	char list[8][PLATFORM_MAX_PATH];
+	int count = ExplodeString(sounds, ";", list, sizeof(list), sizeof(list[]));
+	int found;
+	for(int i; i < count; i++)
+	{
+		TrimString(list[i]);
+		if(list[i][0] && GetURandomInt() % ++found == 0)
+			strcopy(sound, length, list[i]);
+	}
+	return found > 0;
+}
+
+// For effects that can be left out. A map with too many entities crashes the server
+stock bool HasRoomForEffects()
+{
+	return GetEntityCount() < GetMaxEntities() - 300;
+}
+
 // "{team}" in the name of an effect becomes the player's team, such as "player_sparkles_{team}"
 stock void PutTeam(int client, char[] effect, int length)
 {

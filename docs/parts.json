@@ -4007,7 +4007,7 @@
 				{
 					"name": "sounds",
 					"example": "",
-					"description": "Sounds from players who start taunting, picked at random. No sound if left blank",
+					"description": "Sounds from players who start taunting, such as \"a.wav ; b.wav\". Up to 8, picked at random. No sound if left blank",
 					"type": "text"
 				},
 				{
@@ -11048,6 +11048,13 @@
 					"type": "slot to activate"
 				},
 				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. Uses \"low\" if left blank",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
 					"name": "cooldown low",
 					"example": "",
 					"description": "Lowest slot to activate for hits during the cooldown. No slot if both are left blank",
@@ -11058,13 +11065,6 @@
 					"example": "",
 					"description": "Highest slot to activate for hits during the cooldown",
 					"type": "text"
-				},
-				{
-					"name": "high",
-					"example": "10",
-					"description": "Highest slot to activate. Uses \"low\" if left blank",
-					"default": "\"low\"",
-					"type": "slot to activate"
 				},
 				{
 					"name": "boss",
@@ -11975,7 +11975,7 @@
 				{
 					"name": "sounds",
 					"example": "misc/halloween/duck_pickup_neg_01.wav",
-					"description": "Sounds of the jumps, picked at random. No sound if left blank",
+					"description": "Sounds of the jumps, such as \"a.wav ; b.wav\". Up to 8, picked at random. No sound if left blank",
 					"type": "text"
 				},
 				{

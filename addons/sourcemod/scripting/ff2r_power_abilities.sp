@@ -84,9 +84,9 @@
 		"cooldown"		"0.0"		// Cooldown per player
 		"melee"			"true"		// If melee hits count
 		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		"cooldown low"	""			// Lowest slot to activate for hits during the cooldown. No slot if both are left blank
 		"cooldown high"	""			// Highest slot to activate for hits during the cooldown
-		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		"boss"			"false"		// If the boss gets this
 		"target"		"true"		// If the target gets this
 		"enemies"		"false"		// If enemies get this
@@ -289,7 +289,7 @@
 		"up"			"300.0"									// Upward speed of the jumps
 		"forward"		"0.0"									// Speed in the direction they walk. Above 0 they can only move by jumping
 		"interval"		"0.25"									// Time on the ground before the next jump
-		"sounds"		"misc/halloween/duck_pickup_neg_01.wav"	// Sounds of the jumps, picked at random. No sound if left blank
+		"sounds"		"misc/halloween/duck_pickup_neg_01.wav"	// Sounds of the jumps, such as "a.wav ; b.wav". Up to 8, picked at random. No sound if left blank
 		"boss"			"false"									// If the boss gets this
 		"target"		"true"									// If the target gets this
 		"enemies"		"false"									// If enemies get this
@@ -965,6 +965,7 @@ float BlindClearAt[MAXTF2PLAYERS];
 char ToxicSound[MAXTF2PLAYERS][PLATFORM_MAX_PATH];	// The sound that has to stop, blank for none
 char HealSound[MAXTF2PLAYERS][PLATFORM_MAX_PATH];
 int HealedBy[MAXTF2PLAYERS];		// Who heals them right now
+int FilledBy[MAXTF2PLAYERS];		// Who healed them all the way, until they get hurt. The game drains overheal all the time
 int OrbRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 float SpearUntil[MAXTF2PLAYERS];
 float SpearFactor[MAXTF2PLAYERS];
@@ -1075,6 +1076,7 @@ public void OnClientDisconnect(int client)
 {
 	EndPowers(client);
 	HealedBy[client] = 0;
+	FilledBy[client] = 0;
 	SpeedHooked[client] = false;	// The hook goes with the player
 	OrbRef[client] = INVALID_ENT_REFERENCE;
 }
@@ -1412,6 +1414,9 @@ void EndPower(int client, int power, bool natural)
 		{
 			for(int target = 1; target <= MaxClients; target++)
 			{
+				if(FilledBy[target] == client)
+					FilledBy[target] = 0;
+				
 				if(HealedBy[target] == client)
 					EndHealing(target);
 			}
@@ -2178,7 +2183,7 @@ void RunToxic(int client, ConfigData cfg)
 		ShowEffect(particle, pos, 1.0);
 	
 	float radius = cfg.GetFloat("radius", 192.0);
-	if(cfg.GetString("edge particle", particle, sizeof(particle)))
+	if(cfg.GetString("edge particle", particle, sizeof(particle)) && HasRoomForEffects())
 	{
 		PutTeam(client, particle, sizeof(particle));
 		for(int i; i < 3; i++)
@@ -2267,11 +2272,21 @@ void RunAuraHeal(int client, ConfigData cfg)
 		near[target] = true;
 		
 		int health = GetClientHealth(target);
-		int max = RoundToFloor(float(GetMaxHealth(target)) * overheal);
+		int full = GetMaxHealth(target);
+		int max = RoundToFloor(float(full) * overheal);
 		if(health < max)
 		{
 			SetEntityHealth(target, health + amount > max ? max : health + amount);
-			if(particle[0])
+			
+			if(FilledBy[target])
+			{
+				if(health >= full)
+					continue;	// Only overheal that drained
+				
+				FilledBy[target] = 0;
+			}
+			
+			if(particle[0] && HasRoomForEffects())
 				AttachParticle(target, particle, 0.5, GetRandomFloat(10.0, 70.0));
 			
 			if(!HealedBy[target])
@@ -2281,9 +2296,11 @@ void RunAuraHeal(int client, ConfigData cfg)
 					PlayLoop(target, HealSound[target], SNDPITCH_NORMAL, 0.35);
 			}
 		}
-		else if(HealedBy[target] == client)
+		
+		if(health + amount >= max && HealedBy[target] == client)
 		{
 			EndHealing(target);
+			FilledBy[target] = client;
 			if(cfg.GetString("full sound", sound, sizeof(sound)))
 				PlaySound(target, sound);
 		}
@@ -2631,13 +2648,10 @@ void RunHop(int client, int at, ConfigData cfg, float now)
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	Powers[at].Next = 0.0;
 	
-	char buffer[512], list[8][PLATFORM_MAX_PATH];
-	if(GetStringOrBlank(cfg, "sounds", buffer, sizeof(buffer), "misc/halloween/duck_pickup_neg_01.wav"))
-	{
-		int kind = GetURandomInt() % ExplodeString(buffer, ";", list, sizeof(list), sizeof(list[]));
-		TrimString(list[kind]);
-		PlaySound(client, list[kind], _, GetRandomInt(80, 120));
-	}
+	char buffer[512], sound[PLATFORM_MAX_PATH];
+	GetStringOrBlank(cfg, "sounds", buffer, sizeof(buffer), "misc/halloween/duck_pickup_neg_01.wav");
+	if(PickSound(buffer, sound, sizeof(sound)))
+		PlaySound(client, sound, _, GetRandomInt(80, 120));
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
