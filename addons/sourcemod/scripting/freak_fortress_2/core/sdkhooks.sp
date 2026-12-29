@@ -18,7 +18,6 @@ static char SoundCache[PLATFORM_MAX_PATH];
 static int SoundCacheTarget;
 static bool OTDLoaded;
 static int HitSlots[MAXTF2PLAYERS];	// Bits of the slots that wait for a hit
-static int HitSlotsBy[MAXTF2PLAYERS];	// Userid of who hit
 
 void SDKHook_PluginStart()
 {
@@ -111,16 +110,15 @@ static Action SDKHook_TakeDamage(int victim, int &attacker, int &inflictor, floa
 	The server crashes when an ability hurts a player inside the forward of tf_ontakedamage,
 	so with that plugin they wait until just before this hit takes health.
 */
-void SDKHook_UseHitSlot(int client, int slot, int attacker)
+void SDKHook_UseHitSlot(int client, int slot)
 {
 	if(!OTDLoaded)
 	{
-		Bosses_UseSlotOn(client, slot, attacker);
+		Bosses_UseSlot(client, slot, slot);
 		return;
 	}
 	
 	HitSlots[client] |= 1 << slot;
-	HitSlotsBy[client] = GetClientUserId(attacker);
 	RequestFrame(Frame_HitSlots, GetClientUserId(client));	// If the game ignores the hit
 }
 
@@ -156,22 +154,12 @@ static void Frame_HitSlots(int userid)
 static void StartHitSlots(int client)
 {
 	int slots = HitSlots[client];
-	int attacker = GetClientOfUserId(HitSlotsBy[client]);
 	HitSlots[client] = 0;	// An ability can hurt this boss too
 	
 	for(int slot; slots; slot++)
 	{
 		if((slots & (1 << slot)) && Client(client).IsBoss)
-		{
-			if(attacker)
-			{
-				Bosses_UseSlotOn(client, slot, attacker);
-			}
-			else
-			{
-				Bosses_UseSlot(client, slot, slot);
-			}
-		}
+			Bosses_UseSlot(client, slot, slot);
 		
 		slots &= ~(1 << slot);
 	}
@@ -309,7 +297,7 @@ public Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float 
 					damage *= multi;
 					Client(victim).LastStabTime = gameTime;
 					
-					SDKHook_UseHitSlot(victim, 6, attacker);
+					SDKHook_UseHitSlot(victim, 6);
 					
 					if(action == Plugin_Continue)
 						action = Plugin_Changed;

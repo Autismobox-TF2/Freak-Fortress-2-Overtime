@@ -712,7 +712,7 @@ void CustomAttrib_OnHitBossPre(int attacker, int victim, float &damage, int &dam
 				
 				CustomAttrib_OnBackstabBoss(victim, damage, weapon);
 				
-				SDKHook_UseHitSlot(victim, 7, attacker);
+				SDKHook_UseHitSlot(victim, 7);
 			}
 		}
 	}

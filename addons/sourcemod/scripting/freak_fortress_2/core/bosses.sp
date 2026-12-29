@@ -2466,31 +2466,6 @@ Action Bosses_UseRage(int client)
 	return Plugin_Continue;
 }
 
-/**
- * Uses a slot that is about a player, such as who the boss killed. They are the target of the boss only while the slot runs.
- */
-void Bosses_UseSlotOn(int client, int slot, int target)
-{
-	int userid = GetClientUserId(target);
-	int targetBefore, slotBefore;
-	Client(client).Cfg.GetInt("target userid", targetBefore);
-	Client(client).Cfg.GetInt("slot userid", slotBefore);
-	Client(client).Cfg.SetInt("target userid", userid);
-	Client(client).Cfg.SetInt("slot userid", userid);	// For abilities that wait
-	
-	Bosses_UseSlot(client, slot, slot);
-	
-	// The abilities can have ended the boss, or chosen another target
-	if(!Client(client).IsBoss)
-		return;
-	
-	Client(client).Cfg.SetInt("slot userid", slotBefore);
-	
-	int now;
-	if(Client(client).Cfg.GetInt("target userid", now) && now == userid)
-		Client(client).Cfg.SetInt("target userid", targetBefore);
-}
-
 void Bosses_UseSlot(int client, int low, int high)
 {
 	char buffer[12];

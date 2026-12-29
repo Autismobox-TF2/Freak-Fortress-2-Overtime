@@ -774,7 +774,7 @@ static void Events_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 					}
 					
 					Client(attacker).LastKillTime = engineTime;
-					Bosses_UseSlotOn(attacker, 4, victim);
+					Bosses_UseSlot(attacker, 4, 4);
 				}
 				
 				FirstBlood = false;
