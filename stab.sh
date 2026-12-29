@@ -4,7 +4,12 @@ con(){ docker exec $S sh -c "wc -l < $R/out.log" > /tmp/sbn; for c in "${@:2}"; 
 case $1 in
 start) for f in bcfg/b_*.cfg; do docker exec -i $S sh -c "cat > $M/configs/freak_fortress_2/$(basename $f)" < $f; done; docker exec -i $S sh -c "cat > $M/data/freak_fortress_2/characters.cfg" < bcfg/list.cfg; docker exec -i $S sh -c "cat > $M/plugins/stab_test.smx" < smx/stab_test.smx
  for f in ${FILES}; do docker exec -i $S sh -c "cat > $M/plugins/$(echo ${f#*:}).smx" < smx/${f%%:*}.smx; done
- docker exec $S sh -c "cd $R; grep -q gdb run.sh || sed -i 's#exec ./srcds_linux#exec gdb -batch -ex \"set pagination off\" -ex \"handle SIGCHLD SIGPIPE SIGALRM nostop noprint\" -ex run -ex \"bt 45\" -ex \"info registers\" --args ./srcds_linux#' run.sh; cat run.sh";;
+ docker exec $S sh -c "cd $R; grep -q gdb run.sh || sed -i 's#exec ./srcds_linux#exec gdb -batch -ex \"set pagination off\" -ex \"handle SIGCHLD SIGPIPE SIGALRM nostop noprint\" -ex run -ex \"bt 45\" -ex \"info registers\" -ex \"x/40i \\\$eip-90\" --args ./srcds_linux#' run.sh; cat run.sh";;
 boot) docker exec $S bash -c "cd $R; [ -e out.log ] && mv out.log out.\$(date +%s).log; rm -f in; mkfifo in; export LD_LIBRARY_PATH=$R:$R/bin; (sleep infinity > in) & echo \$! > hold; nohup script -qfc 'bash run.sh' /dev/null < in > out.log 2>&1 & sleep 5; pgrep -f 'srcds_linux.*-port 27107' | tail -n1 > $R/pid; cat $R/pid";;
 con) con "${@:2}";;
+case) # case BOSS [extra console command]: boots when needed, one backstab
+ docker exec $S sh -c "pgrep -f 'srcds_linux.*-port 27107' > /dev/null" || { bash stab.sh boot > /dev/null; sleep 7; con 3 "sv_cheats 1" "tf_allow_server_hibernation 0" "tf_bot_quota 0" "mp_autoteambalance 0" "mp_teams_unbalance_limit 0" "ff2_game_raids 0" "bot -team red -class soldier" "bot -team red -class soldier" "bot -team red -class heavyweapons" "bot -team blue -class medic" "mp_waitingforplayers_cancel 1" > /dev/null; }
+ for i in $(seq 30); do O=$(con 1 sb_who); echo "$O" | grep -q "round 7" && echo "$O" | grep -q "boss 1" && break; sleep 1; done; [ -n "$SHOW" ] && echo "$O" | grep SB
+ B=$(echo "$O" | sed -n 's/^\[SB\] \([0-9]*\) .*boss 1.*/\1/p' | head -1); V=$(echo "$O" | sed -n 's/^\[SB\] \([0-9]*\) .*team 2 alive 1.*boss 0.*/\1/p' | head -1)
+ echo "=== $2 ${3} (boss $B, spy $V)"; con 6 ${3:+"$3"} "sb_boss $B $2" "cc_class $V 8" "sb_stab $V $B ${HP:-125}" | grep "^\[SB\]\|SIG\|^=>\|^#[0-6] \|rror" | cut -c1-170;;
 esac
