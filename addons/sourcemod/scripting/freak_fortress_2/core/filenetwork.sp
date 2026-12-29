@@ -192,6 +192,20 @@ static void FormatFileCheck(const char[] file, int client, char[] output, int le
 	Format(output, length, "%s_%d.txt", output, GetSteamAccountID(client, false));
 }
 
+static void CreateFolders(const char[] file)
+{
+	char folder[PLATFORM_MAX_PATH];
+	for(int i; file[i]; i++)
+	{
+		if(i && file[i] == '/')
+		{
+			strcopy(folder, i + 1, file);
+			if(!DirExists(folder))
+				CreateDirectory(folder, 0o755);
+		}
+	}
+}
+
 static void SendNextFile(int client)
 {
 	StartedQueue[client] = true;
@@ -298,14 +312,24 @@ static void FileNetwork_SendResults(int client, const char[] file, bool success)
 			char filecheck[PLATFORM_MAX_PATH];
 			FormatFileCheck(file, client, filecheck, sizeof(filecheck));
 
-			File check = OpenFile(filecheck, "wt");
-			check.WriteLine("Used for file checks for FF2");
-			check.Close();
+			// The file itself can be in "custom", so its folder may not exist here
+			CreateFolders(filecheck);
 
-			if(!FileNet_SendFile(client, filecheck, FileNetwork_SendFileCheck))
+			File check = OpenFile(filecheck, "wt");
+			if(!check)
 			{
-				LogError("Failed to queue file \"%s\" to client", filecheck);
-				DeleteFile(filecheck);
+				LogError("Failed to create file \"%s\"", filecheck);
+			}
+			else
+			{
+				check.WriteLine("Used for file checks for FF2");
+				check.Close();
+
+				if(!FileNet_SendFile(client, filecheck, FileNetwork_SendFileCheck))
+				{
+					LogError("Failed to queue file \"%s\" to client", filecheck);
+					DeleteFile(filecheck);
+				}
 			}
 
 			// Move on to the next file
