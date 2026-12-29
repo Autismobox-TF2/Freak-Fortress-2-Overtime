@@ -298,7 +298,7 @@ float SetFloatFromFormula(ConfigData cfg, const char[] key, int players, const c
 {
 	static char buffer[1024];
 	cfg.GetString(key, buffer, sizeof(buffer), defaul);
-	float value = ParseExpr(buffer, Formula_BasicValue, players);
+	float value = ParseExpr(buffer, Formula_BasicValue, float(players));
 	cfg.SetFloat(key, value);
 	return value;
 }

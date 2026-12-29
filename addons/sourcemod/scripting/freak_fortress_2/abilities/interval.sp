@@ -13,6 +13,8 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+#define INTERVAL_MAX_PLAYERS	32	// Formulas such as "40-n" would reach 0 on servers with more places
+
 static Handle IntervalTimer[MAXTF2PLAYERS];
 static int IntervalAlive[TFTeam_MAXLimit];
 
@@ -63,6 +65,9 @@ static void StartInterval(int client, AbilityData ability)
 	{
 		players += IntervalAlive[i];
 	}
+	
+	if(players > INTERVAL_MAX_PLAYERS)
+		players = INTERVAL_MAX_PLAYERS;
 	
 	float mintime, maxtime;
 	GetMinMaxFromFormula(mintime, maxtime, ability, "time", players, "0.2");
@@ -115,18 +120,18 @@ static void GetMinMaxFromFormula(float &minn, float &maxx, ConfigData cfg, const
 		if(buffer2[0] == ';')
 			strcopy(buffer2, sizeof(buffer2), defaul);
 		
-		maxx = ParseExpr(buffer2, Formula_BasicValue, players);
+		maxx = ParseExpr(buffer2, Formula_BasicValue, float(players));
 		minn = maxx;
 	}
 	else if(buffer2[0] == ';')
 	{
-		minn = ParseExpr(buffer1, Formula_BasicValue, players);
+		minn = ParseExpr(buffer1, Formula_BasicValue, float(players));
 		maxx = minn;
 	}
 	else
 	{
-		minn = ParseExpr(buffer1, Formula_BasicValue, players);
-		maxx = ParseExpr(buffer2, Formula_BasicValue, players);
+		minn = ParseExpr(buffer1, Formula_BasicValue, float(players));
+		maxx = ParseExpr(buffer2, Formula_BasicValue, float(players));
 	}
 }
 
