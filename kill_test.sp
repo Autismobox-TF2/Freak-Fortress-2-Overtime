@@ -28,12 +28,12 @@ Action C_Go(int args)
 	if(feign) SetEntProp(v, Prop_Send, "m_bFeignDeathReady", 1);
 	SDKHooks_TakeDamage(v, b, b, feign ? 40.0 : 500.0, DMG_CLUB, _, _, _, false);
 	Count_ = false; int dead, twice, sum, hurt;
-	for(int t = 1; t <= MaxClients; t++) if(IsClientInGame(t) && GetClientTeam(t) != GetClientTeam(b)) { dead += Deaths[t] > 0; if(Deaths[t] > 1) twice++; sum += Deaths[t]; if(t != v && IsPlayerAlive(t) && !hurt) hurt = 5000 - GetClientHealth(t); }
+	for(int t = 1; t <= MaxClients; t++) if(IsClientInGame(t) && GetClientTeam(t) != GetClientTeam(b)) { if(Deaths[t]) dead++; if(Deaths[t] > 1) twice++; sum += Deaths[t]; if(t != v && IsPlayerAlive(t) && !hurt) hurt = 5000 - GetClientHealth(t); }
 	PrintToServer("[TEST] killed %d (%d more than once, %d deaths, %d faked), abilities %d, most inside each other %d, a survivor lost %d, victim alive %d hp %d", dead, twice, sum, Feigns, Uses, Most, hurt, IsPlayerAlive(v), GetClientHealth(v));
 	RequestFrame(F_After, v); return Plugin_Handled;
 }
 void F_After(int v) { RequestFrame(F_After2, v); }
-void F_After2(int v) { PrintToServer("[TEST] two frames later: alive %d, god mode %d", IsPlayerAlive(v), GetEntityFlags(v) & FL_GODMODE != 0); }
+void F_After2(int v) { PrintToServer("[TEST] two frames later: alive %d, god mode %d", IsPlayerAlive(v), (GetEntityFlags(v) & FL_GODMODE) != 0); }
 // kt_after <boss> <victim>: respawn, can they be hurt again
-Action C_After(int args) { int b = GetCmdArgInt(1), v = GetCmdArgInt(2); TF2_RespawnPlayer(v); TF2_RemoveCondition(v, TFCond_Ubercharged); int h = GetClientHealth(v); SDKHooks_TakeDamage(v, b, b, 20.0, DMG_CLUB); PrintToServer("[TEST] respawned with %d, then hurt: %d, god mode %d", h, GetClientHealth(v), GetEntityFlags(v) & FL_GODMODE != 0); return Plugin_Handled; }
+Action C_After(int args) { int b = GetCmdArgInt(1), v = GetCmdArgInt(2); TF2_RespawnPlayer(v); TF2_RemoveCondition(v, TFCond_Ubercharged); int h = GetClientHealth(v); SDKHooks_TakeDamage(v, b, b, 20.0, DMG_CLUB); PrintToServer("[TEST] respawned with %d, then hurt: %d, god mode %d", h, GetClientHealth(v), (GetEntityFlags(v) & FL_GODMODE) != 0); return Plugin_Handled; }
 Action C_Who(int args) { return Plugin_Handled; }
