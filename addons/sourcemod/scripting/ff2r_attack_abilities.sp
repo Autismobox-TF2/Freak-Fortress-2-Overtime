@@ -98,7 +98,7 @@
 		"push"			"1000.0"	// Knockback away from the center. Below 0 pulls players in
 		"color"			"0 ; 255 ; 255 ; 255"	// Red, green, blue and alpha of the beams
 		"beams"			"true"		// If to show the beams and the ring
-		"particle"		"asplode_hoodoo"		// Particle effect on hit
+		"particle"		"asplode_hoodoo"		// Particle effect on hit. No effect if left blank
 		"particle2"		""			// Second particle effect on hit
 		"curve"			"1.0"		// Damage falloff curve. Above 1.0 drops faster near the center
 		"buildings"		"0.0"		// Damage multiplier against enemy buildings (0.0=None)
@@ -202,8 +202,8 @@
 		"distance"		"80.0"						// Distance from an enemy that sets it off
 		"radius"		"80.0"						// Explosion radius
 		"damage"		"40.0"						// Explosion damage
-		"particle"		"ExplosionCore_MidAir"		// Explosion particle effect
-		"sound"			"weapons/explode3.wav"		// Explosion sound
+		"particle"		"ExplosionCore_MidAir"		// Explosion particle effect. No effect if left blank
+		"sound"			"weapons/explode3.wav"		// Explosion sound. No sound if left blank
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -625,6 +625,7 @@
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
 #include "freak_fortress_2/aim.sp"
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/te_particle.sp"
@@ -1841,7 +1842,7 @@ void StrikeHit(int client, int entity, ConfigData cfg, const float pos[3], const
 		ShakeGround(pos, radius * 2.0);
 	
 	char effect[64];
-	if(cfg.GetString("particle", effect, sizeof(effect), "asplode_hoodoo"))
+	if(GetStringOrBlank(cfg, "particle", effect, sizeof(effect), "asplode_hoodoo"))
 		AttachParticle(entity, effect, 5.0, 0.0);
 	
 	if(cfg.GetString("particle2", effect, sizeof(effect)))
@@ -2269,10 +2270,10 @@ void ProjectileThink(int entity)
 		return;
 	
 	char buffer[PLATFORM_MAX_PATH];
-	if(cfg.GetString("particle", buffer, sizeof(buffer), "ExplosionCore_MidAir"))
+	if(GetStringOrBlank(cfg, "particle", buffer, sizeof(buffer), "ExplosionCore_MidAir"))
 		ShowParticle(pos1, buffer, 1.0);
 	
-	if(cfg.GetString("sound", buffer, sizeof(buffer), "weapons/explode3.wav"))
+	if(GetStringOrBlank(cfg, "sound", buffer, sizeof(buffer), "weapons/explode3.wav"))
 	{
 		PrecacheSound(buffer);
 		EmitSoundToAll(buffer, SOUND_FROM_WORLD, _, SNDLEVEL_TRAFFIC, _, _, _, _, pos1);

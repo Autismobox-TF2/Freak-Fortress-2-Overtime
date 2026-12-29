@@ -96,7 +96,7 @@
 		"speed"			"2012.0"	// Strike push force
 		"distance"		"1500.0"	// Max strike distance
 		"damage"		"850.0"		// Strike damage
-		"particle"		"scout_dodge_blue"	// Particle effect on the boss. Uses the dodge trail of the boss's team if removed
+		"particle"		"scout_dodge_blue"	// Particle effect on the boss. No effect if left blank. Uses the dodge trail of the boss's team if removed
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -170,7 +170,7 @@
 		// 256: Stun sound
 		"slowdown"		"0.34"		// Stun slowdown
 		"sound"			"false"		// Stun sound
-		"particle"		"yikes_fx"	// Stun particle effect
+		"particle"		"yikes_fx"	// Stun particle effect. No effect if left blank
 		"uber"			"0"			// Penerate Uber (1 = Uber, 2 = Quick-Fix, 3 = Both)
 		"friendly"		""			// Friendly fire (Auto detects if removed)
 		"basejumper"	"false"		// Removes base jumper effect
@@ -191,7 +191,7 @@
 		"health"		"0.6"		// Building health multiplier
 		"ammo"			"0.5"		// Building ammo/metal multiplier
 		"rocket"		"0.4"		// Sentry rocket multiplier
-		"particle"		"yikes_fx"	// Stun particle effect
+		"particle"		"yikes_fx"	// Stun particle effect. No effect if left blank
 		"building"		"1"			// Building types (1 = Sentry, 2 = Dispenser, 4 = Teleporter)
 		"friendly"		""			// Friendly fire (Auto detects if removed)
 		"add"			"1.0"		// Duration added per building hit
@@ -2059,7 +2059,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 		float soloduration = GetFormula(cfg, "solo", alive, duration);
 		
 		char particle[48];
-		cfg.GetString("particle", particle, sizeof(particle), "yikes_fx");
+		GetStringOrBlank(cfg, "particle", particle, sizeof(particle), "yikes_fx");
 		
 		TF2U_StartLagCompensation(client);
 		
@@ -2183,7 +2183,7 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 		float soloduration = GetFormula(cfg, "solo", alive, duration);
 		
 		char particle[48];
-		cfg.GetString("particle", particle, sizeof(particle), "yikes_fx");
+		GetStringOrBlank(cfg, "particle", particle, sizeof(particle), "yikes_fx");
 		
 		float pos1[3], pos2[3];
 		GetClientEyePosition(client, pos1);
@@ -2653,7 +2653,7 @@ void Rage_MatrixAttack(int client, ConfigData cfg, const char[] ability)
 	float duration = GetFormula(cfg, "duration", alive, 2.0) * timescale;
 	
 	char particle[48];
-	if(cfg.GetString("particle", particle, sizeof(particle), team % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
+	if(GetStringOrBlank(cfg, "particle", particle, sizeof(particle), team % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
 		AttachParticle(client, particle, duration);
 	
 	float gameTime = GetGameTime();

@@ -327,6 +327,7 @@
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/kill_target.sp"

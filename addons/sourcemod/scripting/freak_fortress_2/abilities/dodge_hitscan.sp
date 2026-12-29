@@ -61,7 +61,7 @@ void DodgeHitscan_Rage(int client, AbilityData cfg)
 	float duration = cfg.GetFloat("duration", 7.5) * timescale;
 	
 	char particle[48];
-	if(cfg.GetString("particle", particle, sizeof(particle), GetClientTeam(client) % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
+	if(GetStringOrBlank(cfg, "particle", particle, sizeof(particle), GetClientTeam(client) % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
 	{
 		AttachDodgeParticle(client, particle, duration);
 		TF2_AddCondition(client, TFCond_Stealthed, duration);

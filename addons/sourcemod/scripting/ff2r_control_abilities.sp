@@ -78,7 +78,7 @@
 		"stun"			"2.0"		// Stun duration, refreshed every second. 0 means no stun
 		"damage"		"12.0"		// Damage per second at the top. Lower further down
 		"kill"			"0.95"		// Height at which players die, as a fraction of the beam. 0 never kills
-		"particle"		"teleported_mvm_bot"	// Particle effect at the bottom
+		"particle"		"teleported_mvm_bot"	// Particle effect at the bottom. No effect if left blank
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -422,7 +422,7 @@
 		// 128: Ghost effect
 		// 256: Stun sound
 		"uber"			"false"		// If it works on ÜberCharged players
-		"particle"		"yikes_fx"	// Particle effect above their heads
+		"particle"		"yikes_fx"	// Particle effect above their heads. No effect if left blank
 		"target"		"true"		// If to stun the target
 		"enemies"		"false"		// If to stun enemies
 		"allies"		"false"		// If to stun allies
@@ -451,6 +451,7 @@
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
 #include "freak_fortress_2/aim.sp"
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
@@ -1546,17 +1547,23 @@ Action Timer_AbductBeam(Handle timer, DataPack pack)
 		AbductTimer = CreateTimer(0.1, Timer_Abduct, _, TIMER_REPEAT);
 	
 	char particle[64];
-	cfg.GetString("particle", particle, sizeof(particle), "teleported_mvm_bot");
-	int entity = CreateEntityByName("info_particle_system");
-	if(entity != -1)
+	if(GetStringOrBlank(cfg, "particle", particle, sizeof(particle), "teleported_mvm_bot"))
 	{
-		TeleportEntity(entity, beam.Pos);
-		DispatchKeyValue(entity, "effect_name", particle);
-		DispatchSpawn(entity);
-		ActivateEntity(entity);
-		AcceptEntityInput(entity, "Start");
-		KillAfter(entity, cfg.GetFloat("duration", 8.0));
-		FF2R_EmitBossSoundToAll("sound_abduct", client, _, entity, _, SNDLEVEL_TRAFFIC);
+		int entity = CreateEntityByName("info_particle_system");
+		if(entity != -1)
+		{
+			TeleportEntity(entity, beam.Pos);
+			DispatchKeyValue(entity, "effect_name", particle);
+			DispatchSpawn(entity);
+			ActivateEntity(entity);
+			AcceptEntityInput(entity, "Start");
+			KillAfter(entity, cfg.GetFloat("duration", 8.0));
+			FF2R_EmitBossSoundToAll("sound_abduct", client, _, entity, _, SNDLEVEL_TRAFFIC);
+		}
+	}
+	else
+	{
+		FF2R_EmitBossSoundToAll("sound_abduct", client, _, SOUND_FROM_WORLD, _, SNDLEVEL_TRAFFIC, _, _, _, _, beam.Pos);
 	}
 	
 	return left > 0 ? Plugin_Continue : Plugin_Stop;
@@ -3883,7 +3890,7 @@ void Rage_Daze(int client, ConfigData cfg)
 	bool uber = cfg.GetBool("uber", false);
 	
 	char particle[64];
-	cfg.GetString("particle", particle, sizeof(particle), "yikes_fx");
+	GetStringOrBlank(cfg, "particle", particle, sizeof(particle), "yikes_fx");
 	
 	int players[MAXTF2PLAYERS];
 	for(int group = Group_Target; group < Group_MAX; group++)
