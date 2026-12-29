@@ -2683,7 +2683,7 @@ Action Timer_RestoreTime(Handle timer, int userid)
 	TimescaleTimer = null;
 	
 	int client = GetClientOfUserId(userid);
-	if(client && !FF2R_GetBossData(client))
+	if(client && !Subplugin_GetBossData(client))
 		client = 0;
 	
 	TimescaleSound(client, CvarTimeScale.FloatValue, 1.0);

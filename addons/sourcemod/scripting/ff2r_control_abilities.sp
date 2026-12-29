@@ -713,7 +713,7 @@ public void OnPluginEnd()
 	EndFriendlyFire();
 	for(int client = 1; client <= MaxClients; client++)
 	{
-		if(IsClientInGame(client) && FF2R_GetBossData(client))
+		if(IsClientInGame(client) && Subplugin_GetBossData(client))
 			FF2R_OnBossRemoved(client);
 	}
 }
@@ -1216,7 +1216,7 @@ void FadeScreen(int client, float duration, int red, int green, int blue, int al
 // The gravity a player has when nothing is changing it
 float GetSpecialGravity(int client)
 {
-	BossData boss = FF2R_GetBossData(client);
+	BossData boss = Subplugin_GetBossData(client);
 	if(boss)
 	{
 		AbilityData cfg = boss.GetAbility("special_gravity");	// From ff2r_movement_abilities
@@ -1250,7 +1250,7 @@ void UndoColor(int client, bool removed = false)
 
 bool HasSpecialColor(int client)
 {
-	BossData boss = FF2R_GetBossData(client);
+	BossData boss = Subplugin_GetBossData(client);
 	return boss && boss.GetAbility("special_color");	// From ff2r_effect_abilities
 }
 

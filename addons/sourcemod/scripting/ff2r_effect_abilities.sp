@@ -966,7 +966,7 @@ void UndoScale(int client, bool removed = false)
 // The size a player has when nothing is changing it
 float GetSpecialScale(int client)
 {
-	BossData boss = FF2R_GetBossData(client);
+	BossData boss = Subplugin_GetBossData(client);
 	if(boss)
 	{
 		AbilityData cfg = boss.GetAbility("special_scale");
@@ -1139,7 +1139,7 @@ void UndoColor(int client, bool removed = false)
 
 bool HasSpecialColor(int client)
 {
-	BossData boss = FF2R_GetBossData(client);
+	BossData boss = Subplugin_GetBossData(client);
 	return boss && boss.GetAbility("special_color").IsMyPlugin();
 }
 
@@ -1814,7 +1814,7 @@ Action Timer_EndSlowTime(Handle timer, int userid)
 	SlowTimer = null;
 	
 	int client = GetClientOfUserId(userid);
-	if(!client || !FF2R_GetBossData(client) || !FF2R_EmitBossSoundToAll("sound_slow_time_end", client))
+	if(!client || !Subplugin_GetBossData(client) || !FF2R_EmitBossSoundToAll("sound_slow_time_end", client))
 		EmitSoundToAll("replay/exitperformancemode.wav");
 	
 	CvarTimescale.FloatValue = 1.0;
