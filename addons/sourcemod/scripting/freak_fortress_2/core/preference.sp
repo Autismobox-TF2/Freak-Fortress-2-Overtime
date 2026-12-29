@@ -14,6 +14,7 @@ static int PartyMainBoss[MAXTF2PLAYERS];
 static int PartyInvite[MAXTF2PLAYERS][MAXTF2PLAYERS];
 static bool UpdateDataBase[MAXTF2PLAYERS];
 static char DiffOverride[MAXTF2PLAYERS][64];
+static bool DiffChosen[MAXTF2PLAYERS];	// DiffOverride is set, blank for no modifier
 static ArrayList BossListing[MAXTF2PLAYERS];
 static ArrayList DiffListing[MAXTF2PLAYERS];
 
@@ -134,6 +135,7 @@ void Preference_ClearArrays(int client)
 {
 	UpdateDataBase[client] = false;
 	DiffOverride[client][0] = 0;
+	DiffChosen[client] = false;
 	
 	delete BossListing[client];
 	delete DiffListing[client];
@@ -2006,12 +2008,12 @@ void Preference_ApplyDifficulty(int client, int leader, bool delay)
 	if(Preference_HasDifficulties())
 	{
 		char choosen[64];
-		if(!delay && DiffOverride[client][0])
+		if(!delay && DiffChosen[client])
 		{
 			strcopy(choosen, sizeof(choosen), DiffOverride[client]);
-			DiffOverride[client][0] = 0;
+			DiffChosen[client] = false;
 		}
-		else if(Cvar[PrefSpecial].BoolValue && Cvar[PrefSpecial].FloatValue >= GetURandomFloat())
+		else if(Cvar[PrefSpecial].FloatValue > GetURandomFloat())
 		{
 			if(!DiffListing[leader])
 			{
@@ -2029,100 +2031,113 @@ void Preference_ApplyDifficulty(int client, int leader, bool delay)
 				DiffListing[leader].GetString((GetTime() + leader) % lengt, choosen, sizeof(choosen));
 		}
 		
-		if(choosen[0])
+		if(delay)
 		{
-			if(delay)
+			strcopy(DiffOverride[client], sizeof(DiffOverride[]), choosen);
+			DiffChosen[client] = true;
+		}
+		else if(choosen[0])
+		{
+			ConfigMap cfg = Difficulties.GetSection(choosen);
+			if(cfg)
 			{
-				strcopy(DiffOverride[client], sizeof(DiffOverride[]), choosen);
-			}
-			else
-			{
-				ConfigMap cfg = Difficulties.GetSection(choosen);
-				if(cfg)
+				char buffer1[128];
+				StringMapSnapshot snap = cfg.Snapshot();
+				
+				PackVal val;
+				int entries = snap.Length;
+				for(int i; i < entries; i++)
 				{
-					char buffer1[128];
-					StringMapSnapshot snap = cfg.Snapshot();
-					
-					PackVal val;
-					int entries = snap.Length;
-					for(int i; i < entries; i++)
+					int length = snap.KeyBufferSize(i)+1;
+					char[] section = new char[length];
+					snap.GetKey(i, section, length);
+					if(cfg.GetArray(section, val, sizeof(val)) && val.tag == KeyValType_Section && val.cfg)
 					{
-						int length = snap.KeyBufferSize(i)+1;
-						char[] section = new char[length];
-						snap.GetKey(i, section, length);
-						if(cfg.GetArray(section, val, sizeof(val)) && val.tag == KeyValType_Section && val.cfg)
+						ArrayList plugins = new ArrayList(ByteCountToCells(64));
+						Moved_GetPlugins(section, plugins);
+						
+						char plugin[64];
+						int amount = plugins.Length;
+						for(int a; a < amount; a++)
 						{
-							ArrayList plugins = new ArrayList(ByteCountToCells(64));
-							Moved_GetPlugins(section, plugins);
-							
-							char plugin[64];
-							int amount = plugins.Length;
-							for(int a; a < amount; a++)
-							{
-								plugins.GetString(a, plugin, sizeof(plugin));
-								ApplyModifier(client, plugin, val.cfg, choosen, !StrEqual(plugin, section, false));
-							}
-							
-							delete plugins;
+							plugins.GetString(a, plugin, sizeof(plugin));
+							ApplyModifier(client, plugin, val.cfg, choosen, !StrEqual(plugin, section, false));
 						}
+						
+						delete plugins;
 					}
-					
-					delete snap;
-					
-					// Set "name_X" and "group_X" for any present on the boss
-					snap = Client(client).Cfg.Snapshot();
-					
-					char buffer2[64], buffer3[64], buffer4[64];
-					entries = snap.Length;
-					for(int i; i < entries; i++)
+				}
+				
+				delete snap;
+				
+				// Set "name_X" and "group_X" for any present on the boss
+				snap = Client(client).Cfg.Snapshot();
+				
+				char buffer2[64], buffer3[64], buffer4[64];
+				entries = snap.Length;
+				for(int i; i < entries; i++)
+				{
+					snap.GetKey(i, buffer3, sizeof(buffer3));
+					if((!StrContains(buffer3, "name_") || !StrContains(buffer3, "group_")) && Client(client).Cfg.Get(buffer3, buffer2, sizeof(buffer2)))
 					{
-						snap.GetKey(i, buffer3, sizeof(buffer3));
-						if((!StrContains(buffer3, "name_") || !StrContains(buffer3, "group_")) && Client(client).Cfg.Get(buffer3, buffer2, sizeof(buffer2)))
+						strcopy(buffer4, sizeof(buffer4), buffer3);
+						ReplaceStringEx(buffer4, sizeof(buffer4), "group_", "name_");
+						if(!cfg.Get(buffer4, buffer1, sizeof(buffer1)))
 						{
-							strcopy(buffer4, sizeof(buffer4), buffer3);
-							ReplaceStringEx(buffer4, sizeof(buffer4), "group_", "name_");
-							if(!cfg.Get(buffer4, buffer1, sizeof(buffer1)))
-							{
-								if(!cfg.Get("name", buffer1, sizeof(buffer1)))
-									strcopy(buffer1, sizeof(buffer1), choosen);
-							}
-							
-							Format(buffer2, sizeof(buffer2), "%s [%s]", buffer2, buffer1);
+							if(!cfg.Get("name", buffer1, sizeof(buffer1)))
+								strcopy(buffer1, sizeof(buffer1), choosen);
+						}
+						
+						Format(buffer2, sizeof(buffer2), "%s [%s]", buffer2, buffer1);
+						Client(client).Cfg.Set(buffer3, buffer2);
+					}
+				}
+				
+				delete snap;
+				
+				snap = cfg.Snapshot();
+				
+				entries = snap.Length;
+				for(int i; i < entries; i++)
+				{
+					snap.GetKey(i, buffer3, sizeof(buffer3));
+					if(!StrContains(buffer3, "name_") && cfg.Get(buffer3, buffer2, sizeof(buffer2)))
+					{
+						// Set "name_X" for any present on the diff but not on the boss
+						if(!Client(client).Cfg.Get(buffer3, buffer1, sizeof(buffer1)))
+						{
+							Client(client).Cfg.Get("name", buffer1, sizeof(buffer1));
+							Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
+							Client(client).Cfg.Set(buffer3, buffer2);
+						}
+						
+						// Set "group_X" for any present on the diff but not on the boss but has a group
+						if(ReplaceStringEx(buffer3, sizeof(buffer3), "name_", "group_") != -1 && !Client(client).Cfg.Get(buffer3, buffer1, sizeof(buffer1)) && Client(client).Cfg.Get("group", buffer1, sizeof(buffer1)))
+						{
+							Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
 							Client(client).Cfg.Set(buffer3, buffer2);
 						}
 					}
-					
-					delete snap;
-					
-					snap = cfg.Snapshot();
-					
-					entries = snap.Length;
-					for(int i; i < entries; i++)
-					{
-						snap.GetKey(i, buffer3, sizeof(buffer3));
-						if(!StrContains(buffer3, "name_") && cfg.Get(buffer3, buffer2, sizeof(buffer2)))
-						{
-							// Set "name_X" for any present on the diff but not on the boss
-							if(!Client(client).Cfg.Get(buffer3, buffer1, sizeof(buffer1)))
-							{
-								Client(client).Cfg.Get("name", buffer1, sizeof(buffer1));
-								Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
-								Client(client).Cfg.Set(buffer3, buffer2);
-							}
-							
-							// Set "group_X" for any present on the diff but not on the boss but has a group
-							if(ReplaceStringEx(buffer3, sizeof(buffer3), "name_", "group_") != -1 && !Client(client).Cfg.Get(buffer3, buffer1, sizeof(buffer1)) && Client(client).Cfg.Get("group", buffer1, sizeof(buffer1)))
-							{
-								Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
-								Client(client).Cfg.Set(buffer3, buffer2);
-							}
-						}
-					}
-					
-					delete snap;
-					
-					// Set "name"
-					Client(client).Cfg.Get("name", buffer1, sizeof(buffer1));
+				}
+				
+				delete snap;
+				
+				// Set "name"
+				Client(client).Cfg.Get("name", buffer1, sizeof(buffer1));
+				if(cfg.Get("name", buffer2, sizeof(buffer2)))
+				{
+					Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
+				}
+				else
+				{
+					Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, choosen);
+				}
+				
+				Client(client).Cfg.Set("name", buffer2);
+				
+				// Set "group"
+				if(Client(client).Cfg.Get("group", buffer1, sizeof(buffer1)))
+				{
 					if(cfg.Get("name", buffer2, sizeof(buffer2)))
 					{
 						Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
@@ -2132,22 +2147,7 @@ void Preference_ApplyDifficulty(int client, int leader, bool delay)
 						Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, choosen);
 					}
 					
-					Client(client).Cfg.Set("name", buffer2);
-					
-					// Set "group"
-					if(Client(client).Cfg.Get("group", buffer1, sizeof(buffer1)))
-					{
-						if(cfg.Get("name", buffer2, sizeof(buffer2)))
-						{
-							Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, buffer2);
-						}
-						else
-						{
-							Format(buffer2, sizeof(buffer2), "%s [%s]", buffer1, choosen);
-						}
-						
-						Client(client).Cfg.Set("group", buffer2);
-					}
+					Client(client).Cfg.Set("group", buffer2);
 				}
 			}
 		}
@@ -2166,7 +2166,7 @@ static Action Preference_DifficultyMenuCmd(int client, int args)
 	
 	if(GetCmdReplySource() == SM_REPLY_TO_CONSOLE)
 	{
-		if(Cvar[PrefSpecial].BoolValue)
+		if(Cvar[PrefSpecial].FloatValue > 0.0)
 		{
 			if(DiffListing[client])
 			{
@@ -2306,7 +2306,7 @@ static void DifficultyMenu(int client, const char[] name = NULL_STRING)
 				menu.SetTitle("%t\n%t\n ", "Difficulty Menu", "No Description");
 			}
 			
-			if(Cvar[PrefSpecial].BoolValue)
+			if(Cvar[PrefSpecial].FloatValue > 0.0)
 			{
 				menu.AddItem(NULL_STRING, NULL_STRING, ITEMDRAW_NOTEXT);
 			}
@@ -2330,7 +2330,7 @@ static void DifficultyMenu(int client, const char[] name = NULL_STRING)
 		
 		menu.SetTitle("%t", "Difficulty Menu");
 		
-		bool random = Cvar[PrefSpecial].BoolValue;
+		bool random = Cvar[PrefSpecial].FloatValue > 0.0;
 		char buffer[64];
 		if(random)
 		{
