@@ -344,7 +344,7 @@ static void Dome_Frame_Prepare()
 	{
 		//Start the shrink
 		SetEntityRenderColor(dome, DomeColor[0], DomeColor[1], DomeColor[2], DomeColor[3]);
-		DomeTimerBleed = CreateTimer(0.5, Dome_TimerBleed, _, TIMER_REPEAT);
+		DomeTimerBleed = CreateTimer(0.5, Dome_TimerBleed, _, TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
 		
 		DomePreviousGameTime = GetGameTime();
 		RequestFrame(Dome_Frame_Shrink);

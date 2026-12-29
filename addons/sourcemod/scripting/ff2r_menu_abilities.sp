@@ -118,7 +118,7 @@ int PlayersAlive[4];
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Menu Abilities",
+	name		=	"Freak Fortress 2: Overtime - Menu Abilities",
 	author		=	"Batfoxkid",
 	description	=	"Watch what happens when I cast a spell I don't know!",
 	version		=	PLUGIN_VERSION,
@@ -298,7 +298,7 @@ float SetFloatFromFormula(ConfigData cfg, const char[] key, int players, const c
 {
 	static char buffer[1024];
 	cfg.GetString(key, buffer, sizeof(buffer), defaul);
-	float value = ParseExpr(buffer, Formula_BasicValue, players);
+	float value = ParseExpr(buffer, Formula_BasicValue, float(players));
 	cfg.SetFloat(key, value);
 	return value;
 }
@@ -933,7 +933,7 @@ public int ShowMenuH(Menu menu, MenuAction action, int client, int selection)
 										{
 											blocked = true;
 										}
-										else if((var1 & MAG_PARTNER) && allies)
+										else if((var1 & MAG_PARTNER) && !allies)
 										{
 											blocked = true;
 										}
@@ -1127,7 +1127,7 @@ public void RefreshSpells(int client, BossData boss, AbilityData ability)
 				if(spell)
 				{
 					int flags = spell.GetInt("flags");
-					if((flags & MAG_PARTNER) && allies)
+					if((flags & MAG_PARTNER) && !allies)
 						continue;
 					
 					if((flags & MAG_LASTLIFE) && boss.GetInt("livesleft", 1) != 1)
@@ -1155,7 +1155,7 @@ public void RefreshSpells(int client, BossData boss, AbilityData ability)
 				if(spell && spell.GetBool("disabled"))
 				{
 					int flags = spell.GetInt("flags");
-					if((flags & MAG_PARTNER) && allies)
+					if((flags & MAG_PARTNER) && !allies)
 						continue;
 					
 					if((flags & MAG_LASTLIFE) && boss.GetInt("livesleft", 1) != 1)

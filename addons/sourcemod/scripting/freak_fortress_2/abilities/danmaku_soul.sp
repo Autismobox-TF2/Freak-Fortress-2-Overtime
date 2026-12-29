@@ -272,7 +272,7 @@ static void OnSoulRoundEnd(Event event, const char[] namee, bool dontBroadcast)
 							}
 							else
 							{
-								change = RoundToCeil(lose - 0.01);
+								change = -RoundToCeil(lose - 0.01);
 								strcopy(message, sizeof(message), "Danmaku Rank Decreased");
 							}
 
@@ -482,7 +482,7 @@ static void ChangeDifficulty(int client, int changediff)
 									}
 									else
 									{
-										ShowGameText(client, "ico_notify_on_fire", 0, buffer);
+										ShowGameText(i, "ico_notify_on_fire", 0, buffer);
 									}
 								}
 							}

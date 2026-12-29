@@ -6,6 +6,8 @@
 static ArrayList BossList;
 static ArrayList PackList;
 static int DownloadTable;
+static float SlowAmount[MAXTF2PLAYERS];
+static float SlowUntil[MAXTF2PLAYERS];	// 0.0 when not slowed
 
 void Bosses_PluginStart()
 {
@@ -34,7 +36,7 @@ static Action Bosses_DebugCacheCmd(int args)
 			special = Bosses_GetByName(buffer, false, _, GetServerLanguage());
 		}
 		
-		if(special == -1)
+		if(!Bosses_GetConfig(special))
 		{
 			PrintToServer("[FF2] Invalid Boss Name/Index");
 		}
@@ -84,6 +86,11 @@ static Action Bosses_MakeBossCmd(int client, int args)
 			if(buffer[0] == '#')
 			{
 				special = StringToInt(buffer[1]);
+				if(!Bosses_GetConfig(special))
+				{
+					ReplyToCommand(client, "[FF2] Invalid Boss Name/Index");
+					return Plugin_Handled;
+				}
 			}
 			else
 			{
@@ -1772,12 +1779,10 @@ void Bosses_CreateFromSpecial(int client, int special, int team, int lead = 0)
 	cfg.Get("filename", buffer, sizeof(buffer));
 	Client(client).SetLastPlayed(buffer);
 	
-	Bosses_CreateFromConfig(client, cfg, team, lead);
-	
-	Client(client).Cfg.SetInt("special", special);
+	Bosses_CreateFromConfig(client, cfg, team, lead, _, special);
 }
 
-void Bosses_CreateFromConfig(int client, ConfigMap cfg, int team, int lead = 0, bool copy = true)
+void Bosses_CreateFromConfig(int client, ConfigMap cfg, int team, int lead = 0, bool copy = true, int special = -1)
 {
 	if(Client(client).Index < 0)
 	{
@@ -1805,6 +1810,8 @@ void Bosses_CreateFromConfig(int client, ConfigMap cfg, int team, int lead = 0, 
 	EnableSubplugins();
 	
 	Client(client).Cfg = cloneCfg;
+	if(special != -1)
+		cloneCfg.SetInt("special", special);
 	
 	if(GetClientTeam(client) != team)
 		SDKCall_ChangeClientTeam(client, team);
@@ -2128,8 +2135,31 @@ void Bosses_UpdateHealth(int client)
 	}
 }
 
+// Slows a boss without a stun, so that it can still use its abilities
+void Bosses_AddSlow(int client, float amount, float duration)
+{
+	float time = GetGameTime();
+	if(SlowUntil[client] < time)
+	{
+		SlowUntil[client] = time;
+		SlowAmount[client] = 0.0;
+	}
+	
+	if(amount > SlowAmount[client])
+		SlowAmount[client] = amount > 1.0 ? 1.0 : amount;
+	
+	SlowUntil[client] += duration;
+	if(SlowUntil[client] > time + 1.0)
+		SlowUntil[client] = time + 1.0;
+	
+	Bosses_SetSpeed(client);
+	SDKCall_SetSpeed(client);	// Not done above for a boss without "maxspeed"
+}
+
 void Bosses_SetSpeed(int client)
 {
+	float multi = SlowUntil[client] ? 1.0 - SlowAmount[client] : 1.0;
+	
 	float maxspeed = 340.0;
 	Client(client).Cfg.GetFloat("maxspeed", maxspeed);
 	
@@ -2165,12 +2195,12 @@ void Bosses_SetSpeed(int client)
 			}
 		}
 		
-		Attrib_Set(client, "major move speed bonus", 442, speed / defaul);
+		Attrib_Set(client, "major move speed bonus", 442, speed / defaul * multi);
 		SDKCall_SetSpeed(client);
 	}
 	else
 	{
-		Attrib_Set(client, "major move speed bonus", 442, 1.0);
+		Attrib_Set(client, "major move speed bonus", 442, multi);
 	}
 }
 
@@ -2188,6 +2218,7 @@ void Bosses_OnConditonAdded(int client, TFCond cond)
 void Bosses_ClientDisconnect(int client)
 {
 	Client(client).Index = -1;
+	SlowUntil[client] = 0.0;
 	if(Client(client).IsBoss)
 	{
 		Ranking_BossRemoved(client, true);
@@ -2217,6 +2248,7 @@ void Bosses_ClientDisconnect(int client)
 
 void Bosses_Remove(int client)
 {
+	SlowUntil[client] = 0.0;
 	Client(client).Index = -1;
 	if(Client(client).IsBoss)
 	{
@@ -2278,6 +2310,16 @@ int Bosses_GetBossTeam()
 
 void Bosses_PlayerRunCmd(int client, int buttons)
 {
+	if(SlowUntil[client] && SlowUntil[client] <= GetGameTime())
+	{
+		SlowUntil[client] = 0.0;
+		if(Client(client).IsBoss)
+		{
+			Bosses_SetSpeed(client);
+			SDKCall_SetSpeed(client);
+		}
+	}
+	
 	if((!Enabled || RoundStatus == 1) && IsPlayerAlive(client))
 	{
 		float time = GetGameTime();
@@ -2322,7 +2364,7 @@ void Bosses_PlayerRunCmd(int client, int buttons)
 				Client(client).PassiveAt = time + 0.2;
 				Bosses_UseSlot(client, 1, 3);
 
-				if(IsFakeClient(client))
+				if(IsFakeClient(client) && Bots_ShouldRage(client))
 					Bosses_UseRage(client);
 			}
 			
@@ -3134,6 +3176,7 @@ bool Bosses_PlaySound(int boss, const int[] clients, int numClients, const char[
 			if(clients[i] != boss && FileNet_HasFile(clients[i], sound.OverlayFileNet))
 			{
 				Client(clients[i]).OverlayFor = sound.Duration;
+				Client(clients[i]).SetOverlayFile(sound.Overlay);
 				SetVariantString(sound.Overlay);
 				AcceptEntityInput(clients[i], "SetScriptOverlayMaterial", clients[i], clients[i]);
 			}
@@ -3169,6 +3212,7 @@ static void EnableSubplugins()
 	{
 		char folder[128];
 		Cvar[SubpluginFolder].GetString(folder, sizeof(folder));
+		Moved_UnloadOldPlugins(folder);
 		if(folder[0])
 		{
 			PluginsEnabled = true;
@@ -3240,6 +3284,7 @@ static void EnableSubplugins()
 					}
 				}
 				
+				delete dir;
 				ServerExecute();
 			}
 		}

@@ -34,7 +34,7 @@ static Action Menu_MainMenuCmd(int client, int args)
 {
 	if(!client)
 	{
-		PrintToServer("Freak Fortress 2: Rewrite (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")");
+		PrintToServer("Freak Fortress 2: Overtime (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")");
 		
 		if(Cvar[Debugging].BoolValue)
 			PrintToServer("Debug Mode Enabled");
@@ -87,7 +87,7 @@ static Action Menu_MainMenuCmd(int client, int args)
 	}
 	else if(GetCmdReplySource() == SM_REPLY_TO_CONSOLE)
 	{
-		PrintToConsole(client, "Freak Fortress 2: Rewrite (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")");
+		PrintToConsole(client, "Freak Fortress 2: Overtime (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")");
 		PrintToConsole(client, "%T", "Available Commands", client);
 	}
 	else
@@ -104,7 +104,7 @@ void Menu_MainMenu(int client)
 		return;
 	
 	Menu menu = new Menu(Menu_MainMenuH);
-	menu.SetTitle("Freak Fortress 2: Rewrite (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")\n" ... GITHUB_URL ... "\n ");
+	menu.SetTitle("Freak Fortress 2: Overtime (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")\n" ... GITHUB_URL ... "\n ");
 	
 	char buffer[64];
 	SetGlobalTransTarget(client);
@@ -495,7 +495,7 @@ static int Menu_AddPointsActionH(Menu menu, MenuAction action, int client, int c
 						points = -50;
 					
 					case 6:
-						points = -100;
+						points = -500;
 				}
 				
 				GetClientName(target[0], buffer, sizeof(buffer));

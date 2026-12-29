@@ -461,7 +461,7 @@ ConVar CvarTimeScale;
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2: Rewrite - Default Abilities",
+	name		=	"Freak Fortress 2: Overtime - Default Abilities",
 	author		=	"Batfoxkid",
 	description	=	"Contains too much excitement!",
 	version		=	PLUGIN_VERSION,
@@ -1774,16 +1774,18 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 					int index = -1;
 					StringMapSnapshot snap = ability.Snapshot();
 					
-					int length = snap.Length - 1;
-					if(length > 0)
+					int length;
+					int found;
+					int keys = snap.Length;
+					for(int i; i < keys; i++)
 					{
-						int entry = GetURandomInt() % length;
-						
-						length = snap.KeyBufferSize(entry) + 1;
+						length = snap.KeyBufferSize(i) + 1;
 						char[] buffer = new char[length];
-						snap.GetKey(entry, buffer, length);
+						snap.GetKey(i, buffer, length);
 						
-						index = ability.GetInt(buffer, index);
+						// Skip "plugin_name" and such
+						if(IsCharNumeric(buffer[0]) && GetURandomInt() % ++found == 0)
+							index = ability.GetInt(buffer, index);
 					}
 					
 					delete snap;
@@ -2011,7 +2013,10 @@ public void Hook_ProjectileSpawned(int entity)
 					char buffer[64];
 					GetEntityClassname(entity, buffer, sizeof(buffer));
 					if(ability.GetString(buffer, buffer, sizeof(buffer)))
+					{
+						PrecacheModel(buffer);
 						SetEntityModel(entity, buffer);
+					}
 				}
 			}
 		}
@@ -2184,10 +2189,10 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 		GetClientEyePosition(client, pos1);
 		
 		int victims;
-		int[] victim = new int[MaxClients - 1];
+		int victim[256];
 		
 		int entity = MaxClients + 1;
-		while((entity = FindEntityByClassname(entity, "obj_*")) != -1)
+		while(victims < sizeof(victim) && (entity = FindEntityByClassname(entity, "obj_*")) != -1)
 		{
 			GetEntityClassname(entity, buffer, sizeof(buffer));
 			if(!StrContains(buffer, "obj_sentrygun"))
@@ -2822,6 +2827,7 @@ void SpawnManyObjects(int client, int target, ConfigData cfg)
 		int entity = CreateEntityByName("tf_ammo_pack");
 		if(entity != -1)
 		{
+			PrecacheModel(model);
 			SetEntityModel(entity, model);
 			DispatchKeyValue(entity, "OnPlayerTouch", "!self,Kill,,0,-1");
 			
