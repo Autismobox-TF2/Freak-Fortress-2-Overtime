@@ -21,6 +21,7 @@
 #define BOT_JUMP_DISTANCE	900.0	// Bots use a Super Jump or teleport from this far
 #define BOT_TURN_SPEED		600.0	// Degrees per second
 #define BOT_JUMP_ANGLE		-45.0
+#define BOT_MAX_MOBILITY	2
 
 enum
 {
@@ -55,6 +56,9 @@ static float DodgeFor[MAXTF2PLAYERS];
 static float DodgeAngle[MAXTF2PLAYERS];
 static float JumpFor[MAXTF2PLAYERS];
 static float ChargeSince[MAXTF2PLAYERS];
+static int ChargeIndex[MAXTF2PLAYERS];
+static float MobilityAt[MAXTF2PLAYERS];
+static char MobilityName[MAXTF2PLAYERS][BOT_MAX_MOBILITY][64];	// Blank when there is none
 static float AimAngles[MAXTF2PLAYERS][2];
 static float AimedAt[MAXTF2PLAYERS];
 static float ClosestDistance[MAXTF2PLAYERS];
@@ -100,6 +104,7 @@ static void Bots_Reset(int client)
 	JumpFor[client] = 0.0;
 	ClosestAt[client] = 0.0;
 	ChargeSince[client] = 0.0;
+	MobilityAt[client] = 0.0;
 	AimedAt[client] = 0.0;
 }
 
@@ -837,14 +842,63 @@ static void Bots_CheckChase(int client, int target, float distance, float time)
 }
 
 /**
+ * Looks up which "special_mobility" abilities a boss can use now, a teleport first because it always gets out of a pit
+ */
+static void Bots_FindMobility(int client, float time)
+{
+	if(!Client(client).IsBoss || ChargeSince[client] || MobilityAt[client] > time)
+		return;
+	
+	MobilityAt[client] = time + 1.0;
+	
+	int count;
+	StringMapSnapshot snap = Client(client).Cfg.Snapshot();
+	int length = snap.Length;
+	for(int i; i < length && count < BOT_MAX_MOBILITY; i++)
+	{
+		char key[64];
+		snap.GetKey(i, key, sizeof(key));
+		if(StrContains(key, "special_mobility", false))
+			continue;
+		
+		// The ability plugin only sets this for the ones it runs
+		ConfigMap cfg = Client(client).Cfg.GetSection(key);
+		if(!cfg || !cfg.GetSize("incooldown"))
+			continue;
+		
+		int options = 1;
+		cfg.GetInt("options", options);
+		
+		int at = (options & 2) ? 0 : count;
+		for(int a = count; a > at; a--)
+		{
+			strcopy(MobilityName[client][a], sizeof(MobilityName[][]), MobilityName[client][a - 1]);
+		}
+		
+		strcopy(MobilityName[client][at], sizeof(MobilityName[][]), key);
+		count++;
+	}
+	delete snap;
+	
+	for(int i = count; i < BOT_MAX_MOBILITY; i++)
+	{
+		MobilityName[client][i][0] = 0;
+	}
+}
+
+static ConfigMap Bots_GetMobility(int client, int index)
+{
+	if(!Client(client).IsBoss || !MobilityName[client][index][0])
+		return null;
+	
+	return Client(client).Cfg.GetSection(MobilityName[client][index]);
+}
+
+/**
  * If the map just hurt a boss that can jump or teleport away
  */
-static bool Bots_IsEmergency(int client, float time)
+static bool Bots_IsEmergency(ConfigMap cfg, float time)
 {
-	ConfigMap cfg;
-	if(!Client(client).IsBoss || !(cfg = Client(client).Cfg.GetSection("special_mobility")))
-		return false;
-	
 	float emergencyFor;
 	cfg.GetFloat("emergencyfor", emergencyFor);
 	return emergencyFor > time;
@@ -855,75 +909,92 @@ static bool Bots_IsEmergency(int client, float time)
  */
 static bool Bots_EscapeDanger(int client, int &buttons, float angles[3], float time)
 {
-	if(!Bots_IsEmergency(client, time))
-		return false;
+	Bots_FindMobility(client, time);
 	
-	// Attacking can stop the jump
-	buttons &= ~(IN_ATTACK|IN_ATTACK2);
-	Bots_UseMobility(client, buttons, angles, false, 0.0, 0.0, time);
-	return true;
-}
-
-/**
- * Holds and lets go of the button of the boss's Super Jump or teleport
- * 
- * @return	If the bot is charging it
- */
-static bool Bots_UseMobility(int client, int &buttons, float angles[3], bool visible, float distance, float height, float time)
-{
-	ConfigMap cfg;
-	if(!Client(client).IsBoss || !(cfg = Client(client).Cfg.GetSection("special_mobility")))
-		return false;
-	
-	// It's ready at once then, but every hit starts it over
-	bool emergency = Bots_IsEmergency(client, time);
-	
-	bool cooldown = true;
-	cfg.GetBool("incooldown", cooldown, false);
-	if(cooldown && !emergency)
+	for(int i; i < BOT_MAX_MOBILITY; i++)
 	{
-		ChargeSince[client] = 0.0;
-		return false;
-	}
-	
-	int options = 1;
-	cfg.GetInt("options", options);
-	bool jump = view_as<bool>(options & 1);
-	bool teleport = view_as<bool>(options & 2);
-	
-	if(!ChargeSince[client])
-	{
-		// A jump only goes towards where the boss is walking, so it needs a clear view
-		bool far = distance > BOT_JUMP_DISTANCE;
-		if(emergency || (teleport && far) || (jump && ((far && visible) || height > 100.0 || StuckCount[client] > 3 || InDanger[client])))
-			ChargeSince[client] = time;
-		else
-			return false;
-	}
-	
-	int button = 11;
-	cfg.GetInt("button", button);
-	
-	float charge = 1.5;
-	cfg.GetFloat("charge", charge);
-	
-	if(button < 0 || charge > 30.0)
-	{
-		ChargeSince[client] = 0.0;
-		return false;
-	}
-	
-	if((time - ChargeSince[client]) < (emergency ? 0.1 : charge + 0.2))
-	{
-		buttons |= (1 << button);
+		ConfigMap cfg = Bots_GetMobility(client, i);
+		if(!cfg || !Bots_IsEmergency(cfg, time))
+			continue;
+		
+		// Attacking can stop the jump
+		buttons &= ~(IN_ATTACK|IN_ATTACK2);
+		Bots_UseMobility(client, buttons, angles, false, 0.0, 0.0, time);
 		return true;
 	}
 	
-	buttons &= ~(1 << button);
-	if(!teleport)
-		angles[0] = BOT_JUMP_ANGLE;
+	return false;
+}
+
+/**
+ * Holds and lets go of the button of the boss's Super Jump or teleport, one at a time
+ * 
+ * @return	If the bot is charging one
+ */
+static bool Bots_UseMobility(int client, int &buttons, float angles[3], bool visible, float distance, float height, float time)
+{
+	Bots_FindMobility(client, time);
 	
-	ChargeSince[client] = 0.0;
+	for(int i; i < BOT_MAX_MOBILITY; i++)
+	{
+		if(ChargeSince[client] && ChargeIndex[client] != i)
+			continue;
+		
+		ConfigMap cfg = Bots_GetMobility(client, i);
+		if(!cfg)
+		{
+			ChargeSince[client] = 0.0;
+			continue;
+		}
+		
+		// It's ready at once then, but every hit starts it over
+		bool emergency = Bots_IsEmergency(cfg, time);
+		
+		bool cooldown = true;
+		cfg.GetBool("incooldown", cooldown, false);
+		
+		int button = 11;
+		cfg.GetInt("button", button);
+		
+		float charge = 1.5;
+		cfg.GetFloat("charge", charge);
+		
+		if((cooldown && !emergency) || button < 0 || charge > 30.0)
+		{
+			ChargeSince[client] = 0.0;
+			continue;
+		}
+		
+		int options = 1;
+		cfg.GetInt("options", options);
+		bool jump = view_as<bool>(options & 1);
+		bool teleport = view_as<bool>(options & 2);
+		
+		if(!ChargeSince[client])
+		{
+			// A jump only goes towards where the boss is walking, so it needs a clear view
+			bool far = distance > BOT_JUMP_DISTANCE;
+			if(!emergency && !(teleport && far) && !(jump && ((far && visible) || height > 100.0 || StuckCount[client] > 3 || InDanger[client])))
+				continue;
+			
+			ChargeSince[client] = time;
+			ChargeIndex[client] = i;
+		}
+		
+		if((time - ChargeSince[client]) < (emergency ? 0.1 : charge + 0.2))
+		{
+			buttons |= (1 << button);
+			return true;
+		}
+		
+		buttons &= ~(1 << button);
+		if(!teleport)
+			angles[0] = BOT_JUMP_ANGLE;
+		
+		ChargeSince[client] = 0.0;
+		return false;
+	}
+	
 	return false;
 }
 
