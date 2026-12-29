@@ -15137,6 +15137,102 @@
 			"single": true
 		},
 		{
+			"name": "rage_immune",
+			"plugin": "ff2r_status_abilities",
+			"kind": "action",
+			"description": "Makes players immune to conditions for a while. Ends on death. Use \"special_immune\" for a boss who is always immune",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "conditions",
+					"example": "22 ; 25",
+					"description": "Up to 16 conditions, 15=Stun, 22=Fire, 24=Jarate, 25=Bleeding, 27=Mad Milk",
+					"options": [
+						{
+							"value": 15,
+							"text": "Stun"
+						},
+						{
+							"value": 22,
+							"text": "Fire"
+						},
+						{
+							"value": 24,
+							"text": "Jarate"
+						},
+						{
+							"value": 25,
+							"text": "Bleeding"
+						},
+						{
+							"value": 27,
+							"text": "Mad Milk"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts the rest of the round",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If to affect the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to affect the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to affect enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to affect allies",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to affect the enemy under the crosshair",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to affect the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to affect a random enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies. No max range if left blank",
+					"type": "number"
+				}
+			]
+		},
+		{
 			"name": "rage_heal",
 			"plugin": "ff2r_status_abilities",
 			"kind": "action",
