@@ -89,7 +89,7 @@
 	"rage_particle"	// Shows a particle effect on players
 	{
 		"slot"			"0"			// Ability slot
-		"particle"		"ghost_appearation"	// Particle effect
+		"particle"		"ghost_appearation"	// Particle effect. {team} becomes "red" or "blue", the player's team
 		"duration"		"3.0"		// Duration
 		"height"		"40.0"		// Height above the feet
 		"attachment"	""			// Attachment point of the model, such as "head". Overrides "height"
@@ -1258,7 +1258,11 @@ void Rage_Particle(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			int entity = AttachParticle(players[i], effect, duration, height, attachment);
+			char name[64];
+			strcopy(name, sizeof(name), effect);
+			PutTeam(players[i], name, sizeof(name));
+			
+			int entity = AttachParticle(players[i], name, duration, height, attachment);
 			if(entity != -1)
 				AddParticle(client, players[i], entity);
 		}

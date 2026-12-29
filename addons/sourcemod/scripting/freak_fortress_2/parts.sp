@@ -380,6 +380,12 @@ stock void KillLater(int entity)
 	AcceptEntityInput(entity, "FireUser1");
 }
 
+// "{team}" in the name of an effect becomes the player's team, such as "player_sparkles_{team}"
+stock void PutTeam(int client, char[] effect, int length)
+{
+	ReplaceString(effect, length, "{team}", GetClientTeam(client) == view_as<int>(TFTeam_Red) ? "red" : "blue", false);
+}
+
 stock int AttachParticle(int client, const char[] effect, float duration, float height, const char[] attachment = "")
 {
 	int entity = CreateEntityByName("info_particle_system");
