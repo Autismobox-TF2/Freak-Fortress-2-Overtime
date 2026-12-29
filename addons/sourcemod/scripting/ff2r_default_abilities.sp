@@ -301,7 +301,7 @@
 	}
 	
 	
-	"special_mobility"	// Super Jump or teleport by holding and releasing a button
+	"special_mobility"	// Super Jump or teleport by holding and releasing a button. Use other names for up to two, such as "special_mobility_teleport"
 	{
 		"slot"				"1"						// Charge slot (Only used for sound_ability)
 		"options"			"1"						// Mobility flags (1=Super Jump, 2=Teleport)
@@ -394,12 +394,13 @@
 #define FAR_FUTURE		100000000.0
 
 #define TF_PLAYER_ENEMY_BLASTED_ME (1 << 2)
+#define MAX_MOBILITY	2
 
 #include "freak_fortress_2/tf2tools.sp"
 
 Handle SDKSetSpeed;
 Handle SDKSetBlastJumpState;
-Handle SyncHud;
+Handle SyncHud[MAX_MOBILITY];
 
 int PlayersAlive[TFTeam_MAXLimit];
 bool SpecTeam;
@@ -434,6 +435,7 @@ bool SpecialCharge[MAXTF2PLAYERS];
 int SpecialChargeButton[MAXTF2PLAYERS];
 
 bool MobilityEnabled[MAXTF2PLAYERS];
+char MobilityName[MAXTF2PLAYERS][MAX_MOBILITY][64];	// Blank when there is no second one
 
 float WeighdownAirTimeAt[MAXTF2PLAYERS];
 float WeighdownLastGravity[MAXTF2PLAYERS] = {-69.42, ...};
@@ -514,7 +516,10 @@ public void OnPluginStart()
 	TFED_PluginStart();
 	VScript_PluginStart();
 	
-	SyncHud = CreateHudSynchronizer();
+	for(int i; i < sizeof(SyncHud); i++)
+	{
+		SyncHud[i] = CreateHudSynchronizer();
+	}
 	
 	CvarCheats = FindConVar("sv_cheats");
 	CvarFriendlyFire = FindConVar("mp_friendlyfire");
@@ -838,312 +843,20 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 	if(MobilityEnabled[client])
 	{
 		BossData boss = FF2R_GetBossData(client);
-		AbilityData ability;
-		if(boss && (ability = boss.GetAbility("special_mobility")))
+		bool found;
+		for(int i; boss && i < MAX_MOBILITY; i++)
 		{
+			AbilityData ability;
+			if(!MobilityName[client][i][0] || !(ability = boss.GetAbility(MobilityName[client][i])))
+				continue;
+			
+			found = true;
 			if(IsPlayerAlive(client))
-			{
-				float gameTime = GetGameTime();
-				bool emergency = ability.GetFloat("emergencyfor") > gameTime;
-				bool cooldown = ability.GetBool("incooldown", true);
-				float timeIn = ability.GetFloat("delayfor");
-				bool hud;
-				
-				if(cooldown)
-				{
-					if(timeIn < gameTime)
-					{
-						cooldown = false;
-						timeIn = 0.0;
-						
-						ability.SetBool("incooldown", cooldown);
-						ability.SetFloat("delayfor", timeIn);
-						
-						hud = true;
-					}
-				}
-				else
-				{
-					int button = ability.GetInt("button", 11);
-					if(SpecialCharge[client])
-					{
-						if(button == 11)
-						{
-							button = SpecialChargeButton[client];
-						}
-						else if(button == SpecialChargeButton[client])
-						{
-							button = 11;
-						}
-					}
-					
-					if(((buttons & IN_ATTACK) || (button != 11 && (buttons & IN_ATTACK2))) && ability.GetBool("reset on attack", false))
-					{
-						if(timeIn)
-						{
-							timeIn = 0.0;
-							ability.SetFloat("delayfor", 0.0);
-							
-							hud = true;
-						}
-					}
-					else if(buttons & (1 << button))
-					{
-						if(!timeIn)
-						{
-							timeIn = gameTime;
-							ability.SetFloat("delayfor", timeIn);
-							
-							hud = true;
-						}
-					}
-					else if(timeIn && (emergency || !TF2_IsPlayerInCondition(client, TFCond_Dazed)) && GetEntityMoveType(client) != MOVETYPE_NONE)
-					{
-						hud = true;
-						
-						button = ability.GetInt("options", 1);
-						bool jump = view_as<bool>(button & 1);
-						bool tele = view_as<bool>(button & 2);
-						
-						float charge = ability.GetFloat("charge", 1.5);
-						if(charge < 0.001)
-							charge = 0.001;
-						
-						charge = emergency ? 100.0 : ((gameTime - timeIn) / charge * 100.0);
-						if(charge >= 100.0 && tele)
-						{
-							int target = -1;
-							
-							button = ability.GetInt("targets", 3);
-							bool friendly = view_as<bool>(button & 1);
-							bool enemies = view_as<bool>(button & 2);
-
-							float pos1[3];
-
-							if(!emergency)
-							{
-								TF2U_StartLagCompensation(client);
-								
-								GetClientEyePosition(client, pos1);
-								
-								Handle trace = TR_TraceRayFilterEx(pos1, angles, MASK_PLAYERSOLID, RayType_Infinite, TraceRay_DontHitSelf, client);
-								TR_GetEndPosition(pos1, trace);
-								delete trace;
-							}
-							
-							float distance;
-							float pos2[3];
-							bool arena = FF2R_GetGamemodeType() == 2;
-							int team1 = GetClientTeam(client);
-							
-							for(int i = 1; i <= MaxClients; i++)
-							{
-								if(i == client || !IsClientInGame(i) || !IsPlayerAlive(i))
-									continue;
-								
-								int team2 = GetClientTeam(i);
-								
-								if(!friendly)
-								{
-									if(team1 == team2)
-										continue;
-								}
-								
-								if(!enemies)
-								{
-									if(team1 != team2)
-										continue;
-								}
-
-								// Don't teleport into spawn rooms
-								if(team1 != team2 && !arena && TF2U_IsInRespawnRoom(i))
-									continue;
-
-								if(team1 > TFTeam_Spectator && !SpecTeam && team2 <= TFTeam_Spectator)
-									continue;
-								
-								if(emergency)
-								{
-									target = i;
-									break;
-								}
-
-								GetEntPropVector(i, Prop_Send, "m_vecOrigin", pos2);
-								float dist = GetVectorDistance(pos1, pos2, true);
-								if(target == -1 || dist < distance)
-								{
-									distance = dist;
-									target = i;
-								}
-							}
-							
-							if(!emergency)
-							{
-								TF2U_FinishLagCompensation(client);
-							}
-							
-							if(target != -1)
-							{
-								Rage_TeleportToTarget(client, target, ability);
-								
-								char buffer[8];
-								if(ability.GetString("slot", buffer, sizeof(buffer)))
-									FF2R_EmitBossSoundToAll("sound_ability", client, buffer, client, _, SNDLEVEL_TRAFFIC);
-								
-								cooldown = true;
-								ability.SetBool("incooldown", cooldown);
-								
-								timeIn = gameTime + ability.GetFloat("cooldown", 5.0);
-								ability.SetFloat("delayfor", timeIn);
-							}
-							else
-							{
-								timeIn = 0.0;
-								ability.SetFloat("delayfor", 0.0);
-							}
-						}
-						else if(jump && angles[0] < -20.0)
-						{
-							float velocity[3];
-							GetEntPropVector(client, Prop_Data, "m_vecVelocity", velocity);
-							
-							int power = RoundToFloor(charge);
-							if(power > 100)
-								power = 100;
-							
-							static char buffer[512];
-							
-							ability.GetString("forward", buffer, sizeof(buffer), "1.0 + (n * 0.00275)");
-							float velo = ParseExpr(buffer, Formula_BasicValue, float(power));
-							velocity[0] *= velo;
-							velocity[1] *= velo;
-							
-							ability.GetString("upward", buffer, sizeof(buffer), "750 + (n * 3.25)");
-							velocity[2] = ParseExpr(buffer, Formula_BasicValue, float(power));
-
-							if(emergency)
-								velocity[2] += ability.GetFloat("emergency", 2000.0);
-							
-							TeleportEntity(client, _, _, velocity);
-							
-							SetEntityFlags(client, GetEntityFlags(client) & ~FL_ONGROUND);
-							SetEntProp(client, Prop_Send, "m_bJumping", true);
-
-							SDKCall_SetJumpBlastState(client, TF_PLAYER_ENEMY_BLASTED_ME);
-							
-							if(ability.GetString("slot", buffer, sizeof(buffer)))
-								FF2R_EmitBossSoundToAll("sound_ability", client, buffer, client, _, SNDLEVEL_TRAFFIC);
-							
-							cooldown = true;
-							ability.SetBool("incooldown", cooldown);
-							
-							timeIn = gameTime + ability.GetFloat("cooldown", 5.0);
-							ability.SetFloat("delayfor", timeIn);
-						}
-						else
-						{
-							timeIn = 0.0;
-							ability.SetFloat("delayfor", 0.0);
-						}
-					}
-				}
-				
-				if(!(buttons & IN_SCORE) && (hud || ability.GetFloat("hudin") < gameTime) && GameRules_GetRoundState() != RoundState_TeamWin)
-				{
-					ability.SetFloat("hudin", gameTime + 0.09);
-					
-					int button = ability.GetInt("options", 1);
-					bool jump = view_as<bool>(button & 1);
-					bool tele = view_as<bool>(button & 2);
-					
-					if(jump || tele)
-					{
-						SetGlobalTransTarget(client);
-						if(!emergency && cooldown)
-						{
-							float time = timeIn - gameTime + 0.09;
-							if(time < 999.9)
-							{
-								SetHudTextParams(-1.0, 0.88, 0.1, 255, 64, 64, 255);
-								if(jump && tele)
-								{
-									ShowSyncHudText(client, SyncHud, "%t", "Boss Mobility Time", time);
-								}
-								else if(tele)
-								{
-									ShowSyncHudText(client, SyncHud, "%t", "Boss Tele Time", time);
-								}
-								else
-								{
-									ShowSyncHudText(client, SyncHud, "%t", "Boss Jump Time", time);
-								}
-							}
-						}
-						else
-						{
-							button = ability.GetInt("button", 11);
-							SetHudTextParams(-1.0, 0.88, 0.1, 255, 255, 255, 255);
-							
-							float charge = ability.GetFloat("charge", 1.5);
-
-							if(timeIn)
-							{
-								if(emergency || jump || charge < 999.9)
-								{
-									if(charge < 0.001)
-										charge = 0.001;
-									
-									charge = emergency ? 100.0 : ((gameTime - timeIn) / charge * 100.0);
-									if(charge >= 100.0)
-									{
-										if(tele)
-										{
-											ShowSyncHudText(client, SyncHud, "%t%t", "Boss Tele Ready", 100, "Boss Tele Look");
-										}
-										else
-										{
-											ShowSyncHudText(client, SyncHud, "%t%t", "Boss Jump Ready", 100, "Boss Jump Look");
-										}
-									}
-									else if(jump)
-									{
-										ShowSyncHudText(client, SyncHud, "%t%t", "Boss Jump Ready", RoundToCeil(charge), "Boss Jump Look");
-									}
-									else if(button >= 0)
-									{
-										char help[32];
-										FormatEx(help, sizeof(help), "Boss Mobility %d", button);
-										ShowSyncHudText(client, SyncHud, "%t%t", "Boss Tele Charge", RoundToCeil(charge), help);
-									}
-								}
-							}
-							else if(button >= 0 && (jump || charge < 999.9))
-							{
-								char help[32];
-								FormatEx(help, sizeof(help), "Boss Mobility %d", button);
-								
-								if(jump && tele)
-								{
-									ShowSyncHudText(client, SyncHud, "%t%t", "Boss Mobility Charge", 0, help);
-								}
-								else if(tele)
-								{
-									ShowSyncHudText(client, SyncHud, "%t%t", "Boss Tele Charge", 0, help);
-								}
-								else
-								{
-									ShowSyncHudText(client, SyncHud, "%t%t", "Boss Jump Charge", 0, help);
-								}
-							}
-						}
-					}
-				}
-			}
+				RunMobility(client, ability, i, buttons, angles);
 		}
-		else
-		{
+		
+		if(!found)
 			MobilityEnabled[client] = false;
-		}
 	}
 	
 	if(WeighdownLastGravity[client] != -69.42)
@@ -1196,6 +909,342 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 			}
 		}
 	}
+}
+
+void RunMobility(int client, AbilityData ability, int index, int buttons, const float angles[3])
+{
+	float gameTime = GetGameTime();
+	bool emergency = ability.GetFloat("emergencyfor") > gameTime;
+	bool cooldown = ability.GetBool("incooldown", true);
+	float timeIn = ability.GetFloat("delayfor");
+	bool hud;
+	
+	if(cooldown)
+	{
+		if(timeIn < gameTime)
+		{
+			cooldown = false;
+			timeIn = 0.0;
+			
+			ability.SetBool("incooldown", cooldown);
+			ability.SetFloat("delayfor", timeIn);
+			
+			hud = true;
+		}
+	}
+	else
+	{
+		int button = ability.GetInt("button", 11);
+		if(SpecialCharge[client])
+		{
+			if(button == 11)
+			{
+				button = SpecialChargeButton[client];
+			}
+			else if(button == SpecialChargeButton[client])
+			{
+				button = 11;
+			}
+		}
+		
+		if(((buttons & IN_ATTACK) || (button != 11 && (buttons & IN_ATTACK2))) && ability.GetBool("reset on attack", false))
+		{
+			if(timeIn)
+			{
+				timeIn = 0.0;
+				ability.SetFloat("delayfor", 0.0);
+				
+				hud = true;
+			}
+		}
+		else if(buttons & (1 << button))
+		{
+			if(!timeIn)
+			{
+				timeIn = gameTime;
+				ability.SetFloat("delayfor", timeIn);
+				
+				hud = true;
+			}
+		}
+		else if(timeIn && (emergency || !TF2_IsPlayerInCondition(client, TFCond_Dazed)) && GetEntityMoveType(client) != MOVETYPE_NONE)
+		{
+			hud = true;
+			
+			button = ability.GetInt("options", 1);
+			bool jump = view_as<bool>(button & 1);
+			bool tele = view_as<bool>(button & 2);
+			
+			float charge = ability.GetFloat("charge", 1.5);
+			if(charge < 0.001)
+				charge = 0.001;
+			
+			charge = emergency ? 100.0 : ((gameTime - timeIn) / charge * 100.0);
+			if(charge >= 100.0 && tele)
+			{
+				int target = -1;
+				
+				button = ability.GetInt("targets", 3);
+				bool friendly = view_as<bool>(button & 1);
+				bool enemies = view_as<bool>(button & 2);
+
+				float pos1[3];
+
+				if(!emergency)
+				{
+					TF2U_StartLagCompensation(client);
+					
+					GetClientEyePosition(client, pos1);
+					
+					Handle trace = TR_TraceRayFilterEx(pos1, angles, MASK_PLAYERSOLID, RayType_Infinite, TraceRay_DontHitSelf, client);
+					TR_GetEndPosition(pos1, trace);
+					delete trace;
+				}
+				
+				float distance;
+				float pos2[3];
+				bool arena = FF2R_GetGamemodeType() == 2;
+				int team1 = GetClientTeam(client);
+				
+				for(int i = 1; i <= MaxClients; i++)
+				{
+					if(i == client || !IsClientInGame(i) || !IsPlayerAlive(i))
+						continue;
+					
+					int team2 = GetClientTeam(i);
+					
+					if(!friendly)
+					{
+						if(team1 == team2)
+							continue;
+					}
+					
+					if(!enemies)
+					{
+						if(team1 != team2)
+							continue;
+					}
+
+					// Don't teleport into spawn rooms
+					if(team1 != team2 && !arena && TF2U_IsInRespawnRoom(i))
+						continue;
+
+					if(team1 > TFTeam_Spectator && !SpecTeam && team2 <= TFTeam_Spectator)
+						continue;
+					
+					if(emergency)
+					{
+						target = i;
+						break;
+					}
+
+					GetEntPropVector(i, Prop_Send, "m_vecOrigin", pos2);
+					float dist = GetVectorDistance(pos1, pos2, true);
+					if(target == -1 || dist < distance)
+					{
+						distance = dist;
+						target = i;
+					}
+				}
+				
+				if(!emergency)
+				{
+					TF2U_FinishLagCompensation(client);
+				}
+				
+				if(target != -1)
+				{
+					Rage_TeleportToTarget(client, target, ability);
+					
+					char buffer[8];
+					if(ability.GetString("slot", buffer, sizeof(buffer)))
+						FF2R_EmitBossSoundToAll("sound_ability", client, buffer, client, _, SNDLEVEL_TRAFFIC);
+					
+					cooldown = true;
+					ability.SetBool("incooldown", cooldown);
+					
+					timeIn = gameTime + ability.GetFloat("cooldown", 5.0);
+					ability.SetFloat("delayfor", timeIn);
+				}
+				else
+				{
+					timeIn = 0.0;
+					ability.SetFloat("delayfor", 0.0);
+				}
+			}
+			else if(jump && angles[0] < -20.0)
+			{
+				float velocity[3];
+				GetEntPropVector(client, Prop_Data, "m_vecVelocity", velocity);
+				
+				int power = RoundToFloor(charge);
+				if(power > 100)
+					power = 100;
+				
+				static char buffer[512];
+				
+				ability.GetString("forward", buffer, sizeof(buffer), "1.0 + (n * 0.00275)");
+				float velo = ParseExpr(buffer, Formula_BasicValue, float(power));
+				velocity[0] *= velo;
+				velocity[1] *= velo;
+				
+				ability.GetString("upward", buffer, sizeof(buffer), "750 + (n * 3.25)");
+				velocity[2] = ParseExpr(buffer, Formula_BasicValue, float(power));
+
+				if(emergency)
+					velocity[2] += ability.GetFloat("emergency", 2000.0);
+				
+				TeleportEntity(client, _, _, velocity);
+				
+				SetEntityFlags(client, GetEntityFlags(client) & ~FL_ONGROUND);
+				SetEntProp(client, Prop_Send, "m_bJumping", true);
+
+				SDKCall_SetJumpBlastState(client, TF_PLAYER_ENEMY_BLASTED_ME);
+				
+				if(ability.GetString("slot", buffer, sizeof(buffer)))
+					FF2R_EmitBossSoundToAll("sound_ability", client, buffer, client, _, SNDLEVEL_TRAFFIC);
+				
+				cooldown = true;
+				ability.SetBool("incooldown", cooldown);
+				
+				timeIn = gameTime + ability.GetFloat("cooldown", 5.0);
+				ability.SetFloat("delayfor", timeIn);
+			}
+			else
+			{
+				timeIn = 0.0;
+				ability.SetFloat("delayfor", 0.0);
+			}
+		}
+	}
+	
+	if(!(buttons & IN_SCORE) && (hud || ability.GetFloat("hudin") < gameTime) && GameRules_GetRoundState() != RoundState_TeamWin)
+	{
+		ability.SetFloat("hudin", gameTime + 0.09);
+		
+		int button = ability.GetInt("options", 1);
+		bool jump = view_as<bool>(button & 1);
+		bool tele = view_as<bool>(button & 2);
+		
+		if(jump || tele)
+		{
+			SetGlobalTransTarget(client);
+			float y = index ? 0.67 : 0.88;	// The second one goes above the rage text and TF2's item meters, which reach up to 0.72
+			if(!emergency && cooldown)
+			{
+				float time = timeIn - gameTime + 0.09;
+				if(time < 999.9)
+				{
+					SetHudTextParams(-1.0, y, 0.1, 255, 64, 64, 255);
+					if(jump && tele)
+					{
+						ShowSyncHudText(client, SyncHud[index], "%t", "Boss Mobility Time", time);
+					}
+					else if(tele)
+					{
+						ShowSyncHudText(client, SyncHud[index], "%t", "Boss Tele Time", time);
+					}
+					else
+					{
+						ShowSyncHudText(client, SyncHud[index], "%t", "Boss Jump Time", time);
+					}
+				}
+			}
+			else
+			{
+				button = ability.GetInt("button", 11);
+				SetHudTextParams(-1.0, y, 0.1, 255, 255, 255, 255);
+				
+				float charge = ability.GetFloat("charge", 1.5);
+
+				if(timeIn)
+				{
+					if(emergency || jump || charge < 999.9)
+					{
+						if(charge < 0.001)
+							charge = 0.001;
+						
+						charge = emergency ? 100.0 : ((gameTime - timeIn) / charge * 100.0);
+						if(charge >= 100.0)
+						{
+							if(tele)
+							{
+								ShowSyncHudText(client, SyncHud[index], "%t%t", "Boss Tele Ready", 100, "Boss Tele Look");
+							}
+							else
+							{
+								ShowSyncHudText(client, SyncHud[index], "%t%t", "Boss Jump Ready", 100, "Boss Jump Look");
+							}
+						}
+						else if(jump)
+						{
+							ShowSyncHudText(client, SyncHud[index], "%t%t", "Boss Jump Ready", RoundToCeil(charge), "Boss Jump Look");
+						}
+						else if(button >= 0)
+						{
+							char help[32];
+							FormatEx(help, sizeof(help), "Boss Mobility %d", button);
+							ShowSyncHudText(client, SyncHud[index], "%t%t", "Boss Tele Charge", RoundToCeil(charge), help);
+						}
+					}
+				}
+				else if(button >= 0 && (jump || charge < 999.9))
+				{
+					char help[32];
+					FormatEx(help, sizeof(help), "Boss Mobility %d", button);
+					
+					if(jump && tele)
+					{
+						ShowSyncHudText(client, SyncHud[index], "%t%t", "Boss Mobility Charge", 0, help);
+					}
+					else if(tele)
+					{
+						ShowSyncHudText(client, SyncHud[index], "%t%t", "Boss Tele Charge", 0, help);
+					}
+					else
+					{
+						ShowSyncHudText(client, SyncHud[index], "%t%t", "Boss Jump Charge", 0, help);
+					}
+				}
+			}
+		}
+	}
+}
+
+// Up to two "special_mobility" abilities, sorted by name so their texts stay in the same place
+bool FindMobility(int client, BossData cfg)
+{
+	int count;
+	StringMapSnapshot snap = cfg.Snapshot();
+	int length = snap.Length;
+	for(int i; i < length; i++)
+	{
+		char key[64];
+		snap.GetKey(i, key, sizeof(key));
+		if(StrContains(key, "special_mobility", false) || !cfg.GetAbility(key).IsMyPlugin())
+			continue;
+		
+		int at = count;
+		for(; at > 0 && strcmp(key, MobilityName[client][at - 1], false) < 0; at--)
+		{
+			if(at < MAX_MOBILITY)
+				strcopy(MobilityName[client][at], sizeof(MobilityName[][]), MobilityName[client][at - 1]);
+		}
+		
+		if(at < MAX_MOBILITY)
+			strcopy(MobilityName[client][at], sizeof(MobilityName[][]), key);
+		
+		if(count < MAX_MOBILITY)
+			count++;
+	}
+	delete snap;
+	
+	for(int i = count; i < MAX_MOBILITY; i++)
+	{
+		MobilityName[client][i][0] = 0;
+	}
+	
+	return count > 0;
 }
 
 public void OnEntityCreated(int entity, const char[] classname)
@@ -1274,14 +1323,21 @@ public void OnTakeDamagePost(int victim, int attacker, int inflictor, float dama
 		if(MobilityEnabled[victim])
 		{
 			BossData boss = FF2R_GetBossData(victim);
-			AbilityData ability;
-			if(boss && (ability = boss.GetAbility("special_mobility")))
+			bool found;
+			for(int i; boss && i < MAX_MOBILITY; i++)
 			{
+				AbilityData ability;
+				if(!MobilityName[victim][i][0] || !(ability = boss.GetAbility(MobilityName[victim][i])))
+					continue;
+				
 				ability.SetBool("incooldown", true);
 				ability.SetFloat("delayfor", 0.0);
 				ability.SetFloat("emergencyfor", GetGameTime() + 1.5);
-				return;
+				found = true;
 			}
+			
+			if(found)
+				return;
 			
 			MobilityEnabled[victim] = false;
 		}
@@ -1332,14 +1388,18 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 			}
 		}
 		
-		if(!MobilityEnabled[client])
+		if(!MobilityEnabled[client] && FindMobility(client, cfg))
 		{
-			ability = cfg.GetAbility("special_mobility");
-			if(ability.IsMyPlugin())
+			MobilityEnabled[client] = true;
+			SDKHook(client, SDKHook_OnTakeDamagePost, OnTakeDamagePost);
+			
+			for(int i; i < MAX_MOBILITY; i++)
 			{
-				MobilityEnabled[client] = true;
+				if(!MobilityName[client][i][0])
+					continue;
+				
+				ability = cfg.GetAbility(MobilityName[client][i]);
 				ability.SetFloat("delayfor", GetGameTime() + ability.GetFloat("delay", 5.0));
-				SDKHook(client, SDKHook_OnTakeDamagePost, OnTakeDamagePost);
 			}
 		}
 		
