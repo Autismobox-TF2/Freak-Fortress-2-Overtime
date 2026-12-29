@@ -711,7 +711,9 @@ methodmap Client
 		this.NoVoice = false;
 		this.NoDmgHud = false;
 		this.NoHud = false;
+		this.NoChanges = false;
 		this.SetLastPlayed(NULL_STRING);
+		this.SetLoadout(NULL_STRING);
 		this.OverlayFor = 0.0;
 		this.GlowFor = 0.0;
 		this.Glowing = false;
