@@ -155,6 +155,8 @@ static void NextRound()
 		AddStep(Step_RageCharge);
 		AddStep(Step_RageUse);
 		AddStep(Step_Slots);
+		AddStep(Step_EndlessAmmo);
+		AddStep(Step_EndlessAmmoFilled);
 		AddStep(Step_Passive);
 		AddStep(Step_LoseLife);
 		AddStep(Step_LastLifeRage);
@@ -721,6 +723,21 @@ static bool Step_Slots()
 	CheckInt(Uses("special_test_other"), 0, "uses of an ability of another plugin");
 	CheckInt(Uses("special_test_other", "test forwards"), 1, "times that every plugin heard of an ability of another plugin");
 	CheckInt(Uses("rage_test_all"), 2, "uses of slot 0 when another is used");
+	return true;
+}
+
+// For someone who used up all ammo before
+static bool Step_EndlessAmmo()
+{
+	SetEntProp(FindEnemy(), Prop_Data, "m_iAmmo", 0, _, 1);
+	Bosses_UseSlot(Boss, 30, 30);
+	Wait(0.5);
+	return true;
+}
+
+static bool Step_EndlessAmmoFilled()
+{
+	Check(GetEntProp(FindEnemy(), Prop_Data, "m_iAmmo", _, 1) > 0, "a player with endless ammo has none");
 	return true;
 }
 
