@@ -2,12 +2,17 @@
 #include <sdktools>
 #include <sdkhooks>
 #include <tf2_stocks>
+#include <tf2items>
 #include <cfgmap>
 #include <ff2r>
 #pragma semicolon 1
 #pragma newdecls required
-int Who, At; float End;
-public void OnPluginStart() { RegServerCmd("sb_stab", C_Stab); for(int c = 1; c <= MaxClients; c++) if(IsClientInGame(c)) OnClientPutInServer(c); RegServerCmd("sb_boss", C_Boss); RegServerCmd("sb_who", C_Who); HookEvent("player_hurt", OnHurt); HookEvent("player_death", OnDeath); }
+int Who, At; float End; bool Garden;
+// A real hit with the Market Gardener in the air
+Action C_Garden(int a) { int c = GetCmdArgInt(1); TF2_RemoveWeaponSlot(c, 2); Handle h = TF2Items_CreateItem(OVERRIDE_ALL|FORCE_GENERATION); TF2Items_SetClassname(h, "tf_weapon_shovel"); TF2Items_SetItemIndex(h, 416); TF2Items_SetLevel(h, 1); TF2Items_SetQuality(h, 6); TF2Items_SetNumAttributes(h, 0); int w = TF2Items_GiveNamedItem(c, h); delete h; EquipPlayerWeapon(c, w); Garden = true; return Plugin_Handled; }
+Action C_Hit(int a) { int v = GetCmdArgInt(1); PrintToServer("[SB] hit on %d", v); SDKHooks_TakeDamage(v, GetCmdArgInt(2), GetCmdArgInt(2), 10.0, DMG_CLUB|DMG_PREVENT_PHYSICS_FORCE, _, _, _, false); return Plugin_Handled; }
+Action C_Slot(int a) { FF2R_DoBossSlot(GetCmdArgInt(1), GetCmdArgInt(2)); return Plugin_Handled; }
+public void OnPluginStart() { RegServerCmd("sb_stab", C_Stab); for(int c = 1; c <= MaxClients; c++) if(IsClientInGame(c)) OnClientPutInServer(c); RegServerCmd("sb_boss", C_Boss); RegServerCmd("sb_garden", C_Garden); RegServerCmd("sb_hit", C_Hit); RegServerCmd("sb_slot", C_Slot); RegServerCmd("sb_who", C_Who); HookEvent("player_hurt", OnHurt); HookEvent("player_death", OnDeath); }
 void OnHurt(Event e, const char[] n, bool d) { PrintToServer("[SB] hurt %d by %d for %d custom %d", GetClientOfUserId(e.GetInt("userid")), GetClientOfUserId(e.GetInt("attacker")), e.GetInt("damageamount"), e.GetInt("custom")); }
 void OnDeath(Event e, const char[] n, bool d) { PrintToServer("[SB] death of %d by %d custom %d", GetClientOfUserId(e.GetInt("userid")), GetClientOfUserId(e.GetInt("attacker")), e.GetInt("customkill")); }
 Action C_Who(int a) { for(int c = 1; c <= MaxClients; c++) if(IsClientInGame(c)) { char w[64]; int i = GetEntPropEnt(c, Prop_Send, "m_hActiveWeapon"); if(i != -1) GetEntityClassname(i, w, sizeof(w)); PrintToServer("[SB] %d class %d team %d alive %d hp %d boss %d %s", c, TF2_GetPlayerClass(c), GetClientTeam(c), IsPlayerAlive(c), GetClientHealth(c), FF2R_GetBossData(c) != null, w); } PrintToServer("[SB] round %d", GameRules_GetRoundState()); return Plugin_Handled; }
@@ -18,6 +23,7 @@ public Action OnPlayerRunCmd(int c, int &b, int &imp, float v[3], float a[3])
 	if(GetGameTime() >= End || !IsPlayerAlive(c)) return Plugin_Continue;
 	if(c == At) { a = view_as<float>({0.0, 180.0, 0.0}); TeleportEntity(c, _, a); return Plugin_Changed; }
 	if(c != Who) return Plugin_Continue;
+	if(Garden) TF2_AddCondition(c, TFCond_BlastJumping, 1.0);
 	float p[3]; GetClientAbsOrigin(At, p); p[0] += 50.0; a = view_as<float>({0.0, 180.0, 0.0}); TeleportEntity(c, p, a, {0.0, 0.0, 0.0}); if(End - GetGameTime() < 0.5) b |= IN_ATTACK; return Plugin_Changed;
 }
 forward Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom, int &critType);
@@ -28,7 +34,7 @@ Action H3(int v, int &a, int &i, float &d, int &t, int &w, float f[3], float p[3
 void H2(int v, int a, int i, float d, int t) { PrintToServer("[SB]  hook after %d for %.0f", v, d); }
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
-	PrintToServer("[SB] ability %s", ability);
+	PrintToServer("[SB] ability %s", ability); if(StrEqual(ability, "rage_test_count")) return;
 	for(int t = 1; t <= MaxClients; t++) if(IsClientInGame(t) && IsPlayerAlive(t) && GetClientTeam(t) != GetClientTeam(client))
 	{
 		if(StrEqual(ability, "rage_test_spy") && t == Who || StrEqual(ability, "rage_test_other") && t != Who || StrEqual(ability, "rage_test_hooks") && t != Who || StrEqual(ability, "rage_test_kill") && t == Who)
