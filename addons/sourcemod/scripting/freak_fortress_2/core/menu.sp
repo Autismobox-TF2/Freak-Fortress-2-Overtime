@@ -495,7 +495,7 @@ static int Menu_AddPointsActionH(Menu menu, MenuAction action, int client, int c
 						points = -50;
 					
 					case 6:
-						points = -100;
+						points = -500;
 				}
 				
 				GetClientName(target[0], buffer, sizeof(buffer));

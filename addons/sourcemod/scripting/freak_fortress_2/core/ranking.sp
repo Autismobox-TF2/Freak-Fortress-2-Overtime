@@ -21,7 +21,7 @@ bool Ranking_ShouldUpdate(int client)
 void Ranking_Clear(int client)
 {
 	delete RankListing[client];
-	UpdateDataBase[client] = true;
+	UpdateDataBase[client] = false;
 }
 
 StringMapSnapshot Ranking_GetSnapshot(int client)

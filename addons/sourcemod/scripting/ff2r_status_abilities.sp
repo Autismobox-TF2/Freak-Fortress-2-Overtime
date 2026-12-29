@@ -355,6 +355,7 @@ bool RegenFast[MAXTF2PLAYERS];
 
 bool HasWaterWeakness[MAXTF2PLAYERS];
 bool InWater[MAXTF2PLAYERS];
+char WaterOverlay[MAXTF2PLAYERS][PLATFORM_MAX_PATH];	// What was put on the screen in the water
 float WaterHurtAt[MAXTF2PLAYERS];
 float WaterSoundAt[MAXTF2PLAYERS];
 
@@ -377,7 +378,7 @@ public Plugin myinfo =
 	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts for conditions, health, shields, rage and other values of a player",
 	version		=	PLUGIN_VERSION,
-	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime"
 };
 
 public void OnPluginStart()
@@ -536,7 +537,7 @@ public void FF2R_OnBossRemoved(int client)
 	if(InWater[client])
 	{
 		InWater[client] = false;
-		SetOverlay(client, "");
+		EndOverlay(client, WaterOverlay[client]);
 	}
 	HasWaterWeakness[client] = false;
 
@@ -1151,7 +1152,7 @@ Action ShieldBlock(int victim, int layer, int attacker, int inflictor, float &da
 		int current = GetClientHealth(victim);
 		int health = current + RoundToCeil(damage * (1.0 - through) * heal);
 		BossData own = FF2R_GetBossData(victim);
-		int maximum = own ? own.MaxHealth * own.Lives : GetEntProp(victim, Prop_Data, "m_iMaxHealth");
+		int maximum = own ? own.MaxHealth : GetEntProp(victim, Prop_Data, "m_iMaxHealth");
 		if(health > maximum)
 			health = maximum;
 		
@@ -1533,13 +1534,14 @@ void CheckWaterWeakness(int client)
 	if(!cfg)
 		return;
 	
-	char overlay[PLATFORM_MAX_PATH];
 	bool wet = IsPlayerAlive(client) && GetEntProp(client, Prop_Send, "m_nWaterLevel") > 0;
 	if(wet != InWater[client])
 	{
 		InWater[client] = wet;
-		if(cfg.GetString("overlay", overlay, sizeof(overlay)))
-			SetOverlay(client, wet ? overlay : "");
+		if(!wet)
+			EndOverlay(client, WaterOverlay[client]);
+		else if(cfg.GetString("overlay", WaterOverlay[client], sizeof(WaterOverlay[])))
+			SetOverlay(client, WaterOverlay[client]);
 	}
 	
 	if(!wet)
@@ -1559,12 +1561,6 @@ void CheckWaterWeakness(int client)
 		if(attacker)
 			SDKHooks_TakeDamage(client, attacker, attacker, cfg.GetFloat("damage", 50.0), DMG_GENERIC|DMG_PREVENT_PHYSICS_FORCE);
 	}
-}
-
-void SetOverlay(int client, const char[] overlay)
-{
-	SetVariantString(overlay);
-	AcceptEntityInput(client, "SetScriptOverlayMaterial", client, client);
 }
 
 // The settings of an ability that goes on, or null when it is not there anymore

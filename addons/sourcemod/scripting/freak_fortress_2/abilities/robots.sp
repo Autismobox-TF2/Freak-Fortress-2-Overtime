@@ -100,7 +100,7 @@ static float BombNextAt;
 static Handle BombTimer;
 static int PointsCapping;
 static int TheAnnouncer = -1;
-static int AnnouncedBefore[Announce_MAX];
+static bool AnnouncedBefore[Announce_MAX];
 static Handle AnnounceTimer;
 static ArrayList AnnounceList;
 
@@ -279,7 +279,7 @@ void Robots_BossEquipped(int client, BossData boss, bool weapons)
 						if(IsClientInGame(target) && !IsFakeClient(target))
 						{
 							SetGlobalTransTarget(target);
-							GetBossNameCfg(boss, buffer, sizeof(buffer), GetClientLanguage(client));
+							GetBossNameCfg(boss, buffer, sizeof(buffer), GetClientLanguage(target));
 
 							if(maxlives > 1)
 							{
@@ -658,26 +658,24 @@ static Action OnTraceAttack(int victim, int &attacker, int &inflictor, float &da
 			AbilityData ability = boss.GetAbility("special_minion_master");
 			if(ability.IsMyPlugin())
 			{
-				if(FF2R_GetBossData(victim))
+				BossData minion = FF2R_GetBossData(victim);
+				if(minion)
 				{
 					float refund = ability.GetFloat("boss refund");
 					if(refund > 0.0)
 					{
-						int health = GetClientHealth(victim);
-						int maxhealth = FF2R_GetBossData(victim).GetInt("maxhealth");
-
-						health += maxhealth * boss.GetInt("livesleft", 1);
-						maxhealth *= boss.GetInt("lives", 1);
-
-						if(health > 0 && maxhealth > 0)
+						if(ability.GetBool("refund by health", false))
 						{
-							if(health > maxhealth)
-								health = maxhealth;
+							int maxhealth = minion.GetInt("maxhealth");
+							int health = GetClientHealth(victim) + maxhealth * (minion.GetInt("livesleft", 1) - 1);
+							maxhealth *= minion.GetInt("lives", 1);
 							
-							refund *= float(health) / float(maxhealth);
-							SetBossCharge(boss, "0", GetBossCharge(boss, "0") + refund);
-							PrintHintText(attacker, "%t", "Gray Mann Refund", RoundFloat(refund));
+							if(maxhealth > 0 && health < maxhealth)
+								refund *= float(health > 0 ? health : 0) / float(maxhealth);
 						}
+						
+						SetBossCharge(boss, "0", GetBossCharge(boss, "0") + refund);
+						PrintHintText(attacker, "%t", "Gray Mann Refund", RoundFloat(refund));
 					}
 				}
 
@@ -848,9 +846,11 @@ static void OnBombReturn(const char[] output, int caller, int activator, float d
 	SetControlPoint(true);
 	RequestAnnouncement(Announce_BombReset);
 
+	// The bomb itself is the activator here. It has no team when both teams can carry it
+	int team = GetEntProp(caller, Prop_Send, "m_iTeamNum");
 	RemoveEntity(BombRef);
 
-	ReactConceptEnemy(GetClientTeam(activator), "TLK_MVM_BOMB_DROPPED");
+	ReactConceptEnemy(team, "TLK_MVM_BOMB_DROPPED");
 }
 
 static Action OnBombTouch(int entity, int client)
@@ -1157,7 +1157,7 @@ static Action AnnounceDelay(Handle timer)
 			}
 			case Announce_EngineerDead:
 			{
-				if(TeleporterList)
+				if(TeleporterList && TeleporterList.Length)
 				{
 					EmitGameSound(targets, count, "Announcer.MVM_An_Engineer_Bot_Is_Dead_But_Not_Teleporter");
 				}
@@ -1222,6 +1222,8 @@ static Action AnnounceDelay(Handle timer)
 				EmitGameSoundToAll("Announcer.MVM_Game_Over_Loss");
 			}
 		}
+
+		AnnouncedBefore[item] = true;
 
 		if(TheAnnouncer != -1)
 		{

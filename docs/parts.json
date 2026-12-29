@@ -431,7 +431,7 @@
 				{
 					"name": "particle",
 					"example": "asplode_hoodoo",
-					"description": "Particle effect on hit",
+					"description": "Particle effect on hit. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -684,7 +684,7 @@
 				{
 					"name": "damage",
 					"example": "55.0",
-					"description": "Bomb damage",
+					"description": "Bomb damage. Only the explosion hurts, a direct hit does nothing",
 					"type": "number"
 				},
 				{
@@ -966,13 +966,13 @@
 				{
 					"name": "particle",
 					"example": "ExplosionCore_MidAir",
-					"description": "Explosion particle effect",
+					"description": "Explosion particle effect. No effect if left blank",
 					"type": "text"
 				},
 				{
 					"name": "sound",
 					"example": "weapons/explode3.wav",
-					"description": "Explosion sound",
+					"description": "Explosion sound. No sound if left blank",
 					"type": "text"
 				}
 			],
@@ -2661,14 +2661,14 @@
 				},
 				{
 					"name": "death",
-					"example": "true",
-					"description": "Use ability on death",
+					"example": "false",
+					"description": "If the boss also explodes on death. True if left blank",
 					"type": "boolean"
 				},
 				{
 					"name": "thirdperson",
-					"example": "true",
-					"description": "Spawn in thirdperson",
+					"example": "false",
+					"description": "If the boss plays in third person",
 					"type": "boolean"
 				},
 				{
@@ -3406,7 +3406,7 @@
 				{
 					"name": "particle",
 					"example": "teleported_mvm_bot",
-					"description": "Particle effect at the bottom",
+					"description": "Particle effect at the bottom. No effect if left blank",
 					"type": "text"
 				}
 			],
@@ -4963,7 +4963,7 @@
 				{
 					"name": "particle",
 					"example": "yikes_fx",
-					"description": "Particle effect above their heads",
+					"description": "Particle effect above their heads. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -5443,7 +5443,7 @@
 				{
 					"name": "particle",
 					"example": "scout_dodge_blue",
-					"description": "Particle effect on the boss. Uses the dodge trail of the boss's team if removed",
+					"description": "Particle effect on the boss. No effect if left blank. Uses the dodge trail of the boss's team if removed",
 					"type": "text"
 				}
 			],
@@ -5735,7 +5735,7 @@
 				{
 					"name": "particle",
 					"example": "yikes_fx",
-					"description": "Stun particle effect",
+					"description": "Stun particle effect. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -5841,7 +5841,7 @@
 				{
 					"name": "particle",
 					"example": "yikes_fx",
-					"description": "Stun particle effect",
+					"description": "Stun particle effect. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -7549,7 +7549,7 @@
 				{
 					"name": "target",
 					"example": "false",
-					"description": "If the target sees it at any distance. The target is the killed player in slot 4",
+					"description": "If the target sees it at any distance. The target is the killed player in slot 4, also after a \"rage_delay\"",
 					"type": "boolean"
 				},
 				{
@@ -8066,13 +8066,20 @@
 			"name": "special_respawn",
 			"plugin": "ff2r_minion_abilities",
 			"kind": "passive",
-			"description": "Enemies respawn a limited number of times. The round still ends when all enemies are dead",
+			"description": "Enemies respawn a limited number of times",
 			"settings": [
 				{
 					"name": "lives",
 					"example": "2",
 					"description": "Respawns per enemy",
 					"type": "number"
+				},
+				{
+					"name": "needs teammate",
+					"example": "false",
+					"description": "If a teammate has to be alive to respawn. The round goes on without one if false. Uses \"true\" if left blank",
+					"default": "\"true\"",
+					"type": "boolean"
 				},
 				{
 					"name": "delay",
@@ -8108,9 +8115,9 @@
 				},
 				{
 					"name": "model",
-					"example": "models/props_mvm/mvm_revive_tombstone.mdl",
-					"description": "Model left where they died until they respawn",
-					"type": "model"
+					"example": "",
+					"description": "Model left where they died until they respawn, such as \"models/props_mvm/mvm_revive_tombstone.mdl\". No model if left blank",
+					"type": "text"
 				},
 				{
 					"name": "text",
@@ -8541,6 +8548,12 @@
 					"example": "40.0",
 					"description": "RAGE refund for killing a boss minion",
 					"type": "number"
+				},
+				{
+					"name": "refund by health",
+					"example": "false",
+					"description": "If a hurt boss minion gives less refund, by the health and lives it has left",
+					"type": "boolean"
 				}
 			]
 		},
@@ -8598,6 +8611,12 @@
 					"example": "1",
 					"description": "Max number of revives per player",
 					"type": "number"
+				},
+				{
+					"name": "revivemedic",
+					"example": "false",
+					"description": "If revives by a Medic count for these two as well",
+					"type": "boolean"
 				}
 			],
 			"sounds": [
@@ -9393,6 +9412,13 @@
 					"name": "hold",
 					"example": "false",
 					"description": "If jump has to be held. Jumping again stops the glide if false",
+					"type": "boolean"
+				},
+				{
+					"name": "rising",
+					"example": "false",
+					"description": "If the glide can start while going up faster than a normal jump, such as right after a super jump. Uses \"true\" if left blank",
+					"default": "\"true\"",
 					"type": "boolean"
 				}
 			],
@@ -13834,14 +13860,14 @@
 				{
 					"name": "mintime",
 					"example": "20.0",
-					"description": "Minimum time between activations. Uses \"maxtime\" if left blank. Formulas supported",
+					"description": "Minimum time between activations. Uses \"maxtime\" if left blank. Formulas supported, \"n\" is the amount of living players, at most 32",
 					"default": "\"maxtime\"",
 					"type": "number"
 				},
 				{
 					"name": "maxtime",
 					"example": "20.0",
-					"description": "Maximum time between activations. Uses \"mintime\" if left blank. Formulas supported",
+					"description": "Maximum time between activations. Uses \"mintime\" if left blank. Formulas supported, \"n\" is the amount of living players, at most 32",
 					"default": "\"mintime\"",
 					"type": "number"
 				},
