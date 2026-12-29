@@ -528,7 +528,7 @@ static Action ReviveTakeDamage(int victim, int &attacker, int &inflictor, float 
 				{
 					float pos[3];
 					GetEntPropVector(target, Prop_Send, "m_vecOrigin", pos);
-					TeleportEntity(target, pos);
+					TeleportEntity(victim, pos);
 					return Plugin_Handled;
 				}
 			}
