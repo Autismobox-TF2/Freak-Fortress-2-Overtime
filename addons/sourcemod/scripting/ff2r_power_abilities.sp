@@ -19,7 +19,7 @@
 		"interval"		"0.2"			// Time between hits. Higher than "duration" hits once
 		"radius"		"192.0"			// Radius
 		"particle"		"god_rays_fog"	// Particle effect for each hit. No effect if left blank
-		"edge particle"	""				// Particle effects for each hit, such as "a ; b". Up to 8, each at a random spot on the edge. {team} becomes "red" or "blue", the player's team
+		"edge particle"	""				// Particle effects for each hit, such as "a ; b". Up to 8, each at a random spot on the edge. Only for effects that end by themselves. {team} becomes "red" or "blue", the player's team
 		"sound"			""				// Sound during it
 		"pitch"			"100"			// Pitch of the sound
 		"boss"			"false"			// If the boss gets this

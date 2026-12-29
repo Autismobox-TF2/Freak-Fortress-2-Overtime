@@ -10755,7 +10755,7 @@
 				{
 					"name": "edge particle",
 					"example": "",
-					"description": "Particle effects for each hit, such as \"a ; b\". Up to 8, each at a random spot on the edge. {team} becomes \"red\" or \"blue\", the player's team",
+					"description": "Particle effects for each hit, such as \"a ; b\". Up to 8, each at a random spot on the edge. Only for effects that end by themselves. {team} becomes \"red\" or \"blue\", the player's team",
 					"type": "text"
 				},
 				{

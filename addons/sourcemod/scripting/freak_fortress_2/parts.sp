@@ -656,15 +656,20 @@ stock void OnEndlessDisconnect(Event event, const char[] name, bool dontBroadcas
 	}
 }
 
+// From AttachBodyParticle, all others are particle entities
+stock bool IsBodyParticle(int entity)
+{
+	return !HasEntProp(entity, Prop_Data, "m_iszEffectName");
+}
+
 // Removes a particle entity, also when its effect is endless
 stock void RemoveParticle(int entity)
 {
 	if(entity == INVALID_ENT_REFERENCE)
 		return;
 	
-	// Only AttachBodyParticle makes others
 	char effect[64];
-	bool body = !HasEntProp(entity, Prop_Data, "m_iszEffectName");
+	bool body = IsBodyParticle(entity);
 	if(!body)
 		GetEntPropString(entity, Prop_Data, "m_iszEffectName", effect, sizeof(effect));
 	
@@ -686,6 +691,14 @@ stock void EndParticle(int entity)
 	int at = EndlessEffects ? EndlessEffects.FindValue(ref, EndlessEffect::Entity) : -1;
 	if(at != -1)
 		EndlessEffects.Erase(at);
+	
+	// A copy of a player can't stop its effect, so it goes away at once. It has to be out of sight for the game clients too
+	if(IsBodyParticle(entity))
+	{
+		SetEdictFlags(entity, GetEdictFlags(entity) & ~FL_EDICT_ALWAYS);
+		AcceptEntityInput(entity, "ClearParent");
+		TeleportEntity(entity, {0.0, 0.0, -15000.0});
+	}
 	
 	// Outputs still work after this plugin is gone, but a new round forgets them. The timers are for that
 	static const char steps[][] = { "Stop:", "ClearParent:", "AddOutput:origin 0 0 -15000", "Kill:" };
