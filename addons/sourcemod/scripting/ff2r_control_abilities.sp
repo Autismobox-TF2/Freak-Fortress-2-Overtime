@@ -33,6 +33,26 @@
 	{
 		"physics/glass/glass_impact_bullet4.wav"	""
 	}
+
+	"sound_hold_end"	// Plays from every player who can move again
+	{
+		"physics/glass/glass_impact_bullet4.wav"	""
+	}
+	
+	"rage_slap"	// Slaps players in a random direction
+	{
+		"slot"			"0"			// Ability slot
+		"boss"			"false"		// If to slap the boss
+		"target"		"false"		// If to slap the target
+		"enemies"		"true"		// If to slap enemies
+		"allies"		"false"		// If to slap allies
+		"aimed enemy"	"false"		// If to slap the enemy under the crosshair
+		"nearest enemy"	"false"		// If to slap the nearest enemy
+		"random enemy"	"false"		// If to slap a random enemy
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_control_abilities"
+	}
 	
 	"rage_dizzy"	// Makes the view of players sway
 	{
@@ -40,6 +60,7 @@
 		"duration"		"10.0"		// Duration
 		"sway"			"42.0"		// Sway strength
 		"tilt"			"0.0"		// View tilt in degrees. 180 is upside down
+		"random tilt"	"0.0"		// Max view tilt in degrees, picked at random every second. Replaces "sway" and "tilt"
 		"aim"			"true"		// If the sway also moves their aim
 		"fov"			"160"		// Field of view (0=Don't change)
 		"flash"			"true"		// If the screen flashes in random colors
@@ -502,6 +523,7 @@
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 Handle HoldTimer[MAXTF2PLAYERS];
+int HoldBy[MAXTF2PLAYERS];	// Userid of the boss
 
 int ColorBy[MAXTF2PLAYERS];
 Handle ColorTimer[MAXTF2PLAYERS];
@@ -949,6 +971,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		Rage_Dizzy(client, cfg);
 	else if(!StrContains(ability, "rage_taunt", false))
 		Rage_Taunt(client, ability, cfg);
+	else if(!StrContains(ability, "rage_slap", false))
+		Rage_Slap(client, cfg);
 	else if(!StrContains(ability, "rage_pull", false))
 		Rage_Pull(client, cfg);
 	else if(!StrContains(ability, "rage_abduct", false))
@@ -1066,6 +1090,8 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if(client && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 	{
+		// No sound, because a dead player can't move again
+		HoldBy[client] = 0;
 		ReleaseHold(client);
 		UndoChanges(client);
 		NormalGravity(client);
@@ -1092,6 +1118,7 @@ void Rage_Hold(int client, ConfigData cfg)
 		for(int i; i < count; i++)
 		{
 			HoldPlayer(players[i], duration, attack);
+			HoldBy[players[i]] = GetClientUserId(client);
 			FF2R_EmitBossSoundToAll("sound_hold", client, _, players[i], _, SNDLEVEL_TRAFFIC);
 			
 			if(rings)
@@ -1116,6 +1143,7 @@ void HoldPlayer(int client, float duration, bool attack = false)
 {
 	delete HoldTimer[client];
 	HoldTimer[client] = CreateTimer(duration, Timer_ReleaseHold, client);
+	HoldBy[client] = 0;
 	
 	SetEntityMoveType(client, MOVETYPE_NONE);
 	if(!attack)
@@ -1142,11 +1170,32 @@ void ReleaseHold(int client)
 
 void EndHold(int client)
 {
+	int boss = GetClientOfUserId(HoldBy[client]);
+	HoldBy[client] = 0;
+	if(boss && IsClientInGame(client) && FF2R_GetBossData(boss))
+		FF2R_EmitBossSoundToAll("sound_hold_end", boss, _, client, _, SNDLEVEL_TRAFFIC);
+	
 	if(IsClientInGame(client))
 	{
 		TF2Tools_RemoveCondition(client, TFCond_FreezeInput);
 		if(IsPlayerAlive(client) && GetEntityMoveType(client) == MOVETYPE_NONE)
 			SetEntityMoveType(client, MOVETYPE_WALK);
+	}
+}
+
+void Rage_Slap(int client, ConfigData cfg)
+{
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			SlapPlayer(players[i], 0);
+		}
 	}
 }
 
@@ -1173,6 +1222,7 @@ void Rage_Dizzy(int client, ConfigData cfg)
 			pack.WriteFloat(GetGameTime() + duration);
 			pack.WriteFloat(cfg.GetFloat("sway", 42.0));
 			pack.WriteFloat(cfg.GetFloat("tilt"));
+			pack.WriteFloat(cfg.GetFloat("random tilt"));
 			pack.WriteCell(cfg.GetBool("aim", true));
 			pack.WriteCell(cfg.GetInt("fov", 160));
 			pack.WriteCell(cfg.GetBool("flash", true));
@@ -1196,6 +1246,7 @@ Action Timer_Dizzy(Handle timer, DataPack pack)
 	
 	float sway = pack.ReadFloat();
 	float tilt = pack.ReadFloat();
+	float randomTilt = pack.ReadFloat();
 	bool aim = pack.ReadCell();
 	int fov = pack.ReadCell();
 	bool flash = pack.ReadCell();
@@ -1205,8 +1256,25 @@ Action Timer_Dizzy(Handle timer, DataPack pack)
 	pack.Position = at;
 	pack.WriteCell(tick + 1);
 	
-	// Once around in 5.6 seconds
 	float ang[3];
+	if(randomTilt > 0.0)
+	{
+		if(fov > 0)
+			SetEntProp(client, Prop_Send, "m_iFOV", fov);
+		
+		// In five steps, and the last one is as rare as no tilt at all
+		if(tick % 10 == 9)
+		{
+			GetClientEyeAngles(client, ang);
+			ang[2] = RoundToNearest(GetRandomFloat(-5.0, 5.0)) * randomTilt / 5.0;
+			TeleportEntity(client, NULL_VECTOR, ang, NULL_VECTOR);
+			if(flash)
+				FadeScreen(client, 0.5, GetURandomInt() % 256, GetURandomInt() % 256, GetURandomInt() % 256, 128, 0.5, 0x0002);
+		}
+		return Plugin_Continue;
+	}
+	
+	// Once around in 5.6 seconds
 	float time = DegToRad(tick * 360.0 / 56.0);
 	GetClientEyeAngles(client, ang);
 	ang[2] = tilt + Sine(time) * sway;
@@ -1241,14 +1309,14 @@ void UndoDizzy(int client)
 	}
 }
 
-void FadeScreen(int client, float duration, int red, int green, int blue, int alpha)
+void FadeScreen(int client, float duration, int red, int green, int blue, int alpha, float hold = 0.0, int flags = 0x0001|0x0010)	// Fade away, and replace the last one
 {
 	BfWrite message = view_as<BfWrite>(StartMessageOne("Fade", client));
 	if(message)
 	{
 		message.WriteShort(RoundFloat(duration * 512.0));
-		message.WriteShort(0);
-		message.WriteShort(0x0001|0x0010);	// Fade away, and replace the last one
+		message.WriteShort(RoundFloat(hold * 512.0));
+		message.WriteShort(flags);
 		message.WriteByte(red);
 		message.WriteByte(green);
 		message.WriteByte(blue);

@@ -201,6 +201,17 @@
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
+	"rage_next_voice"	// The boss's next voice commands, such as calling for a Medic, activate slots
+	{
+		"slot"			"0"			// Ability slot
+		"calls"			"1"			// Amount of voice commands
+		"duration"		"10.0"		// Time limit. 0 means no limit
+		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
+		
+		"plugin_name"	"ff2r_trigger_abilities"
+	}
+	
 	"rage_target_class"	// Activates a slot based on the target's class
 	{
 		"slot"			"10"		// Ability slot
@@ -227,6 +238,9 @@
 		"target condition"	""		// Condition the target needs. No requirement if left blank
 		"lives"			"0"			// Exact amount of lives left. 0 means any
 		"ground"		"false"		// If the boss has to be on the ground
+		"enemies"		"0"			// Amount of enemies needed within "distance"
+		"odd"			"false"		// If there has to be an odd number of enemies within "distance"
+		"distance"		""			// Max distance of enemies for the two above. No max range if left blank
 		"low"			"11"		// Lowest slot to activate. Uses "high" if left blank
 		"high"			"11"		// Highest slot to activate. Uses "low" if left blank
 		"else low"		""			// Lowest slot to activate if a requirement isn't met. Uses "else high" if left blank
@@ -555,6 +569,10 @@ float ButtonTextAt[MAXTF2PLAYERS];
 float NextHitUntil[MAXTF2PLAYERS];	// 0.0 when the next hit does nothing special
 char NextHitAbility[MAXTF2PLAYERS][64];
 int NextHitsLeft[MAXTF2PLAYERS];
+float NextVoiceFrom[MAXTF2PLAYERS];
+float NextVoiceUntil[MAXTF2PLAYERS];	// 0.0 when voice commands do nothing special
+char NextVoiceAbility[MAXTF2PLAYERS][64];
+int NextVoicesLeft[MAXTF2PLAYERS];
 
 bool HasHazard[MAXTF2PLAYERS];
 float HazardReadyAt[MAXTF2PLAYERS];
@@ -696,6 +714,7 @@ public void OnPluginStart()
 	HookEvent("object_deflected", OnAirblast);
 	HookEvent("teamplay_round_win", OnRoundEnd);
 	HookEvent("player_builtobject", OnBuild);
+	AddCommandListener(OnVoiceCommand, "voicemenu");
 	HookEvent("player_death", OnMarkedDeath);
 	KillTarget_PluginStart();
 
@@ -858,6 +877,7 @@ public void FF2R_OnBossRemoved(int client)
 	HasLand[client] = false;
 	
 	NextHitUntil[client] = 0.0;
+	NextVoiceUntil[client] = 0.0;
 
 	HasJar[client] = false;
 
@@ -982,6 +1002,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		NextHitsLeft[client] += cfg.GetInt("hits", 1);
 		float duration = cfg.GetFloat("duration", 10.0);
 		NextHitUntil[client] = duration > 0.0 ? GetGameTime() + duration : 999999999.0;
+	}
+	else if(!StrContains(ability, "rage_next_voice", false))
+	{
+		float duration = cfg.GetFloat("duration", 10.0);
+		strcopy(NextVoiceAbility[client], sizeof(NextVoiceAbility[]), ability);
+		NextVoicesLeft[client] = cfg.GetInt("calls", 1);
+		NextVoiceFrom[client] = GetGameTime();
+		NextVoiceUntil[client] = duration > 0.0 ? GetGameTime() + duration : 999999999.0;
 	}
 	else if(!StrContains(ability, "rage_sequence", false))
 		Rage_Sequence(client, cfg);
@@ -1440,6 +1468,16 @@ void Rage_Check(int client, ConfigData cfg)
 	if(cfg.GetBool("ground") && !(GetEntityFlags(client) & FL_ONGROUND))
 		right = false;
 	
+	int enemies = cfg.GetInt("enemies");
+	bool odd = cfg.GetBool("odd", false);
+	if(enemies > 0 || odd)
+	{
+		int players[MAXTF2PLAYERS];
+		int count = GetGroupWithin(client, Group_Enemies, GetMaxDistance(cfg), 0.0, players);
+		if(count < enemies || (odd && !(count % 2)))
+			right = false;
+	}
+	
 	if(right)
 	{
 		DoSlots(client, cfg, "low", "high");
@@ -1792,6 +1830,26 @@ void Frame_NextHit(DataPack pack)
 	
 	if(cfg)
 		DoSlots(client, cfg, "low", "high");
+}
+
+Action OnVoiceCommand(int client, const char[] command, int args)
+{
+	// Not the call that started the rage and so this ability
+	if(client < 1 || !NextVoiceUntil[client] || GetGameTime() <= NextVoiceFrom[client] || !IsPlayerAlive(client))
+		return Plugin_Continue;
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss && NextVoiceUntil[client] > GetGameTime())
+		cfg = boss.GetAbility(NextVoiceAbility[client]);
+	
+	if(!cfg || --NextVoicesLeft[client] < 1)
+		NextVoiceUntil[client] = 0.0;
+	
+	if(cfg)
+		DoSlots(client, cfg, "low", "high");
+	
+	return Plugin_Continue;
 }
 
 void Rage_Command(int client, ConfigData cfg)

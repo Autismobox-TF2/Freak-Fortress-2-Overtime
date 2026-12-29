@@ -160,7 +160,7 @@
 	{
 		"slot"			"0"			// Ability slot
 		"text"			"HELLO"		// Text. Can use "text_en", etc. {boss} is the boss's player name, {target} is the target's
-		"type"			"hud"		// Text type. "hud", "center", "hint" or "chat". Chat supports colors such as {olive}
+		"type"			"hud"		// Text type. "hud", "center", "hint" or "chat". Chat supports colors such as {olive}, and {teamcolor} for the boss's team
 		"duration"		"5.0"		// Duration of "hud" text
 		"x"				"-1.0"		// Horizontal position of "hud" text (-1.0=Center)
 		"y"				"0.3"		// Vertical position of "hud" text
@@ -173,6 +173,47 @@
 		"nearest enemy"	"false"		// If the nearest enemy sees the text
 		"random enemy"	"false"		// If a random enemy sees the text
 		"dead"			"true"		// If dead players and spectators see the text
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_effect_abilities"
+	}
+	
+	"rage_countdown"	// Shows players the seconds left
+	{
+		"slot"			"0"			// Ability slot
+		"text"			"You will be unfrozen in %d seconds."	// Text. Can use "text_en", etc. %d is the seconds left
+		"end text"		""			// Text at the end. Can use "end text_en", etc. No text if left blank
+		"duration"		"5.0"		// Duration. The first text shows after one second
+		"type"			"hint"		// Text type. "hud", "center", "hint" or "chat". Chat supports colors such as {olive}, and {teamcolor} for the boss's team
+		"x"				"-1.0"		// Horizontal position of "hud" text (-1.0=Center)
+		"y"				"0.3"		// Vertical position of "hud" text
+		"color"			"255 ; 255 ; 255 ; 255"	// Red ; Green ; Blue ; Alpha of "hud" text
+		"boss"			"false"		// If to show it to the boss
+		"target"		"false"		// If to show it to the target
+		"enemies"		"true"		// If to show it to enemies
+		"allies"		"false"		// If to show it to allies
+		"aimed enemy"	"false"		// If to show it to the enemy under the crosshair
+		"nearest enemy"	"false"		// If to show it to the nearest enemy
+		"random enemy"	"false"		// If to show it to a random enemy
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_effect_abilities"
+	}
+	
+	"rage_flash"	// A sprite flashes at players every second
+	{
+		"slot"			"0"			// Ability slot
+		"sprite"		"materials/sprites/blueglow2.vmt"	// Sprite material
+		"duration"		"5.0"		// Duration. The first flash is after one second
+		"size"			"1.5"		// Sprite size
+		"brightness"	"50"		// Sprite brightness (0 to 255)
+		"boss"			"false"		// If to flash at the boss
+		"target"		"false"		// If to flash at the target
+		"enemies"		"true"		// If to flash at enemies
+		"allies"		"false"		// If to flash at allies
+		"aimed enemy"	"false"		// If to flash at the enemy under the crosshair
+		"nearest enemy"	"false"		// If to flash at the nearest enemy
+		"random enemy"	"false"		// If to flash at a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_effect_abilities"
@@ -270,6 +311,7 @@
 		"aimed enemy"	"false"	// If to play it from the enemy under the crosshair
 		"nearest enemy"	"false"	// If to play it from the nearest enemy
 		"random enemy"	"false"	// If to play it from a random enemy
+		"everyone"		"false"	// If to play it from every chosen player. Only one of them if false
 		"distance"		""		// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_effect_abilities"
@@ -664,19 +706,30 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	
 	if(!StrContains(ability, "rage_target_sound", false))
 	{
-		int target = GetOnePlayer(client, cfg);
-		if(target)
+		if(!cfg.GetBool("everyone", false))
 		{
-			char slot[12];
-			IntToString(cfg.GetInt("slot"), slot, sizeof(slot));
+			int target = GetOnePlayer(client, cfg);
+			if(target)
+				TargetSound(client, cfg, target);
 			
-			int count = cfg.GetInt("count", 1);
+			return;
+		}
+		
+		int players[MAXTF2PLAYERS];
+		for(int group = Group_Target; group < Group_MAX; group++)
+		{
+			if(!IsChosen(cfg, group, Group_Target))
+				continue;
+			
+			int count = GetGroup(client, group, cfg, players);
 			for(int i; i < count; i++)
 			{
-				FF2R_EmitBossSoundToAll("sound_target", client, slot, target, _, SNDLEVEL_TRAFFIC);
+				TargetSound(client, cfg, players[i]);
 			}
 		}
 	}
+	else if(!StrContains(ability, "rage_countdown", false) || !StrContains(ability, "rage_flash", false))
+		StartSeconds(client, ability, cfg);
 	else if(!StrContains(ability, "rage_text", false))
 		Rage_Text(client, cfg);
 	else if(!StrContains(ability, "rage_music", false))
@@ -744,7 +797,7 @@ void Rage_Text(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			ShowText(client, players[i], cfg);
+			ShowText(client, players[i], cfg, _, _, _, cfg.GetFloat("duration", 5.0));
 		}
 	}
 	
@@ -754,20 +807,30 @@ void Rage_Text(int client, ConfigData cfg)
 	for(int target = 1; target <= MaxClients; target++)
 	{
 		if(target != client && IsClientInGame(target) && !IsPlayerAlive(target))
-			ShowText(client, target, cfg);
+			ShowText(client, target, cfg, _, _, _, cfg.GetFloat("duration", 5.0));
 	}
 }
 
-void ShowText(int client, int target, ConfigData cfg)
+void ShowText(int client, int target, ConfigData cfg, const char[] setting = "text", const char[] usualType = "hud", int seconds = 0, float stay = 5.0)
 {
 	if(IsFakeClient(target))
 		return;
 	
-	char lang[8], key[16], text[256], type[8], name[64];
+	char lang[8], key[24], text[256], type[8], name[64];
 	GetLanguageInfo(GetClientLanguage(target), lang, sizeof(lang));
-	FormatEx(key, sizeof(key), "text_%s", lang);
-	if(!cfg.GetString(key, text, sizeof(text)) && !cfg.GetString("text", text, sizeof(text)) && !cfg.GetString("text_en", text, sizeof(text)))
-		return;
+	FormatEx(key, sizeof(key), "%s_%s", setting, lang);
+	if(!cfg.GetString(key, text, sizeof(text)) && !cfg.GetString(setting, text, sizeof(text)))
+	{
+		FormatEx(key, sizeof(key), "%s_en", setting);
+		if(!cfg.GetString(key, text, sizeof(text)))
+			return;
+	}
+	
+	if(seconds > 0)
+	{
+		IntToString(seconds, name, sizeof(name));
+		ReplaceString(text, sizeof(text), "%d", name);
+	}
 	
 	GetClientName(client, name, sizeof(name));
 	ReplaceString(text, sizeof(text), "{boss}", name, false);
@@ -778,9 +841,13 @@ void ShowText(int client, int target, ConfigData cfg)
 		ReplaceString(text, sizeof(text), "{target}", name, false);
 	}
 	
-	cfg.GetString("type", type, sizeof(type), "hud");
+	if(!cfg.GetString("type", type, sizeof(type)))
+		strcopy(type, sizeof(type), usualType);
+	
 	if(StrEqual(type, "chat", false))
 	{
+		// With the boss as the author, players who muted the boss wouldn't see it
+		ReplaceString(text, sizeof(text), "{teamcolor}", GetClientTeam(client) == view_as<int>(TFTeam_Red) ? "{red}" : "{blue}", false);
 		CPrintToChat(target, "%s", text);
 		return;
 	}
@@ -798,9 +865,97 @@ void ShowText(int client, int target, ConfigData cfg)
 	{
 		int color[4] = {255, 255, 255, 255};
 		GetColor(cfg, color);
-		SetHudTextParams(cfg.GetFloat("x", -1.0), cfg.GetFloat("y", 0.3), cfg.GetFloat("duration", 5.0), color[0], color[1], color[2], color[3], _, _, 0.1, 0.5);
+		SetHudTextParams(cfg.GetFloat("x", -1.0), cfg.GetFloat("y", 0.3), stay, color[0], color[1], color[2], color[3], _, _, 0.1, 0.5);
 		ShowSyncHudText(target, SyncText, "%s", text);
 	}
+}
+
+void TargetSound(int client, ConfigData cfg, int target)
+{
+	char slot[12];
+	IntToString(cfg.GetInt("slot"), slot, sizeof(slot));
+	
+	int count = cfg.GetInt("count", 1);
+	for(int i; i < count; i++)
+	{
+		FF2R_EmitBossSoundToAll("sound_target", client, slot, target, _, SNDLEVEL_TRAFFIC);
+	}
+}
+
+// "rage_countdown" and "rage_flash": both do something every second to the players they started with
+void StartSeconds(int client, const char[] ability, ConfigData cfg)
+{
+	float until = GetGameTime() + cfg.GetFloat("duration", 5.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			DataPack pack;
+			CreateDataTimer(1.0, Timer_Second, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+			pack.WriteCell(GetClientUserId(client));
+			pack.WriteCell(BossLife[client]);
+			pack.WriteCell(GetClientUserId(players[i]));
+			pack.WriteFloat(until);
+			pack.WriteString(ability);
+		}
+	}
+}
+
+Action Timer_Second(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client])
+		return Plugin_Stop;
+	
+	int target = GetClientOfUserId(pack.ReadCell());
+	if(!target || !IsClientInGame(target) || !IsPlayerAlive(target))
+		return Plugin_Stop;
+	
+	int left = RoundToNearest(pack.ReadFloat() - GetGameTime());
+	
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg)
+		return Plugin_Stop;
+	
+	if(!StrContains(ability, "rage_countdown", false))
+	{
+		if(left > 0)
+		{
+			ShowText(client, target, cfg, _, "hint", left, 1.0);
+		}
+		else
+		{
+			ShowText(client, target, cfg, "end text", "hint");
+		}
+	}
+	else if(left > 0)
+	{
+		char sprite[PLATFORM_MAX_PATH];
+		if(!cfg.GetString("sprite", sprite, sizeof(sprite)))
+			strcopy(sprite, sizeof(sprite), "materials/sprites/blueglow2.vmt");
+		
+		float pos[3];
+		GetClientAbsOrigin(target, pos);
+		pos[2] += 10.0;
+		TE_SetupGlowSprite(pos, PrecacheModel(sprite), 0.95, cfg.GetFloat("size", 1.5), cfg.GetInt("brightness", 50));
+		TE_SendToAll();
+	}
+	
+	return left > 0 ? Plugin_Continue : Plugin_Stop;
 }
 
 void DrawHudText(int client)
