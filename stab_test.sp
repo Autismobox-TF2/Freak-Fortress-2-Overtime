@@ -7,7 +7,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 int Who, At; float End;
-public void OnPluginStart() { RegServerCmd("sb_stab", C_Stab); RegServerCmd("sb_boss", C_Boss); RegServerCmd("sb_who", C_Who); HookEvent("player_hurt", OnHurt); HookEvent("player_death", OnDeath); }
+public void OnPluginStart() { RegServerCmd("sb_stab", C_Stab); for(int c = 1; c <= MaxClients; c++) if(IsClientInGame(c)) OnClientPutInServer(c); RegServerCmd("sb_boss", C_Boss); RegServerCmd("sb_who", C_Who); HookEvent("player_hurt", OnHurt); HookEvent("player_death", OnDeath); }
 void OnHurt(Event e, const char[] n, bool d) { PrintToServer("[SB] hurt %d by %d for %d custom %d", GetClientOfUserId(e.GetInt("userid")), GetClientOfUserId(e.GetInt("attacker")), e.GetInt("damageamount"), e.GetInt("custom")); }
 void OnDeath(Event e, const char[] n, bool d) { PrintToServer("[SB] death of %d by %d custom %d", GetClientOfUserId(e.GetInt("userid")), GetClientOfUserId(e.GetInt("attacker")), e.GetInt("customkill")); }
 Action C_Who(int a) { for(int c = 1; c <= MaxClients; c++) if(IsClientInGame(c)) { char w[64]; int i = GetEntPropEnt(c, Prop_Send, "m_hActiveWeapon"); if(i != -1) GetEntityClassname(i, w, sizeof(w)); PrintToServer("[SB] %d class %d team %d alive %d hp %d boss %d %s", c, TF2_GetPlayerClass(c), GetClientTeam(c), IsPlayerAlive(c), GetClientHealth(c), FF2R_GetBossData(c) != null, w); } PrintToServer("[SB] round %d", GameRules_GetRoundState()); return Plugin_Handled; }
@@ -20,6 +20,12 @@ public Action OnPlayerRunCmd(int c, int &b, int &imp, float v[3], float a[3])
 	if(c != Who) return Plugin_Continue;
 	float p[3]; GetClientAbsOrigin(At, p); p[0] += 50.0; a = view_as<float>({0.0, 180.0, 0.0}); TeleportEntity(c, p, a, {0.0, 0.0, 0.0}); if(End - GetGameTime() < 0.5) b |= IN_ATTACK; return Plugin_Changed;
 }
+forward Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom, int &critType);
+public Action TF2_OnTakeDamage(int v, int &a, int &i, float &d, int &t, int &w, float f[3], float p[3], int c, int &cr) { PrintToServer("[SB]  library before %d for %.0f custom %d", v, d, c); return Plugin_Continue; }
+public void OnClientPutInServer(int c) { SDKHook(c, SDKHook_OnTakeDamage, H1); SDKHook(c, SDKHook_OnTakeDamagePost, H2); SDKHook(c, SDKHook_OnTakeDamageAlive, H3); }
+Action H1(int v, int &a, int &i, float &d, int &t, int &w, float f[3], float p[3], int c) { PrintToServer("[SB]  hook before %d for %.0f custom %d", v, d, c); return Plugin_Continue; }
+Action H3(int v, int &a, int &i, float &d, int &t, int &w, float f[3], float p[3], int c) { PrintToServer("[SB]  alive before %d for %.0f custom %d", v, d, c); return Plugin_Continue; }
+void H2(int v, int a, int i, float d, int t) { PrintToServer("[SB]  hook after %d for %.0f", v, d); }
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
 	PrintToServer("[SB] ability %s", ability);

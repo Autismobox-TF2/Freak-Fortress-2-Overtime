@@ -1,6 +1,6 @@
 # stab.sh start|try BOSS [HP]|stop : a Spy bot backstabs a boss, in an extra game (rel1103) on #1 that runs under gdb. BUILD=before|after for start
 S=6c8170f6-d398-43ad-897d-2ccbbf0ff261; N=7; R=/home/container/extra$N; M=$R/tf/addons/sourcemod; cd ~/ff2-staging/codecheck
-con(){ docker exec $S sh -c "wc -l < $R/out.log" > /tmp/sbn; for c in "${@:2}"; do docker exec $S sh -c "timeout 3 sh -c 'echo \"\$1\" > $R/in' _ \"\$0\"" "$c"; sleep .3; done; sleep $1; docker exec $S tail -n +$(( $(cat /tmp/sbn) + 1 )) $R/out.log; }
+con(){ docker exec $S sh -c "wc -l < $R/out.log" > /tmp/sbn 2>/dev/null; [ -s /tmp/sbn ] || echo 0 > /tmp/sbn; for c in "${@:2}"; do docker exec $S sh -c "timeout 3 sh -c 'echo \"\$1\" > $R/in' _ \"\$0\"" "$c"; sleep .3; done; sleep $1; docker exec $S tail -n +$(( $(cat /tmp/sbn) + 1 )) $R/out.log; }
 case $1 in
 start) for f in bcfg/b_*.cfg; do docker exec -i $S sh -c "cat > $M/configs/freak_fortress_2/$(basename $f)" < $f; done; docker exec -i $S sh -c "cat > $M/data/freak_fortress_2/characters.cfg" < bcfg/list.cfg; docker exec -i $S sh -c "cat > $M/plugins/stab_test.smx" < smx/stab_test.smx
  for f in ${FILES}; do docker exec -i $S sh -c "cat > $M/plugins/$(echo ${f#*:}).smx" < smx/${f%%:*}.smx; done
