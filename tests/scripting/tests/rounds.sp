@@ -155,6 +155,8 @@ static void NextRound()
 		AddStep(Step_RageCharge);
 		AddStep(Step_RageUse);
 		AddStep(Step_Slots);
+		AddStep(Step_Hits);
+		AddStep(Step_HitsOnce);
 		AddStep(Step_Passive);
 		AddStep(Step_LoseLife);
 		AddStep(Step_LastLifeRage);
@@ -698,6 +700,24 @@ static bool Step_Slots()
 	CheckInt(Uses("special_test_other"), 0, "uses of an ability of another plugin");
 	CheckInt(Uses("special_test_other", "test forwards"), 1, "times that every plugin heard of an ability of another plugin");
 	CheckInt(Uses("rage_test_all"), 2, "uses of slot 0 when another is used");
+	return true;
+}
+
+// The ability that a hit activates hurts every enemy
+static bool Step_Hits()
+{
+	Bosses_UseSlot(Boss, 27, 27);
+	
+	int enemy = FindEnemy();
+	TF2_RemoveCondition(enemy, TFCond_Ubercharged);
+	Hurt(enemy, Boss, 10.0);
+	Wait(0.6);
+	return true;
+}
+
+static bool Step_HitsOnce()
+{
+	CheckInt(Uses("special_test_hits"), 1, "uses of the ability for hits after one hit");
 	return true;
 }
 
