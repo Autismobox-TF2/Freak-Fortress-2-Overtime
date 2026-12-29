@@ -352,12 +352,29 @@
 		"low"			"10"		// Lowest slot
 		"high"			"15"		// Highest slot
 		"names"			"Snake eyes ; Nothing ; Full house"	// Name of each slot, from lowest to highest. Shown to the boss
+		"boss"			"false"		// If the boss also gets their own roll and becomes the target. Only with another group
+		"target"		"false"		// If the target gets their own roll
 		"enemies"		"false"		// If every enemy gets their own roll and becomes the target. Can't be rerolled
 		"allies"		"false"		// If every ally gets their own roll. Use a second "rage_dice" for the boss
 		"aimed enemy"	"false"		// If the enemy under the crosshair gets their own roll
 		"nearest enemy"	"false"		// If the nearest enemy gets their own roll
 		"random enemy"	"false"		// If a random enemy gets their own roll
 		"distance"		""			// Max distance of enemies and allies. No max range if left blank
+		"no repeats"	"0"			// Last rolls a player can't get again (0 to 4)
+		"rolls"						// More about each slot, for players who get their own roll
+		{
+			"1"						// Number of the slot, 1 is the lowest one
+			{
+				"name"			"Snake eyes"	// Name. Replaces the one in "names"
+				"description"	""		// Text after the name in chat
+				"sound"			""		// Sound from the player
+				"time"			"0.0"	// Seconds to count down next to the name on the player's screen
+				"kind"			""		// Kind, such as "good". Every kind has the same chance, however many slots it has
+				"class"			""		// Classes that can get it, such as "scout ; spy". Every class if left blank
+				"weapon"		""		// Weapons of which the player needs one, such as "tf_weapon_medigun ; tf_weapon_jar". The start of the classname is enough
+				"again"			"false"	// If the player also rolls once more
+			}
+		}
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
@@ -502,8 +519,8 @@
 
 	"special_interval"	// Repeatedly activates slots
 	{
-		"mintime"	"20.0"	// Minimum time between activations. Uses "maxtime" if left blank. Formulas supported
-		"maxtime"	"20.0"	// Maximum time between activations. Uses "mintime" if left blank. Formulas supported
+		"mintime"	"20.0"	// Minimum time between activations. Uses "maxtime" if left blank. Formulas supported, "n" is the amount of living players, at most 32
+		"maxtime"	"20.0"	// Maximum time between activations. Uses "mintime" if left blank. Formulas supported, "n" is the amount of living players, at most 32
 
 		"low"		"6"		// Lowest slot to activate. Uses "high" if left blank
 		"high"		"6"		// Highest slot to activate. Uses "low" if left blank
@@ -539,6 +556,7 @@
 #include "freak_fortress_2/aim.sp"
 #include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/kill_target.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
 #include "freak_fortress_2/abilities/interval.sp"
@@ -580,11 +598,18 @@ float HazardReadyAt[MAXTF2PLAYERS];
 int HitCount[MAXTF2PLAYERS];
 char HitAbility[MAXTF2PLAYERS][MAX_HITS][64];
 float HitReadyAt[MAXTF2PLAYERS][MAX_HITS];
-bool HitTargetFits[MAXTF2PLAYERS][MAX_HITS];	// By victim, before the hit that they are taking
+ArrayList HitChecks;	// Hits that are being taken now, the innermost one last
 int HitStreak[MAXTF2PLAYERS][MAX_HITS];	// Hits for "every"
 float HitStreakAt[MAXTF2PLAYERS][MAX_HITS];
 
 #define MASK_WALLS		(CONTENTS_SOLID|CONTENTS_WINDOW|CONTENTS_GRATE)
+
+enum struct HitCheck
+{
+	int victim;
+	int attacker;
+	bool fits[MAX_HITS];	// If the victim had the right conditions before the hit
+}
 
 enum struct Jar
 {
@@ -661,12 +686,18 @@ float GazedUntil[MAXTF2PLAYERS][MAXTF2PLAYERS];	// Boss, then the enemy
 char DiceAbility[MAXTF2PLAYERS][64];	// Empty when no roll waits for the boss
 int DiceSlot[MAXTF2PLAYERS];
 float DiceUntil[MAXTF2PLAYERS];
+int LastRolls[MAXTF2PLAYERS][4];	// Slots, the last one first
+char RollName[MAXTF2PLAYERS][64];
+float RollUntil[MAXTF2PLAYERS];
+Handle RollTimer[MAXTF2PLAYERS];
 bool HasRerolls[MAXTF2PLAYERS];
 int Rerolls[MAXTF2PLAYERS];
 float RerollAt[MAXTF2PLAYERS];
 float RerollDamage[MAXTF2PLAYERS];
 bool RerollHeld[MAXTF2PLAYERS];
 Handle SyncDice;
+
+#define MAX_ROLLS	5	// With "again" for every roll
 
 #define MAXMARKS	8
 int Mark[MAXTF2PLAYERS];	// 0 for none
@@ -683,7 +714,7 @@ public Plugin myinfo =
 	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts that decide when something happens",
 	version		=	PLUGIN_VERSION,
-	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime"
 };
 
 public void OnPluginStart()
@@ -693,6 +724,7 @@ public void OnPluginStart()
 	SyncButtonsRed = CreateHudSynchronizer();
 
 	JarList = new ArrayList(sizeof(Jar));
+	HitChecks = new ArrayList(sizeof(HitCheck));
 
 	SyncCountdown = CreateHudSynchronizer();
 	SyncPower = CreateHudSynchronizer();
@@ -707,6 +739,7 @@ public void OnPluginStart()
 	HookEvent("player_builtobject", OnBuild);
 	AddCommandListener(OnVoiceCommand, "voicemenu");
 	HookEvent("player_death", OnMarkedDeath);
+	KillTarget_PluginStart();
 
 	TF2Tools_PluginStart();
 
@@ -744,6 +777,11 @@ public void OnMapEnd()
 
 public void OnClientPutInServer(int client)
 {
+	for(int i; i < sizeof(LastRolls[]); i++)
+	{
+		LastRolls[client][i] = NO_SLOT;
+	}
+	
 	SDKHook(client, SDKHook_OnTakeDamage, HazardTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamageAlivePost, PlayerTookDamage);
 	SDKHook(client, SDKHook_OnTakeDamage, HitTakeDamage);
@@ -1215,6 +1253,7 @@ void Rage_Delay(int client, const char[] ability, ConfigData cfg)
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(BossLife[client]);
 	pack.WriteCell(uses);
+	pack.WriteCell(GetKilledUserId(client));
 	pack.WriteString(ability);
 }
 
@@ -1274,6 +1313,7 @@ Action Timer_Delay(Handle timer, DataPack pack)
 		return Plugin_Continue;
 	
 	int uses = pack.ReadCell();
+	int killed = pack.ReadCell();
 	char ability[64];
 	pack.ReadString(ability, sizeof(ability));
 	
@@ -1283,7 +1323,7 @@ Action Timer_Delay(Handle timer, DataPack pack)
 	
 	AbilityData cfg = boss.GetAbility(ability);
 	if(cfg && (!cfg.GetBool("restart", true) || cfg.GetInt("uses") == uses))
-		DoSlots(client, cfg, "low", "high");
+		DoSlotsForKill(client, killed, cfg, "low", "high");
 	
 	return Plugin_Continue;
 }
@@ -1996,17 +2036,49 @@ Action HitTakeDamage(int victim, int &attacker, int &inflictor, float &damage, i
 	if(!boss)
 		return Plugin_Continue;
 	
+	// Nothing is left from an earlier tick, unless a hit never ended
+	static int tick;
+	if(tick != GetGameTickCount())
+	{
+		tick = GetGameTickCount();
+		HitChecks.Clear();
+	}
+	
+	HitCheck check;
+	check.victim = victim;
+	check.attacker = attacker;
+	
 	int hits = HitCount[attacker];
 	for(int i; i < hits; i++)
 	{
 		AbilityData cfg = boss.GetAbility(HitAbility[attacker][i]);
-		HitTargetFits[victim][i] = cfg && TargetFits(victim, cfg);
+		check.fits[i] = cfg && TargetFits(victim, cfg);
 	}
+	
+	HitChecks.PushArray(check);
 	return Plugin_Continue;
+}
+
+// Another plugin can hurt the same enemy in the middle of a hit, so every hit has its own check
+bool EndHitCheck(int victim, int attacker, HitCheck check)
+{
+	for(int i = HitChecks.Length - 1; i >= 0; i--)
+	{
+		HitChecks.GetArray(i, check);
+		if(check.victim == victim && check.attacker == attacker)
+		{
+			HitChecks.Erase(i);
+			return true;
+		}
+	}
+	return false;
 }
 
 void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype)
 {
+	HitCheck check;
+	bool checked = EndHitCheck(victim, attacker, check);
+	
 	static bool active;	// What this activates can hurt players too
 	if(active || damage <= 0.0 || attacker < 1 || attacker > MaxClients || attacker == victim || !HitCount[attacker] || !IsPlayerAlive(victim))
 		return;
@@ -2024,7 +2096,10 @@ void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage,
 	for(int i; i < hits; i++)
 	{
 		AbilityData cfg = boss.GetAbility(HitAbility[attacker][i]);
-		counts[i] = cfg && HitTargetFits[victim][i] && HitReadyAt[attacker][i] <= GetGameTime() && HitCounts(attacker, damagetype, cfg);
+		if(!checked)	// Another plugin gave this hit to the boss
+			check.fits[i] = cfg && TargetFits(victim, cfg);
+		
+		counts[i] = cfg && check.fits[i] && HitReadyAt[attacker][i] <= GetGameTime() && HitCounts(attacker, damagetype, cfg);
 		
 		int every = counts[i] ? cfg.GetInt("every", 1) : 1;
 		if(every > 1)
@@ -2680,12 +2755,18 @@ void Rage_Dice(int client, const char[] ability, ConfigData cfg)
 	int high = cfg.GetInt("high", low);
 	bool everyone, rolled[MAXTF2PLAYERS];
 	
-	for(int group = Group_Enemies; group < Group_MAX; group++)
+	for(int group = Group_Target; group < Group_MAX; group++)
+	{
+		if(cfg.GetBool(GroupNames[group], false))
+			everyone = true;
+	}
+	
+	// Without the others it is the usual roll of the boss
+	for(int group = everyone ? Group_Boss : Group_MAX; group < Group_MAX; group++)
 	{
 		if(!cfg.GetBool(GroupNames[group], false))
 			continue;
 		
-		everyone = true;
 		int before = GetTarget(client);
 		int players[MAXTF2PLAYERS];
 		int count = GetGroup(client, group, cfg, players);
@@ -2697,13 +2778,11 @@ void Rage_Dice(int client, const char[] ability, ConfigData cfg)
 			
 			rolled[players[i]] = true;
 			
-			int slot = GetRandomInt(low, high);
-			char name[128];
-			if(GetListPart(cfg, "names", slot - low, name, sizeof(name)))
-				PrintToChat(players[i], "%s", name);
-			
-			SetTarget(client, players[i]);
-			FF2R_DoBossSlot(client, slot, slot);
+			for(int rolls; rolls < MAX_ROLLS && IsPlayerAlive(players[i]); rolls++)
+			{
+				if(!RollFor(client, players[i], cfg, low, high))
+					break;
+			}
 		}
 		SetTarget(client, before);
 	}
@@ -2727,6 +2806,198 @@ void Rage_Dice(int client, const char[] ability, ConfigData cfg)
 	DiceUntil[client] = GetGameTime() + rerolls.GetFloat("time", 4.0);
 	RerollHeld[client] = true;	// The button has to be pressed again when it is also the one that rolled
 	ShowDice(client, cfg, rerolls);
+}
+
+// Returns if the player has to roll again
+bool RollFor(int client, int target, ConfigData cfg, int low, int high)
+{
+	int slot = PickSlot(target, cfg, low, high);
+	if(slot == NO_SLOT)
+		return false;
+	
+	for(int i = sizeof(LastRolls[]) - 1; i > 0; i--)
+	{
+		LastRolls[target][i] = LastRolls[target][i - 1];
+	}
+	LastRolls[target][0] = slot;
+	
+	char name[128], buffer[256];
+	GetListPart(cfg, "names", slot - low, name, sizeof(name));
+	
+	bool again;
+	ConfigData roll = GetRoll(cfg, slot - low + 1);
+	if(roll)
+	{
+		if(roll.GetString("name", buffer, sizeof(buffer)))
+			strcopy(name, sizeof(name), buffer);
+		
+		again = roll.GetBool("again", false);
+		
+		if(roll.GetString("sound", buffer, sizeof(buffer)))
+		{
+			PrecacheSound(buffer);
+			EmitSoundToAll(buffer, target);
+		}
+		
+		float time = roll.GetFloat("time");
+		if(time > 0.0)
+			ShowRoll(target, name, time);
+		
+		roll.GetString("description", buffer, sizeof(buffer));
+	}
+	
+	if(name[0])
+	{
+		if(roll && buffer[0])
+			PrintToChat(target, "%s: %s", name, buffer);
+		else
+			PrintToChat(target, "%s", name);
+	}
+	
+	SetTarget(client, target);
+	FF2R_DoBossSlot(client, slot, slot);
+	return again && FF2R_GetBossData(client);
+}
+
+ConfigData GetRoll(ConfigData cfg, int number)
+{
+	ConfigData rolls = cfg.GetSection("rolls");
+	char key[16];
+	IntToString(number, key, sizeof(key));
+	return rolls ? rolls.GetSection(key) : null;
+}
+
+// A random slot that fits the player. When too few are left, the oldest rolls can come back
+int PickSlot(int target, ConfigData cfg, int low, int high)
+{
+	int avoid = cfg.GetInt("no repeats");
+	if(avoid < 0)
+		avoid = 0;
+	else if(avoid > sizeof(LastRolls[]))
+		avoid = sizeof(LastRolls[]);
+	
+	ConfigData rolls = cfg.GetSection("rolls");
+	if(!rolls && avoid < 1)
+		return GetRandomInt(low, high);
+	
+	int slot = NO_SLOT;
+	for(; slot == NO_SLOT && avoid >= 0; avoid--)
+	{
+		slot = PickNewSlot(target, cfg, rolls, low, high, avoid);
+	}
+	return slot;
+}
+
+int PickNewSlot(int target, ConfigData cfg, ConfigData rolls, int low, int high, int avoid)
+{
+	int slot = NO_SLOT;
+	ArrayList slots = new ArrayList(2);	// Slot, and which kind it is
+	ArrayList kinds = new ArrayList(ByteCountToCells(32));
+	for(int i = low; i <= high; i++)
+	{
+		bool had;
+		for(int a; a < avoid; a++)
+		{
+			if(LastRolls[target][a] == i)
+				had = true;
+		}
+		if(had)
+			continue;
+		
+		char kind[32];
+		ConfigData roll = rolls ? GetRoll(cfg, i - low + 1) : null;
+		if(roll)
+		{
+			if(!FitsRoll(target, roll))
+				continue;
+			
+			roll.GetString("kind", kind, sizeof(kind));
+		}
+		
+		int index = kinds.FindString(kind);
+		if(index == -1)
+			index = kinds.PushString(kind);
+		
+		slots.Set(slots.Push(i), index, 1);
+	}
+	
+	if(slots.Length)
+	{
+		int kind = GetURandomInt() % kinds.Length;
+		for(int i = slots.Length - 1; i >= 0; i--)
+		{
+			if(slots.Get(i, 1) != kind)
+				slots.Erase(i);
+		}
+		slot = slots.Get(GetURandomInt() % slots.Length);
+	}
+	
+	delete slots;
+	delete kinds;
+	return slot;
+}
+
+bool FitsRoll(int client, ConfigData roll)
+{
+	char buffer[256], list[16][48], name[64];
+	if(roll.GetString("class", buffer, sizeof(buffer)))
+	{
+		bool fits;
+		int count = ExplodeString(buffer, ";", list, sizeof(list), sizeof(list[]));
+		for(int i; i < count; i++)
+		{
+			TrimString(list[i]);
+			if(TF2Tools_GetClass(list[i]) == TF2_GetPlayerClass(client))
+				fits = true;
+		}
+		if(!fits)
+			return false;
+	}
+	
+	if(roll.GetString("weapon", buffer, sizeof(buffer)))
+	{
+		int count = ExplodeString(buffer, ";", list, sizeof(list), sizeof(list[]));
+		int length = GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons");
+		for(int i; i < length; i++)
+		{
+			int weapon = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
+			if(weapon <= MaxClients || !GetEntityClassname(weapon, name, sizeof(name)))
+				continue;
+			
+			for(int a; a < count; a++)
+			{
+				TrimString(list[a]);
+				if(list[a][0] && !StrContains(name, list[a], false))
+					return true;
+			}
+		}
+		return false;
+	}
+	return true;
+}
+
+// Counts down on the screen of the player, until it ends or they roll something else
+void ShowRoll(int client, const char[] name, float time)
+{
+	strcopy(RollName[client], sizeof(RollName[]), name);
+	RollUntil[client] = GetGameTime() + time;
+	delete RollTimer[client];
+	RollTimer[client] = CreateTimer(1.0, Timer_ShowRoll, client, TIMER_REPEAT);
+	TriggerTimer(RollTimer[client]);
+}
+
+Action Timer_ShowRoll(Handle timer, int client)
+{
+	int left = RoundToCeil(RollUntil[client] - GetGameTime());
+	if(!IsClientInGame(client) || !IsPlayerAlive(client) || left < 1 || left > 9999)
+	{
+		RollTimer[client] = null;
+		return Plugin_Stop;
+	}
+	
+	SetHudTextParams(-1.0, 0.18, 1.2, 255, 255, 255, 255, 0, 0.0, 0.0, 0.0);
+	ShowSyncHudText(client, SyncDice, "%s: %d", RollName[client], left);
+	return Plugin_Continue;
 }
 
 AbilityData GetRerolls(int client)

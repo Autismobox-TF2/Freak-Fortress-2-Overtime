@@ -120,7 +120,7 @@ static void Database_QueryCallback(Database db, any data, int numQueries, DBResu
 		int length2 = results[0].FieldCount;
 		for(int a; a < length2; a++)
 		{
-			results[0].FetchString(1, buffer, sizeof(buffer));
+			results[0].FetchString(a, buffer, sizeof(buffer));
 			PrintToServer("%d-%d '%s'", i, a, buffer);
 		}
 	}

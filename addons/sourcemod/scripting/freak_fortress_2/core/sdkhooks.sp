@@ -455,9 +455,13 @@ public Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float 
 
 static void SDKHook_TakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
+	bool hit = victim != attacker && attacker > 0 && attacker <= MaxClients && !IsInvuln(victim) && !Client(attacker).IsBoss;
+	if(hit)
+		CustomAttrib_OnHitSlow(attacker, victim, weapon, damagecustom);
+	
 	if(Client(victim).IsBoss)
 	{
-		if(victim != attacker && attacker > 0 && attacker <= MaxClients && !IsInvuln(victim) && !Client(attacker).IsBoss)
+		if(hit)
 			Attributes_OnHitBoss(attacker, victim, inflictor, damage, damagetype, weapon, damagecustom);
 		
 		Bosses_SetSpeed(victim);
@@ -471,7 +475,7 @@ static void SDKHook_SwitchPost(int client, int weapon)
 
 static Action SDKHook_NormalSHook(int clients[MAXPLAYERS], int &numClients, char sample[PLATFORM_MAX_PATH], int &entity, int &channel, float &volume, int &level, int &pitch, int &flags, char soundEntry[PLATFORM_MAX_PATH], int &seed)
 {
-	if(entity > 0 && entity <= MaxClients && ((channel == SNDCHAN_VOICE && StrContains(sample, "ambient_mp3", false) == -1) || (channel == SNDCHAN_STATIC && !StrContains(sample, "vo", false))))
+	if(entity > 0 && entity <= MaxClients && IsClientInGame(entity) && ((channel == SNDCHAN_VOICE && StrContains(sample, "ambient_mp3", false) == -1) || (channel == SNDCHAN_STATIC && !StrContains(sample, "vo", false))))
 	{
 		int client = entity;
 		if(TF2_IsPlayerInCondition(entity, TFCond_Disguised))

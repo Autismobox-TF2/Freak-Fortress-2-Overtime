@@ -431,7 +431,7 @@
 				{
 					"name": "particle",
 					"example": "asplode_hoodoo",
-					"description": "Particle effect on hit",
+					"description": "Particle effect on hit. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -807,7 +807,7 @@
 				{
 					"name": "damage",
 					"example": "55.0",
-					"description": "Bomb damage",
+					"description": "Bomb damage. Only the explosion hurts, a direct hit does nothing",
 					"type": "number"
 				},
 				{
@@ -921,6 +921,12 @@
 					"type": "number"
 				},
 				{
+					"name": "hover",
+					"example": "0.0",
+					"description": "Time they hang in the air near the shooter before they fly",
+					"type": "number"
+				},
+				{
 					"name": "spread",
 					"example": "0.0",
 					"description": "Spread in degrees with \"eyes\"",
@@ -1015,16 +1021,40 @@
 					"type": "text"
 				},
 				{
+					"name": "splash",
+					"example": "true",
+					"description": "If rockets explode. If false, they only hurt who they hit",
+					"type": "boolean"
+				},
+				{
 					"name": "model",
 					"example": "",
 					"description": "Projectile model",
 					"type": "text"
 				},
 				{
+					"name": "model scale",
+					"example": "1.0",
+					"description": "Projectile model scale",
+					"type": "number"
+				},
+				{
+					"name": "spin",
+					"example": "0.0",
+					"description": "Spin in degrees per second",
+					"type": "number"
+				},
+				{
 					"name": "particle",
 					"example": "",
 					"description": "Particle trail",
 					"type": "text"
+				},
+				{
+					"name": "by target",
+					"example": "false",
+					"description": "If the target shoots them instead of the boss",
+					"type": "boolean"
 				},
 				{
 					"name": "freeze",
@@ -1089,13 +1119,13 @@
 				{
 					"name": "particle",
 					"example": "ExplosionCore_MidAir",
-					"description": "Explosion particle effect",
+					"description": "Explosion particle effect. No effect if left blank",
 					"type": "text"
 				},
 				{
 					"name": "sound",
 					"example": "weapons/explode3.wav",
-					"description": "Explosion sound",
+					"description": "Explosion sound. No sound if left blank",
 					"type": "text"
 				}
 			],
@@ -2735,6 +2765,12 @@
 					"type": "number"
 				},
 				{
+					"name": "by target",
+					"example": "false",
+					"description": "If the target casts it instead of the boss",
+					"type": "boolean"
+				},
+				{
 					"name": "count",
 					"example": "1",
 					"description": "Number of spells",
@@ -2784,14 +2820,14 @@
 				},
 				{
 					"name": "death",
-					"example": "true",
-					"description": "Use ability on death",
+					"example": "false",
+					"description": "If the boss also explodes on death. True if left blank",
 					"type": "boolean"
 				},
 				{
 					"name": "thirdperson",
-					"example": "true",
-					"description": "Spawn in thirdperson",
+					"example": "false",
+					"description": "If the boss plays in third person",
 					"type": "boolean"
 				},
 				{
@@ -2891,6 +2927,12 @@
 					"example": "",
 					"description": "Particle beam from the boss to the sentry gun, such as \"dxhr_sniper_rail_blue\"",
 					"type": "text"
+				},
+				{
+					"name": "by target",
+					"example": "false",
+					"description": "If the target places it instead of the boss",
+					"type": "boolean"
 				}
 			]
 		},
@@ -3090,6 +3132,50 @@
 					"example": "0 ; 0 ; 0 ; 255",
 					"description": "Dispenser color",
 					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_dispenser",
+			"plugin": "ff2r_building_abilities",
+			"kind": "action",
+			"description": "Places a Dispenser",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "level",
+					"example": "1",
+					"description": "Dispenser level",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "80.0",
+					"description": "Distance in front of the boss",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "0.0",
+					"description": "Time before it breaks. 0 means never",
+					"type": "number"
+				},
+				{
+					"name": "max",
+					"example": "0",
+					"description": "Max Dispensers. Breaks the first one at the limit. 0 means no limit",
+					"type": "number"
+				},
+				{
+					"name": "by target",
+					"example": "false",
+					"description": "If the target places it instead of the boss",
+					"type": "boolean"
 				}
 			]
 		},
@@ -3628,7 +3714,7 @@
 				{
 					"name": "particle",
 					"example": "teleported_mvm_bot",
-					"description": "Particle effect at the bottom",
+					"description": "Particle effect at the bottom. No effect if left blank",
 					"type": "text"
 				}
 			],
@@ -3979,6 +4065,13 @@
 					"description": "Time between repeats",
 					"old": true,
 					"type": "number"
+				},
+				{
+					"name": "same target",
+					"example": "false",
+					"description": "If the target stays the same for every repeat",
+					"old": true,
+					"type": "boolean"
 				}
 			]
 		},
@@ -5185,7 +5278,7 @@
 				{
 					"name": "particle",
 					"example": "yikes_fx",
-					"description": "Particle effect above their heads",
+					"description": "Particle effect above their heads. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -5665,7 +5758,7 @@
 				{
 					"name": "particle",
 					"example": "scout_dodge_blue",
-					"description": "Particle effect on the boss. Uses the dodge trail of the boss's team if removed",
+					"description": "Particle effect on the boss. No effect if left blank. Uses the dodge trail of the boss's team if removed",
 					"type": "text"
 				}
 			],
@@ -5775,7 +5868,7 @@
 				{
 					"name": "show",
 					"example": "true",
-					"description": "Weapon visibility",
+					"description": "If others can see the weapon. Always visible in first person",
 					"type": "boolean"
 				},
 				{
@@ -5817,7 +5910,7 @@
 				{
 					"name": "force switch",
 					"example": "false",
-					"description": "Always force weapon switch",
+					"description": "If to switch even when the game would refuse it. Switches normally if false",
 					"type": "boolean"
 				},
 				{
@@ -5957,7 +6050,7 @@
 				{
 					"name": "particle",
 					"example": "yikes_fx",
-					"description": "Stun particle effect",
+					"description": "Stun particle effect. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -6063,7 +6156,7 @@
 				{
 					"name": "particle",
 					"example": "yikes_fx",
-					"description": "Stun particle effect",
+					"description": "Stun particle effect. No effect if left blank",
 					"type": "text"
 				},
 				{
@@ -6397,7 +6490,7 @@
 			"name": "special_mobility",
 			"plugin": "ff2r_default_abilities",
 			"kind": "passive",
-			"description": "Super Jump or teleport by holding and releasing a button",
+			"description": "Super Jump or teleport by holding and releasing a button. Use other names for up to two, such as \"special_mobility_teleport\"",
 			"settings": [
 				{
 					"name": "slot",
@@ -6564,7 +6657,6 @@
 					"type": "choice"
 				}
 			],
-			"single": true,
 			"sounds": [
 				{
 					"name": "sound_ability",
@@ -7973,7 +8065,7 @@
 				{
 					"name": "target",
 					"example": "false",
-					"description": "If the target sees it at any distance. The target is the killed player in slot 4",
+					"description": "If the target sees it at any distance. The target is the killed player in slot 4, also after a \"rage_delay\"",
 					"type": "boolean"
 				},
 				{
@@ -8490,13 +8582,20 @@
 			"name": "special_respawn",
 			"plugin": "ff2r_minion_abilities",
 			"kind": "passive",
-			"description": "Enemies respawn a limited number of times. The round still ends when all enemies are dead",
+			"description": "Enemies respawn a limited number of times",
 			"settings": [
 				{
 					"name": "lives",
 					"example": "2",
 					"description": "Respawns per enemy",
 					"type": "number"
+				},
+				{
+					"name": "needs teammate",
+					"example": "false",
+					"description": "If a teammate has to be alive to respawn. The round goes on without one if false. Uses \"true\" if left blank",
+					"default": "\"true\"",
+					"type": "boolean"
 				},
 				{
 					"name": "delay",
@@ -8532,9 +8631,9 @@
 				},
 				{
 					"name": "model",
-					"example": "models/props_mvm/mvm_revive_tombstone.mdl",
-					"description": "Model left where they died until they respawn",
-					"type": "model"
+					"example": "",
+					"description": "Model left where they died until they respawn, such as \"models/props_mvm/mvm_revive_tombstone.mdl\". No model if left blank",
+					"type": "text"
 				},
 				{
 					"name": "text",
@@ -8965,6 +9064,12 @@
 					"example": "40.0",
 					"description": "RAGE refund for killing a boss minion",
 					"type": "number"
+				},
+				{
+					"name": "refund by health",
+					"example": "false",
+					"description": "If a hurt boss minion gives less refund, by the health and lives it has left",
+					"type": "boolean"
 				}
 			]
 		},
@@ -9022,6 +9127,12 @@
 					"example": "1",
 					"description": "Max number of revives per player",
 					"type": "number"
+				},
+				{
+					"name": "revivemedic",
+					"example": "false",
+					"description": "If revives by a Medic count for these two as well",
+					"type": "boolean"
 				}
 			],
 			"sounds": [
@@ -9818,6 +9929,13 @@
 					"example": "false",
 					"description": "If jump has to be held. Jumping again stops the glide if false",
 					"type": "boolean"
+				},
+				{
+					"name": "rising",
+					"example": "false",
+					"description": "If the glide can start while going up faster than a normal jump, such as right after a super jump. Uses \"true\" if left blank",
+					"default": "\"true\"",
+					"type": "boolean"
 				}
 			],
 			"single": true,
@@ -10571,6 +10689,3599 @@
 							"type": "text"
 						}
 					]
+				}
+			]
+		},
+		{
+			"name": "rage_toxic",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players hurt their enemies nearby",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "20.0",
+					"description": "Damage per hit",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.2",
+					"description": "Time between hits. Higher than \"duration\" hits once",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "192.0",
+					"description": "Radius",
+					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "god_rays_fog",
+					"description": "Particle effect for each hit. Uses \"god_rays_fog\" if left blank",
+					"default": "\"god_rays_fog\"",
+					"type": "text"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_aura_conditions",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players give conditions to themselves and their teammates nearby",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "conditions",
+					"example": "11",
+					"description": "Conditions, see https://wiki.teamfortress.com/wiki/Cheats#addcond",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "270.0",
+					"description": "Radius",
+					"type": "number"
+				},
+				{
+					"name": "mark",
+					"example": "false",
+					"description": "If the player with the aura is marked for death",
+					"type": "boolean"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_aura_heal",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players heal themselves and their teammates nearby",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "amount",
+					"example": "2",
+					"description": "Health per heal",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.1",
+					"description": "Time between heals",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "270.0",
+					"description": "Radius. 0 only heals the player",
+					"type": "number"
+				},
+				{
+					"name": "overheal",
+					"example": "1.0",
+					"description": "Max health to heal up to, as a multiplier of max health",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_hits",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Hits of players activate slots. The hurt player becomes the target",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "minimum",
+					"example": "5.0",
+					"description": "Minimum damage of the hit",
+					"type": "number"
+				},
+				{
+					"name": "cooldown",
+					"example": "0.0",
+					"description": "Cooldown per player",
+					"type": "number"
+				},
+				{
+					"name": "melee",
+					"example": "true",
+					"description": "If melee hits count",
+					"type": "boolean"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. Uses \"high\" if left blank",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. Uses \"low\" if left blank",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_voice",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Voice commands of players activate slots. The player becomes the target",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "cooldown",
+					"example": "2.0",
+					"description": "Cooldown per player",
+					"type": "number"
+				},
+				{
+					"name": "uses",
+					"example": "0",
+					"description": "Max uses per player. 0 means no limit",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. Uses \"high\" if left blank",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. Uses \"low\" if left blank",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_mirror",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players take the damage they deal",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "multiplier",
+					"example": "1.0",
+					"description": "Multiplier of the damage they take",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_heartbeat",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players lose health with every heartbeat until they hurt someone",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "minimum",
+					"example": "1",
+					"description": "Minimum damage per beat",
+					"type": "number"
+				},
+				{
+					"name": "maximum",
+					"example": "3",
+					"description": "Maximum damage per beat",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time between heartbeats. Each has two beats",
+					"type": "number"
+				},
+				{
+					"name": "pause",
+					"example": "3.0",
+					"description": "Time without heartbeats at the start and after hurting an enemy",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_set_health",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Sets the health of players",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "health",
+					"example": "7",
+					"description": "Health",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_view_kick",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Kicks the view of players when they fire",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.0",
+					"description": "Time between kicks. 0 kicks when they fire",
+					"type": "number"
+				},
+				{
+					"name": "up",
+					"example": "20.0 ; 80.0",
+					"description": "Minimum and maximum upward kick in degrees. Below 0 kicks down",
+					"type": "text"
+				},
+				{
+					"name": "sideways",
+					"example": "25.0",
+					"description": "Max sideways kick and tilt in degrees",
+					"type": "number"
+				},
+				{
+					"name": "flash",
+					"example": "false",
+					"description": "If the screen flashes in a random color",
+					"type": "boolean"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_shake",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Shakes the screen of players. Gets weaker over time",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "amplitude",
+					"example": "25.0",
+					"description": "Shake strength",
+					"type": "number"
+				},
+				{
+					"name": "frequency",
+					"example": "25.0",
+					"description": "Shake speed",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_blind",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Turns the screen of players dark",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "alpha",
+					"example": "254",
+					"description": "Darkness (0 to 255). 255 is black",
+					"type": "number"
+				},
+				{
+					"name": "marks",
+					"example": "true",
+					"description": "If they see marks on visible enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "clear",
+					"example": "0.2",
+					"description": "Time they can see again after hitting an enemy",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_beacon",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "A sound and a ring show where players are",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time between rings",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "375.0",
+					"description": "Ring radius",
+					"type": "number"
+				},
+				{
+					"name": "sound",
+					"example": "buttons/blip1.wav",
+					"description": "Sound for each ring",
+					"type": "text"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_lag",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Teleports players back to where they just were",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.6 ; 1.4",
+					"description": "Minimum and maximum time between teleports",
+					"type": "text"
+				},
+				{
+					"name": "back",
+					"example": "0.3 ; 0.8",
+					"description": "Minimum and maximum time between remembering where they are",
+					"type": "text"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_no_stairs",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players can't walk up stairs without jumping",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_hop",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players can't stop jumping",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "up",
+					"example": "300.0",
+					"description": "Upward speed of the jumps",
+					"type": "number"
+				},
+				{
+					"name": "forward",
+					"example": "0.0",
+					"description": "Speed in the direction they walk. Above 0 they can only move by jumping",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.25",
+					"description": "Time on the ground before the next jump",
+					"type": "number"
+				},
+				{
+					"name": "sounds",
+					"example": "misc/halloween/duck_pickup_neg_01.wav",
+					"description": "Sounds of the jumps, picked at random",
+					"type": "text"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_drunk_walk",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Every step of players has a random speed and turns their view",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "turn",
+					"example": "15.0",
+					"description": "Max turn in degrees",
+					"type": "number"
+				},
+				{
+					"name": "minimum",
+					"example": "0.35",
+					"description": "Minimum speed multiplier",
+					"type": "number"
+				},
+				{
+					"name": "maximum",
+					"example": "1.8",
+					"description": "Maximum speed multiplier",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_slow_blast",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players slow down until they get hurt by a blast, over and over",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "20.0 ; 35.0",
+					"description": "Minimum and maximum damage",
+					"type": "text"
+				},
+				{
+					"name": "speed",
+					"example": "2.0",
+					"description": "Speed multiplier at the start",
+					"type": "number"
+				},
+				{
+					"name": "slowdown",
+					"example": "0.8",
+					"description": "Speed multiplier for each second",
+					"type": "number"
+				},
+				{
+					"name": "stop",
+					"example": "0.6",
+					"description": "Speed multiplier at which the blast comes",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_cough",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players cough, which hurts them and infects their enemies nearby",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "5.0 ; 10.0",
+					"description": "Minimum and maximum damage per cough",
+					"type": "text"
+				},
+				{
+					"name": "interval",
+					"example": "2.0 ; 4.0",
+					"description": "Minimum and maximum time between coughs",
+					"type": "text"
+				},
+				{
+					"name": "radius",
+					"example": "100.0",
+					"description": "Radius to infect enemies. 0 infects nobody",
+					"type": "number"
+				},
+				{
+					"name": "infected coughs",
+					"example": "3",
+					"description": "Times infected enemies cough",
+					"type": "number"
+				},
+				{
+					"name": "infected damage",
+					"example": "0.8",
+					"description": "Damage multiplier for infected enemies",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_smite",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Lightning strikes players and keeps shocking them",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "0.2",
+					"description": "Damage of the lightning, as a fraction of max health. Never kills",
+					"type": "number"
+				},
+				{
+					"name": "shock damage",
+					"example": "0.04",
+					"description": "Damage of each tick, as a fraction of max health",
+					"type": "number"
+				},
+				{
+					"name": "ticks",
+					"example": "3",
+					"description": "Damage ticks per shock",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "2.3 ; 3.3",
+					"description": "Minimum and maximum time between shocks. Taking damage makes it 1 second shorter",
+					"type": "text"
+				},
+				{
+					"name": "slowdown",
+					"example": "0.2",
+					"description": "Speed multiplier during a shock",
+					"type": "number"
+				},
+				{
+					"name": "crits",
+					"example": "true",
+					"description": "If they crit during a shock",
+					"type": "boolean"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_paranoia",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players hear and see Spies that aren't there",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "2.5 ; 4.0",
+					"description": "Minimum and maximum time between them",
+					"type": "text"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_weapon_mixup",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players switch to their next weapon after every shot",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "1.0",
+					"description": "Time before they switch without a shot. 0 never does",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_weapon_cases",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Packs the primary and secondary weapons of players into cases. Breaking a case gives the weapon back",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "health",
+					"example": "100",
+					"description": "Case health. Only the player and teammates can break it",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "2000.0",
+					"description": "Throw speed",
+					"type": "number"
+				},
+				{
+					"name": "heal",
+					"example": "true",
+					"description": "If breaking a case fully heals the player",
+					"type": "boolean"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_tether_bomb",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Ties players to a bomb that kills them at the end, unless it is destroyed",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "health",
+					"example": "780",
+					"description": "Bomb health",
+					"type": "number"
+				},
+				{
+					"name": "range",
+					"example": "128.0",
+					"description": "Max distance from the bomb",
+					"type": "number"
+				},
+				{
+					"name": "pull",
+					"example": "300.0",
+					"description": "Speed at which they are pulled back",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_head_bomb",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Turns the head of players into a bomb that explodes at the end",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "270.0",
+					"description": "Damage to their enemies",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "512.0",
+					"description": "Explosion radius. Needs line of sight",
+					"type": "number"
+				},
+				{
+					"name": "ignite",
+					"example": "false",
+					"description": "If to ignite enemies and the player",
+					"type": "boolean"
+				},
+				{
+					"name": "kill",
+					"example": "true",
+					"description": "If the explosion kills the player",
+					"type": "boolean"
+				},
+				{
+					"name": "resistance",
+					"example": "0.75",
+					"description": "Multiplier of the damage they take before it explodes",
+					"type": "number"
+				},
+				{
+					"name": "headshot",
+					"example": "0.1",
+					"description": "Multiplier of the damage they take from headshots",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_firework",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Launches players into the air, where they explode",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "speed",
+					"example": "4096.0",
+					"description": "Upward speed",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "0.5",
+					"description": "Time before the explosion",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "0.0",
+					"description": "Damage to the player. Below 0 kills",
+					"type": "number"
+				},
+				{
+					"name": "ignite",
+					"example": "true",
+					"description": "If to ignite the player",
+					"type": "boolean"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_fly",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players can fly. They can't go through walls",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_invisible",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Makes players invisible",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "blink",
+					"example": "0.5",
+					"description": "Time they can be seen after firing or getting hurt",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_second_life",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players only fake their death. A voice command brings them back",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "health",
+					"example": "0.8",
+					"description": "Health when they come back, as a fraction of max health",
+					"type": "number"
+				},
+				{
+					"name": "less",
+					"example": "0.75",
+					"description": "Multiplier of that health for each time after the first",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "3.0",
+					"description": "Time before they can come back. They always do at the end",
+					"type": "number"
+				},
+				{
+					"name": "uber",
+					"example": "2.0",
+					"description": "ÜberCharge duration when they come back",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_next_crit",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "The next attack of players crits",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "0.0",
+					"description": "Time limit. 0 means no limit",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_endless_ammo",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players don't use ammo",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "reload",
+					"example": "false",
+					"description": "If they still have to reload",
+					"type": "boolean"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_full_meters",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Keeps the meters of players full",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "uber",
+					"example": "true",
+					"description": "If to keep the ÜberCharge of Medics full",
+					"type": "boolean"
+				},
+				{
+					"name": "cloak",
+					"example": "true",
+					"description": "If to keep the cloak of Spies full",
+					"type": "boolean"
+				},
+				{
+					"name": "charge",
+					"example": "true",
+					"description": "If to keep the charge of Sniper Rifles and bows full",
+					"type": "boolean"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_multiply_ammo",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Multiplies the ammo of players",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "clip",
+					"example": "5.0",
+					"description": "Multiplier of the loaded ammo",
+					"type": "number"
+				},
+				{
+					"name": "reserve",
+					"example": "5.0",
+					"description": "Multiplier of the other ammo. Weapons without a clip only use this",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_throwables",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Sets how many throwables players have, such as baseballs, Jarate and Sandviches",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "amount",
+					"example": "20",
+					"description": "Amount",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_homing_shots",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Projectiles of players turn towards their enemies",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "turn",
+					"example": "720.0",
+					"description": "Turn speed in degrees per second",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "0.5",
+					"description": "Speed multiplier once they follow an enemy",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "0.2",
+					"description": "Time before a projectile starts to turn",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_traitor_shots",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Projectiles of players that miss come back as fireballs",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "1.0",
+					"description": "Time before a projectile comes back",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "600.0",
+					"description": "Fireball speed",
+					"type": "number"
+				},
+				{
+					"name": "turn",
+					"example": "360.0",
+					"description": "Fireball turn speed in degrees per second",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_heavy_shots",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Rockets of players fall down",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "gravity",
+					"example": "533.0",
+					"description": "Downward acceleration. TF2's gravity is 800",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_explosive_shots",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Arrows and crossbow bolts of players explode",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "100.0",
+					"description": "Damage",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "80.0",
+					"description": "Explosion radius",
+					"type": "number"
+				},
+				{
+					"name": "force",
+					"example": "100.0",
+					"description": "Push speed",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_ambush",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "A crocodile snaps at everyone where players stand",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "1.0",
+					"description": "Time before it snaps",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "100.0",
+					"description": "Radius",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "150.0",
+					"description": "Damage to their enemies",
+					"type": "number"
+				},
+				{
+					"name": "self damage",
+					"example": "150.0",
+					"description": "Damage to the player",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_bat_swarm",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Voice commands turn players into a slow, invulnerable swarm of bats, and back",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts until the round ends",
+					"type": "number"
+				},
+				{
+					"name": "windup",
+					"example": "0.5 ; 2.5",
+					"description": "Minimum and maximum time to change. They can't move meanwhile. Longer with more duration left",
+					"type": "text"
+				},
+				{
+					"name": "interval",
+					"example": "0.35",
+					"description": "Time between bats",
+					"type": "number"
+				},
+				{
+					"name": "count",
+					"example": "2",
+					"description": "Bats at a time",
+					"type": "number"
+				},
+				{
+					"name": "bat duration",
+					"example": "1.0",
+					"description": "Bat lifetime",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "0.25",
+					"description": "Speed multiplier",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_pumpkins",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Places a line of pumpkin bombs in front of players",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "count",
+					"example": "5",
+					"description": "Amount",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.25",
+					"description": "Time between pumpkins",
+					"type": "number"
+				},
+				{
+					"name": "space",
+					"example": "100.0",
+					"description": "Distance between pumpkins",
+					"type": "number"
+				},
+				{
+					"name": "fuse",
+					"example": "1.0",
+					"description": "Time before a pumpkin explodes",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "80.0",
+					"description": "Damage",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "150.0",
+					"description": "Explosion radius",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_light_spear",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players throw a spear of lightning. It slows down enemies and speeds up teammates",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "speed",
+					"example": "1600.0",
+					"description": "Speed",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "10.0",
+					"description": "Damage per tick. The first tick deals double damage",
+					"type": "number"
+				},
+				{
+					"name": "ticks",
+					"example": "5",
+					"description": "Damage ticks",
+					"type": "number"
+				},
+				{
+					"name": "slowdown",
+					"example": "0.2",
+					"description": "Speed multiplier of the enemy during the ticks",
+					"type": "number"
+				},
+				{
+					"name": "boost",
+					"example": "2.0",
+					"description": "Speed boost duration for teammates",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_star_orb",
+			"plugin": "ff2r_power_abilities",
+			"kind": "action",
+			"description": "Players cast a slow orb that shoots stars at their enemies. A new one replaces the last one",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "speed",
+					"example": "200.0",
+					"description": "Orb speed",
+					"type": "number"
+				},
+				{
+					"name": "lifetime",
+					"example": "3.5",
+					"description": "Orb lifetime",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "1.0",
+					"description": "Time before the first star",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.25",
+					"description": "Time between stars",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "15.0",
+					"description": "Star damage",
+					"type": "number"
+				},
+				{
+					"name": "star speed",
+					"example": "800.0",
+					"description": "Star speed",
+					"type": "number"
+				},
+				{
+					"name": "turn",
+					"example": "360.0",
+					"description": "Star turn speed in degrees per second",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies get this",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy under the crosshair gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy gets this",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
 				}
 			]
 		},
@@ -11514,6 +15225,13 @@
 						}
 					],
 					"type": "choice"
+				},
+				{
+					"name": "fight back",
+					"example": "",
+					"description": "Damage multiplier for attackers who were hurt by the player during this. Uses \"damage\" if left blank",
+					"default": "\"damage\"",
+					"type": "text"
 				},
 				{
 					"name": "types",
@@ -13678,6 +17396,18 @@
 					"type": "text"
 				},
 				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss also gets their own roll and becomes the target. Only with another group",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If the target gets their own roll",
+					"type": "boolean"
+				},
+				{
 					"name": "enemies",
 					"example": "false",
 					"description": "If every enemy gets their own roll and becomes the target. Can't be rerolled",
@@ -13712,6 +17442,74 @@
 					"example": "",
 					"description": "Max distance of enemies and allies. No max range if left blank",
 					"type": "number"
+				},
+				{
+					"name": "no repeats",
+					"example": "0",
+					"description": "Last rolls a player can't get again (0 to 4)",
+					"type": "number"
+				},
+				{
+					"name": "rolls",
+					"description": "More about each slot, for players who get their own roll",
+					"settings": [
+						{
+							"name": "1",
+							"description": "Number of the slot, 1 is the lowest one",
+							"settings": [
+								{
+									"name": "name",
+									"example": "Snake eyes",
+									"description": "Name. Replaces the one in \"names\"",
+									"type": "text"
+								},
+								{
+									"name": "description",
+									"example": "",
+									"description": "Text after the name in chat",
+									"type": "text"
+								},
+								{
+									"name": "sound",
+									"example": "",
+									"description": "Sound from the player",
+									"type": "text"
+								},
+								{
+									"name": "time",
+									"example": "0.0",
+									"description": "Seconds to count down next to the name on the player's screen",
+									"type": "number"
+								},
+								{
+									"name": "kind",
+									"example": "",
+									"description": "Kind, such as \"good\". Every kind has the same chance, however many slots it has",
+									"type": "text"
+								},
+								{
+									"name": "class",
+									"example": "",
+									"description": "Classes that can get it, such as \"scout ; spy\". Every class if left blank",
+									"type": "text"
+								},
+								{
+									"name": "weapon",
+									"example": "",
+									"description": "Weapons of which the player needs one, such as \"tf_weapon_medigun ; tf_weapon_jar\". The start of the classname is enough",
+									"type": "text"
+								},
+								{
+									"name": "again",
+									"example": "false",
+									"description": "If the player also rolls once more",
+									"type": "boolean"
+								}
+							],
+							"type": "section"
+						}
+					],
+					"type": "section"
 				}
 			]
 		},
@@ -14316,14 +18114,14 @@
 				{
 					"name": "mintime",
 					"example": "20.0",
-					"description": "Minimum time between activations. Uses \"maxtime\" if left blank. Formulas supported",
+					"description": "Minimum time between activations. Uses \"maxtime\" if left blank. Formulas supported, \"n\" is the amount of living players, at most 32",
 					"default": "\"maxtime\"",
 					"type": "number"
 				},
 				{
 					"name": "maxtime",
 					"example": "20.0",
-					"description": "Maximum time between activations. Uses \"mintime\" if left blank. Formulas supported",
+					"description": "Maximum time between activations. Uses \"mintime\" if left blank. Formulas supported, \"n\" is the amount of living players, at most 32",
 					"default": "\"mintime\"",
 					"type": "number"
 				},
@@ -14897,7 +18695,7 @@
 				{
 					"name": "show",
 					"example": "true",
-					"description": "If the weapon is visible",
+					"description": "If others can see the weapon. Always visible in first person",
 					"type": "boolean"
 				},
 				{
@@ -14939,7 +18737,7 @@
 				{
 					"name": "force switch",
 					"example": "false",
-					"description": "If to force a weapon switch",
+					"description": "If to switch even when the game would refuse it. Switches normally if false",
 					"type": "boolean"
 				},
 				{

@@ -86,7 +86,7 @@ Nobody has to change a boss for this:
 
 - A config that names the old plugin works as before. `core/moved.sp` changes `"plugin_name"` when the config is loaded, also for the bosses that minions become. The file stays as it is.
 - A section of `modifiers.cfg` that is named after the old plugin goes to all plugins that have its abilities now.
-- The old plugin is no longer loaded, even if an update left its file in `plugins/freaks`. SourceMod itself loads a `.smx` there when a map starts, so that one is unloaded and renamed to `.ff2` when the first boss is created. Otherwise some abilities could happen twice.
+- The old plugin is no longer loaded, even if an update left its file in `plugins` or `plugins/freaks`. SourceMod itself loads a `.smx` there when a map starts, so that one is unloaded and renamed to `.ff2` when the first boss is created. One in `plugins`, where the packages of Batfoxkid's version put it, is unloaded when the first boss of each map is created and keeps its name. Otherwise some abilities could happen twice.
 - A plugin that checks for the old name in `"plugin_name"` sees the new one.
 
 The projectile attributes of `ff2r_danmaku_abilities`, such as `"danmaku bounce"`, name no plugin. They are in `ff2r_weapon_abilities` now, which leaves them to the old plugin when that runs too.

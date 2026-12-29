@@ -1,19 +1,32 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+// Command of each main menu item
+static const char MainMenuCommands[][] =
+{
+	"ff2_boss",
+	"ff2_queue",
+	"ff2_music",
+	"ff2_voice",
+	"ff2_weapons",
+	"ff2_hud",
+	"ff2_modifier",
+	"ff2_toggle"
+};
+
 static bool InMainMenu[MAXTF2PLAYERS];
 
 void Menu_PluginStart()
 {
-	RegConsoleCmd("ff2", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu");
-	RegConsoleCmd("hale", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu", FCVAR_HIDDEN);
-	RegConsoleCmd("vsh", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu", FCVAR_HIDDEN);
-	RegConsoleCmd("pony", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu", FCVAR_HIDDEN);
+	RegPlayerCmd("ff2", "ff2", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu");
+	RegPlayerCmd("ff2", "hale", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu", FCVAR_HIDDEN);
+	RegPlayerCmd("ff2", "vsh", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu", FCVAR_HIDDEN);
+	RegPlayerCmd("ff2", "pony", Menu_MainMenuCmd, "Freak Fortress 2 Main Menu", FCVAR_HIDDEN);
 	
 	RegFreakCmd("voice", Menu_VoiceToggle, "Freak Fortress 2 Voices Preference");
 	
 	RegFreakCmd("queue", Menu_QueueMenuCmd, "Freak Fortress 2 Queue Menu");
-	RegFreakCmd("next", Menu_QueueMenuCmd, "Freak Fortress 2 Queue Menu", FCVAR_HIDDEN);
+	RegFreakCmd("next", Menu_QueueMenuCmd, "Freak Fortress 2 Queue Menu", FCVAR_HIDDEN, "queue");
 	
 	RegFreakCmd("hud", Menu_HudToggle, "Freak Fortress 2 HUD Preference");
 	
@@ -32,6 +45,9 @@ bool Menu_BackButton(int client)
 
 static Action Menu_MainMenuCmd(int client, int args)
 {
+	if(!CanUseCommand(client, "ff2"))
+		return Plugin_Handled;
+	
 	if(!client)
 	{
 		PrintToServer("Freak Fortress 2: Overtime (" ... PLUGIN_VERSION ... "." ... PLUGIN_VERSION_REVISION ... ")");
@@ -100,7 +116,7 @@ static Action Menu_MainMenuCmd(int client, int args)
 
 void Menu_MainMenu(int client)
 {
-	if(!Forward_OnMenuPagePre(client, "menu.main"))
+	if(!HasCommandAccess(client, "ff2") || !Forward_OnMenuPagePre(client, "menu.main"))
 		return;
 	
 	Menu menu = new Menu(Menu_MainMenuH);
@@ -109,37 +125,127 @@ void Menu_MainMenu(int client)
 	char buffer[64];
 	SetGlobalTransTarget(client);
 	
-	FormatEx(buffer, sizeof(buffer), "%t", "Command Selection");
-	menu.AddItem("0", buffer);
+	if(HasCommandAccess(client, MainMenuCommands[0]))
+	{
+		FormatEx(buffer, sizeof(buffer), "%t", "Command Selection");
+		menu.AddItem("0", buffer);
+	}
 	
-	FormatEx(buffer, sizeof(buffer), "%t", "Command Queue");
-	menu.AddItem("1", buffer);
+	if(HasCommandAccess(client, MainMenuCommands[1]))
+	{
+		FormatEx(buffer, sizeof(buffer), "%t", "Command Queue");
+		menu.AddItem("1", buffer);
+	}
 	
-	FormatEx(buffer, sizeof(buffer), "%t", "Command Music");
-	menu.AddItem("2", buffer);
+	if(HasCommandAccess(client, MainMenuCommands[2]))
+	{
+		FormatEx(buffer, sizeof(buffer), "%t", "Command Music");
+		menu.AddItem("2", buffer);
+	}
 	
-	FormatEx(buffer, sizeof(buffer), "%t", "Command Voice");
-	menu.AddItem("3", buffer);
+	if(HasCommandAccess(client, MainMenuCommands[3]))
+	{
+		FormatEx(buffer, sizeof(buffer), "%t", "Command Voice");
+		menu.AddItem("3", buffer);
+	}
 	
-	if(Weapons_ConfigEnabled())
+	if(Weapons_ConfigEnabled() && HasCommandAccess(client, MainMenuCommands[4]))
 	{
 		FormatEx(buffer, sizeof(buffer), "%t", "Command Weapon");
 		menu.AddItem("4", buffer);
 	}
 	
-	FormatEx(buffer, sizeof(buffer), "%t", "Command Hud");
-	menu.AddItem("5", buffer);
+	if(HasCommandAccess(client, MainMenuCommands[5]))
+	{
+		FormatEx(buffer, sizeof(buffer), "%t", "Command Hud");
+		menu.AddItem("5", buffer);
+	}
 	
-	if(Preference_HasDifficulties())
+	if(Preference_HasDifficulties() && HasCommandAccess(client, MainMenuCommands[6]))
 	{
 		FormatEx(buffer, sizeof(buffer), "%t", "Command Difficulty");
 		menu.AddItem("6", buffer);
 	}
 	
+	if(Preference_CanToggle(client) && Preference_HasToggle(client))
+	{
+		FormatEx(buffer, sizeof(buffer), "%t (/ff2toggle)", Preference_IsToggledOff(client) ? "Enable Playing Boss" : "Disable Playing Boss");
+		menu.AddItem("7", buffer);
+	}
+	
 	menu.ExitButton = true;
 	
 	Forward_OnMenuPagePost(client, "menu.main", menu);
+	
+	Menu_FitPages(client, menu);
+	
+	if(!menu.ItemCount)
+	{
+		delete menu;
+		PrintToChat(client, "[SM] %t", "No Access");
+		return;
+	}
+	
 	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+/**
+ * Puts a menu on one page, or on pages when it's too long for that. The game cuts off everything after
+ * 511 bytes, also the buttons, and a Russian letter is two bytes. Use this after adding the items.
+ *
+ * @param client	Client index, for the language of the buttons
+ * @param menu		Menu with an Exit button and no Back button
+ */
+void Menu_FitPages(int client, Menu menu)
+{
+	char buffer[512];
+	menu.GetTitle(buffer, sizeof(buffer));
+	int title = strlen(buffer) + 1;
+	
+	// Empty places are lines like " \n"
+	FormatEx(buffer, sizeof(buffer), " \n \n \n->0. %T\n", "Exit", client);
+	int space = sizeof(buffer) - 1 - title - strlen(buffer);
+	
+	// SourceMod only puts 7 items on a page by itself, but there is a key for 9
+	int items = menu.ItemCount;
+	if(items < 10 && GetLongestPage(menu, items) <= space)
+	{
+		if(items > 7)
+		{
+			menu.Pagination = MENU_NO_PAGINATION;
+			menu.ExitButton = true;	// MENU_NO_PAGINATION turns it off
+		}
+		return;
+	}
+	
+	FormatEx(buffer, sizeof(buffer), "->8. %T\n->9. %T\n", "Previous", client, "Next", client);
+	space -= strlen(buffer);
+	
+	int size = 7;
+	while(size > 1 && GetLongestPage(menu, size) > space)
+	{
+		size--;
+	}
+	menu.Pagination = size;
+}
+
+// Bytes of the longest page, with this many items on a page
+static int GetLongestPage(Menu menu, int size)
+{
+	char info[2], buffer[256];
+	int style, page, longest;
+	int items = menu.ItemCount;
+	for(int i; i < items; i++)
+	{
+		if(i % size == 0)
+			page = size < 7 ? (7 - size) * strlen(" \n") : 0;
+		
+		menu.GetItem(i, info, sizeof(info), style, buffer, sizeof(buffer));
+		page += strlen("->1. \n") + strlen(buffer);
+		if(page > longest)
+			longest = page;
+	}
+	return longest;
 }
 
 static int Menu_MainMenuH(Menu menu, MenuAction action, int client, int choice)
@@ -154,7 +260,16 @@ static int Menu_MainMenuH(Menu menu, MenuAction action, int client, int choice)
 		{
 			char buffer[16];
 			menu.GetItem(choice, buffer, sizeof(buffer));
-			switch(StringToInt(buffer))
+			int item = StringToInt(buffer);
+			
+			// Access can be taken away while the menu is open
+			if(item >= 0 && item < sizeof(MainMenuCommands) && !HasCommandAccess(client, MainMenuCommands[item]))
+			{
+				Menu_MainMenu(client);
+				return 0;
+			}
+			
+			switch(item)
 			{
 				case 0:
 				{
@@ -186,6 +301,10 @@ static int Menu_MainMenuH(Menu menu, MenuAction action, int client, int choice)
 				{
 					Preference_DifficultyMenu(client);
 				}
+				case 7:
+				{
+					Preference_ToggleMenu(client);
+				}
 			}
 		}
 	}
@@ -194,6 +313,9 @@ static int Menu_MainMenuH(Menu menu, MenuAction action, int client, int choice)
 
 static Action Menu_VoiceToggle(int client, int args)
 {
+	if(!CanUseCommand(client, "ff2_voice"))
+		return Plugin_Handled;
+	
 	if(client)
 	{
 		Client(client).NoVoice = !Client(client).NoVoice;
@@ -208,6 +330,9 @@ static Action Menu_VoiceToggle(int client, int args)
 
 static Action Menu_QueueMenuCmd(int client, int args)
 {
+	if(!CanUseCommand(client, "ff2_queue"))
+		return Plugin_Handled;
+	
 	if(GetCmdReplySource() == SM_REPLY_TO_CONSOLE)
 	{
 		int[] clients = new int[MaxClients];
@@ -348,6 +473,9 @@ static int ResetQueueMenuH(Menu menu, MenuAction action, int client, int choice)
 
 static Action Menu_HudToggle(int client, int args)
 {
+	if(!CanUseCommand(client, "ff2_hud"))
+		return Plugin_Handled;
+	
 	if(client)
 	{
 		Client(client).NoDmgHud = !Client(client).NoDmgHud;
@@ -495,7 +623,7 @@ static int Menu_AddPointsActionH(Menu menu, MenuAction action, int client, int c
 						points = -50;
 					
 					case 6:
-						points = -100;
+						points = -500;
 				}
 				
 				GetClientName(target[0], buffer, sizeof(buffer));
@@ -542,4 +670,109 @@ static void AddQueuePoints(int client, int points, int[] target, int matches, co
 	{
 		FShowActivity(client, "%t", "Add Points To", points, "_s", name);
 	}
+}
+
+/**
+ * Sets the title of a menu with a long text below it. The game cuts off everything after 511 bytes,
+ * also the buttons, so a text that is too long is split over pages. Use this after adding the other items.
+ *
+ * @param client	Client index, for the language of the buttons
+ * @param menu		Menu to set the title of, with at most 6 items, and Back and Exit buttons
+ * @param header	Text above the long text
+ * @param text		The long text
+ * @param page		Page of the text to show, starting at 0. Changes to the last page if there are less
+ * @param next		If the menu gets a Next button after the last page as well
+ *
+ * @return			True if there is another page, and the menu needs a Next button
+ */
+bool Menu_SetLongTitle(int client, Menu menu, const char[] header, const char[] text, int &page, bool next)
+{
+	char buffer[512], info[2];
+	int style;
+	
+	// Lines are like "->1. Text\n", and " \n" when empty
+	int space = sizeof(buffer) - 1 - strlen(header) - strlen("\n \n");
+	for(int i; i < 7; i++)
+	{
+		buffer[0] = 0;
+		if(i < menu.ItemCount)
+			menu.GetItem(i, info, sizeof(info), style, buffer, sizeof(buffer));
+		
+		space -= buffer[0] ? strlen("->1. \n") + strlen(buffer) : strlen(" \n");
+	}
+	
+	FormatEx(buffer, sizeof(buffer), " \n->8. %T\n \n->0. %T\n", "Back", client, "Exit", client);
+	space -= strlen(buffer);
+	
+	FormatEx(buffer, sizeof(buffer), "->7. %T", "Next", client);
+	int button = strlen(buffer) - strlen(" ");
+	if(next)
+		space -= button;
+	
+	int length = strlen(text);
+	if(length <= space)
+	{
+		page = 0;
+		menu.SetTitle("%s%s\n ", header, text);
+		return false;
+	}
+	
+	if(!next)
+		space -= button;
+	
+	if(space < 64)
+		space = 64;
+	
+	int start, size;
+	for(int i; ; i++)
+	{
+		size = GetTextPageSize(text[start], space);
+		if(i == page || start + size >= length)
+		{
+			page = i;
+			break;
+		}
+		
+		start += size;
+	}
+	
+	strcopy(buffer, size + 1, text[start]);
+	TrimString(buffer);
+	menu.SetTitle("%s%s\n ", header, buffer);
+	return start + size < length;
+}
+
+// Ends a page after a line, otherwise after a word
+static int GetTextPageSize(const char[] text, int space)
+{
+	int length = strlen(text);
+	if(length <= space)
+		return length;
+	
+	int line, word;
+	for(int i; i < space; i++)
+	{
+		if(text[i] == '\n')
+		{
+			line = i + 1;
+		}
+		else if(text[i] == ' ')
+		{
+			word = i + 1;
+		}
+	}
+	
+	if(line > space / 2)
+		return line;
+	
+	if(word > space / 2)
+		return word;
+	
+	// Don't cut a character in half
+	int size = space;
+	while(size > 1 && (text[size] & 0xC0) == 0x80)
+	{
+		size--;
+	}
+	return size;
 }

@@ -59,6 +59,21 @@ stock void SetTarget(int client, int target)
 		boss.SetInt("target userid", target ? GetClientUserId(target) : 0);
 }
 
+stock void SetOverlay(int client, const char[] overlay)
+{
+	SetVariantString(overlay);
+	AcceptEntityInput(client, "SetScriptOverlayMaterial", client, client);
+}
+
+// Takes an overlay away, unless something else has put a newer one there
+stock void EndOverlay(int client, const char[] overlay)
+{
+	char current[PLATFORM_MAX_PATH];
+	GetEntPropString(client, Prop_Send, "m_szScriptOverlayMaterial", current, sizeof(current));
+	if(overlay[0] && StrEqual(current, overlay, false))
+		SetOverlay(client, "");
+}
+
 // If a part with "true" and "false" for each group should affect this one.
 // The usual group only counts when the config doesn't choose any
 stock bool IsChosen(ConfigData cfg, int group, int usual)
@@ -79,6 +94,12 @@ stock float GetMaxDistance(ConfigData cfg)
 {
 	char buffer[16];
 	return cfg.GetString("distance", buffer, sizeof(buffer)) ? StringToFloat(buffer) : NO_LIMIT;
+}
+
+// Who does something for the boss: with "by target" the target instead of the boss. 0 when there is no target
+stock int GetCaster(int client, ConfigData cfg)
+{
+	return cfg.GetBool("by target", false) ? GetTarget(client) : client;
 }
 
 // The living players of a group. "distance" limits enemies and allies, and so does "angle": how far they can be from where the boss looks
