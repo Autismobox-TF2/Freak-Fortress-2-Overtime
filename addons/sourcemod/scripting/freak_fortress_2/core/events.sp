@@ -18,6 +18,7 @@ void Events_PluginStart()
 	HookEvent("player_spawn", Events_PlayerSpawn, EventHookMode_Post);
 	HookEvent("player_healed", Events_PlayerHealed, EventHookMode_Post);
 	HookEvent("player_hurt", Events_PlayerHurt, EventHookMode_Pre);
+	HookEvent("player_death", Events_PlayerDeathPre, EventHookMode_Pre);
 	HookEvent("player_death", Events_PlayerDeath, EventHookMode_Post);
 	HookEvent("player_team", Events_PlayerTeam, EventHookMode_Post);
 	HookEvent("player_chargedeployed", Events_UberDeployed, EventHookMode_Post);
@@ -608,6 +609,48 @@ static Action Events_PlayerHurt(Event event, const char[] name, bool dontBroadca
 	return changed ? Plugin_Changed : Plugin_Continue;
 }
 
+/**
+ * The game still sees a player as alive during player_death, so an ability that hurts them there would kill them again.
+ * Nothing can hurt them until the next frame.
+ */
+static Action Events_PlayerDeathPre(Event event, const char[] name, bool dontBroadcast)
+{
+	int userid = event.GetInt("userid");
+	int victim = GetClientOfUserId(userid);
+	if(victim && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) && GetClientHealth(victim) < 1 && !(GetEntityFlags(victim) & FL_GODMODE))
+	{
+		SetEntityFlags(victim, GetEntityFlags(victim) | FL_GODMODE);
+		RequestFrame(Events_PlayerDeathFrame, userid);
+	}
+	return Plugin_Continue;
+}
+
+static void Events_PlayerDeathFrame(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if(client)
+		SetEntityFlags(client, GetEntityFlags(client) & ~FL_GODMODE);
+}
+
+/**
+ * Uses the abilities for a kill. When one of them kills more players,
+ * their turn comes after it instead of inside it, as many kills inside each other run out of memory.
+ */
+static void UseKillSlot(int client)
+{
+	static int kills[MAXTF2PLAYERS];
+	if(++kills[client] > 1)
+		return;
+	
+	do
+	{
+		Bosses_UseSlot(client, 4, 4);
+	}
+	while(--kills[client] > 0 && Client(client).IsBoss);
+	
+	kills[client] = 0;
+}
+
 static void Events_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	if(!Enabled || RoundStatus == 1)
@@ -749,7 +792,7 @@ static void Events_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 					}
 					
 					Client(attacker).LastKillTime = engineTime;
-					Bosses_UseSlot(attacker, 4, 4);
+					UseKillSlot(attacker);
 				}
 				
 				FirstBlood = false;

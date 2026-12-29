@@ -384,6 +384,20 @@ static bool Step_KillEnemy()
 	
 	EnemiesBefore = PlayersAlive[TFTeam_Red];
 	TF2_RemoveCondition(enemy, TFCond_Ubercharged);
+	
+	// The ability for kills of the test boss kills this one too
+	if(Uses("special_test_kill", "slot") == 4)
+	{
+		for(int client = 1; client <= MaxClients; client++)
+		{
+			if(client != enemy && IsClientInGame(client) && !Client(client).IsBoss && IsPlayerAlive(client) && GetClientTeam(client) == TFTeam_Red)
+			{
+				SetEntityHealth(client, 10);
+				break;
+			}
+		}
+	}
+	
 	Hurt(enemy, Boss, 5000.0);
 	Check(!IsPlayerAlive(enemy), "an enemy survived 5000 damage");
 	Wait(0.2);
@@ -394,7 +408,11 @@ static bool Step_KilledEnemy()
 {
 	Check(PlayersAlive[TFTeam_Red] < EnemiesBefore, "FF2 still counts %d enemies, there were %d", PlayersAlive[TFTeam_Red], EnemiesBefore);
 	if(Uses("special_test_kill", "slot") == 4)
-		CheckInt(Uses("special_test_kill"), 1, "uses of the ability for kills");
+	{
+		CheckInt(EnemiesBefore - PlayersAlive[TFTeam_Red], 2, "enemies killed by a hit and the ability for kills");
+		CheckInt(Uses("special_test_kill"), 2, "uses of the ability for kills");
+		CheckInt(Uses("special_test_kill_chain"), 2, "uses of an ability for kills that kills");
+	}
 	
 	return true;
 }

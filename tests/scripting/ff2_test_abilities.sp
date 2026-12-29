@@ -59,6 +59,20 @@ public Action FF2R_OnAbilityPre(int client, const char[] ability, AbilityData cf
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
 	Count(cfg, "test uses");
+	
+	// Not again and again when something is wrong, as that stops FF2
+	if(StrEqual(ability, "special_test_kill_chain") && cfg.GetInt("test uses") < 5)
+		HurtEnemies(client);
+}
+
+// Also hurts an enemy who is dying, as the game still sees them as alive
+static void HurtEnemies(int client)
+{
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != GetClientTeam(client))
+			SDKHooks_TakeDamage(target, client, client, 20.0);
+	}
 }
 
 // For the abilities of every plugin
