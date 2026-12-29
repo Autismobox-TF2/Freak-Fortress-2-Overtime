@@ -457,6 +457,91 @@ stock int AttachParticle(int client, const char[] effect, float duration, float 
 	return entity;
 }
 
+// The number of an effect for a temporary entity
+stock int GetEffectIndex(const char[] effect)
+{
+	int table = FindStringTable("ParticleEffectNames");
+	if(table == INVALID_STRING_TABLE)
+		return INVALID_STRING_INDEX;
+	
+	int index = FindStringIndex(table, effect);
+	if(index == INVALID_STRING_INDEX)
+	{
+		bool locked = LockStringTables(false);
+		AddToStringTable(table, effect);
+		LockStringTables(locked);
+		index = FindStringIndex(table, effect);
+	}
+	return index;
+}
+
+// A temporary entity keeps the values of the last one, so all of them are set
+stock void StartEffect(int index, int entity, int attach)
+{
+	TE_Start("TFParticleEffect");
+	TE_WriteNum("m_iParticleSystemIndex", index);
+	TE_WriteNum("entindex", entity);
+	TE_WriteNum("m_iAttachType", attach);
+	TE_WriteNum("m_iAttachmentPointIndex", 0);
+	TE_WriteNum("m_bResetParticles", false);
+	TE_WriteNum("m_bCustomColors", false);
+	TE_WriteNum("m_bControlPoint1", false);
+	
+	static const char start[][] = { "m_vecStart[0]", "m_vecStart[1]", "m_vecStart[2]" };
+	for(int i; i < sizeof(start); i++)
+	{
+		TE_WriteFloat(start[i], 0.0);
+	}
+}
+
+// Some effects spread over a model, but a particle entity has none, so they would only show at one point.
+// An unseen copy of the player's model carries the effect, and the effect ends with it
+stock int AttachBodyParticle(int client, const char[] effect, float duration, bool own)
+{
+	int index = GetEffectIndex(effect);
+	if(index == INVALID_STRING_INDEX)
+		return -1;
+	
+	char model[PLATFORM_MAX_PATH];
+	GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
+	if(!model[0])
+		GetEntPropString(client, Prop_Data, "m_ModelName", model, sizeof(model));
+	
+	int entity = model[0] ? CreateEntityByName("tf_taunt_prop") : -1;
+	if(entity == -1)
+		return -1;
+	
+	DispatchSpawn(entity);
+	SetEntityModel(entity, model);
+	SetEntPropEnt(entity, Prop_Data, "m_hEffectEntity", client);
+	SetEntProp(entity, Prop_Send, "m_fEffects", GetEntProp(entity, Prop_Send, "m_fEffects")|1|8|16);	// EF_BONEMERGE, EF_NOINTERP and EF_NOSHADOW
+	SetEntityRenderMode(entity, RENDER_TRANSALPHA);
+	SetEntityRenderColor(entity, 255, 255, 255, 0);
+	
+	float pos[3];
+	GetEntPropVector(client, Prop_Data, "m_vecAbsOrigin", pos);
+	TeleportEntity(entity, pos);
+	SetVariantString("!activator");
+	AcceptEntityInput(entity, "SetParent", client);
+	
+	// The effect stays away for players who don't know this entity yet
+	SetEdictFlags(entity, GetEdictFlags(entity)|FL_EDICT_ALWAYS);
+	
+	int players[MAXPLAYERS];
+	int count;
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(IsClientInGame(target) && (own || target != client))
+			players[count++] = target;
+	}
+	
+	StartEffect(index, entity, 1);	// Follows the entity
+	TE_Send(players, count, -1.0);	// In the same update as the entity, not before it
+	
+	WatchParticle(entity, client, duration, 0.0, true);
+	return entity;
+}
+
 // Effects of taunts and hats are made to last, and players keep seeing them when only the entity is removed
 stock bool IsEndlessEffect(const char[] effect)
 {
@@ -577,9 +662,13 @@ stock void RemoveParticle(int entity)
 	if(entity == INVALID_ENT_REFERENCE)
 		return;
 	
+	// Only AttachBodyParticle makes others
 	char effect[64];
-	GetEntPropString(entity, Prop_Data, "m_iszEffectName", effect, sizeof(effect));
-	if(IsEndlessEffect(effect))
+	bool body = !HasEntProp(entity, Prop_Data, "m_iszEffectName");
+	if(!body)
+		GetEntPropString(entity, Prop_Data, "m_iszEffectName", effect, sizeof(effect));
+	
+	if(body || IsEndlessEffect(effect))
 	{
 		EndParticle(entity);
 	}

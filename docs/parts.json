@@ -7092,6 +7092,18 @@
 					"type": "text"
 				},
 				{
+					"name": "body",
+					"example": "false",
+					"description": "If the effect can spread over the whole body, such as fire. Overrides \"height\" and \"attachment\"",
+					"type": "boolean"
+				},
+				{
+					"name": "own view",
+					"example": "true",
+					"description": "If players see it on themselves. Only works with \"body\"",
+					"type": "boolean"
+				},
+				{
 					"name": "boss",
 					"example": "true",
 					"description": "If to show it on the boss",
@@ -10743,7 +10755,7 @@
 				{
 					"name": "edge particle",
 					"example": "",
-					"description": "Particle effect at random spots on the edge. {team} becomes \"red\" or \"blue\", the player's team",
+					"description": "Particle effects for each hit, such as \"a ; b\". Up to 8, each at a random spot on the edge. {team} becomes \"red\" or \"blue\", the player's team",
 					"type": "text"
 				},
 				{

@@ -19,7 +19,7 @@
 		"interval"		"0.2"			// Time between hits. Higher than "duration" hits once
 		"radius"		"192.0"			// Radius
 		"particle"		"god_rays_fog"	// Particle effect for each hit. No effect if left blank
-		"edge particle"	""				// Particle effect at random spots on the edge. {team} becomes "red" or "blue", the player's team
+		"edge particle"	""				// Particle effects for each hit, such as "a ; b". Up to 8, each at a random spot on the edge. {team} becomes "red" or "blue", the player's team
 		"sound"			""				// Sound during it
 		"pitch"			"100"			// Pitch of the sound
 		"boss"			"false"			// If the boss gets this
@@ -2183,18 +2183,26 @@ void RunToxic(int client, ConfigData cfg)
 		ShowEffect(particle, pos, 1.0);
 	
 	float radius = cfg.GetFloat("radius", 192.0);
-	if(cfg.GetString("edge particle", particle, sizeof(particle)) && HasRoomForEffects())
+	char edge[256];
+	if(cfg.GetString("edge particle", edge, sizeof(edge)))
 	{
-		PutTeam(client, particle, sizeof(particle));
-		for(int i; i < 3; i++)
+		PutTeam(client, edge, sizeof(edge));
+		
+		char list[8][64];
+		int amount = ExplodeString(edge, ";", list, sizeof(list), sizeof(list[]));
+		for(int i; i < amount; i++)
 		{
+			TrimString(list[i]);
+			if(!list[i][0])
+				continue;
+			
 			float ang[3], dir[3];
 			ang[0] = GetRandomFloat(-90.0, 90.0);
 			ang[1] = GetRandomFloat(-180.0, 180.0);
 			GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
 			ScaleVector(dir, radius);
 			AddVectors(pos, dir, dir);
-			ShowEffect(particle, dir, 1.0);
+			ShowEffectTo(0, list[i], dir);	// Without an entity, there can be many
 		}
 	}
 	
@@ -2567,20 +2575,25 @@ void RunParanoia(int client, int at, ConfigData cfg, float now)
 	}
 }
 
-// Only one player sees it
+// Only one player sees it, or everyone with 0
 void ShowEffectTo(int client, const char[] effect, const float pos[3])
 {
-	int table = FindStringTable("ParticleEffectNames");
-	int index = table == INVALID_STRING_TABLE ? INVALID_STRING_INDEX : FindStringIndex(table, effect);
+	int index = GetEffectIndex(effect);
 	if(index == INVALID_STRING_INDEX)
 		return;
 	
-	TE_Start("TFParticleEffect");
+	StartEffect(index, 0, 2);	// Stays at its place
 	TE_WriteFloat("m_vecOrigin[0]", pos[0]);
 	TE_WriteFloat("m_vecOrigin[1]", pos[1]);
 	TE_WriteFloat("m_vecOrigin[2]", pos[2]);
-	TE_WriteNum("m_iParticleSystemIndex", index);
-	TE_SendToClient(client);
+	if(client)
+	{
+		TE_SendToClient(client);
+	}
+	else
+	{
+		TE_SendToAll();
+	}
 }
 
 // -------------------- Walking --------------------
