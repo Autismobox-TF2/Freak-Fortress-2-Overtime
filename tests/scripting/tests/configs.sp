@@ -10,6 +10,7 @@
 void Configs_Run()
 {
 	Test_Run("configs: values", Configs_Values);
+	Test_Run("configs: a long text", Configs_LongText);
 	Test_Run("configs: true and false", Configs_Bools);
 	Test_Run("configs: sections", Configs_Sections);
 	Test_Run("configs: counted keys", Configs_Counted);
@@ -82,6 +83,28 @@ static void Configs_Values()
 	Check(data.GetBool("missing", true), "default of GetBool");
 	data.GetString("missing", buffer, sizeof(buffer), "default");
 	CheckString(buffer, "default", "default of GetString");
+	
+	DeleteCfg(cfg);
+}
+
+// A value has room for 511 bytes. "long" fits, but not with every line break as a \ and an n
+static void Configs_LongText()
+{
+	ConfigMap character;
+	ConfigMap cfg = Load(character);
+	
+	char buffer[600];
+	character.Get("long", buffer, sizeof(buffer));
+	ReplaceString(buffer, sizeof(buffer), "\\n", "\n");
+	
+	char lines[16][64], expected[64];
+	int count = ExplodeString(buffer, "\n", lines, sizeof(lines), sizeof(lines[]));
+	CheckInt(count, 12, "lines of \"long\"");
+	for(int i; i < count; i++)
+	{
+		FormatEx(expected, sizeof(expected), "Line %02d of a text that only just fits in.", i + 1);
+		CheckString(lines[i], expected, "a line of \"long\"");
+	}
 	
 	DeleteCfg(cfg);
 }
