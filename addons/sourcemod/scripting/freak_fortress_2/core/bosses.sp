@@ -591,6 +591,7 @@ static bool LoadCharacterDirectory(const char[] basepath, const char[] matching,
 	return loaded;
 }
 
+// If the boss can be played on this map. One that can't is still listed
 static bool LoadCharacter(const char[] character, int charset, const char[] map, bool precached, ArrayList vscripts)
 {
 	char buffer[PLATFORM_MAX_PATH];
@@ -1550,7 +1551,7 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 	cfg.SetInt("class", view_as<int>(class));
 	
 	Forward_OnBossPrecached(cfg, precache, BossList.Push(cfg));
-	return true;
+	return precache;
 }
 
 void Bosses_MapEnd()

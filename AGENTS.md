@@ -16,6 +16,7 @@ This is a fork of its own. You may change code from the original when that makes
 | `addons/sourcemod/data/freak_fortress_2/characters.cfg` | Boss packs, which decide what loads |
 | `tests/` | Automated tests on a TF2 server with bots. See `tests/README.md` |
 | `docs/compatibility-layer.md` | How old FF2 bosses and plugins are supported |
+| `docs/boss-selection.md` | Settings for who can opt out, and who gets a whitelist or a blacklist |
 | `docs/porting-todo.md` | Engine changes that ports need |
 
 ## How a boss runs

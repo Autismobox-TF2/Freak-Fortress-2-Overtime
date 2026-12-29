@@ -6,7 +6,7 @@
 	}
 	"Available Commands"
 	{
-		"en"		"ff2 - Main Menu\nff2boss - Boss Listing\nff2queue - View Boss Queue\nff2music - Music Settings\nff2voice - Toggle Boss Voicelines\nff2weapons - View Weapon Changes\nff2hud - Toggle Round Stats HUD\nff2modifier - Modifier Listing"
+		"en"		"ff2 - Main Menu\nff2boss - Boss Listing\nff2toggle - Disable Playing Boss\nff2queue - View Boss Queue\nff2music - Music Settings\nff2voice - Toggle Boss Voicelines\nff2weapons - View Weapon Changes\nff2hud - Toggle Round Stats HUD\nff2modifier - Modifier Listing"
 	}
 	
 	"Boss Spawned As"

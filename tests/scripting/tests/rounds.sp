@@ -150,6 +150,8 @@ static void NextRound()
 	if(StrEqual(filename, TEST_BOSS))
 	{
 		AddStep(Step_Commands);
+		AddStep(Step_Listing);
+		AddStep(Step_Toggle);
 		AddStep(Step_RageCharge);
 		AddStep(Step_RageUse);
 		AddStep(Step_Slots);
@@ -443,6 +445,193 @@ static bool Step_Commands()
 	
 	Check(HasCommandAccess(client, "ff2_boss"), "a command after its overrides are gone");
 	Check(!HasCommandAccess(client, "ff2_setcharge"), "an admin command without an override");
+	return true;
+}
+
+static bool HasEntry(int client, const char[] entry)
+{
+	char buffer[64];
+	for(int i; Preference_GetBoss(client, i, buffer, sizeof(buffer)); i++)
+	{
+		if(StrEqual(buffer, entry))
+			return true;
+	}
+	return false;
+}
+
+// Who gets a whitelist or a blacklist, and how many bosses fit in it
+static bool Step_Listing()
+{
+	int client = FindEnemy();
+	
+	// Two bosses of one pack
+	char first[64], second[64], entry[64];
+	int special1 = -1, special2 = -1, charset1, charset2;
+	ConfigMap cfg;
+	for(int i; special2 == -1 && (cfg = Bosses_GetConfig(i)); i++)
+	{
+		if(!Preference_CanAccessBoss(client, i, PREF_MENU))
+			continue;
+		
+		if(special1 == -1)
+		{
+			special1 = i;
+			cfg.GetInt("charset", charset1);
+			cfg.Get("filename", first, sizeof(first));
+		}
+		else if(cfg.GetInt("charset", charset2) && charset1 == charset2)
+		{
+			special2 = i;
+			cfg.Get("filename", second, sizeof(second));
+		}
+	}
+	
+	Check(special2 != -1, "two bosses to put in a list");
+	if(special2 == -1)
+		return true;
+	
+	Preference_ClearArrays(client);
+	Check(Preference_HasWhitelisted(client, special1), "a boss without a list");
+	
+	// The settings a server starts with
+	Preference_AddBoss(client, first);
+	Check(Preference_HasWhitelisted(client, special1), "a boss in the whitelist");
+	Check(!Preference_HasWhitelisted(client, special2), "a boss that isn't in the whitelist");
+	Check(Preference_HasWhitelisted(client, special1, false), "a boss that was picked with a whitelist");
+	
+	// Only a rank keeps the whitelist, and a bot never has one
+	Cvar[PrefWhitelistFlags].SetString("o");
+	Check(Preference_HasWhitelisted(client, special2), "a whitelist without the flags for it");
+	
+	Cvar[PrefBlacklistLimits].SetString("1 a:2");
+	Check(Preference_HasWhitelisted(client, special1), "a whitelist isn't used as a blacklist");
+	
+	FormatEx(entry, sizeof(entry), "!%s", first);
+	Preference_AddBoss(client, entry);
+	Check(HasEntry(client, entry), "the blacklist is saved with a mark");
+	Check(HasEntry(client, first), "the whitelist is saved next to it");
+	
+	FormatEx(entry, sizeof(entry), "!%s", second);
+	Preference_AddBoss(client, entry);
+	Check(!Preference_HasWhitelisted(client, special1), "a boss in the blacklist");
+	Check(Preference_HasWhitelisted(client, special2), "a boss over the limit of the blacklist");
+	Check(!Preference_HasWhitelisted(client, special1, false), "a boss in the blacklist isn't picked");
+	Check(!Preference_HasWhitelisted(client, special2, false), "a boss over the limit isn't picked");
+	
+	int flags = GetUserFlagBits(client);
+	SetUserFlagBits(client, ADMFLAG_RESERVATION);
+	Check(!Preference_HasWhitelisted(client, special2), "a boss within the limit of a flag");
+	SetUserFlagBits(client, ADMFLAG_GENERIC);
+	Check(Preference_HasWhitelisted(client, special2), "a boss over the limit with another flag");
+	SetUserFlagBits(client, flags);
+	
+	Cvar[PrefBlacklistFlags].SetString("a");
+	Check(Preference_HasWhitelisted(client, special1), "a blacklist without the flags for it");
+	
+	Cvar[PrefWhitelistFlags].SetString("");
+	Check(!Preference_HasWhitelisted(client, special2), "the whitelist is back with the access to it");
+	
+	Cvar[PrefBlacklistFlags].SetString("");
+	Cvar[PrefBlacklistLimits].SetString("");
+	Preference_ClearArrays(client);
+	
+	// A blacklist for everyone, as before there were flags
+	Cvar[PrefBlacklist].IntValue = 1;
+	Preference_ClearArrays(client);
+	Preference_AddBoss(client, first);
+	Check(!Preference_HasWhitelisted(client, special1), "a boss in the blacklist of everyone");
+	Check(Preference_HasWhitelisted(client, special2), "a boss that isn't in the blacklist of everyone");
+	Check(HasEntry(client, first), "the blacklist of everyone is saved without a mark");
+	
+	Check(!Preference_HasWhitelisted(client, special1, false), "a boss in the blacklist of everyone isn't picked");
+	
+	Cvar[PrefBlacklist].IntValue = -1;
+	Preference_ClearArrays(client);
+	
+	Check(!Preference_GetBossListing(MaxClients), "the list of a player who isn't there");
+	return true;
+}
+
+static int GetPagination(int client, int items, int length)
+{
+	char buffer[64];
+	for(int i; i < length; i++)
+	{
+		buffer[i] = 'a';
+	}
+	
+	Menu menu = new Menu(PagesH);
+	menu.SetTitle("A title of a menu with a second line, such as the one with the address of the project\n ");
+	for(int i; i < items; i++)
+	{
+		menu.AddItem("", buffer);
+	}
+	
+	menu.ExitButton = true;
+	Menu_FitPages(client, menu);
+	
+	Check(menu.ExitButton, "the Exit button of a menu");
+	int pagination = menu.Pagination;
+	delete menu;
+	return pagination;
+}
+
+static int PagesH(Menu menu, MenuAction action, int client, int choice)
+{
+	return 0;
+}
+
+static bool Step_Toggle()
+{
+	int client = FindEnemy();
+	
+	char entry[8];
+	FormatEx(entry, sizeof(entry), "#%d", Charset);
+	Preference_ClearArrays(client);
+	Check(!Preference_DisabledBoss(client, Charset), "a player who can be a boss");
+	Preference_AddBoss(client, entry);
+	Check(Preference_DisabledBoss(client, Charset), "a player who opted out");
+	Check(Preference_IsToggledOff(client), "the item of a player who opted out");
+	
+	FormatEx(entry, sizeof(entry), "#%d", Charset + 1);
+	Preference_ClearArrays(client);
+	Preference_AddBoss(client, entry);
+	Check(!Preference_IsToggledOff(client), "the item of a player who opted out of another pack");
+	Check(!Preference_DisabledBoss(client, Charset), "a player who opted out of another pack");
+	
+	FormatEx(entry, sizeof(entry), "#%d", Charset);
+	Preference_AddBoss(client, entry);
+	
+	Cvar[PrefToggleFlags].SetString("a");
+	Check(!Preference_CanToggle(client), "the toggle without the flags for it");
+	Check(!Preference_DisabledBoss(client, Charset), "an opt-out without the flags for it");
+	
+	AddCommandOverride("ff2toggle", Override_Command, 0);
+	Check(Preference_CanToggle(client), "an override goes before the flags");
+	UnsetCommandOverride("ff2toggle", Override_Command);
+	Cvar[PrefToggleFlags].SetString("");
+	
+	// Servers that locked the menu that had the toggle in it
+	AddCommandOverride("ff2_boss", Override_Command, ADMFLAG_GENERIC);
+	Check(!Preference_CanToggle(client), "the toggle with a locked boss menu");
+	Check(Preference_DisabledBoss(client, Charset), "an opt-out with a locked boss menu");
+	UnsetCommandOverride("ff2_boss", Override_Command);
+	
+	// Another list has the same opt-out
+	Cvar[PrefWhitelistFlags].SetString("o");
+	Cvar[PrefBlacklistLimits].SetString("1");
+	Preference_HasWhitelisted(client, 0);
+	Check(Preference_DisabledBoss(client, Charset), "an opt-out after changing to a blacklist");
+	Cvar[PrefWhitelistFlags].SetString("");
+	Cvar[PrefBlacklistLimits].SetString("");
+	
+	// The game cuts a menu off after 511 bytes
+	Check(GetPagination(client, 7, 30) == 7, "a menu with 7 items");
+	Check(GetPagination(client, 8, 30) == MENU_NO_PAGINATION, "a menu with 8 items that fit on one page");
+	Check(GetPagination(client, 8, 55) == 6, "a menu with 8 items that don't fit on one page");
+	Check(GetPagination(client, 10, 30) == 7, "a menu with 10 items");
+	
+	Preference_ClearArrays(client);
 	return true;
 }
 

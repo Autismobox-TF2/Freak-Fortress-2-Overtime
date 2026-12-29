@@ -16,13 +16,18 @@ static int PartyInvite[MAXTF2PLAYERS][MAXTF2PLAYERS];
 static bool UpdateDataBase[MAXTF2PLAYERS];
 static char DiffOverride[MAXTF2PLAYERS][64];
 static bool DiffChosen[MAXTF2PLAYERS];	// DiffOverride is set, blank for no modifier
-static ArrayList BossListing[MAXTF2PLAYERS];
+static ArrayList BossListing[MAXTF2PLAYERS];	// The boss list in use, and every boss pack the player disabled as -1 - X
+static ArrayList SpareListing[MAXTF2PLAYERS];	// The whitelist of a player who uses a blacklist, or the other way around
+static bool ListingIsBlacklist[MAXTF2PLAYERS];	// If BossListing holds a blacklist
+static int MenuListMode[MAXTF2PLAYERS];
+static int TogglePack[MAXTF2PLAYERS];
 static ArrayList DiffListing[MAXTF2PLAYERS];
 
 void Preference_PluginStart()
 {
 	RegFreakCmd("boss", Preference_BossMenuCmd, "Freak Fortress 2 Boss Selection");
 	RegFreakCmd("party", Preference_BossMenuCmd, "Freak Fortress 2 Boss Selection", FCVAR_HIDDEN, "boss");
+	RegFreakCmd("toggle", Preference_ToggleMenuCmd, "Freak Fortress 2 Boss Toggle");
 	RegFreakCmd("modifier", Preference_DifficultyMenuCmd, "Freak Fortress 2 Boss Modifiers");
 	RegFreakCmd("modifiers", Preference_DifficultyMenuCmd, "Freak Fortress 2 Boss Modifiers", FCVAR_HIDDEN, "modifier");
 	RegFreakCmd("difficulty", Preference_DifficultyMenuCmd, "Freak Fortress 2 Boss Modifiers", FCVAR_HIDDEN, "modifier");
@@ -82,9 +87,25 @@ void Preference_AddBoss(int client, const char[] name)
 	}
 	else
 	{
-		int special = Bosses_GetByName(name, true, false, _, "filename");
+		// Without a mark, it's from the list that ff2_pref_blacklist gives to everyone
+		bool marked = (name[0] == '!' || name[0] == '+');
+		bool blacklist = marked ? name[0] == '!' : IsBlacklistDefault();
+		
+		int special = Bosses_GetByName(name[marked ? 1 : 0], true, false, _, "filename");
 		if(special != -1 && Preference_CanAccessBoss(client, special, PREF_MENU))
-			BossListing[client].Push(special);
+		{
+			if(blacklist == ListingIsBlacklist[client])
+			{
+				BossListing[client].Push(special);
+			}
+			else
+			{
+				if(!SpareListing[client])
+					SpareListing[client] = new ArrayList();
+				
+				SpareListing[client].Push(special);
+			}
+		}
 	}
 }
 
@@ -103,15 +124,29 @@ bool Preference_ShouldUpdate(int client)
 
 ArrayList Preference_GetBossListing(int client)
 {
+	// Plugins can ask for someone who isn't connected, and has no flags to look at
+	if(client > 0 && client <= MaxClients && IsClientConnected(client))
+		GetListMode(client);
+	
 	return BossListing[client];
 }
 
 bool Preference_GetBoss(int client, int index, char[] buffer = "", int length = 0)
 {
-	if(!BossListing[client] || index >= BossListing[client].Length)
-		return false;
+	ArrayList list = BossListing[client];
+	bool blacklist = ListingIsBlacklist[client];
 	
-	int special = BossListing[client].Get(index);
+	int length1 = list ? list.Length : 0;
+	if(index >= length1)
+	{
+		index -= length1;
+		list = SpareListing[client];
+		blacklist = !blacklist;
+		if(!list || index >= list.Length)
+			return false;
+	}
+	
+	int special = list.Get(index);
 	if(special < 0)
 	{
 		Format(buffer, length, "#%d", -1-special);
@@ -119,6 +154,8 @@ bool Preference_GetBoss(int client, int index, char[] buffer = "", int length = 
 	else
 	{
 		Bosses_GetBossName(special, buffer, length, _, "filename");
+		if(blacklist != IsBlacklistDefault())
+			Format(buffer, length, "%s%s", blacklist ? "!" : "+", buffer);
 	}
 	return true;
 }
@@ -139,17 +176,189 @@ void Preference_ClearArrays(int client)
 	DiffChosen[client] = false;
 	
 	delete BossListing[client];
+	delete SpareListing[client];
 	delete DiffListing[client];
+	ListingIsBlacklist[client] = IsBlacklistDefault();
 }
 
-bool Preference_DisabledBoss(int client, int charset)
+// If ff2_pref_blacklist gives everyone a blacklist
+static bool IsBlacklistDefault()
 {
+	return Cvar[PrefBlacklist].IntValue > 0;
+}
+
+// An override in admin_overrides.cfg goes before the flags of the cvar
+static bool HasPrefAccess(int client, const char[] name, int cvar, bool blank)
+{
+	int flags;
+	if(!GetCommandOverride(name, Override_Command, flags))
+	{
+		char buffer[64];
+		Cvar[cvar].GetString(buffer, sizeof(buffer));
+		TrimString(buffer);
+		if(!buffer[0])
+			return blank;
+		
+		// Nothing readable, don't open it to everyone
+		flags = ReadFlagString(buffer);
+		if(!flags)
+			flags = ADMFLAG_ROOT;
+	}
+	
+	return CheckCommandAccess(client, name, flags, true);
+}
+
+// The list this player uses: below 0 is a whitelist, 0 is none, above 0 is a blacklist with that limit.
+// Also puts that list in BossListing.
+static int GetListMode(int client)
+{
+	int mode = Cvar[PrefBlacklist].IntValue;
+	if(!client)
+		return mode;
+	
+	if(HasPrefAccess(client, "ff2_whitelist", PrefWhitelistFlags, mode < 0))
+	{
+		mode = -1;
+	}
+	else if(HasPrefAccess(client, "ff2_blacklist", PrefBlacklistFlags, true))
+	{
+		mode = GetBlacklistLimit(client);
+	}
+	else
+	{
+		mode = 0;
+	}
+	
+	if(mode && (mode > 0) != ListingIsBlacklist[client])
+		SwapListing(client);
+	
+	return mode;
+}
+
+static int GetBlacklistLimit(int client)
+{
+	int limit = Cvar[PrefBlacklist].IntValue;
+	if(limit < 0)
+		limit = 0;
+	
+	char buffer[256], entry[32];
+	Cvar[PrefBlacklistLimits].GetString(buffer, sizeof(buffer));
+	
+	int userFlags = GetUserFlagBits(client);
+	int pos, split;
+	do
+	{
+		split = SplitString(buffer[pos], " ", entry, sizeof(entry));
+		if(split == -1)
+			strcopy(entry, sizeof(entry), buffer[pos]);
+		
+		pos += split;
+		
+		// "3" is for everyone, "a:5" for players with flag a
+		int value;
+		int colon = FindCharInString(entry, ':');
+		if(colon == -1)
+		{
+			value = StringToInt(entry);
+		}
+		else
+		{
+			value = StringToInt(entry[colon + 1]);
+			entry[colon] = 0;
+			
+			int flags = ReadFlagString(entry);
+			if(!flags || (!(userFlags & ADMFLAG_ROOT) && (userFlags & flags) != flags))
+				continue;
+		}
+		
+		if(value > limit)
+			limit = value;
+	}
+	while(split != -1);
+	
+	return limit;
+}
+
+static void SwapListing(int client)
+{
+	ArrayList list = SpareListing[client];
+	SpareListing[client] = null;
+	
 	if(BossListing[client])
 	{
-		if(BossListing[client].FindValue(-1-charset) != -1)
-			return true;
+		// Disabled boss packs aren't part of either list
+		int length = BossListing[client].Length;
+		for(int i; i < length; i++)
+		{
+			int special = BossListing[client].Get(i);
+			if(special < 0)
+			{
+				if(!list)
+					list = new ArrayList();
+				
+				list.Push(special);
+				BossListing[client].Erase(i);
+				i--;
+				length--;
+			}
+		}
+		
+		if(length)
+		{
+			SpareListing[client] = BossListing[client];
+		}
+		else
+		{
+			delete BossListing[client];
+		}
 	}
-	return false;
+	
+	BossListing[client] = list;
+	ListingIsBlacklist[client] = !ListingIsBlacklist[client];
+}
+
+// If the boss is in the list, and within the limit of a blacklist
+static bool IsListed(int client, int special, int mode)
+{
+	if(!BossListing[client])
+		return false;
+	
+	int index = BossListing[client].FindValue(special);
+	if(index == -1)
+		return false;
+	
+	int charset;
+	ConfigMap cfg = Bosses_GetConfig(special);
+	if(mode < 1 || !cfg || !cfg.GetInt("charset", charset))
+		return true;
+	
+	return GetBlacklistCount(client, charset, index) < mode;
+}
+
+// If the player can use the toggle that keeps them from being a boss
+bool Preference_CanToggle(int client)
+{
+	// Until the toggle has a permission of its own, it takes the one of the menu it used to be in
+	return HasCommandAccess(client, "ff2_toggle") && HasToggleAccess(client, HasCommandAccess(client, "ff2_boss"));
+}
+
+static bool HasToggleAccess(int client, bool blank)
+{
+	if(HasCommandOverride("ff2_toggle"))
+		return HasCommandAccess(client, "ff2_toggle");
+	
+	return HasPrefAccess(client, "ff2_toggle", PrefToggleFlags, blank);
+}
+
+static bool HasToggledOff(int client, int charset)
+{
+	return BossListing[client] && BossListing[client].FindValue(-1-charset) != -1;
+}
+
+// A player who loses the permission for the toggle can be a boss again
+bool Preference_DisabledBoss(int client, int charset)
+{
+	return HasToggledOff(client, charset) && HasToggleAccess(client, true);
 }
 
 bool Preference_CanAccessBoss(int client, int special, int flags, int team = -1, bool &preview = false)
@@ -234,7 +443,8 @@ bool Preference_ValidBossSelection(int client, int team = -1)
 	if(Preference_DisabledBoss(client, Charset))
 		return false;
 	
-	if(BossOverride != -1 || !BossListing[client] || Cvar[PrefBlacklist].IntValue >= 0)
+	// The list can change here, so look at the mode first
+	if(BossOverride != -1 || GetListMode(client) >= 0 || !BossListing[client])
 		return true;
 	
 	bool foundBoss, multiLoaded;
@@ -302,7 +512,7 @@ int Preference_PickBoss(int client, int team = -1, bool raid = false)
 			length = list.Length;
 			if(length)
 			{
-				int count = Cvar[PrefBlacklist].IntValue;
+				int count = GetListMode(client);
 				if(BossListing[client] && count != 0)
 				{
 					ArrayList list2 = count > 0 ? list.Clone() : new ArrayList();
@@ -312,6 +522,9 @@ int Preference_PickBoss(int client, int team = -1, bool raid = false)
 					for(int i; i < length2; i++)
 					{
 						special = BossListing[client].Get(i);
+						if(!IsListed(client, special, count))
+							continue;
+						
 						int index = count > 0 ? list2.FindValue(special) : list.FindValue(special);
 						if(index != -1)
 						{
@@ -328,7 +541,8 @@ int Preference_PickBoss(int client, int team = -1, bool raid = false)
 						}
 					}
 					
-					if(found)
+					// Ignore a blacklist with every boss in it
+					if(found && list2.Length)
 					{
 						delete list;
 						list = list2;
@@ -411,7 +625,7 @@ static Action Preference_BossMenuCmd(int client, int args)
 	
 	if(GetCmdReplySource() == SM_REPLY_TO_CONSOLE)
 	{
-		int blacklist = Cvar[PrefBlacklist].IntValue;
+		int blacklist = GetListMode(client);
 		if(args && blacklist != 0)
 		{
 			char buffer[64];
@@ -437,15 +651,15 @@ static Action Preference_BossMenuCmd(int client, int args)
 				ConfigMap cfg = Bosses_GetConfig(special);
 				
 				int index;
-				if(BossListing[client] && (index = BossListing[client].FindValue(special)) != -1)
+				if(IsListed(client, special, blacklist))
 				{
 					UpdateDataBase[client] = true;
-					BossListing[client].Erase(index);
+					BossListing[client].Erase(BossListing[client].FindValue(special));
 					
 					if(blacklist > 0)
 					{
 						cfg.GetInt("charset", index);
-						index = GetBlacklistCount(client, index);
+						index = Max(GetBlacklistCount(client, index), blacklist);
 						FReplyToCommand(client, "%t (%d / %d)", "Boss Whitelisted", buffer, index, blacklist);
 					}
 					else
@@ -472,7 +686,7 @@ static Action Preference_BossMenuCmd(int client, int args)
 				else if(blacklist > 0)
 				{
 					cfg.GetInt("charset", index);
-					index = GetBlacklistCount(client, index);
+					index = Max(GetBlacklistCount(client, index), blacklist);
 					if(index < blacklist)
 					{
 						if(!BossListing[client])
@@ -571,7 +785,8 @@ static void BossMenu(int client)
 	if(!Forward_OnMenuPagePre(client, "preference.bosses"))
 		return;
 	
-	int blacklist = Cvar[PrefBlacklist].IntValue;
+	int blacklist = GetListMode(client);
+	MenuListMode[client] = blacklist;
 	Menu menu = new Menu(BossMenuH);
 	
 	SetGlobalTransTarget(client);
@@ -622,7 +837,8 @@ static void BossMenu(int client)
 					}
 				}
 				
-				if(BossListing[client] && BossListing[client].FindValue(mainboss) != -1)
+				// One that is over the limit of a blacklist looks like it isn't in there
+				if(IsListed(client, mainboss, blacklist))
 				{
 					if(blacklist > 0)
 					{
@@ -630,7 +846,7 @@ static void BossMenu(int client)
 						if(charset < 0)
 							cfg.GetInt("charset", charset);
 						
-						count = GetBlacklistCount(client, charset);
+						count = Max(GetBlacklistCount(client, charset), blacklist);
 						
 						FormatEx(buffer, sizeof(buffer), "%t (%d / %d)", "Boss Whitelist", data, count, blacklist);
 					}
@@ -647,7 +863,7 @@ static void BossMenu(int client)
 					if(charset < 0)
 						cfg.GetInt("charset", charset);
 					
-					count = GetBlacklistCount(client, charset);
+					count = Max(GetBlacklistCount(client, charset), blacklist);
 					
 					FormatEx(buffer, sizeof(buffer), "%t (%d / %d)", "Boss Blacklist", data, count, blacklist);
 					menu.AddItem(count >= blacklist ? "0" : "1", buffer, count >= blacklist ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
@@ -720,13 +936,6 @@ static void BossMenu(int client)
 		{
 			menu.SetTitle("%t%s\n ", "Boss Selection Command", data);
 
-			bool hideDisable = Bosses_IsCharsetSideLoaded(ViewingPack[client]);
-			if(!hideDisable)
-			{
-				if(!Bosses_MultiLoadCharsets(hideDisable))
-					hideDisable = false;
-			}
-
 			ArrayList list = new ArrayList();
 			
 			bool found;
@@ -773,8 +982,9 @@ static void BossMenu(int client)
 								}
 								else if(BossListing[client] && BossListing[client].FindValue(index) != -1)
 								{
+									// No mark on one that is over the limit
 									found = true;
-									Format(buffer, sizeof(buffer), "%sX%s %s", a ? "{" : "[", a ? "}" : "]", buffer);
+									Format(buffer, sizeof(buffer), "%s%s%s %s", a ? "{" : "[", IsListed(client, index, blacklist) ? "X" : " ", a ? "}" : "]", buffer);
 								}
 								else if(access)
 								{
@@ -800,17 +1010,6 @@ static void BossMenu(int client)
 				FormatEx(data, sizeof(data), "%t\n ", "Whitelist All");
 				menu.InsertItem(0, "-4", data);
 			}
-			
-			if(Preference_DisabledBoss(client, ViewingPack[client]))
-			{
-				FormatEx(data, sizeof(data), "%t", "Enable Playing Boss");
-				menu.InsertItem(0, "-3", data);
-			}
-			else if(!hideDisable && Cvar[PrefToggle].BoolValue)
-			{
-				FormatEx(data, sizeof(data), "%t", "Disable Playing Boss");
-				menu.InsertItem(0, "-2", data);
-			}
 		}
 		else
 		{
@@ -828,53 +1027,14 @@ static void BossMenu(int client)
 	{
 		menu.SetTitle("%t", "Boss Selection Command");
 		
-		bool hidden, allLoaded;
-		bool multiLoaded = Bosses_MultiLoadCharsets(allLoaded);
-		int disables, enables;
-		
+		bool hidden;
+		bool multiLoaded = Bosses_MultiLoadCharsets();
 		int length = Bosses_GetCharsetLength();
-		for(int i; i < length; i++)
-		{
-			if(!Enabled || i != Charset)
-			{
-				ConfigMap pack = Bosses_GetCharset(i);
-				if(pack.GetBool("hidden", hidden, false) && hidden)
-					continue;
-			}
-			
-			if(Preference_DisabledBoss(client, i))
-			{
-				disables++;
-			}
-			else if(!Bosses_IsCharsetSideLoaded(i))
-			{
-				enables++;
-			}
-		}
 		
-		// Show if any boss pack has one disabled
-		if(disables)
-		{
-			FormatEx(data, sizeof(data), "%t", allLoaded ? "Enable Playing Boss" : "Enable Playing Boss All");
-			menu.AddItem("-3", data);
-		}
-		
-		// Show if any boss pack doesn't have one disabled
-		if(enables && Cvar[PrefToggle].BoolValue)
-		{
-			FormatEx(data, sizeof(data), "%t", allLoaded ? "Disable Playing Boss" : "Disable Playing Boss All");
-			menu.AddItem("-2", data);
-		}
-		
-		// Show if boss pack has a listing that's not related to disables
-		if(BossListing[client] && BossListing[client].Length > disables)
+		if(blacklist != 0 && HasListedBoss(client))
 		{
 			FormatEx(data, sizeof(data), "%t\n ", "Clear All");
 			menu.AddItem("-1", data);
-		}
-		else
-		{
-			menu.AddItem("-1", data, ITEMDRAW_SPACER);
 		}
 		
 		for(int i; i < length; i++)
@@ -953,6 +1113,14 @@ static int BossMenuH(Menu menu, MenuAction action, int client, int choice)
 			menu.GetItem(choice, buffer, sizeof(buffer));
 			int value = StringToInt(buffer);
 			
+			// The player can get another list or another limit while the menu is open
+			int mode = GetListMode(client);
+			if(mode != MenuListMode[client])
+			{
+				BossMenu(client);
+				return 0;
+			}
+			
 			if(ViewingBoss[client])
 			{
 				switch(value)
@@ -982,12 +1150,18 @@ static int BossMenuH(Menu menu, MenuAction action, int client, int choice)
 					}
 					case 1:
 					{
-						UpdateDataBase[client] = true;
-						
 						if(!BossListing[client])
 							BossListing[client] = new ArrayList();
 						
-						BossListing[client].Push(ViewingBoss[client].Get(0));
+						// A console command can fill the list while the menu is open
+						value = ViewingBoss[client].Get(0);
+						int charset;
+						if(BossListing[client].FindValue(value) == -1 && (mode < 0 || !Bosses_GetConfig(value).GetInt("charset", charset) || GetBlacklistCount(client, charset) < mode))
+						{
+							UpdateDataBase[client] = true;
+							BossListing[client].Push(value);
+						}
+						
 						delete ViewingBoss[client];
 						BossMenu(client);
 					}
@@ -1035,27 +1209,6 @@ static int BossMenuH(Menu menu, MenuAction action, int client, int choice)
 							}
 						}
 					}
-					case -3:
-					{
-						if(BossListing[client])
-						{
-							value = BossListing[client].FindValue(-1-ViewingPack[client]);
-							if(value != -1)
-							{
-								UpdateDataBase[client] = true;
-								BossListing[client].Erase(value);
-							}
-						}
-					}
-					case -2:
-					{
-						UpdateDataBase[client] = true;
-						
-						if(!BossListing[client])
-							BossListing[client] = new ArrayList();
-						
-						BossListing[client].Push(-1-ViewingPack[client]);
-					}
 					case -1:
 					{
 						if(BossListing[client])
@@ -1090,14 +1243,14 @@ static int BossMenuH(Menu menu, MenuAction action, int client, int choice)
 			{
 				switch(value)
 				{
-					case -3:
+					case -1:
 					{
 						if(BossListing[client])
 						{
 							int length = BossListing[client].Length;
 							for(int i; i < length; i++)
 							{
-								if(BossListing[client].Get(i) < 0)
+								if(BossListing[client].Get(i) >= 0)
 								{
 									UpdateDataBase[client] = true;
 									BossListing[client].Erase(i);
@@ -1105,33 +1258,6 @@ static int BossMenuH(Menu menu, MenuAction action, int client, int choice)
 									length--;
 								}
 							}
-						}
-					}
-					case -2:
-					{
-						if(!BossListing[client])
-							BossListing[client] = new ArrayList();
-						
-						int length = Bosses_GetCharsetLength();
-						for(int i; i < length; i++)
-						{
-							if(Bosses_IsCharsetSideLoaded(i))
-								continue;
-							
-							int index = -(i+1);
-							if(BossListing[client].FindValue(index) == -1)
-							{
-								UpdateDataBase[client] = true;
-								BossListing[client].Push(index);
-							}
-						}
-					}
-					case -1:
-					{
-						if(BossListing[client])
-						{
-							UpdateDataBase[client] = true;
-							delete BossListing[client];
 						}
 					}
 					default:
@@ -1147,6 +1273,263 @@ static int BossMenuH(Menu menu, MenuAction action, int client, int choice)
 		}
 	}
 	return 0;
+}
+
+static bool HasListedBoss(int client)
+{
+	if(BossListing[client])
+	{
+		int length = BossListing[client].Length;
+		for(int i; i < length; i++)
+		{
+			if(BossListing[client].Get(i) >= 0)
+				return true;
+		}
+	}
+	return false;
+}
+
+static Action Preference_ToggleMenuCmd(int client, int args)
+{
+	if(!client)
+	{
+		ReplyToCommand(client, "[SM] %t", "Command is in-game only");
+		return Plugin_Handled;
+	}
+	
+	if(!Preference_CanToggle(client) || !Preference_HasToggle(client))
+	{
+		ReplyToCommand(client, "[SM] %t", "No Access");
+		return Plugin_Handled;
+	}
+	
+	TogglePack[client] = (Enabled && !Bosses_MultiLoadCharsets()) ? Charset : -1;
+	
+	Menu_Command(client);
+	ToggleMenu(client);
+	return Plugin_Handled;
+}
+
+void Preference_ToggleMenu(int client)
+{
+	TogglePack[client] = -1;
+	ToggleMenu(client);
+}
+
+// If any boss pack is disabled
+bool Preference_HasDisabled(int client)
+{
+	int length = Bosses_GetCharsetLength();
+	for(int i; i < length; i++)
+	{
+		if(HasToggledOff(client, i))
+			return true;
+	}
+	return false;
+}
+
+// If the toggle would turn being a boss back on, in the current pack
+bool Preference_IsToggledOff(int client)
+{
+	if(!Cvar[PrefToggle].BoolValue || Charset < 0)
+		return Preference_HasDisabled(client);
+	
+	return HasToggledOff(client, Charset);
+}
+
+// With ff2_pref_toggle off, players can only turn being a boss back on
+bool Preference_HasToggle(int client)
+{
+	return Cvar[PrefToggle].BoolValue || Preference_HasDisabled(client);
+}
+
+static void ToggleMenu(int client)
+{
+	if(!Preference_CanToggle(client) || !Forward_OnMenuPagePre(client, "preference.toggle"))
+		return;
+	
+	Menu menu = new Menu(ToggleMenuH);
+	
+	SetGlobalTransTarget(client);
+	int lang = GetClientLanguage(client);
+	
+	bool allLoaded;
+	Bosses_MultiLoadCharsets(allLoaded);
+	
+	// There is one choice for all packs when they are played together
+	bool multiple = Bosses_MultipleCharsets();
+	if(!multiple)
+	{
+		TogglePack[client] = Charset;
+	}
+	else if(allLoaded)
+	{
+		TogglePack[client] = -1;
+	}
+	
+	char data[16], buffer[64];
+	int pack = TogglePack[client];
+	if(pack >= 0)
+	{
+		if(multiple)
+		{
+			Bosses_GetCharsetName(pack, buffer, sizeof(buffer), lang);
+			menu.SetTitle("Freak Fortress 2: Overtime\n%s\n ", buffer);
+		}
+		else
+		{
+			menu.SetTitle("Freak Fortress 2: Overtime\n ");
+		}
+		
+		if(HasToggledOff(client, pack))
+		{
+			FormatEx(buffer, sizeof(buffer), "%t", "Enable Playing Boss");
+			menu.AddItem("-3", buffer);
+		}
+		else if(Cvar[PrefToggle].BoolValue && !Bosses_IsCharsetSideLoaded(pack))
+		{
+			FormatEx(buffer, sizeof(buffer), "%t", "Disable Playing Boss");
+			menu.AddItem("-2", buffer);
+		}
+	}
+	else
+	{
+		menu.SetTitle("Freak Fortress 2: Overtime\n ");
+		
+		int disables, enables;
+		bool[] listed = new bool[Bosses_GetCharsetLength() + 1];
+		
+		int length = Bosses_GetCharsetLength();
+		for(int i; i < length; i++)
+		{
+			bool hidden;
+			if((!Enabled || i != Charset) && Bosses_GetCharset(i).GetBool("hidden", hidden, false) && hidden)
+				continue;
+			
+			if(HasToggledOff(client, i))
+			{
+				disables++;
+				listed[i] = true;
+			}
+			else if(!Bosses_IsCharsetSideLoaded(i))
+			{
+				enables++;
+				listed[i] = Cvar[PrefToggle].BoolValue;
+			}
+		}
+		
+		// Show if any boss pack has one disabled
+		if(disables)
+		{
+			FormatEx(buffer, sizeof(buffer), "%t", allLoaded ? "Enable Playing Boss" : "Enable Playing Boss All");
+			menu.AddItem("-3", buffer);
+		}
+		
+		// Show if any boss pack doesn't have one disabled
+		if(enables && Cvar[PrefToggle].BoolValue)
+		{
+			FormatEx(buffer, sizeof(buffer), "%t", allLoaded ? "Disable Playing Boss" : "Disable Playing Boss All");
+			menu.AddItem("-2", buffer);
+		}
+		
+		if(!allLoaded)
+		{
+			for(int i; i < length; i++)
+			{
+				if(listed[i])
+				{
+					IntToString(i, data, sizeof(data));
+					Bosses_GetCharsetName(i, buffer, sizeof(buffer), lang);
+					menu.AddItem(data, buffer);
+				}
+			}
+		}
+	}
+	
+	if(!menu.ItemCount)
+		menu.AddItem("-1", NULL_STRING, ITEMDRAW_NOTEXT);
+	
+	menu.ExitBackButton = (Menu_BackButton(client) || (multiple && pack >= 0));
+	Forward_OnMenuPagePost(client, "preference.toggle", menu);
+	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+static int ToggleMenuH(Menu menu, MenuAction action, int client, int choice)
+{
+	switch(action)
+	{
+		case MenuAction_End:
+		{
+			delete menu;
+		}
+		case MenuAction_Cancel:
+		{
+			if(choice == MenuCancel_ExitBack)
+			{
+				if(TogglePack[client] >= 0 && Bosses_MultipleCharsets())
+				{
+					TogglePack[client] = -1;
+					ToggleMenu(client);
+				}
+				else
+				{
+					Menu_MainMenu(client);
+				}
+			}
+		}
+		case MenuAction_Select:
+		{
+			// Access can be taken away while the menu is open
+			if(!Preference_CanToggle(client))
+				return 0;
+			
+			char buffer[16];
+			menu.GetItem(choice, buffer, sizeof(buffer));
+			int value = StringToInt(buffer);
+			switch(value)
+			{
+				case -3, -2:
+				{
+					if(value == -3 || Cvar[PrefToggle].BoolValue)
+						SetToggledOff(client, TogglePack[client], value == -2);
+				}
+				default:
+				{
+					TogglePack[client] = value;
+				}
+			}
+			
+			ToggleMenu(client);
+		}
+	}
+	return 0;
+}
+
+// With pack -1, all packs that aren't only loaded beside the current one
+static void SetToggledOff(int client, int pack, bool off)
+{
+	int length = Bosses_GetCharsetLength();
+	for(int i; i < length; i++)
+	{
+		if(pack >= 0 ? i != pack : (off && Bosses_IsCharsetSideLoaded(i)))
+			continue;
+		
+		int index = BossListing[client] ? BossListing[client].FindValue(-1-i) : -1;
+		if(off == (index != -1))
+			continue;
+		
+		UpdateDataBase[client] = true;
+		if(!off)
+		{
+			BossListing[client].Erase(index);
+			continue;
+		}
+		
+		if(!BossListing[client])
+			BossListing[client] = new ArrayList();
+		
+		BossListing[client].Push(-1-i);
+	}
 }
 
 bool Preference_ClientDisconnect(int client)
@@ -1774,13 +2157,16 @@ int Preference_GetCompanion(int client, int special, int team, int &consume, int
 // If the player has whitelisted (or not blacklisted) this boss
 bool Preference_HasWhitelisted(int client, int special, bool rules = true)
 {
+	int blacklist = GetListMode(client);
 	if(!rules)
-		return (BossListing[client] && BossListing[client].FindValue(special) != -1);
+	{
+		// Only a whitelist picks a boss. Without a list for anyone, one that was picked before still counts
+		return (blacklist < 0 || (!blacklist && !Cvar[PrefBlacklist].IntValue)) && BossListing[client] && BossListing[client].FindValue(special) != -1;
+	}
 	
-	int blacklist = Cvar[PrefBlacklist].IntValue;
 	if(BossListing[client] && blacklist != 0)
 	{
-		if(BossListing[client].FindValue(special) == -1)
+		if(!IsListed(client, special, blacklist))
 		{
 			// Not found
 			return blacklist > 0;
@@ -1995,13 +2381,14 @@ static int ForceBossMenuH(Menu menu, MenuAction action, int client, int choice)
 	return 0;
 }
 
-static int GetBlacklistCount(int client, int charset)
+// Only counts the entries before "end", if given
+static int GetBlacklistCount(int client, int charset, int end = -1)
 {
 	int count = 0;
 	if(BossListing[client])
 	{
 		int value;
-		int length = BossListing[client].Length;
+		int length = end == -1 ? BossListing[client].Length : end;
 		for(int i; i < length; i++)
 		{
 			ConfigMap cfg = Bosses_GetConfig(BossListing[client].Get(i));
