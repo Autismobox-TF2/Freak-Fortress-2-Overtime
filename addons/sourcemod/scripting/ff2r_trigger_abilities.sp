@@ -635,7 +635,7 @@ public Plugin myinfo =
 	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts that decide when something happens",
 	version		=	PLUGIN_VERSION,
-	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime"
 };
 
 public void OnPluginStart()
