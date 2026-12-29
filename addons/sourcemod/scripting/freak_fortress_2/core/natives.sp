@@ -350,7 +350,7 @@ static any Native_PlayMusic(Handle plugin, int params)
 		{
 			bool prev = Client(client).MusicShuffle;
 			Client(client).MusicShuffle = true;
-			Music_PlaySongToClient(client, sound, music.Special);
+			Music_PlaySongToClient(client, sound, music.Special, true);
 			Client(client).MusicShuffle = prev;
 		}
 		else
@@ -361,7 +361,7 @@ static any Native_PlayMusic(Handle plugin, int params)
 				{
 					bool prev = Client(i).MusicShuffle;
 					Client(i).MusicShuffle = true;
-					Music_PlaySongToClient(i, sound, music.Special);
+					Music_PlaySongToClient(i, sound, music.Special, true);
 					Client(i).MusicShuffle = prev;
 				}
 			}
