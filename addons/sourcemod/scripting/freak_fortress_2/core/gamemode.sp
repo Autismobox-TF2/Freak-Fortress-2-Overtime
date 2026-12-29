@@ -444,7 +444,7 @@ static Action Gamemode_SetControlPoint(Handle timer)
 	int players = TotalPlayersAlive();
 	
 	float time;
-	bool found;
+	bool found, bossTime;
 	for(int i; i < MaxClients; i++)
 	{
 		int client = FindClientOfBossIndex(i);
@@ -453,6 +453,7 @@ static Action Gamemode_SetControlPoint(Handle timer)
 			if(Client(client).Cfg.GetFloat("pointtime", time))
 			{
 				found = true;
+				bossTime = true;
 				
 				float delay;
 				if(Client(client).Cfg.GetFloat("pointdelay", delay))
@@ -484,7 +485,8 @@ static Action Gamemode_SetControlPoint(Handle timer)
 	else if(time > -0.001)
 	{
 		// With 0, the game opens the point when the round starts, which also starts the dome
-		SetArenaCapEnableTime(Dome_Enabled() ? 0.0 : 999999.0);
+		// Old bosses with a "pointtime" of 0, such as Blitzkrieg, are made for that
+		SetArenaCapEnableTime((bossTime || Dome_Enabled()) ? 0.0 : 999999.0);
 		SetControlPoint(false);
 	}
 	return Plugin_Continue;
@@ -671,7 +673,10 @@ void Gamemode_RoundEnd(int winteam)
 			teams[total] = GetClientTeam(client);
 			clients[total++] = client;
 			if(overlay)
+			{
 				Client(client).OverlayFor = 1.0;
+				Client(client).SetOverlayFile("");
+			}
 		}
 	}
 	
@@ -1315,8 +1320,15 @@ void Gamemode_PlayerRunCmd(int client, int buttons)
 	{
 		Client(client).OverlayFor = 0.0;
 
-		SetVariantString(NULL_STRING);
-		AcceptEntityInput(client, "SetScriptOverlayMaterial", client, client);
+		// A newer overlay of an ability stays
+		char file[PLATFORM_MAX_PATH], current[PLATFORM_MAX_PATH];
+		Client(client).GetOverlayFile(file, sizeof(file));
+		GetEntPropString(client, Prop_Send, "m_szScriptOverlayMaterial", current, sizeof(current));
+		if(!file[0] || StrEqual(current, file, false))
+		{
+			SetVariantString(NULL_STRING);
+			AcceptEntityInput(client, "SetScriptOverlayMaterial", client, client);
+		}
 	}
 }
 

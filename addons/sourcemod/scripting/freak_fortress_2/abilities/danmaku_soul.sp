@@ -185,7 +185,7 @@ public Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float 
 // No kill binds for tracker bosses
 static Action OnSoulSuicide(int client, const char[] command, int args)
 {
-	if(IsPlayerAlive(client))
+	if(client && IsClientInGame(client) && IsPlayerAlive(client))
 	{
 		BossData boss = FF2R_GetBossData(client);
 		if(boss)
@@ -272,7 +272,7 @@ static void OnSoulRoundEnd(Event event, const char[] namee, bool dontBroadcast)
 							}
 							else
 							{
-								change = RoundToCeil(lose - 0.01);
+								change = -RoundToCeil(lose - 0.01);
 								strcopy(message, sizeof(message), "Danmaku Rank Decreased");
 							}
 
@@ -482,7 +482,7 @@ static void ChangeDifficulty(int client, int changediff)
 									}
 									else
 									{
-										ShowGameText(client, "ico_notify_on_fire", 0, buffer);
+										ShowGameText(i, "ico_notify_on_fire", 0, buffer);
 									}
 								}
 							}

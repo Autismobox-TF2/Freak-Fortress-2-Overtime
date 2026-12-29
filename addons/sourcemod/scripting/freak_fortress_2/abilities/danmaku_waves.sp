@@ -22,6 +22,7 @@
 #define WAVE_RESUPPLY		(1 << 0)
 #define WAVE_REVIVEWAVE		(1 << 1)
 #define WAVE_REVIVEMARKER	(1 << 2)
+#define WAVE_REVIVEMEDIC	(1 << 3)
 
 static GlobalForward ResupplyForward;
 static ConVar CvarTeutons;
@@ -109,6 +110,9 @@ void DanmakuWaves_BossCreated(int client, BossData boss, bool setup)
 
 			if(ability.GetBool("revivemarkers", true))
 				WaveFlags |= WAVE_REVIVEMARKER;
+
+			if(ability.GetBool("revivemedic", false))
+				WaveFlags |= WAVE_REVIVEMEDIC;
 			
 			WaveRevives = RoundToFloor(GetWaveFormula(ability, "reviveshared", 0.0, client));
 			int player = RoundFloat(GetWaveFormula(ability, "revivepersonal", 0.0, client));
@@ -171,7 +175,7 @@ static void SetWave(int wave)
 // No kill binds during wave revives
 static Action OnWaveSuicide(int client, const char[] command, int args)
 {
-	if(IsPlayerAlive(client) && GetClientTeam(client) == WaveTeam && WaveRevives > 0)
+	if(client && IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) == WaveTeam && WaveRevives > 0)
 		return Plugin_Handled;
 
 	return Plugin_Continue;
@@ -249,15 +253,18 @@ static Action OnWaveDeath(Event event, const char[] name, bool dontBroadcast)
 
 static void OnRevivePlayer(Event event, const char[] name, bool dontBroadcast)
 {
+	if(!(WaveFlags & WAVE_REVIVEMEDIC))
+		return;
+
 	int client = event.GetInt("entindex");
-	if(client < 1 || client >= MaxClients)
+	if(client < 1 || client > MaxClients)
 		return;
 
 	int entity = GetPlayerWeaponSlot(client, TFWeaponSlot_Secondary);
 	if(entity != -1 && HasEntProp(entity, Prop_Send, "m_hHealingTarget"))
 	{
 		int target = GetEntPropEnt(entity, Prop_Send, "m_hHealingTarget");
-		if(target == -1)
+		if(target > MaxClients && HasEntProp(target, Prop_Send, "m_hOwner"))
 		{
 			target = GetEntPropEnt(target, Prop_Send, "m_hOwner");
 			if(target > 0 && target <= MaxClients)
@@ -521,7 +528,7 @@ static Action ReviveTakeDamage(int victim, int &attacker, int &inflictor, float 
 				{
 					float pos[3];
 					GetEntPropVector(target, Prop_Send, "m_vecOrigin", pos);
-					TeleportEntity(target, pos);
+					TeleportEntity(victim, pos);
 					return Plugin_Handled;
 				}
 			}

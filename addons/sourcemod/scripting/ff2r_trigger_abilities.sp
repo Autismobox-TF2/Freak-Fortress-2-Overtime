@@ -502,8 +502,8 @@
 
 	"special_interval"	// Repeatedly activates slots
 	{
-		"mintime"	"20.0"	// Minimum time between activations. Uses "maxtime" if left blank. Formulas supported
-		"maxtime"	"20.0"	// Maximum time between activations. Uses "mintime" if left blank. Formulas supported
+		"mintime"	"20.0"	// Minimum time between activations. Uses "maxtime" if left blank. Formulas supported, "n" is the amount of living players, at most 32
+		"maxtime"	"20.0"	// Maximum time between activations. Uses "mintime" if left blank. Formulas supported, "n" is the amount of living players, at most 32
 
 		"low"		"6"		// Lowest slot to activate. Uses "high" if left blank
 		"high"		"6"		// Highest slot to activate. Uses "low" if left blank
@@ -539,6 +539,7 @@
 #include "freak_fortress_2/aim.sp"
 #include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/kill_target.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
 #include "freak_fortress_2/abilities/interval.sp"
@@ -580,11 +581,18 @@ float HazardReadyAt[MAXTF2PLAYERS];
 int HitCount[MAXTF2PLAYERS];
 char HitAbility[MAXTF2PLAYERS][MAX_HITS][64];
 float HitReadyAt[MAXTF2PLAYERS][MAX_HITS];
-bool HitTargetFits[MAXTF2PLAYERS][MAX_HITS];	// By victim, before the hit that they are taking
+ArrayList HitChecks;	// Hits that are being taken now, the innermost one last
 int HitStreak[MAXTF2PLAYERS][MAX_HITS];	// Hits for "every"
 float HitStreakAt[MAXTF2PLAYERS][MAX_HITS];
 
 #define MASK_WALLS		(CONTENTS_SOLID|CONTENTS_WINDOW|CONTENTS_GRATE)
+
+enum struct HitCheck
+{
+	int victim;
+	int attacker;
+	bool fits[MAX_HITS];	// If the victim had the right conditions before the hit
+}
 
 enum struct Jar
 {
@@ -683,7 +691,7 @@ public Plugin myinfo =
 	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts that decide when something happens",
 	version		=	PLUGIN_VERSION,
-	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime"
 };
 
 public void OnPluginStart()
@@ -693,6 +701,7 @@ public void OnPluginStart()
 	SyncButtonsRed = CreateHudSynchronizer();
 
 	JarList = new ArrayList(sizeof(Jar));
+	HitChecks = new ArrayList(sizeof(HitCheck));
 
 	SyncCountdown = CreateHudSynchronizer();
 	SyncPower = CreateHudSynchronizer();
@@ -707,6 +716,7 @@ public void OnPluginStart()
 	HookEvent("player_builtobject", OnBuild);
 	AddCommandListener(OnVoiceCommand, "voicemenu");
 	HookEvent("player_death", OnMarkedDeath);
+	KillTarget_PluginStart();
 
 	TF2Tools_PluginStart();
 
@@ -1215,6 +1225,7 @@ void Rage_Delay(int client, const char[] ability, ConfigData cfg)
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(BossLife[client]);
 	pack.WriteCell(uses);
+	pack.WriteCell(GetKilledUserId(client));
 	pack.WriteString(ability);
 }
 
@@ -1274,6 +1285,7 @@ Action Timer_Delay(Handle timer, DataPack pack)
 		return Plugin_Continue;
 	
 	int uses = pack.ReadCell();
+	int killed = pack.ReadCell();
 	char ability[64];
 	pack.ReadString(ability, sizeof(ability));
 	
@@ -1283,7 +1295,7 @@ Action Timer_Delay(Handle timer, DataPack pack)
 	
 	AbilityData cfg = boss.GetAbility(ability);
 	if(cfg && (!cfg.GetBool("restart", true) || cfg.GetInt("uses") == uses))
-		DoSlots(client, cfg, "low", "high");
+		DoSlotsForKill(client, killed, cfg, "low", "high");
 	
 	return Plugin_Continue;
 }
@@ -1996,17 +2008,49 @@ Action HitTakeDamage(int victim, int &attacker, int &inflictor, float &damage, i
 	if(!boss)
 		return Plugin_Continue;
 	
+	// Nothing is left from an earlier tick, unless a hit never ended
+	static int tick;
+	if(tick != GetGameTickCount())
+	{
+		tick = GetGameTickCount();
+		HitChecks.Clear();
+	}
+	
+	HitCheck check;
+	check.victim = victim;
+	check.attacker = attacker;
+	
 	int hits = HitCount[attacker];
 	for(int i; i < hits; i++)
 	{
 		AbilityData cfg = boss.GetAbility(HitAbility[attacker][i]);
-		HitTargetFits[victim][i] = cfg && TargetFits(victim, cfg);
+		check.fits[i] = cfg && TargetFits(victim, cfg);
 	}
+	
+	HitChecks.PushArray(check);
 	return Plugin_Continue;
+}
+
+// Another plugin can hurt the same enemy in the middle of a hit, so every hit has its own check
+bool EndHitCheck(int victim, int attacker, HitCheck check)
+{
+	for(int i = HitChecks.Length - 1; i >= 0; i--)
+	{
+		HitChecks.GetArray(i, check);
+		if(check.victim == victim && check.attacker == attacker)
+		{
+			HitChecks.Erase(i);
+			return true;
+		}
+	}
+	return false;
 }
 
 void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype)
 {
+	HitCheck check;
+	bool checked = EndHitCheck(victim, attacker, check);
+	
 	static bool active;	// What this activates can hurt players too
 	if(active || damage <= 0.0 || attacker < 1 || attacker > MaxClients || attacker == victim || !HitCount[attacker] || !IsPlayerAlive(victim))
 		return;
@@ -2024,7 +2068,10 @@ void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage,
 	for(int i; i < hits; i++)
 	{
 		AbilityData cfg = boss.GetAbility(HitAbility[attacker][i]);
-		counts[i] = cfg && HitTargetFits[victim][i] && HitReadyAt[attacker][i] <= GetGameTime() && HitCounts(attacker, damagetype, cfg);
+		if(!checked)	// Another plugin gave this hit to the boss
+			check.fits[i] = cfg && TargetFits(victim, cfg);
+		
+		counts[i] = cfg && check.fits[i] && HitReadyAt[attacker][i] <= GetGameTime() && HitCounts(attacker, damagetype, cfg);
 		
 		int every = counts[i] ? cfg.GetInt("every", 1) : 1;
 		if(every > 1)

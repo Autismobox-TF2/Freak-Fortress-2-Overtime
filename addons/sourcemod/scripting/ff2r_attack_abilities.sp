@@ -102,7 +102,7 @@
 		"push"			"1000.0"	// Knockback away from the center. Below 0 pulls players in
 		"color"			"0 ; 255 ; 255 ; 255"	// Red, green, blue and alpha of the beams
 		"beams"			"true"		// If to show the beams and the ring
-		"particle"		"asplode_hoodoo"		// Particle effect on hit
+		"particle"		"asplode_hoodoo"		// Particle effect on hit. No effect if left blank
 		"particle2"		""			// Second particle effect on hit
 		"curve"			"1.0"		// Damage falloff curve. Above 1.0 drops faster near the center
 		"buildings"		"0.0"		// Damage multiplier against enemy buildings (0.0=None)
@@ -191,7 +191,7 @@
 		"interval"		"0.32"		// Time between throws
 		"minimum"		"3"			// Minimum bombs per throw
 		"maximum"		"5"			// Maximum bombs per throw
-		"damage"		"55.0"		// Bomb damage
+		"damage"		"55.0"		// Bomb damage. Only the explosion hurts, a direct hit does nothing
 		"fuse"			"0.0"		// Time before a bomb explodes. 0 uses TF2's default of about 2.15 seconds
 		"speed"			"500.0"		// Max horizontal speed
 		"model"			""			// Bomb model, such as "models/props_lakeside_event/bomb_temp.mdl"
@@ -253,8 +253,8 @@
 		"distance"		"80.0"						// Distance from an enemy that sets it off
 		"radius"		"80.0"						// Explosion radius
 		"damage"		"40.0"						// Explosion damage
-		"particle"		"ExplosionCore_MidAir"		// Explosion particle effect
-		"sound"			"weapons/explode3.wav"		// Explosion sound
+		"particle"		"ExplosionCore_MidAir"		// Explosion particle effect. No effect if left blank
+		"sound"			"weapons/explode3.wav"		// Explosion sound. No sound if left blank
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -663,8 +663,8 @@
 	{
 		"slot"			"0"	// Ability slot
 		
-		"death"			"true"	// Use ability on death
-		"thirdperson"	"true"	// Spawn in thirdperson
+		"death"			"false"	// If the boss also explodes on death. True if left blank
+		"thirdperson"	"false"	// If the boss plays in third person
 		"magnitude"		"750"	// Explosion magnitude
 		"radius"		"300"	// Explosion radius
 		"force"			"200.0"	// Explosion push force
@@ -690,6 +690,7 @@
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
 #include "freak_fortress_2/aim.sp"
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/te_particle.sp"
@@ -967,7 +968,7 @@ public Plugin myinfo =
 	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts that hurt players",
 	version		=	PLUGIN_VERSION,
-	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime"
 };
 
 public void OnPluginStart()
@@ -1596,10 +1597,15 @@ void DoDamage(int client, ConfigData cfg)
 	
 	if(healed >= 1.0 && IsPlayerAlive(client))
 	{
-		int health = GetClientHealth(client) + RoundToFloor(healed);
+		int current = GetClientHealth(client);
+		int health = current + RoundToFloor(healed);
 		BossData boss = FF2R_GetBossData(client);
-		int maximum = boss ? boss.MaxHealth * boss.Lives : health;
-		SetEntityHealth(client, health > maximum ? maximum : health);
+		int maximum = boss ? boss.MaxHealth : health;	// Of one life
+		if(health > maximum)
+			health = maximum;
+		
+		if(health > current)	// Somebody can have more than their maximum
+			SetEntityHealth(client, health);
 	}
 	
 	if(hit && combo > 0.0)
@@ -2128,7 +2134,7 @@ void StrikeHit(int client, int entity, ConfigData cfg, const float pos[3], const
 		ShakeGround(pos, radius * 2.0);
 	
 	char effect[64];
-	if(cfg.GetString("particle", effect, sizeof(effect), "asplode_hoodoo"))
+	if(GetStringOrBlank(cfg, "particle", effect, sizeof(effect), "asplode_hoodoo"))
 		AttachParticle(entity, effect, 5.0, 0.0);
 	
 	if(cfg.GetString("particle2", effect, sizeof(effect)))
@@ -2430,6 +2436,7 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 
 // The property called "m_flDetonateTime" belongs to grenades of other games. TF2 keeps its own time without a name, behind this one
 // A game update can move it. When bombs and pipes ignore "fuse" after one, look here first
+// The damage of a direct hit in ShootProjectile is found the same way
 void SetFuse(int entity, float time)
 {
 	if(time <= 0.0)
@@ -2555,10 +2562,10 @@ void ProjectileThink(int entity)
 		return;
 	
 	char buffer[PLATFORM_MAX_PATH];
-	if(cfg.GetString("particle", buffer, sizeof(buffer), "ExplosionCore_MidAir"))
+	if(GetStringOrBlank(cfg, "particle", buffer, sizeof(buffer), "ExplosionCore_MidAir"))
 		ShowParticle(pos1, buffer, 1.0);
 	
-	if(cfg.GetString("sound", buffer, sizeof(buffer), "weapons/explode3.wav"))
+	if(GetStringOrBlank(cfg, "sound", buffer, sizeof(buffer), "weapons/explode3.wav"))
 	{
 		PrecacheSound(buffer);
 		EmitSoundToAll(buffer, SOUND_FROM_WORLD, _, SNDLEVEL_TRAFFIC, _, _, _, _, pos1);
@@ -2803,6 +2810,7 @@ void ShootProjectile(int client, ConfigData cfg, int shot, Spot place)
 		else
 		{
 			// The game has another damage for a direct hit, which has no name
+			// A game update can move it, like the time in SetFuse. When pipes deal the wrong damage on a direct hit after one, look here first
 			static int directOffset;
 			if(!directOffset)
 				directOffset = FindSendPropInfo("CTFGrenadePipebombProjectile", "m_hDeflectOwner") + 56;

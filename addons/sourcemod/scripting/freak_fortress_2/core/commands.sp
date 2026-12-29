@@ -114,6 +114,9 @@ static Action Command_KermitSewerSlide(int client, const char[] command, int arg
 
 static Action Command_Spectate(int client, const char[] command, int args)
 {
+	if(!IsCommandFromPlayer(client))
+		return Plugin_Continue;
+	
 	if((!Client(client).IsBoss && Client(client).MinionType != 1 && (!Enabled || GameRules_GetProp("m_bInWaitingForPlayers", 1))) || IsEmptyServer())
 		return Plugin_Continue;
 	
@@ -122,6 +125,9 @@ static Action Command_Spectate(int client, const char[] command, int args)
 
 static Action Command_AutoTeam(int client, const char[] command, int args)
 {
+	if(!IsCommandFromPlayer(client))
+		return Plugin_Continue;
+	
 	if((!Client(client).IsBoss && Client(client).MinionType != 1 && (!Enabled || GameRules_GetProp("m_bInWaitingForPlayers", 1))) || IsEmptyServer())
 		return Plugin_Continue;
 	
@@ -130,6 +136,9 @@ static Action Command_AutoTeam(int client, const char[] command, int args)
 
 static Action Command_JoinTeam(int client, const char[] command, int args)
 {
+	if(!IsCommandFromPlayer(client))
+		return Plugin_Continue;
+	
 	if((!Client(client).IsBoss && Client(client).MinionType != 1 && (!Enabled || GameRules_GetProp("m_bInWaitingForPlayers", 1))) || IsEmptyServer())
 		return Plugin_Continue;
 	
@@ -295,7 +304,7 @@ static Action Command_JoinClass(int client, const char[] command, int args)
 
 static Action Command_EurekaTeleport(int client, const char[] command, int args)
 {
-	if(Enabled && RoundStatus == 1 && IsPlayerAlive(client))
+	if(IsCommandFromPlayer(client) && Enabled && RoundStatus == 1 && IsPlayerAlive(client))
 	{
 		char buffer[4];
 		GetCmdArg(1, buffer, sizeof(buffer));
@@ -321,6 +330,12 @@ static Action Command_EurekaTeleport(int client, const char[] command, int args)
 		}
 	}
 	return Plugin_Continue;
+}
+
+// False for the server console, and for a player who is still joining
+static bool IsCommandFromPlayer(int client)
+{
+	return client && IsClientInGame(client);
 }
 
 static bool IsEmptyServer()
