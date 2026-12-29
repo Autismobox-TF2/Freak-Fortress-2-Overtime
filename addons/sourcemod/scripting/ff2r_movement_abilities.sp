@@ -2574,6 +2574,12 @@ void Rage_TeleportAim(int client, ConfigData cfg)
 		return;
 	}
 	
+	TeleportToLook(client, cfg, "sound_teleport_aim");
+}
+
+// Returns false if there is no room for the boss
+bool TeleportToLook(int client, ConfigData cfg, const char[] sound)
+{
 	float eyes[3], ang[3], point[3], dir[3];
 	GetClientEyePosition(client, eyes);
 	GetClientEyeAngles(client, ang);
@@ -2584,7 +2590,7 @@ void Rage_TeleportAim(int client, ConfigData cfg)
 	MakeVectorFromPoints(eyes, point, dir);
 	float length = NormalizeVector(dir, dir);
 	if(length < 82.0)	// Too close to be worth a teleport
-		return;
+		return false;
 	
 	length -= 1.0;	// Not inside of what the boss looks at
 	float limit = cfg.GetFloat("distance", 9999.9);
@@ -2604,10 +2610,11 @@ void Rage_TeleportAim(int client, ConfigData cfg)
 	}
 	
 	if(!FindRoom(client, eyes, point, mins, maxs, spot))
-		return;
+		return false;
 	
 	TeleportEntity(client, spot, _, cfg.GetBool("preserve") ? NULL_VECTOR : {0.0, 0.0, 0.0});
-	AfterTeleport(client, cfg, eyes, spot);
+	AfterTeleport(client, cfg, eyes, spot, sound);
+	return true;
 }
 
 // Both would be stuck in each other, so for a moment the boss doesn't touch players
@@ -2627,7 +2634,7 @@ void TeleportToPlayer(int client, int target, ConfigData cfg)
 	if(cfg.GetBool("preserve"))
 		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	
-	AfterTeleport(client, cfg, from, to);
+	AfterTeleport(client, cfg, from, to, "sound_teleport_aim");
 }
 
 void StartGhost(int client, float time)
@@ -2678,9 +2685,9 @@ void EndGhost(int client)
 		SetEntityCollisionGroup(client, COLLISION_PLAYER);
 }
 
-void AfterTeleport(int client, ConfigData cfg, const float from[3], const float to[3])
+void AfterTeleport(int client, ConfigData cfg, const float from[3], const float to[3], const char[] sound)
 {
-	FF2R_EmitBossSoundToAll("sound_teleport_aim", client);
+	FF2R_EmitBossSoundToAll(sound, client);
 	
 	char particle[64];
 	if(cfg.GetString("oldparticle", particle, sizeof(particle)))
