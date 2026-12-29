@@ -187,6 +187,7 @@
 		"revivemarkers"		"true"		// If to spawn revive markers
 		"reviveshared"		"n"			// Shared number of revives for all players
 		"revivepersonal"	"1"			// Max number of revives per player
+		"revivemedic"		"false"		// If revives by a Medic count for these two as well
 		
 		"plugin_name"	"ff2r_minion_abilities"
 	}

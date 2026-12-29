@@ -7790,6 +7790,12 @@
 					"example": "1",
 					"description": "Max number of revives per player",
 					"type": "number"
+				},
+				{
+					"name": "revivemedic",
+					"example": "false",
+					"description": "If revives by a Medic count for these two as well",
+					"type": "boolean"
 				}
 			],
 			"sounds": [
