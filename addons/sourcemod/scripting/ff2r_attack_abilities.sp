@@ -2560,18 +2560,18 @@ void Frame_Airblasted(DataPack pack)
 		return;
 	}
 	
+	float multiplier = pack.ReadFloat();
+	float maximum = pack.ReadFloat();
 	if(GetEntityMoveType(entity) != MOVETYPE_VPHYSICS)
 	{
 		float vel[3];
 		GetEntPropVector(entity, Prop_Data, "m_vecAbsVelocity", vel);
-		SpeedUp(entity, vel, pack.ReadFloat(), pack.ReadFloat());
+		SpeedUp(entity, vel, multiplier, maximum);
 		delete pack;
 		return;
 	}
 	
 	// Only the physics engine knows the speed of pipes and jars, so see how far it goes in a frame
-	float multiplier = pack.ReadFloat();
-	float maximum = pack.ReadFloat();
 	float pos[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
 	pack.Reset(true);
