@@ -1152,7 +1152,10 @@ bool Preference_ClientDisconnect(int client)
 			if(PartyLeader[client] == client)
 			{
 				if(!newLeader)
+				{
 					newLeader = target;
+					PartyMainBoss[newLeader] = PartyMainBoss[client];
+				}
 				
 				PartyLeader[target] = newLeader;
 			}
