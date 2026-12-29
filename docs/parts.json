@@ -6819,7 +6819,7 @@
 				{
 					"name": "target",
 					"example": "false",
-					"description": "If the target sees it at any distance. The target is the killed player in slot 4",
+					"description": "If the target sees it at any distance. The target is the killed player in slot 4, also after a \"rage_delay\"",
 					"type": "boolean"
 				},
 				{
