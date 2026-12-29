@@ -177,6 +177,7 @@ static Action Events_RoundStart(Event event, const char[] name, bool dontBroadca
 {
 	FirstBlood = true;
 	LastMann = false;
+	Bots_RoundStart();
 	Gamemode_RoundStart();
 
 	// Disables the siren noise

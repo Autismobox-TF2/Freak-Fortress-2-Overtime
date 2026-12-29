@@ -2364,7 +2364,7 @@ void Bosses_PlayerRunCmd(int client, int buttons)
 				Client(client).PassiveAt = time + 0.2;
 				Bosses_UseSlot(client, 1, 3);
 
-				if(IsFakeClient(client))
+				if(IsFakeClient(client) && Bots_ShouldRage(client))
 					Bosses_UseRage(client);
 			}
 			
