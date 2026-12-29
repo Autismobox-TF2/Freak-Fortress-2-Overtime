@@ -20,6 +20,7 @@ Abilities are split into small parts that any boss can combine, as described in 
 | `ff2r_control_abilities` | What happens to players: holding, pulling, freezing, scrambled controls |
 | `ff2r_status_abilities` | Conditions, healing, shields, attributes, rage and lives |
 | `ff2r_effect_abilities` | What players see and hear: models, colors, particles, pictures, texts, music |
+| `ff2r_power_abilities` | Powers and curses any player can have for a while, such as the effects of a dice roll |
 | `ff2r_weapon_abilities` | Weapons, ammo and loadouts |
 | `ff2r_minion_abilities` | Minions, clones, robots, waves and revived players |
 | `ff2r_building_abilities` | Sentry Guns, Dispensers and Teleporters |

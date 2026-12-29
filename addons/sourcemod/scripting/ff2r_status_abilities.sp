@@ -83,6 +83,7 @@
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration (0=Until it breaks or the round ends)
 		"damage"		"0.0"		// Damage multiplier (0.0=None, 0.25=A quarter)
+		"fight back"	""			// Damage multiplier for attackers who were hurt by the player during this. Uses "damage" if left blank
 		"types"			"bullet ; blast ; fire ; melee"	// Damage types to block. Blocks everything if left blank
 		"backstab"		"false"		// If it works on backstabs
 		"angle"			"180.0"		// Max angle to each side (60=Only the front, 180=All around)
@@ -311,8 +312,10 @@
 
 #define NO_VALUE	-987654.0	// No attribute has this
 
+int AttributeCount;	// Never starts over, so that an old timer doesn't end a new attribute
 StringMap AttributeUses;
 StringMap AttributeBefore;
+StringMap AttributeBy;	// User id of the boss
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 
@@ -343,6 +346,7 @@ int ShieldBy[MAXTF2PLAYERS][SHIELD_LAYERS];	// Boss who gave the shield
 float ShieldUntil[MAXTF2PLAYERS][SHIELD_LAYERS];	// 0.0 when there is no shield
 float ShieldHealth[MAXTF2PLAYERS][SHIELD_LAYERS];
 float ShieldSoundAt[MAXTF2PLAYERS];
+bool ShieldHurt[MAXTF2PLAYERS][MAXTF2PLAYERS];	// Who the player with the shield hurt since they got it
 char ShieldAbility[MAXTF2PLAYERS][SHIELD_LAYERS][64];
 int RepeatStop[MAXTF2PLAYERS];	// Goes up when the repeated parts of a boss have to end
 bool Reflecting;	// While a shield gives damage back
@@ -385,6 +389,7 @@ public void OnPluginStart()
 {
 	AttributeUses = new StringMap();
 	AttributeBefore = new StringMap();
+	AttributeBy = new StringMap();
 
 	HookEvent("player_death", OnPlayerDeath);
 
@@ -452,6 +457,9 @@ Action GiantMaxHealth(int client, int &maxhealth)
 void GiantTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
 	KeepGiantHealth(victim);
+	
+	if(damage > 0.0 && attacker > 0 && attacker <= MaxClients && attacker != victim && HasShield(attacker))
+		ShieldHurt[attacker][victim] = true;
 }
 
 // The game replaces the health of a player who becomes a giant or stops being one, so a boss gets the health from before back
@@ -527,6 +535,7 @@ public void FF2R_OnBossRemoved(int client)
 	
 	StopConditions(client);
 	EndShields(client);
+	EndAttributesOf(client);
 	ConditionsCount[client] = 0;
 	
 	BossLife[client]++;
@@ -1039,7 +1048,13 @@ void Rage_Shield(int client, const char[] ability, ConfigData cfg)
 		{
 			int target = players[i];
 			if(!HasShield(target))
+			{
+				for(int a; a < sizeof(ShieldHurt[]); a++)
+				{
+					ShieldHurt[target][a] = false;
+				}
 				SDKHook(target, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
+			}
 			
 			ShieldBy[target][layer] = client;
 			strcopy(ShieldAbility[target][layer], sizeof(ShieldAbility[][]), ability);
@@ -1146,6 +1161,13 @@ Action ShieldBlock(int victim, int layer, int attacker, int inflictor, float &da
 	}
 	
 	float through = cfg.GetFloat("damage");
+	if(attacker > 0 && attacker <= MaxClients && ShieldHurt[victim][attacker])
+	{
+		char buffer[16];
+		if(cfg.GetString("fight back", buffer, sizeof(buffer)))
+			through = StringToFloat(buffer);
+	}
+	
 	float heal = cfg.GetFloat("heal");
 	if(heal > 0.0)
 	{
@@ -1263,10 +1285,12 @@ void Rage_Attributes(int client, ConfigData cfg)
 				FormatEx(key, sizeof(key), "%d ; %d", GetClientUserId(players[i]), index);
 				int uses;
 				bool running = AttributeUses.GetValue(key, uses);
-				AttributeUses.SetValue(key, ++uses);
+				uses = ++AttributeCount;
+				AttributeUses.SetValue(key, uses);
 				if(!running)
 					AttributeBefore.SetValue(key, before);
 				
+				AttributeBy.SetValue(key, GetClientUserId(client));
 				TF2Attrib_SetByDefIndex(players[i], index, value);
 				
 				DataPack pack;
@@ -1307,13 +1331,35 @@ Action Timer_Attribute(Handle timer, DataPack pack)
 	char key[24];
 	FormatEx(key, sizeof(key), "%d ; %d", userid, index);
 	int uses;
-	if(!AttributeUses.GetValue(key, uses) || uses != pack.ReadCell())
-		return Plugin_Continue;
+	if(AttributeUses.GetValue(key, uses) && uses == pack.ReadCell())
+		EndAttribute(key, userid, index);
 	
+	return Plugin_Continue;
+}
+
+// Those that a boss gave to anyone
+void EndAttributesOf(int client)
+{
+	int user = GetClientUserId(client);
+	StringMapSnapshot list = AttributeBy.Snapshot();
+	for(int i; i < list.Length; i++)
+	{
+		char key[24], parts[2][12];
+		list.GetKey(i, key, sizeof(key));
+		int by;
+		if(AttributeBy.GetValue(key, by) && by == user && ExplodeString(key, " ; ", parts, sizeof(parts), sizeof(parts[])) == 2)
+			EndAttribute(key, StringToInt(parts[0]), StringToInt(parts[1]));
+	}
+	delete list;
+}
+
+void EndAttribute(const char[] key, int userid, int index)
+{
 	float before = NO_VALUE;
 	AttributeBefore.GetValue(key, before);
 	AttributeUses.Remove(key);
 	AttributeBefore.Remove(key);
+	AttributeBy.Remove(key);
 	
 	int client = GetClientOfUserId(userid);
 	if(client && LibraryExists("tf2attributes"))
@@ -1332,7 +1378,6 @@ Action Timer_Attribute(Handle timer, DataPack pack)
 		if(IsPlayerAlive(client))
 			TF2Tools_AddCondition(client, TFCond_SpeedBuffAlly, 0.001);
 	}
-	return Plugin_Continue;
 }
 
 void DoHeal(int client, ConfigData cfg)

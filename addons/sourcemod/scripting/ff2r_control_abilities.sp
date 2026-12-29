@@ -197,6 +197,7 @@
 		// Old settings that still work. Use "rage_repeat" instead
 		"repeat"		"0"			// Extra times to repeat the taunt. Affects everyone in range at that moment
 		"interval"		"3.0"		// Time between repeats
+		"same target"	"false"		// If the target stays the same for every repeat
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -1415,6 +1416,8 @@ void Rage_Taunt(int client, const char[] ability, ConfigData cfg)
 		CreateDataTimer(cfg.GetFloat("interval", 3.0), Timer_RepeatTaunt, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
 		pack.WriteCell(GetClientUserId(client));
 		pack.WriteCell(BossLife[client]);
+		int target = cfg.GetBool("same target", false) ? GetTarget(client) : 0;
+		pack.WriteCell(target ? GetClientUserId(target) : 0);
 		pack.WriteString(ability);
 		pack.WriteCell(count);
 	}
@@ -1429,6 +1432,7 @@ Action Timer_RepeatTaunt(Handle timer, DataPack pack)
 	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
 		return Plugin_Stop;
 	
+	int first = GetClientOfUserId(pack.ReadCell());
 	char ability[64];
 	pack.ReadString(ability, sizeof(ability));
 	
@@ -1442,7 +1446,18 @@ Action Timer_RepeatTaunt(Handle timer, DataPack pack)
 	
 	DataPackPos position = pack.Position;
 	int left = pack.ReadCell() - 1;
-	DoTaunt(client, cfg);
+	
+	if(cfg.GetBool("same target", false))
+	{
+		int now = GetTarget(client);
+		SetTarget(client, first);
+		DoTaunt(client, cfg);
+		SetTarget(client, now);
+	}
+	else
+	{
+		DoTaunt(client, cfg);
+	}
 	if(left < 1)
 		return Plugin_Stop;
 	

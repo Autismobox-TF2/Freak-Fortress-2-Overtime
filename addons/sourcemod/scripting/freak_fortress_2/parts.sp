@@ -96,6 +96,12 @@ stock float GetMaxDistance(ConfigData cfg)
 	return cfg.GetString("distance", buffer, sizeof(buffer)) ? StringToFloat(buffer) : NO_LIMIT;
 }
 
+// Who does something for the boss: with "by target" the target instead of the boss. 0 when there is no target
+stock int GetCaster(int client, ConfigData cfg)
+{
+	return cfg.GetBool("by target", false) ? GetTarget(client) : client;
+}
+
 // The living players of a group. "distance" limits enemies and allies, and so does "angle": how far they can be from where the boss looks
 stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAYERS], bool aimed = true)
 {
