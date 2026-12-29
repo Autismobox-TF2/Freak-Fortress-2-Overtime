@@ -644,6 +644,7 @@ static bool Step_RageCharge()
 	int starts;
 	Client(Boss).Cfg.GetInt("test starts", starts);
 	CheckInt(starts, 1, "times that the start was announced");
+	CheckInt(Uses("special_test_start"), 1, "uses of the ability for the start of the round");
 	
 	// 1000 damage is 100% rage
 	int health = GetClientHealth(Boss);
