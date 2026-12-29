@@ -999,8 +999,8 @@ int HaloSprite;
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2 Rewrite: Power Abilities",
-	author		=	"Autismobox-TF2",
+	name		=	"Freak Fortress 2: Overtime - Power Abilities",
+	author		=	"Autismobox",
 	description	=	"Powers and curses that any player can have for a while",
 	version		=	PLUGIN_VERSION
 };
