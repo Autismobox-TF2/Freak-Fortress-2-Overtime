@@ -8357,6 +8357,13 @@
 					"example": "false",
 					"description": "If jump has to be held. Jumping again stops the glide if false",
 					"type": "boolean"
+				},
+				{
+					"name": "rising",
+					"example": "false",
+					"description": "If the glide can start while going up faster than a normal jump, such as right after a super jump. Uses \"true\" if left blank",
+					"default": "\"true\"",
+					"type": "boolean"
 				}
 			],
 			"single": true,
