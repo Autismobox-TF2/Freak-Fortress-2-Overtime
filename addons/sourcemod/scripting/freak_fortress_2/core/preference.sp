@@ -21,11 +21,11 @@ static ArrayList DiffListing[MAXTF2PLAYERS];
 void Preference_PluginStart()
 {
 	RegFreakCmd("boss", Preference_BossMenuCmd, "Freak Fortress 2 Boss Selection");
-	RegFreakCmd("party", Preference_BossMenuCmd, "Freak Fortress 2 Boss Selection", FCVAR_HIDDEN);
+	RegFreakCmd("party", Preference_BossMenuCmd, "Freak Fortress 2 Boss Selection", FCVAR_HIDDEN, "boss");
 	RegFreakCmd("modifier", Preference_DifficultyMenuCmd, "Freak Fortress 2 Boss Modifiers");
-	RegFreakCmd("modifiers", Preference_DifficultyMenuCmd, "Freak Fortress 2 Boss Modifiers", FCVAR_HIDDEN);
-	RegFreakCmd("difficulty", Preference_DifficultyMenuCmd, "Freak Fortress 2 Boss Modifiers", FCVAR_HIDDEN);
-	RegFreakCmd("special", Preference_DifficultyMenuCmd, "Freak Fortress 2 Boss Modifiers", FCVAR_HIDDEN);
+	RegFreakCmd("modifiers", Preference_DifficultyMenuCmd, "Freak Fortress 2 Boss Modifiers", FCVAR_HIDDEN, "modifier");
+	RegFreakCmd("difficulty", Preference_DifficultyMenuCmd, "Freak Fortress 2 Boss Modifiers", FCVAR_HIDDEN, "modifier");
+	RegFreakCmd("special", Preference_DifficultyMenuCmd, "Freak Fortress 2 Boss Modifiers", FCVAR_HIDDEN, "modifier");
 	
 	RegAdminCmd("ff2_override", Preference_ForceBossCmd, ADMFLAG_CHEATS, "Force a specific boss to appear");
 	
@@ -405,6 +405,9 @@ int Preference_PickBoss(int client, int team = -1, bool raid = false)
 
 static Action Preference_BossMenuCmd(int client, int args)
 {
+	if(!CanUseCommand(client, "ff2_boss"))
+		return Plugin_Handled;
+	
 	if(GetCmdReplySource() == SM_REPLY_TO_CONSOLE)
 	{
 		int blacklist = Cvar[PrefBlacklist].IntValue;
@@ -1615,6 +1618,10 @@ static bool CanInviteMember(int client, int target)
 	if(GetClientTeam(target) <= TFTeam_Spectator && !IsPlayerAlive(target))
 		return false;
 	
+	// If they can't open the menu to accept. Bots join without it
+	if(!IsFakeClient(target) && !HasCommandAccess(target, "ff2_boss"))
+		return false;
+	
 	return true;
 }
 
@@ -2163,6 +2170,9 @@ static Action Preference_DifficultyMenuCmd(int client, int args)
 {
 	if(!Preference_HasDifficulties())
 		return Plugin_Continue;
+	
+	if(!CanUseCommand(client, "ff2_modifier"))
+		return Plugin_Handled;
 	
 	if(GetCmdReplySource() == SM_REPLY_TO_CONSOLE)
 	{

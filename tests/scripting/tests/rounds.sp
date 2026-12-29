@@ -149,6 +149,7 @@ static void NextRound()
 	AddStep(Step_Started);
 	if(StrEqual(filename, TEST_BOSS))
 	{
+		AddStep(Step_Commands);
 		AddStep(Step_RageCharge);
 		AddStep(Step_RageUse);
 		AddStep(Step_Slots);
@@ -420,6 +421,30 @@ static bool Step_RoundOver()
 }
 
 // ---- Only the test boss, tests/configs/ff2_test_boss.cfg
+
+// A bot never has admin rights, so any flag on a command keeps it out
+static bool Step_Commands()
+{
+	int client = FindEnemy();
+	Check(HasCommandAccess(client, "ff2_boss"), "a command without an override");
+	
+	AddCommandOverride("ff2_boss", Override_Command, ADMFLAG_GENERIC);
+	Check(!HasCommandAccess(client, "ff2_boss"), "a locked command");
+	Check(HasCommandAccess(client, "ff2_music"), "another command than the locked one");
+	UnsetCommandOverride("ff2_boss", Override_Command);
+	
+	AddCommandOverride("haleparty", Override_Command, ADMFLAG_GENERIC);
+	Check(!HasCommandAccess(client, "ff2_boss"), "a command that is locked under another name");
+	
+	AddCommandOverride("ff2_boss", Override_Command, 0);
+	Check(HasCommandAccess(client, "ff2_boss"), "a command that is open under one of its names");
+	UnsetCommandOverride("ff2_boss", Override_Command);
+	UnsetCommandOverride("haleparty", Override_Command);
+	
+	Check(HasCommandAccess(client, "ff2_boss"), "a command after its overrides are gone");
+	Check(!HasCommandAccess(client, "ff2_setcharge"), "an admin command without an override");
+	return true;
+}
 
 static bool Step_RageCharge()
 {

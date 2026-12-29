@@ -353,6 +353,9 @@ void Music_PlaySongToAll(SoundEnum sound = {}, int source = 0, bool fromList = f
 
 static Action Music_Command(int client, int args)
 {
+	if(!CanUseCommand(client, "ff2_music"))
+		return Plugin_Handled;
+	
 	if(client)
 	{
 		if(args > 0)
