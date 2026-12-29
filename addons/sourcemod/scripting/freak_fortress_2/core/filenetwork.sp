@@ -6,6 +6,9 @@
 #define FILENET_LIBRARY	"filenetwork"
 
 #if defined _filenetwork_included
+#define RETRY_DELAY	10.0
+#define RETRY_MAX	3
+
 static bool Loaded;
 
 static bool StartedQueue[MAXTF2PLAYERS];
@@ -13,6 +16,7 @@ static bool Downloading[MAXTF2PLAYERS];
 
 static ArrayList FileList;
 static int FileProgress[MAXTF2PLAYERS];
+static int Retries[MAXTF2PLAYERS];
 #endif
 
 void FileNet_PluginStart()
@@ -66,8 +70,7 @@ void FileNet_MapEnd()
 	}
 
 	delete FileList;
-
-	FileNet_PluginStart();
+	FileList = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 	#endif
 }
 
@@ -86,6 +89,7 @@ public void FileNet_ClientDisconnect(int client)
 	StartedQueue[client] = false;
 	Downloading[client] = false;
 	FileProgress[client] = 0;
+	Retries[client] = 0;
 	#endif
 }
 
@@ -188,6 +192,20 @@ static void FormatFileCheck(const char[] file, int client, char[] output, int le
 	Format(output, length, "%s_%d.txt", output, GetSteamAccountID(client, false));
 }
 
+static void CreateFolders(const char[] file)
+{
+	char folder[PLATFORM_MAX_PATH];
+	for(int i; file[i]; i++)
+	{
+		if(i && file[i] == '/')
+		{
+			strcopy(folder, i + 1, file);
+			if(!DirExists(folder))
+				CreateDirectory(folder, 0o755);
+		}
+	}
+}
+
 static void SendNextFile(int client)
 {
 	StartedQueue[client] = true;
@@ -219,6 +237,27 @@ static void SendNextFile(int client)
 	{
 		Downloading[client] = false;
 	}
+}
+
+// The next file can't go first: FileProgress counts the files that the client has
+static void RetryLater(int client)
+{
+	Downloading[client] = false;
+
+	if(Retries[client] < RETRY_MAX)
+	{
+		Retries[client]++;
+		CreateTimer(RETRY_DELAY, Timer_RetryFile, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	}
+}
+
+static Action Timer_RetryFile(Handle timer, int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if(client && StartedQueue[client] && !Downloading[client])
+		SendNextFile(client);
+	
+	return Plugin_Continue;
 }
 
 static void FileNetwork_RequestResults(int client, const char[] file, int id, bool success, DataPack pack)
@@ -256,7 +295,10 @@ static void FileNetwork_RequestResults(int client, const char[] file, int id, bo
 	{
 		// Not found, send the actual file
 		if(!FileNet_SendFile(client, download, FileNetwork_SendResults))
+		{
 			LogError("Failed to queue file \"%s\" to client", download);
+			RetryLater(client);
+		}
 	}
 }
 
@@ -270,23 +312,35 @@ static void FileNetwork_SendResults(int client, const char[] file, bool success)
 			char filecheck[PLATFORM_MAX_PATH];
 			FormatFileCheck(file, client, filecheck, sizeof(filecheck));
 
-			File check = OpenFile(filecheck, "wt");
-			check.WriteLine("Used for file checks for FF2");
-			check.Close();
+			// The file itself can be in "custom", so its folder may not exist here
+			CreateFolders(filecheck);
 
-			if(!FileNet_SendFile(client, filecheck, FileNetwork_SendFileCheck))
+			File check = OpenFile(filecheck, "wt");
+			if(!check)
 			{
-				LogError("Failed to queue file \"%s\" to client", filecheck);
-				DeleteFile(filecheck);
+				LogError("Failed to create file \"%s\"", filecheck);
+			}
+			else
+			{
+				check.WriteLine("Used for file checks for FF2");
+				check.Close();
+
+				if(!FileNet_SendFile(client, filecheck, FileNetwork_SendFileCheck))
+				{
+					LogError("Failed to queue file \"%s\" to client", filecheck);
+					DeleteFile(filecheck);
+				}
 			}
 
 			// Move on to the next file
 			FileProgress[client]++;
+			Retries[client] = 0;
 			SendNextFile(client);
 		}
 		else
 		{
 			LogError("Failed to send file \"%s\" to client", file);
+			RetryLater(client);
 		}
 	}
 }

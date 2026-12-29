@@ -260,6 +260,15 @@ Look especially at changed defaults, at natives, forwards, settings and plugins 
 - **The reviewer checks this separately**, from the code and not from the text of the pull request. The review comment has its own line about old bosses. When something breaks, a clear warning comes first, right after the 🤖 line.
 - **Only the owner decides to merge a pull request that breaks something**, after reading that warning.
 
+## Automated tests
+
+Every pull request also runs the [automated tests](tests/README.md). They start a TF2 server on GitHub and play a round with bots for every boss that comes with FF2 Overtime. That takes about four minutes.
+
+- **They must pass** before a pull request is merged. The log says what failed.
+- **When you fix a bug** that these tests could have found, add a test that fails without your fix.
+- **When you change what a test checks on purpose**, change the test in the same pull request, and say so in its text.
+- **They don't replace the checks below.** They don't look at what an ability does or at anything a player sees.
+
 ## Testing on a server
 
 **Check everything.** Every boss ability, and every addition or change to a plugin, is checked on a server before the pull request is ready. This includes each new setting, and each place where a fix was applied.

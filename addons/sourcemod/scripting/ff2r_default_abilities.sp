@@ -96,7 +96,7 @@
 		"speed"			"2012.0"	// Strike push force
 		"distance"		"1500.0"	// Max strike distance
 		"damage"		"850.0"		// Strike damage
-		"particle"		"scout_dodge_blue"	// Particle effect on the boss. Uses the dodge trail of the boss's team if removed
+		"particle"		"scout_dodge_blue"	// Particle effect on the boss. No effect if left blank. Uses the dodge trail of the boss's team if removed
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -170,7 +170,7 @@
 		// 256: Stun sound
 		"slowdown"		"0.34"		// Stun slowdown
 		"sound"			"false"		// Stun sound
-		"particle"		"yikes_fx"	// Stun particle effect
+		"particle"		"yikes_fx"	// Stun particle effect. No effect if left blank
 		"uber"			"0"			// Penerate Uber (1 = Uber, 2 = Quick-Fix, 3 = Both)
 		"friendly"		""			// Friendly fire (Auto detects if removed)
 		"basejumper"	"false"		// Removes base jumper effect
@@ -191,7 +191,7 @@
 		"health"		"0.6"		// Building health multiplier
 		"ammo"			"0.5"		// Building ammo/metal multiplier
 		"rocket"		"0.4"		// Sentry rocket multiplier
-		"particle"		"yikes_fx"	// Stun particle effect
+		"particle"		"yikes_fx"	// Stun particle effect. No effect if left blank
 		"building"		"1"			// Building types (1 = Sentry, 2 = Dispenser, 4 = Teleporter)
 		"friendly"		""			// Friendly fire (Auto detects if removed)
 		"add"			"1.0"		// Duration added per building hit
@@ -465,7 +465,7 @@ public Plugin myinfo =
 	author		=	"Batfoxkid",
 	description	=	"Contains too much excitement!",
 	version		=	PLUGIN_VERSION,
-	url		=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+	url		=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime"
 }
 
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
@@ -1774,16 +1774,18 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 					int index = -1;
 					StringMapSnapshot snap = ability.Snapshot();
 					
-					int length = snap.Length - 1;
-					if(length > 0)
+					int length;
+					int found;
+					int keys = snap.Length;
+					for(int i; i < keys; i++)
 					{
-						int entry = GetURandomInt() % length;
-						
-						length = snap.KeyBufferSize(entry) + 1;
+						length = snap.KeyBufferSize(i) + 1;
 						char[] buffer = new char[length];
-						snap.GetKey(entry, buffer, length);
+						snap.GetKey(i, buffer, length);
 						
-						index = ability.GetInt(buffer, index);
+						// Skip "plugin_name" and such
+						if(IsCharNumeric(buffer[0]) && GetURandomInt() % ++found == 0)
+							index = ability.GetInt(buffer, index);
 					}
 					
 					delete snap;
@@ -2011,7 +2013,10 @@ public void Hook_ProjectileSpawned(int entity)
 					char buffer[64];
 					GetEntityClassname(entity, buffer, sizeof(buffer));
 					if(ability.GetString(buffer, buffer, sizeof(buffer)))
+					{
+						PrecacheModel(buffer);
 						SetEntityModel(entity, buffer);
+					}
 				}
 			}
 		}
@@ -2054,7 +2059,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 		float soloduration = GetFormula(cfg, "solo", alive, duration);
 		
 		char particle[48];
-		cfg.GetString("particle", particle, sizeof(particle), "yikes_fx");
+		GetStringOrBlank(cfg, "particle", particle, sizeof(particle), "yikes_fx");
 		
 		TF2U_StartLagCompensation(client);
 		
@@ -2178,16 +2183,16 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 		float soloduration = GetFormula(cfg, "solo", alive, duration);
 		
 		char particle[48];
-		cfg.GetString("particle", particle, sizeof(particle), "yikes_fx");
+		GetStringOrBlank(cfg, "particle", particle, sizeof(particle), "yikes_fx");
 		
 		float pos1[3], pos2[3];
 		GetClientEyePosition(client, pos1);
 		
 		int victims;
-		int[] victim = new int[MaxClients - 1];
+		int victim[256];
 		
 		int entity = MaxClients + 1;
-		while((entity = FindEntityByClassname(entity, "obj_*")) != -1)
+		while(victims < sizeof(victim) && (entity = FindEntityByClassname(entity, "obj_*")) != -1)
 		{
 			GetEntityClassname(entity, buffer, sizeof(buffer));
 			if(!StrContains(buffer, "obj_sentrygun"))
@@ -2648,7 +2653,7 @@ void Rage_MatrixAttack(int client, ConfigData cfg, const char[] ability)
 	float duration = GetFormula(cfg, "duration", alive, 2.0) * timescale;
 	
 	char particle[48];
-	if(cfg.GetString("particle", particle, sizeof(particle), team % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
+	if(GetStringOrBlank(cfg, "particle", particle, sizeof(particle), team % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
 		AttachParticle(client, particle, duration);
 	
 	float gameTime = GetGameTime();
@@ -2682,7 +2687,7 @@ Action Timer_RestoreTime(Handle timer, int userid)
 	TimescaleTimer = null;
 	
 	int client = GetClientOfUserId(userid);
-	if(client && !FF2R_GetBossData(client))
+	if(client && !Subplugin_GetBossData(client))
 		client = 0;
 	
 	TimescaleSound(client, CvarTimeScale.FloatValue, 1.0);
@@ -2826,6 +2831,7 @@ void SpawnManyObjects(int client, int target, ConfigData cfg)
 		int entity = CreateEntityByName("tf_ammo_pack");
 		if(entity != -1)
 		{
+			PrecacheModel(model);
 			SetEntityModel(entity, model);
 			DispatchKeyValue(entity, "OnPlayerTouch", "!self,Kill,,0,-1");
 			

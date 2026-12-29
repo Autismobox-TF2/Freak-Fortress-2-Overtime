@@ -276,7 +276,7 @@
 		"path"			"freak_fortress_2/demopan/trade_12"	// Material path
 		"duration"		"6.0"								// Duration (Can be a formula)
 		"boss"			"false"								// If the boss sees the overlay
-		"target"		"false"								// If the target sees it at any distance. The target is the killed player in slot 4
+		"target"		"false"								// If the target sees it at any distance. The target is the killed player in slot 4, also after a "rage_delay"
 		"enemies"		"true"								// If enemies see the overlay
 		"allies"		"false"								// If allies see the overlay
 		"aimed enemy"	"false"								// If the enemy under the crosshair sees the overlay
@@ -356,8 +356,10 @@
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/kill_target.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
 #include "freak_fortress_2/player_count.sp"
@@ -368,8 +370,6 @@ int PictureBy[MAXTF2PLAYERS];	// The boss whose picture this player sees
 char PictureFile[MAXTF2PLAYERS][PLATFORM_MAX_PATH];	// The picture that was put there
 int PictureKillTick[MAXTF2PLAYERS];	// When a picture was given for dying, 0 for other pictures
 bool PictureMuffled[MAXTF2PLAYERS];
-int JustKilled[MAXTF2PLAYERS];	// Who this player killed last
-int JustKilledTick[MAXTF2PLAYERS];	// When
 
 ConVar CvarTimescale;
 ConVar CvarCheats;
@@ -429,7 +429,7 @@ public Plugin myinfo =
 	author		=	"Batfoxkid, Autismobox",
 	description	=	"Parts for looks, sounds, music and text",
 	version		=	PLUGIN_VERSION,
-	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime"
 };
 
 public void OnPluginStart()
@@ -445,7 +445,7 @@ public void OnPluginStart()
 	HookEvent("player_death", OnPlayerDeath);
 	HookEvent("player_death", OnParticlePlayerDeath);
 	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
-	HookEvent("player_death", OnKillTarget, EventHookMode_Pre);
+	KillTarget_PluginStart();
 	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
 	AddNormalSoundHook(OnFootstep);
 
@@ -807,19 +807,6 @@ void DrawHudText(int client)
 	ShowSyncHudText(client, SyncHud, "%s", text);
 }
 
-// Before FF2 Rewrite starts slot 4, so its parts know who died
-Action OnKillTarget(Event event, const char[] name, bool dontBroadcast)
-{
-	int client = GetClientOfUserId(event.GetInt("userid"));
-	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	if(client && attacker && attacker != client)
-	{
-		JustKilled[attacker] = client;
-		JustKilledTick[attacker] = GetGameTickCount();
-	}
-	return Plugin_Continue;
-}
-
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
@@ -1008,7 +995,7 @@ void UndoScale(int client, bool removed = false)
 // The size a player has when nothing is changing it
 float GetSpecialScale(int client)
 {
-	BossData boss = FF2R_GetBossData(client);
+	BossData boss = Subplugin_GetBossData(client);
 	if(boss)
 	{
 		AbilityData cfg = boss.GetAbility("special_scale");
@@ -1181,7 +1168,7 @@ void UndoColor(int client, bool removed = false)
 
 bool HasSpecialColor(int client)
 {
-	BossData boss = FF2R_GetBossData(client);
+	BossData boss = Subplugin_GetBossData(client);
 	return boss && boss.GetAbility("special_color").IsMyPlugin();
 }
 
@@ -1699,10 +1686,8 @@ void Rage_Picture(int client, ConfigData cfg)
 	int only;
 	if(chosen[Group_Target])
 	{
-		if(JustKilledTick[client] == GetGameTickCount())
-			only = JustKilled[client];
-		else
-			only = GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid"));
+		int killed = GetKilledUserId(client);
+		only = GetClientOfUserId(killed ? killed : FF2R_GetBossData(client).GetInt("target userid"));
 	}
 	int team = GetClientTeam(client);
 	float distance = cfg.GetFloat("distance");
@@ -1867,7 +1852,7 @@ Action Timer_EndSlowTime(Handle timer, int userid)
 	SlowTimer = null;
 	
 	int client = GetClientOfUserId(userid);
-	if(!client || !FF2R_GetBossData(client) || !FF2R_EmitBossSoundToAll("sound_slow_time_end", client))
+	if(!client || !Subplugin_GetBossData(client) || !FF2R_EmitBossSoundToAll("sound_slow_time_end", client))
 		EmitSoundToAll("replay/exitperformancemode.wav");
 	
 	CvarTimescale.FloatValue = 1.0;
