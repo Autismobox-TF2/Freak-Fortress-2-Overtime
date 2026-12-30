@@ -5850,19 +5850,19 @@
 				{
 					"name": "clip",
 					"example": "1",
-					"description": "Weapon clip",
+					"description": "Weapon clip. A full one if left blank",
 					"type": "number"
 				},
 				{
 					"name": "ammo",
 					"example": "n",
-					"description": "Weapon ammo",
+					"description": "Weapon ammo. n is the number of living enemies",
 					"type": "formula"
 				},
 				{
-					"name": "max",
+					"name": "maxammo",
 					"example": "5",
-					"description": "Max weapon ammo (For forumla purposes)",
+					"description": "Max ammo, for formulas",
 					"type": "number"
 				},
 				{
@@ -18676,17 +18676,17 @@
 				{
 					"name": "clip",
 					"example": "1",
-					"description": "Weapon clip (Can be a formula)",
+					"description": "Weapon clip. A full one if left blank (Can be a formula)",
 					"type": "number"
 				},
 				{
 					"name": "ammo",
 					"example": "n",
-					"description": "Weapon ammo (Can be a formula)",
+					"description": "Weapon ammo (Can be a formula). n is the number of living enemies of whoever gets the weapon",
 					"type": "formula"
 				},
 				{
-					"name": "max",
+					"name": "maxammo",
 					"example": "5",
 					"description": "Max ammo, for formulas",
 					"type": "number"
