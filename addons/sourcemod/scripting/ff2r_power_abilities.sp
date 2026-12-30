@@ -2502,6 +2502,7 @@ void RunHop(int client, int at, ConfigData cfg, float now)
 	vel[2] = cfg.GetFloat("up", 300.0);
 	
 	SetEntPropEnt(client, Prop_Send, "m_hGroundEntity", -1);
+	SetEntityFlags(client, GetEntityFlags(client) & ~FL_ONGROUND);	// The game leaves this until they land
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	Powers[at].Next = 0.0;
 	
