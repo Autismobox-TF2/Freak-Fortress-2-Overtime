@@ -108,6 +108,16 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	// Not again and again when something is wrong, as that stops FF2
 	if(StrEqual(ability, "special_test_kill_chain") && cfg.GetInt("test uses") < 5)
 		HurtEnemies(client);
+	
+	if(StrEqual(ability, "special_test_replace"))
+		FF2R_CreateBoss(client, FF2R_GetBossData(client), GetClientTeam(client));
+	
+	// The settings are still there for the rest of the ability
+	if(StrEqual(ability, "special_test_remove"))
+	{
+		FF2R_CreateBoss(client, null);
+		cfg.GetInt("slot");
+	}
 }
 
 // Also hurts an enemy who is dying, as the game still sees them as alive
@@ -129,6 +139,16 @@ public void FF2R_OnAbilityPost(int client, const char[] ability, AbilityData cfg
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
 	Count(cfg, setup ? "test setups" : "test starts");
+}
+
+// The last music that the boss got to hear
+public Action FF2R_OnMusicStart(int client, FF2RMusicInfo info)
+{
+	BossData cfg = FF2R_GetBossData(client);
+	if(cfg)
+		cfg.SetString("test music", info.path);
+	
+	return Plugin_Continue;
 }
 
 static ConfigData Empty()
@@ -192,6 +212,8 @@ static void Parts_Endless()
 {
 	Check(IsEndlessEffect("utaunt_beams_yellow"), "an effect of a taunt");
 	Check(IsEndlessEffect("unusual_storm"), "an effect of a hat");
+	Check(IsEndlessEffect("spell_lightningball_parent_blue"), "the ball of the lightning spell");
+	Check(!IsEndlessEffect("spell_lightningball_hit_blue"), "the hit of the lightning spell");
 	Check(!IsEndlessEffect("yikes_fx"), "an effect that ends");
 	Check(!IsEndlessEffect(""), "no effect");
 }

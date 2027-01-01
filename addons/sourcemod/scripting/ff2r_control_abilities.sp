@@ -1574,7 +1574,7 @@ void Rage_Pull(int client, ConfigData cfg)
 			ScaleVector(vel, multiply + (distance > 1.0 ? speed / distance : 0.0));
 			vel[2] += upward;
 			
-			SetEntPropEnt(target, Prop_Send, "m_hGroundEntity", -1);
+			LiftOff(target);
 			TeleportEntity(target, _, _, vel);
 			
 			if(weightless > 0.0)
@@ -1723,7 +1723,10 @@ Action Timer_AbductBeam(Handle timer, DataPack pack)
 			DispatchSpawn(entity);
 			ActivateEntity(entity);
 			AcceptEntityInput(entity, "Start");
-			KillAfter(entity, cfg.GetFloat("duration", 8.0));
+			float duration = cfg.GetFloat("duration", 8.0);
+			if(!EndEndlessAfter(entity, particle, duration))
+				KillAfter(entity, duration);
+			
 			FF2R_EmitBossSoundToAll("sound_abduct", client, _, entity, _, SNDLEVEL_TRAFFIC);
 		}
 	}

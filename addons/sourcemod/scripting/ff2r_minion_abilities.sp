@@ -32,6 +32,21 @@
 		"plugin_name"	"ff2r_minion_abilities"
 	}
 	
+	"rage_target_player"	// Turns bosses into normal players who fight this boss. The last boss of a team never turns
+	{
+		"slot"			"0"		// Ability slot
+		"boss"			"false"	// If this boss turns into a player
+		"target"		"true"	// If the target turns into a player
+		"enemies"		"false"	// If enemy bosses turn into players
+		"allies"		"false"	// If allied bosses turn into players
+		"aimed enemy"	"false"	// If the enemy boss under the crosshair turns into a player
+		"nearest enemy"	"false"	// If the nearest enemy turns into a player. Does nothing if that isn't a boss
+		"random enemy"	"false"	// If a random enemy turns into a player. Does nothing if that isn't a boss
+		"distance"		""		// Max distance of enemies and allies. No max range if left blank
+		
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+	
 	"special_respawn"	// Enemies respawn a limited number of times
 	{
 		"lives"			"2"			// Respawns per enemy
@@ -466,6 +481,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		if(target)
 			Rage_TargetBoss(client, target, ability, cfg);
 	}
+	else if(!StrContains(ability, "rage_target_player", false))
+		Rage_TargetPlayer(client, cfg);
 	else if(!StrContains(ability, "rage_switch_team", false))
 		Rage_SwitchTeam(client, cfg);
 	else if(!StrContains(ability, "rage_revive_boss", false))
@@ -533,6 +550,68 @@ void Rage_TargetBoss(int client, int target, const char[] ability, ConfigData cf
 	
 	FF2R_SetClientMinion(target, cfg.GetBool("minion"));
 	FF2R_CreateBoss(target, character, GetClientTeam(client));
+}
+
+void Rage_TargetPlayer(int client, ConfigData cfg)
+{
+	int team = GetClientTeam(client);
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Target))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			if(!FF2R_GetBossData(players[i]))
+				continue;
+			
+			// One frame later, because this can remove the boss whose abilities are being used
+			DataPack pack = new DataPack();
+			pack.WriteCell(GetClientUserId(players[i]));
+			pack.WriteCell(team);
+			RequestFrame(Frame_BecomePlayer, pack);
+		}
+	}
+}
+
+void Frame_BecomePlayer(DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	int bossTeam = pack.ReadCell();
+	delete pack;
+	
+	if(!client || !IsClientInGame(client) || !IsPlayerAlive(client) || !FF2R_GetBossData(client) || !HasOtherBoss(client))
+		return;
+	
+	FF2R_CreateBoss(client, null);
+	FF2R_SetClientMinion(client, false);
+	
+	// In boss against boss, an enemy boss is on the right team already
+	if(GetClientTeam(client) == bossTeam)
+		SetTeamAlive(client, bossTeam == view_as<int>(TFTeam_Red) ? view_as<int>(TFTeam_Blue) : view_as<int>(TFTeam_Red));
+	
+	// The class the player picked, instead of the boss's
+	TFClassType class = view_as<TFClassType>(GetEntProp(client, Prop_Send, "m_iDesiredPlayerClass"));
+	if(class != TFClass_Unknown)
+		TF2_SetPlayerClass(client, class, _, false);
+	
+	SetEntityHealth(client, 1);
+	TF2Tools_RegeneratePlayer(client);
+}
+
+// If the team still has a boss without this one. Otherwise the round would end
+bool HasOtherBoss(int client)
+{
+	int team = GetClientTeam(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) == team && FF2R_GetBossData(target) && !FF2R_GetClientMinion(target))
+			return true;
+	}
+	return false;
 }
 
 // If a boss lets its enemies come back, starts the wait for a player who died

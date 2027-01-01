@@ -598,9 +598,12 @@ void ShowBeam(const char[] name, const float from[3], const float to[3])
 	AcceptEntityInput(source, "Start");
 	
 	static const char Remove[] = "OnUser1 !self:Kill::1.0:1";
-	SetVariantString(Remove);
-	AcceptEntityInput(source, "AddOutput");
-	AcceptEntityInput(source, "FireUser1");
+	if(!EndEndlessAfter(source, name, 1.0))
+	{
+		SetVariantString(Remove);
+		AcceptEntityInput(source, "AddOutput");
+		AcceptEntityInput(source, "FireUser1");
+	}
 	SetVariantString(Remove);
 	AcceptEntityInput(target, "AddOutput");
 	AcceptEntityInput(target, "FireUser1");
