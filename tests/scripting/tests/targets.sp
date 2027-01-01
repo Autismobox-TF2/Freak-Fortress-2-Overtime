@@ -537,6 +537,18 @@ static void Targets_Places()
 	GetGround(offset);
 	Check(FloatAbs(place.Pos[2] - offset[2]) < 2.0, "a spot that is moved into the ground: %.0f above it", place.Pos[2] - offset[2]);
 	CheckInt(place.User, 0, "player of a moved spot");
+	float from[3], to[3], n1[3];
+	static const int Masks[] = { MASK_SOLID_BRUSHONLY, MASK_PLAYERSOLID_BRUSHONLY, MASK_SOLID };
+	Test_Write("DEBUG middle %.0f ground %.0f place %.1f", Middle[2], offset[2], place.Pos[2]);
+	for(int m; m < 3; m++) for(int k; k < 2; k++) for(int far = 1000; far <= 5000; far += 4000)
+	{
+		from = Middle; if(k) from[2] += 20.0; to = from; to[2] -= float(far);
+		Handle t = TR_TraceRayFilterEx(from, to, Masks[m], RayType_EndPoint, TraceRay_NoPlayers);
+		float e[3]; TR_GetEndPosition(e, t); TR_GetPlaneNormal(t, n1);
+		char cl[64]; if(TR_GetEntityIndex(t) > 0) GetEntityClassname(TR_GetEntityIndex(t), cl, sizeof(cl));
+		Test_Write("DEBUG mask %d up %d far %d: hit %d z %.1f normal %.2f %.2f %.2f ent %d %s start %d", m, k, far, TR_DidHit(t), e[2], n1[0], n1[1], n1[2], TR_GetEntityIndex(t), cl, TR_StartSolid(t));
+		delete t;
+	}
 	delete places;
 	DeleteCfg(cfg);
 	
