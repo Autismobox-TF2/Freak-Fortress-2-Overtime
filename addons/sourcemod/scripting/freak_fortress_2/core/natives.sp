@@ -74,7 +74,7 @@ static any Native_SetBossData(Handle plugin, int params)
 			VScript_BossRemoved(client);
 		}
 		
-		Bosses_DeleteConfig(Client(client).Cfg);
+		DeleteCfg(Client(client).Cfg);
 	}
 	
 	Client(client).Cfg = cfg;
