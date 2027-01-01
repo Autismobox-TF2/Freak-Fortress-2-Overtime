@@ -10,6 +10,7 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
+	"targets" chooses players and places in more detail, such as the 2 enemies closest to where the boss looks. See docs/targets.md.
 	
 	"rage_target_boss"	// Turns the target into a boss on the same team as this boss
 	{
@@ -28,6 +29,7 @@
 		"nearest enemy"	"false"	// If to change the nearest enemy
 		"random enemy"	"false"	// If to change a random enemy
 		"distance"		""		// Max distance of enemies and allies
+		"targets"		""		// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_minion_abilities"
 	}
@@ -95,6 +97,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy switches
 		"random enemy"	"false"		// If a random enemy switches
 		"distance"		"800.0"		// Max distance of enemies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		"back"			"false"		// If to return everyone who switched instead
 		
 		"plugin_name"	"ff2r_minion_abilities"
@@ -256,6 +259,7 @@
 #include "freak_fortress_2/tf2tools.sp"
 #include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/formula_parser.sp"
+#include "freak_fortress_2/free_spot.sp"
 #include "freak_fortress_2/item_tools.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/player_count.sp"
@@ -1573,7 +1577,11 @@ void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int 
 		SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
 
 		if(!teleToSpawn)
-			TeleportEntity(client, pos, _, vel);
+		{
+			float spot[3];
+			FindFreeSpotOrSame(client, pos, spot);
+			TeleportEntity(client, spot, _, vel);
+		}
 		
 		// Lessen the strength cap between active and AFK players
 		if(TF2Tools_Loaded())
@@ -1602,9 +1610,10 @@ Action CloneTakeDamage(int victim, int &attacker, int &inflictor, float &damage,
 			{
 				static const float vel[] = {90.0, 0.0, 0.0};
 				
-				float pos[3];
+				float pos[3], spot[3];
 				GetEntPropVector(CloneOwner[victim], Prop_Send, "m_vecOrigin", pos);
-				TeleportEntity(victim, pos, _, vel);
+				FindFreeSpotOrSame(victim, pos, spot);
+				TeleportEntity(victim, spot, _, vel);
 				return Plugin_Handled;
 			}
 		}

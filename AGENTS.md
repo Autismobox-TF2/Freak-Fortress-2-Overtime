@@ -17,6 +17,7 @@ This is a fork of its own. You may change code from the original when that makes
 | `tests/` | Automated tests on a TF2 server with bots. See `tests/README.md` |
 | `docs/compatibility-layer.md` | How old FF2 bosses and plugins are supported |
 | `docs/boss-selection.md` | Settings for who can opt out, and who gets a whitelist or a blacklist |
+| `docs/targets.md` | The `"targets"` section: who an ability affects, around which spot, and how abilities read it |
 | `docs/porting-todo.md` | Engine changes that ports need |
 | `docs/engine-notes.md` | Surprising behavior of TF2, SourceMod and bots that we can't fix |
 
