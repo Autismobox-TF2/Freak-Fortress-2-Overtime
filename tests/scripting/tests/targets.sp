@@ -37,6 +37,7 @@ static float Middle[3];
 static char EachFound[2][32];	// Targets during slots 41 and 42, "-" without one
 static int EachMove;	// Person who goes away as soon as the first slot is used
 static int EachKill;	// Person who dies then
+static bool EachOther;	// The slots choose another target
 
 static int FindPeople(int client)
 {
@@ -618,8 +619,8 @@ void Targets_EachUsed(int client, int slot)
 		EachKill = 0;
 	}
 	
-	// An ability can choose another target, which is only for the abilities after it
-	SetTarget(client, Person[5]);
+	if(EachOther)
+		SetTarget(client, Person[5]);
 }
 
 // Uses the ability with these settings, such as "low=41;high=42", and a section if there is one
@@ -700,7 +701,7 @@ static void Targets_Each()
 	{
 		UseEach("low=41;high=42", "count=1;order=random");
 		CheckInt(strlen(EachFound[0]), 1, "a player at random");
-		CheckInt(strlen(EachFound[1]), 1, "a player at random for the second slot");
+		CheckString(EachFound[1], EachFound[0], "a player at random for the second slot");
 		different = different || (i && !StrEqual(EachFound[0], before));
 		strcopy(before, sizeof(before), EachFound[0]);
 		StrCat(all, sizeof(all), before);
@@ -731,6 +732,11 @@ static void Targets_Each()
 	EachKill = 4;
 	ExpectEach("low=41", "count=3", "17");
 	SetEntProp(Person[4], Prop_Send, "m_lifeState", 0);
+	
+	// The slots choose another target
+	EachOther = true;
+	ExpectEach("low=41", "count=3", "147");
+	EachOther = false;
 	
 	// Without a target before
 	SetTarget(Person[0], 0);
@@ -798,6 +804,6 @@ static void Targets_Delays()
 	{
 		Check(FindCharInString(DelayFound[0], DelayExpected[i]) != -1, "delays for '%s' went to '%s'", DelayExpected, DelayFound[0]);
 	}
-	Check(DelayTarget == Person[5], "the target after those delays is %d, and not the one that their slots chose", DelayTarget);
+	Check(DelayTarget == Person[9], "the target after those delays is %d", DelayTarget);
 	CheckString(DelayFound[1], "b", "a delay by itself");
 }
