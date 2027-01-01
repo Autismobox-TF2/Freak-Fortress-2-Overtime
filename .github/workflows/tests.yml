@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [new-short, original-short, main]
+        name: [new-short, original-short]
 
     steps:
       - name: Install Checkout

@@ -63,7 +63,17 @@ subprocess.run([sys.executable, HERE / "gen.py", REPO / "docs/parts.json", bosse
 	"special_hud_text"
 	{
 		"text" "HELLO"
-		"targets" { "1" { "who" "enemies" "around" "look" "distance" "250" "order" "random" "count" "1" } }
+		"targets"
+		{
+			"1"
+			{
+				"who" "enemies"
+				"around" "look"
+				"distance" "250"
+				"order" "random"
+				"count" "1"
+			}
+		}
 		"plugin_name" "ff2r_effect_abilities"
 	}
 	"special_water"
@@ -72,7 +82,15 @@ subprocess.run([sys.executable, HERE / "gen.py", REPO / "docs/parts.json", bosse
 		"damage" "100"
 		"low" "99"
 		"high" "99"
-		"targets" { "1" { "who" "enemies" "around" "look" "distance" "250" } }
+		"targets"
+		{
+			"1"
+			{
+				"who" "enemies"
+				"around" "look"
+				"distance" "250"
+			}
+		}
 		"plugin_name" "ff2r_trigger_abilities"
 	}
 }
