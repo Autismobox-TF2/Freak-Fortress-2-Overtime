@@ -896,7 +896,7 @@ void Rage_Shuffle(int client, ConfigData cfg)
 	// Everyone goes to the place of the next one. Someone big can need another order
 	float spot[MAXTF2PLAYERS][3], ang[MAXTF2PLAYERS][3], vel[MAXTF2PLAYERS][3];
 	bool fits;
-	for(int tries; tries < 10 && !fits; tries++)
+	for(int tries; tries < MAX_ROOM_TRIES && !fits; tries++)
 	{
 		SortIntegers(all, total, Sort_Random);
 		

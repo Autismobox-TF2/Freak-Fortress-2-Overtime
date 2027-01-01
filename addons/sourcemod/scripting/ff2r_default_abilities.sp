@@ -1605,8 +1605,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 			victim[victims++] = target;
 		}
 		
-		if(!TeleportToOneOf(client, victim, victims, cfg))
+		int tries;
+		if(!TeleportToOneOf(client, victim, victims, cfg, tries))
 		{
+			// The other team, as there is no room at the first one
 			victims = 0;
 			for(int target = 1; target <= MaxClients; target++)
 			{
@@ -1617,13 +1619,16 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 				if(!SpecTeam && team2 <= TFTeam_Spectator)
 					continue;
 				
+				if((team1 == team2) == friendly)
+					continue;
+				
 				if(team1 != team2 && !arena && TF2U_IsInRespawnRoom(target))
 					continue;
 				
 				victim[victims++] = target;
 			}
 			
-			TeleportToOneOf(client, victim, victims, cfg);
+			TeleportToOneOf(client, victim, victims, cfg, tries);
 		}
 	}
 	else if(!StrContains(ability, "rage_tradespam", false))
@@ -2979,12 +2984,12 @@ Action Hook_PickupDelay(int entity, int client)
 }
 
 // To a random one of them who has enough room around them. Returns false if nobody has
-bool TeleportToOneOf(int client, int[] targets, int count, ConfigData cfg)
+bool TeleportToOneOf(int client, int[] targets, int count, ConfigData cfg, int &tries)
 {
 	SortIntegers(targets, count, Sort_Random);
 	
 	float pos[3], spot[3];
-	for(int i; i < count && i < MAX_ROOM_TRIES; i++)
+	for(int i; i < count && tries < MAX_ROOM_TRIES; i++, tries++)
 	{
 		GetEntPropVector(targets[i], Prop_Send, "m_vecOrigin", pos);
 		if(FindFreeSpot(client, pos, spot))
