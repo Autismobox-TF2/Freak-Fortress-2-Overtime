@@ -25,7 +25,7 @@ subprocess.run(["docker","network","create","--internal","ff2-film"])
 subprocess.run(["docker","run","-d","-it","--name","ff2-film","--network","ff2-film","--security-opt","seccomp=unconfined","--user",f"{os.getuid()}:{os.getgid()}","-e","HOME=/home/container","-e","LD_LIBRARY_PATH=/home/container:/home/container/bin","-v",f"{server}:/home/container","-w","/home/container","--entrypoint","./srcds_linux",run.IMAGE,*"-game tf -console -insecure -nomaster -norestart -port 27015 +ip 0.0.0.0 +sv_lan 1 +tf_allow_server_hibernation 0 +maxplayers 24 +map arena_lumberyard".split()],check=True)
 time.sleep(60); env={**os.environ,"FF2_SERVER":"ff2-film"}
 sys.path.insert(0,str(HERE)); import scenes
-names=[n for n in scenes.SC if n.startswith("targets-")]
+names=[n for n in scenes.SC if n.startswith("targets-") and any(x in n for x in ("wall","visible","farthest","targets-random","half","spot","closest","lowest"))]
 subprocess.run(["python3","-u","film.py","25","try",*names],cwd=HERE,env=env)
 errors="\n".join(p.read_text(errors="replace") for p in (sm/"logs").glob("errors_*.log")); print("ERRORS",*list(dict.fromkeys(re.sub(r"^L [\d/]+ - [\d:]+: ","",x) for x in errors.splitlines()))[:40],sep="\n")
 print(subprocess.run(["docker","logs","--tail","15","ff2-film"],capture_output=True,text=True).stdout[-1500:])

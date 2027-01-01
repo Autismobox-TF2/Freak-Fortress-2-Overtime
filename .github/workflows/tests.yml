@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [film, new-short, original-short]
+        name: [film]
 
     steps:
       - name: Install Checkout

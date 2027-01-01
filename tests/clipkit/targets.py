@@ -59,8 +59,13 @@ def add(scene,SC):
     T('half','Count: 50%. The closest half.',{**E,'count':'50%'},ROW,'1 2')
     T('skip','Skip 1, one player. The second closest.',{**E,'count':1,'skip':1},ROW,'2')
     T('two-parts','Two parts: the closest enemy, and all allies.',[{**E,'count':1},{'who':'allies'}],TWO,'1 5 6',more=ALLIES)
-def visible(scene_add,spot,hidden,cam):
-    "The one with a wall, added once a place is known"
+    # ---- A wall. Two of the four are behind it for the boss, and the camera sees everybody. clip_corner found the places
+    BOTH=[('soldier',300,-150,180),('medic',300,150,180),('heavy',300,-230,180),('scout',300,230,180)]
+    for k,(spot,seen,c) in WALLS.items():
+        T('wall-'+k,'With a wall between, and "visible" off. All four.',E,BOTH,'1 2 3 4',spot=spot,cam=c)
+        T('visible-'+k,'With a wall between, and "visible" on. Only those the boss can see.',{**E,'visible':'true'},BOTH,seen,spot=spot,cam=c)
+L=(165,560,200,230,0,40,60); R=(165,-560,200,230,0,40,60)
+WALLS={'a':('-1892 2864 33 180','1 3',R),'b':('-1842 2164 51 240','2 4',L),'c':('-1842 3614 -30 0','1 3',R),'d':('-2242 1764 33 240','1 3',R)}
 def captions(reel):
     "Subtitles for a film that starts with the curtain. reel is reel-*.json with the start of each scene, in seconds"
     f=lambda t:'%02d:%02d:%02d,%03d'%(t//3600,t//60%60,t%60,t*1000%1000)

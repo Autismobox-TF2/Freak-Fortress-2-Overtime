@@ -53,6 +53,7 @@ public void OnPluginStart()
 	RegServerCmd("clip_free", C_Free, "clip_free WHO : abilities can turn their view in this scene");
 	RegServerCmd("clip_upgraded", C_Upgraded, "clip_upgraded WHO : says that their Sentry gun was upgraded");
 	RegServerCmd("clip_walls", C_Walls, "clip_walls DISTANCE : walls of the map around clip_spot with room for the camera, for abilities that only see those");
+	RegServerCmd("clip_parts", C_Parts, "What the boss has in its targets section");
 	RegServerCmd("clip_rival", C_Rival, "clip_rival NUMBER CLASS : makes them a boss too, on the team they are on");
 	RegServerCmd("clip_minion", C_Minion, "clip_minion NUMBER : makes them a minion");
 	RegServerCmd("clip_health", C_Health, "clip_health NUMBER HEALTH");
@@ -226,6 +227,15 @@ Action C_Rival(int args)
 	char c[24]; GetCmdArg(2, c, sizeof(c)); float p[3], a[3]; GetClientAbsOrigin(w, p); a[1] = Face[w][1];
 	ConfigMap cfg = view_as<ConfigMap>(new StringMap()); cfg.Set("name", "Rival"); cfg.Set("class", c); cfg.Set("fversion", "2"); cfg.Set("health_formula", "5000");
 	Rival[w] = true; FF2R_CreateBoss(w, cfg, GetClientTeam(w)); DeleteCfg(cfg); Cast[w] = cast; TeleportEntity(w, p, a, {0.0, 0.0, 0.0}); return Plugin_Handled;
+}
+Action C_Parts(int args)
+{
+	int b = Boss(); if(!b) return Plugin_Handled;
+	ConfigData c = FF2R_GetBossData(b).GetSection("rage_condition"); if(!c) { PrintToServer("CLIP parts none"); return Plugin_Handled; }
+	char name[128], text[256], key[64]; FF2R_GetBossData(b).GetString("name", name, sizeof(name));
+	static const char keys[][] = { "who", "count", "order", "amount", "kept" };
+	for(int i; i < sizeof(keys); i++) { Format(key, sizeof(key), "targets.1.%s", keys[i]); c.GetString(key, text, sizeof(text), "-"); PrintToServer("CLIP parts %s %s='%s'", name, keys[i], text); }
+	return Plugin_Handled;
 }
 Action C_Minion(int args) { int w = Who(GetCmdArgInt(1)); if(w) { Little[w] = true; FF2R_SetClientMinion(w, true); } return Plugin_Handled; }
 Action C_Health(int args) { int w = Who(GetCmdArgInt(1)); if(w) { Mortal[w] = true; SetEntityHealth(w, GetCmdArgInt(2)); } return Plugin_Handled; }
