@@ -22,6 +22,14 @@ static bool HoldsRazorback()
 	return weapon != -1 && GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex") == RAZORBACK_WEAPON;
 }
 
+// TF2U_SetPlayerActiveWeapon only switches the weapon of a bot when TF2Utils is there
+static void SwitchTo(int slot)
+{
+	char classname[36];
+	GetEntityClassname(GetPlayerWeaponSlot(Boss, slot), classname, sizeof(classname));
+	FakeClientCommand(Boss, "use %s", classname);
+}
+
 // The Razorbacks that the boss wears on the back
 static int CountWorn()
 {
@@ -65,7 +73,7 @@ static bool Step_RazorbackBlocks()
 	CheckInt(HurtInFront(300.0), 0, "damage to a boss that holds the Razorback since the start");
 	CheckInt(CountWorn(), 0, "Razorbacks on the back of a boss that holds it");
 	
-	TF2U_SetPlayerActiveWeapon(Boss, GetPlayerWeaponSlot(Boss, TFWeaponSlot_Melee));
+	SwitchTo(TFWeaponSlot_Melee);
 	Wait(0.5);
 	return true;
 }
@@ -76,7 +84,7 @@ static bool Step_RazorbackPutAway()
 	Check(HurtInFront(50.0) > 0, "a hit did no damage while the boss holds the fists");
 	CheckInt(CountWorn(), 1, "Razorbacks on the back of a boss that holds the fists");
 	
-	TF2U_SetPlayerActiveWeapon(Boss, GetPlayerWeaponSlot(Boss, TFWeaponSlot_Primary));
+	SwitchTo(TFWeaponSlot_Primary);
 	Wait(0.5);
 	return true;
 }
