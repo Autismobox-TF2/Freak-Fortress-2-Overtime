@@ -36,6 +36,11 @@ if kind != "main":
     b = "	delete left;\n}\n\nstock void ChoosePartEntities"; assert t.count(b) == 1
     t = t.replace(b, '	PrintToServer("[BUILDINGS] %d", list.Length);\n' + b)
     p.write_text(t)
+    p = ours / "addons/sourcemod/scripting/ff2r_trigger_abilities.sp"; t = p.read_text()
+    a = "	int team = GetClientTeam(target);\n	for(int client = 1; client <= MaxClients; client++)\n	{\n		if(!HasSense"; assert t.count(a) == 1
+    t = t.replace(a, '	if(!only) PrintToServer("[TEST]   sense %s of %d, sense of 1 %d, until %.2f now %.2f", what, target, HasSense[1], SensedUntil[1][target], GetGameTime());\n' + a)
+    a = "public void TF2_OnConditionAdded(int client, TFCond condition)\n{\n"; assert t.count(a) == 1
+    t = t.replace(a, a + '	PrintToServer("[TEST]   condition %d of %d", condition, client);\n'); p.write_text(t)
 plugins = server / "plugins"; shutil.rmtree(plugins, ignore_errors=True); plugins.mkdir()
 s = ours / "addons/sourcemod/scripting"
 build(ours, sorted(p.name for p in s.glob("ff2r_*_abilities.sp")), plugins)
