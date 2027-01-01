@@ -1,5 +1,5 @@
 /*
-	The "targets" section of abilities, which docs/targets.md explains
+	The "targets" section of abilities, which docs/targets.md explains, and "rage_target_each"
 
 	It needs real players, so it uses the bots of a round. They go to fixed places in the air, and back within the same frame:
 
@@ -36,7 +36,12 @@ static const float Places[PEOPLE][3] =
 int Person[PEOPLE];
 float Middle[3];
 
-void Targets_Run(int client)
+static char EachFound[2][32];	// Targets during slots 41 and 42, "-" without one
+static int EachMove;	// Person who goes away as soon as the first slot is used
+static int EachKill;	// Person who dies then
+static bool EachOther;	// The slots choose another target
+
+static int FindPeople(int client)
 {
 	Person[0] = client;
 	int team = GetClientTeam(client);
@@ -46,6 +51,14 @@ void Targets_Run(int client)
 		if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
 			Person[count++] = target;
 	}
+	return count;
+}
+
+// The tests of the section, or with "each" those of "rage_target_each"
+void Targets_Run(int client, bool each = false)
+{
+	int count = FindPeople(client);
+	int team = GetClientTeam(client);
 	
 	Test_Begin("targets: people and room for the tests");
 	Check(count == PEOPLE, "expected %d players, found %d", PEOPLE, count);
@@ -76,17 +89,24 @@ void Targets_Run(int client)
 	SetEntProp(Person[8], Prop_Send, "m_iTeamNum", team);
 	SetEntProp(Person[9], Prop_Send, "m_iTeamNum", team);
 	
-	Test_Run("targets: who", Targets_Who);
-	Test_Run("targets: area", Targets_Area);
-	Test_Run("targets: around", Targets_Around);
-	Test_Run("targets: count and order", Targets_Order);
-	Test_Run("targets: several parts", Targets_Parts);
-	Test_Run("targets: keeping players", Targets_Keep);
-	Test_Run("targets: amounts", Targets_Amounts);
-	Test_Run("targets: places", Targets_Places);
-	Test_Run("targets: another boss", Targets_Bosses);
-	Test_Run("targets: random combinations", Targets_Random);
-	Test_Run("targets: random places", Targets_RandomPlaces);
+	if(each)
+	{
+		Test_Run("targets: for each", Targets_Each);
+	}
+	else
+	{
+		Test_Run("targets: who", Targets_Who);
+		Test_Run("targets: area", Targets_Area);
+		Test_Run("targets: around", Targets_Around);
+		Test_Run("targets: count and order", Targets_Order);
+		Test_Run("targets: several parts", Targets_Parts);
+		Test_Run("targets: keeping players", Targets_Keep);
+		Test_Run("targets: amounts", Targets_Amounts);
+		Test_Run("targets: places", Targets_Places);
+		Test_Run("targets: another boss", Targets_Bosses);
+		Test_Run("targets: random combinations", Targets_Random);
+		Test_Run("targets: random places", Targets_RandomPlaces);
+	}
 	
 	SetEntProp(Person[8], Prop_Send, "m_iTeamNum", enemies);
 	SetEntProp(Person[9], Prop_Send, "m_iTeamNum", enemies);
@@ -168,6 +188,12 @@ static void Reset()
 ConfigData Section(const char[] text)
 {
 	ConfigData cfg = view_as<ConfigData>(new StringMap());
+	FillSection(cfg, text);
+	return cfg;
+}
+
+static void FillSection(ConfigData cfg, const char[] text)
+{
 	ConfigData targets = cfg.SetSection("targets");
 	
 	char parts[4][448], settings[20][96], words[2][96];
@@ -185,7 +211,6 @@ ConfigData Section(const char[] text)
 				part.SetString(words[0], words[1]);
 		}
 	}
-	return cfg;
 }
 
 static void Find(ConfigData cfg, char answer[PEOPLE + 1])
@@ -636,6 +661,219 @@ static void Targets_Places()
 	CheckInt(GetOnePlayer(Person[0], cfg), 0, "the one player when it is only the boss");
 	Check(!GetOnePlace(Person[0], cfg, place), "a place when it is only the boss");
 	DeleteCfg(cfg);
+}
+
+// An ability in the slots of "rage_target_each"
+void Targets_EachUsed(int client, int slot)
+{
+	int target = GetTarget(client);
+	char name[2] = "-";
+	for(int i; i < PEOPLE && target; i++)
+	{
+		if(Person[i] == target)
+			name[0] = Letters[i];
+	}
+	StrCat(EachFound[slot], sizeof(EachFound[]), name);
+	
+	if(EachMove)
+	{
+		Move(EachMove, view_as<float>({350.0, 350.0, 0.0}));
+		EachMove = 0;
+	}
+	
+	if(EachKill)
+	{
+		SetEntProp(Person[EachKill], Prop_Send, "m_lifeState", 2);	// Only looks dead, as a real death counts as a kill of the boss
+		EachKill = 0;
+	}
+	
+	if(EachOther)
+		SetTarget(client, Person[5]);
+}
+
+// Uses the ability with these settings, such as "low=41;high=42", and a section if there is one
+static void UseEach(const char[] settings, const char[] section)
+{
+	static const char Keys[][] = { "low", "high", "miss_low", "miss_high", "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy", "random enemy", "distance", "targets" };
+	
+	ConfigData cfg = FF2R_GetBossData(Person[0]).GetAbility("rage_target_each");
+	for(int i; i < sizeof(Keys); i++)
+	{
+		cfg.Remove(Keys[i]);
+	}
+	
+	char list[8][48], words[2][32];
+	int count = ExplodeString(settings, ";", list, sizeof(list), sizeof(list[]));
+	for(int i; i < count; i++)
+	{
+		if(ExplodeString(list[i], "=", words, sizeof(words), sizeof(words[])) == 2)
+			cfg.SetString(words[0], words[1]);
+	}
+	
+	if(section[0])
+		FillSection(cfg, section);
+	
+	EachFound[0][0] = '\0';
+	EachFound[1][0] = '\0';
+	FF2R_DoBossSlot(Person[0], 40);
+}
+
+static void ExpectEach(const char[] settings, const char[] section, const char[] first, const char[] second = "", int marked = 2)
+{
+	UseEach(settings, section);
+	CheckString(EachFound[0], first, "%s %s: slot 41", settings, section);
+	CheckString(EachFound[1], second, "%s %s: slot 42", settings, section);
+	
+	int now = GetTarget(Person[0]);
+	Check(now == (marked ? Person[marked] : 0), "%s %s: the target afterwards is %d", settings, section, now);
+}
+
+static void Targets_Each()
+{
+	Reset();
+	
+	// Groups, without and with a section
+	ExpectEach("low=41", "count=3", "147");
+	ExpectEach("low=41;boss=true;distance=10", "count=3;order=farthest", "365");
+	ExpectEach("low=41", "who=target|who=boss|count=2", "2014");
+	ExpectEach("low=41;boss=true", "", "0");
+	ExpectEach("low=41;target=true", "", "2");
+	ExpectEach("low=41;aimed enemy=true", "", "1");
+	ExpectEach("low=41;nearest enemy=true;target=true", "", "21");
+	ExpectEach("low=41;nearest enemy=true;target=true;boss=true;distance=50", "", "02");
+	
+	// These go by the number of the player
+	static const char Settings[][] = { "low=41", "low=41;enemies=true;nearest enemy=true;random enemy=true", "low=41;allies=true", "low=41;distance=200", "low=41;random enemy=true" };
+	static const int Counts[] = { 7, 7, 2, 3, 1 };
+	static const char Allowed[][] = { "1234567", "1234567", "ab", "147", "1234567" };
+	for(int i; i < sizeof(Settings); i++)
+	{
+		UseEach(Settings[i], "");
+		CheckInt(strlen(EachFound[0]), Counts[i], "%s: players", Settings[i]);
+		for(int a; a < strlen(EachFound[0]); a++)
+		{
+			Check(FindCharInString(Allowed[i], EachFound[0][a]) != -1, "%s: found '%s'", Settings[i], EachFound[0]);
+			Check(FindCharInString(EachFound[0][a + 1], EachFound[0][a]) == -1, "%s: twice in '%s'", Settings[i], EachFound[0]);
+		}
+	}
+	
+	// Slots. Both get the same players, also at random
+	ExpectEach("high=41", "count=2", "14");
+	ExpectEach("low=41;high=", "count=2", "14");
+	ExpectEach("low=;high=41", "count=2", "14");
+	ExpectEach("low=42", "count=2", "", "14");
+	ExpectEach("", "count=2", "");
+	bool different;
+	char before[32], all[32];
+	for(int i; i < 20; i++)
+	{
+		UseEach("low=41;high=42", "count=1;order=random");
+		CheckInt(strlen(EachFound[0]), 1, "a player at random");
+		CheckString(EachFound[1], EachFound[0], "a player at random for the second slot");
+		different = different || (i && !StrEqual(EachFound[0], before));
+		strcopy(before, sizeof(before), EachFound[0]);
+		StrCat(all, sizeof(all), before);
+	}
+	Check(different, "a player at random is always the same one: %s", all);
+	
+	// Nobody found. The target stays
+	ExpectEach("low=41", "distance=10", "");
+	ExpectEach("low=41;miss_low=;miss_high=", "distance=10", "");
+	ExpectEach("low=41", "who=spot", "");
+	ExpectEach("low=41;distance=10", "", "");
+	UseEach("low=41;miss_low=42", "distance=10");
+	CheckString(EachFound[0], "", "slot for players when nobody was found");
+	CheckString(EachFound[1], "2", "slot for nobody, with the target from before");
+	Reset();
+	UseEach("low=42;miss_high=41", "distance=10");
+	CheckString(EachFound[0], "2", "slot for nobody with only \"miss_high\"");
+	CheckString(EachFound[1], "", "slot for players when nobody was found");
+	Reset();
+	ExpectEach("low=41;miss_low=42", "count=1", "1");
+	
+	// The slots of the first player move the second one out of range
+	EachMove = 4;
+	ExpectEach("low=41", "distance=200", "147");
+	Reset();
+	
+	// They kill the second one
+	EachKill = 4;
+	ExpectEach("low=41", "count=3", "17");
+	SetEntProp(Person[4], Prop_Send, "m_lifeState", 0);
+	
+	// The slots choose another target
+	EachOther = true;
+	ExpectEach("low=41", "count=3", "147");
+	EachOther = false;
+	
+	// Without a target before
+	SetTarget(Person[0], 0);
+	ExpectEach("low=41", "count=2", "14", .marked = 0);
+	UseEach("low=41;miss_low=42", "distance=10");
+	CheckString(EachFound[1], "-", "slot for nobody, without a target");
+	UseEach("", "");
+}
+
+// "rage_delay" in the slots of "rage_target_each", and by itself. This takes a few frames, so the checks come at the end
+static char DelayFound[2][32];
+static char DelayExpected[32];
+static int DelayTarget;
+static int DelayStep;
+
+void Targets_DelayStart(int client)
+{
+	FindPeople(client);
+	
+	ConfigData cfg = Section("count=3");
+	char answer[PEOPLE + 1];
+	Find(cfg, answer);
+	strcopy(DelayExpected, sizeof(DelayExpected), answer);
+	DeleteCfg(cfg);
+	
+	DelayStep = 0;
+	SetTarget(client, Person[9]);
+	UseEach("low=43", "count=3");
+	CreateTimer(0.2, Timer_Delays, _, TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
+}
+
+static Action Timer_Delays(Handle timer)
+{
+	bool boss = FF2R_GetBossData(Person[0]) != null;
+	if(boss)
+	{
+		strcopy(DelayFound[DelayStep], sizeof(DelayFound[]), EachFound[0]);
+		if(!DelayStep)
+		{
+			DelayTarget = GetTarget(Person[0]);
+			
+			// By itself it has the target of when it ends, as before
+			DelayStep++;
+			EachFound[0][0] = '\0';
+			SetTarget(Person[0], Person[8]);
+			FF2R_DoBossSlot(Person[0], 43);
+			SetTarget(Person[0], Person[9]);
+			return Plugin_Continue;
+		}
+		
+		UseEach("", "");
+		SetTarget(Person[0], 0);
+	}
+	
+	Test_Run("targets: waiting for each", Targets_Delays);
+	Tests_Done();
+	return Plugin_Stop;
+}
+
+static void Targets_Delays()
+{
+	CheckInt(strlen(DelayExpected), 3, "players to wait for");
+	CheckInt(strlen(DelayFound[0]), 3, "delays for three players, and not '%s'", DelayFound[0]);
+	for(int i; DelayExpected[i]; i++)	// Delays that end together have no fixed order
+	{
+		Check(FindCharInString(DelayFound[0], DelayExpected[i]) != -1, "delays for '%s' went to '%s'", DelayExpected, DelayFound[0]);
+	}
+	Check(DelayTarget == Person[9], "the target after those delays is %d", DelayTarget);
+	CheckString(DelayFound[1], "b", "a delay by itself");
 }
 
 #include "targets_random.sp"

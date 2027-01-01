@@ -92,6 +92,51 @@ Abilities that affect players find nobody with `spot`. Abilities that need one p
 - **`rage_damage`, `rage_heal` and `rage_taunt` with `"repeat"`**, `special_hud_text` and `special_water` look for players again each time. Random choices are still made only once: the players of a `count` with `"order" "random"`, and the `random enemy` of `around`. With `keep`, all players of the part stay the same.
 - **`special_hud_text` and `special_water`** choose again when nobody of them is left.
 
+## The same players for several abilities
+
+Each ability chooses for itself, so two abilities with a random order get different players. `rage_target_each` chooses once and activates its slots for each player it found, who is the target during them. This freezes three random enemies and damages the same three:
+
+```
+"rage_target_each"
+{
+	"slot"		"0"
+	"low"		"10"
+	"high"		"10"
+	"miss_low"	"11"
+	"targets"
+	{
+		"1"
+		{
+			"distance"	"800"
+			"count"		"3"
+			"order"		"random"
+		}
+	}
+
+	"plugin_name"	"ff2r_trigger_abilities"
+}
+"rage_freeze"
+{
+	"slot"		"10"
+	"target"	"true"
+
+	"plugin_name"	"ff2r_control_abilities"
+}
+"rage_damage"
+{
+	"slot"		"10"
+	"target"	"50.0"
+
+	"plugin_name"	"ff2r_attack_abilities"
+}
+```
+
+- **The abilities in its slots need `"target"`**, or `"who" "target"` and `"around" "target"` in a section of their own. Otherwise they affect the same players again for each player it found.
+- **Nobody found** activates `"miss_low"` to `"miss_high"`. Without those, nothing happens. The target stays the one from before, so an ability with `"target"` in those slots affects that player. `rage_target_near` and `rage_target_aim` clear it there.
+- **A player who dies because of an earlier one is skipped.**
+- **Afterwards the boss has the target from before again**, also for abilities that look at the target later.
+- **`rage_delay` in these slots remembers the player**, unless another ability in the same slot chose a new target. Give it `"restart" "false"`, or only the delay of the last player runs. When the player died or left during the delay, there is no target. `rage_repeat` remembers the player too.
+
 ## On Batfoxkid's version
 
 The section is read by our ability plugins, so it also works there with our plugins installed. The exception is `rage_tradespam`, because that version has its own `ff2r_default_abilities`, which doesn't know the section.
@@ -101,3 +146,5 @@ The section is read by our ability plugins, so it also works there with our plug
 `freak_fortress_2/targets.sp` reads the section. An ability that goes through the groups with `IsChosen` and `GetGroup` from `parts.sp`, or that uses `GetPlaces`, has it without any change: in that loop, `Group_Listed` is one more group, and the only one that counts. An ability with a value for each group uses `HasAmount`, `GetAmountGroup` and `GetAmount`. One that looks for players again and again calls `StartTargets` when it starts.
 
 List the setting in the opening comment of the plugin, as `"targets"` with an empty value.
+
+An ability that starts slots for each player sets `"slot userid"` of the boss while they run, so `rage_delay` remembers the player. It also has to check `FF2R_GetBossData` and get its config again after each of them, because the slots can end the boss. `Rage_TargetEach` in `ff2r_trigger_abilities.sp` shows how. `DoSlots` takes a blank `"low"` or `"high"` for slot 0, so a new ability that can have them blank needs `DoFilledSlots` from that file.
