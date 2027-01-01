@@ -120,6 +120,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	
 	if(StrEqual(ability, "rage_test_each"))
 		Targets_Run(client, true);
+	else if(StrEqual(ability, "rage_test_each_aimed"))
+		Targets_AimedStart(client);
 	else if(StrEqual(ability, "rage_test_each_delay"))
 		Targets_DelayStart(client);
 	else if(!StrContains(ability, "special_test_each"))

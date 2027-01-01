@@ -312,10 +312,6 @@ static void Targets_Around()
 	Expect("around=target;around distance=200", "");
 	Expect("around=look;around distance=100;distance=150", "127");
 	
-	Look(90.0);
-	Expect("around=aimed enemy;distance=10", "4");
-	Look(0.0);
-	
 	int found[PEOPLE];
 	ConfigData cfg = Section("around=random enemy;distance=10");
 	for(int i; i < 60; i++)
@@ -738,7 +734,6 @@ static void Targets_Each()
 	ExpectEach("low=41", "who=target|who=boss|count=2", "2014");
 	ExpectEach("low=41;boss=true", "", "0");
 	ExpectEach("low=41;target=true", "", "2");
-	ExpectEach("low=41;aimed enemy=true", "", "1");
 	ExpectEach("low=41;nearest enemy=true;target=true", "", "21");
 	ExpectEach("low=41;nearest enemy=true;target=true;boss=true;distance=50", "", "02");
 	
@@ -811,6 +806,54 @@ static void Targets_Each()
 	ExpectEach("low=41", "count=2", "14", .marked = 0);
 	UseEach("low=41;miss_low=42", "distance=10");
 	CheckString(EachFound[1], "-", "slot for nobody, without a target");
+	UseEach("", "");
+}
+
+// Shots still meet players in their old pose, at their old place, for a moment after a teleport. What that is depends on the rounds before.
+// So everyone hangs still at their place first, and the checks with the enemy under the crosshair come later
+static float AimedPos[PEOPLE][3];
+static float AimedAng[PEOPLE][3];
+static int AimedTarget;
+
+void Targets_AimedStart(int client)
+{
+	FindPeople(client);
+	AimedTarget = GetTarget(client);
+	for(int i; i < PEOPLE; i++)
+	{
+		GetClientAbsOrigin(Person[i], AimedPos[i]);
+		GetClientEyeAngles(Person[i], AimedAng[i]);
+		SetEntityMoveType(Person[i], MOVETYPE_NONE);
+	}
+	Reset();
+	CreateTimer(0.3, Timer_Aimed, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+static Action Timer_Aimed(Handle timer)
+{
+	if(FF2R_GetBossData(Person[0]))
+		Test_Run("targets: enemy under the crosshair", Targets_Aimed);
+	
+	for(int i; i < PEOPLE; i++)
+	{
+		if(!IsClientInGame(Person[i]))
+			continue;
+		
+		SetEntityMoveType(Person[i], MOVETYPE_WALK);
+		TeleportEntity(Person[i], AimedPos[i], AimedAng[i], view_as<float>({0.0, 0.0, 0.0}));
+	}
+	SetTarget(Person[0], AimedTarget);
+	return Plugin_Stop;
+}
+
+static void Targets_Aimed()
+{
+	Look(0.0);
+	Expect("around=aimed enemy;distance=10", "1");
+	ExpectEach("low=41;aimed enemy=true", "", "1");
+	Look(90.0);
+	Expect("around=aimed enemy;distance=10", "4");
+	ExpectEach("low=41;aimed enemy=true", "", "4");
 	UseEach("", "");
 }
 
