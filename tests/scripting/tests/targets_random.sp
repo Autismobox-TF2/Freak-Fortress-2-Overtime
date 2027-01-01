@@ -9,7 +9,7 @@
 #pragma newdecls required
 
 // #define RANDOM_SEED	1		// Starts with this scene, see MakeScene
-#define RANDOM_SCENES	500		// Each with new places for everyone
+#define RANDOM_SCENES	4000		// Each with new places for everyone
 #define RANDOM_TRIES	10		// Combinations in each scene
 #define RANDOM_SHOWN	20		// Most differences to write down
 #define NOT_SET			-1.0
@@ -985,7 +985,7 @@ void Targets_RandomPlaces()
 	for(int scene; scene < RANDOM_SCENES; scene++)
 	{
 		MakeScene();
-		for(int turn; turn < 4; turn++)
+		for(int turn; turn < 10; turn++)
 		{
 			Wish wish;
 			char text[440];
