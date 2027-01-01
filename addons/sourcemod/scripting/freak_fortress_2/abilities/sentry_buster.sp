@@ -56,7 +56,8 @@ void SentryBuster_BossRemoved(int client)
 	if(Spinning[client])
 	{
 		Spinning[client] = false;
-		SetEntityMoveType(client, MOVETYPE_WALK);
+		if(IsPlayerAlive(client))
+			SetEntityMoveType(client, MOVETYPE_WALK);
 	}
 }
 
