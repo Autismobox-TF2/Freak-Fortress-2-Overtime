@@ -110,7 +110,7 @@ static bool Step_Gaze()
 {
 	Gather();
 	Use(32);
-	Wait(0.4);
+	Wait(0.6);
 	return true;
 }
 
