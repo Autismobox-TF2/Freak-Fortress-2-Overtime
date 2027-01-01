@@ -1,5 +1,5 @@
 /*
-	Abilities that lift players: "rage_firework", "rage_pull" and "rage_lightning_orb"
+	Abilities that lift players: "rage_firework", "rage_pull", "rage_lightning_orb" and "rage_launch"
 */
 
 #pragma semicolon 1
@@ -13,7 +13,7 @@ static float AirUntil;
 public void Steps_ff2_test_lift()
 {
 	Slot = 29;
-	for(int i; i < 3; i++)
+	for(int i; i < 4; i++)
 	{
 		AddStep(Step_LiftPlace);
 		AddStep(Step_Lift);
