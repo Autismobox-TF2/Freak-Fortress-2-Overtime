@@ -13,6 +13,9 @@ static ArrayList Seen;
 public void Steps_ff2_test_targets_where()
 {
 	AddStep(Step_Instant);
+	AddStep(Step_MaxFirst);
+	AddStep(Step_MaxAgain);
+	AddStep(Step_MaxLeft);
 	AddStep(Step_BombsListed);
 	AddStep(Step_BombsBoss);
 	AddStep(Step_DebrisListed);
@@ -127,6 +130,41 @@ static bool Step_Instant()
 static void CheckHurt(const char[] text)
 {
 	Check(GetClientHealth(Listed[0]) < 2000 && GetClientHealth(Listed[1]) < 1900, "%s with \"targets\": the players have %d and %d health", text, GetClientHealth(Listed[0]), GetClientHealth(Listed[1]));
+}
+
+static int CountDispensers()
+{
+	int count;
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "obj_dispenser")) != -1)
+	{
+		count++;
+	}
+	return count;
+}
+
+// Three places each time, with "max" "2"
+static bool Step_MaxFirst()
+{
+	CheckInt(CountDispensers(), 0, "Dispensers before");
+	Use(47);
+	Wait(0.2);
+	return true;
+}
+
+static bool Step_MaxAgain()
+{
+	CheckInt(CountDispensers(), 2, "Dispensers with \"max\" \"2\" and three places");
+	Use(47);
+	Wait(0.2);
+	return true;
+}
+
+static bool Step_MaxLeft()
+{
+	CheckInt(CountDispensers(), 2, "Dispensers with \"max\" \"2\" and three places, when there were two");
+	RemoveAll("obj_dispenser");
+	return true;
 }
 
 static bool Step_BombsListed()
@@ -293,13 +331,19 @@ static bool Step_Busters()
 static bool Step_BustersSpin()
 {
 	CheckWho("about to explode", IsSpinning, false, Enemies_Listed);
+	
+	// This one dies before the explosion and comes back, so it has to live afterwards
+	ForcePlayerSuicide(Listed[1]);
+	TF2_RespawnPlayer(Listed[1]);
+	Check(IsPlayerAlive(Listed[1]), "the player who died didn't come back");
 	Wait(2.0);
 	return true;
 }
 
 static bool Step_BustersGone()
 {
-	Check(!IsPlayerAlive(Listed[0]) && !IsPlayerAlive(Listed[1]), "a player with \"targets\" didn't explode");
+	Check(!IsPlayerAlive(Listed[0]), "a player with \"targets\" didn't explode");
+	Check(IsPlayerAlive(Listed[1]), "a player who died before the explosion and came back exploded");
 	Check(IsPlayerAlive(Boss), "the boss exploded too");
 	return true;
 }

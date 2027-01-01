@@ -6,6 +6,7 @@
 	void SentryBuster_ConditionRemoved(int client, TFCond condition)
 	void SentryBuster_Rage(int client, int boss)
 	void SentryBuster_BossRemoved(int client)
+	void SentryBuster_PlayerDied(int client)
 */
 
 #pragma semicolon 1
@@ -56,6 +57,13 @@ void SentryBuster_BossRemoved(int boss)
 		if(IsClientInGame(client) && (client == boss || By[client] == boss))
 			StopPlayer(client);
 	}
+}
+
+// Otherwise somebody who died before the explosion would die again after coming back. The boss itself still explodes
+void SentryBuster_PlayerDied(int client)
+{
+	if(By[client] != client)
+		StopPlayer(client);
 }
 
 static void StopPlayer(int client)
