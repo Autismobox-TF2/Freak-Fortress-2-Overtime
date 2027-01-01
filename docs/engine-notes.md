@@ -20,7 +20,7 @@ What earlier changes taught us about TF2, SourceMod and our own code, and how to
 - **An ability that starts slots on a hit needs a flag while it does that.** Otherwise its own damage counts as new hits, without end.
 - **During `player_death` the victim still counts as alive.** `IsPlayerAlive` says yes, and only their health is 0.
 - **`SDKHooks_TakeDamage` skips the hooks on `SDKHook_OnTakeDamage`** unless its last argument is `false`. Hooks on `SDKHook_OnTakeDamageAlive` always run.
-- **A boss only hurts themselves with `"knockback" "2"`** in their config. With 0, the default, and 1 they take no damage of their own.
+- **A boss can't hurt themselves** unless `"knockback"` in their config is above 0. The description of `ff2_boss_knockback` says that only 2 allows the damage, but `core/sdkhooks.sp` treats 1 the same. This was read in the code, not tested.
 
 ## Projectiles
 
