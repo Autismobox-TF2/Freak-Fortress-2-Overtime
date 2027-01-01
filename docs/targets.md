@@ -89,8 +89,8 @@ Abilities that affect players find nobody with `spot`. Abilities that need one p
 ## Abilities that take a while
 
 - **Most abilities choose once**, when they start.
-- **`rage_damage`, `rage_heal` and `rage_taunt` with `"repeat"`**, `special_hud_text` and `special_water` look for players again each time. Random choices are still made only once: the players of a `count` with `"order" "random"`, and the `random enemy` of `around`. With `keep`, all players of the part stay the same.
-- **`special_hud_text` and `special_water`** choose again when nobody of them is left.
+- **`rage_damage`, `rage_heal` and `rage_taunt` with `"repeat"`**, `rage_gaze`, `rage_swallow`, `special_hud_text` and `special_water` look for players again each time. Random choices are still made only once: the players of a `count` with `"order" "random"`, and the `random enemy` of `around`. With `keep`, all players of the part stay the same.
+- **`rage_gaze`, `rage_swallow`, `special_hud_text` and `special_water`** choose again when nobody of them is left.
 
 ## The same players for several abilities
 
