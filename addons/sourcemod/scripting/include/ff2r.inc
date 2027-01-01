@@ -243,6 +243,7 @@ forward void FF2R_OnBossRemoved(int client);
  * Called when a client's music starts playing, before it is emitted
  *
  * @note			Fires per-client each time a theme is (re)started
+ * @note			When no boss has music, this is called with an empty path. Fill it in and return Plugin_Changed to play a song, after which this is called again for that song
  *
  * @param client	Client index
  * @param info		Resolved music info

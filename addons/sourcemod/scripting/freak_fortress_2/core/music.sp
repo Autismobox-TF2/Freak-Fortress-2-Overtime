@@ -145,6 +145,22 @@ void Music_PlayerRunCmd(int client)
 	}
 }
 
+// A plugin can only change music that starts, so a boss without music of its own asks with an empty song
+static void PlayPluginSong(int client)
+{
+	FF2RMusicInfo info;
+	if(Forward_OnMusicStart(client, info) != Plugin_Changed || !info.path[0])
+		return;
+	
+	SoundEnum sound;
+	sound.Default();
+	strcopy(sound.Sound, sizeof(sound.Sound), info.path);
+	strcopy(sound.Name, sizeof(sound.Name), info.name);
+	strcopy(sound.Artist, sizeof(sound.Artist), info.artist);
+	sound.Time = info.duration;
+	Music_PlaySongToClient(client, sound);
+}
+
 void Music_PlayNextSong(int client = 0)
 {
 	if(client)
@@ -158,12 +174,23 @@ void Music_PlayNextSong(int client = 0)
 
 			if(!Client(client).IsBoss || !ForwardOld_OnMusicPerBoss(client) || !Bosses_PlaySoundToClient(client, client, "sound_bgm"))
 			{
+				bool found, played;
 				for(int i; i < MaxClients; i++)
 				{
 					int boss = FindClientOfBossIndex(i);
-					if(boss != -1 && Bosses_PlaySoundToClient(boss, client, "sound_bgm"))
+					if(boss == -1)
+						continue;
+					
+					found = true;
+					if(Bosses_PlaySoundToClient(boss, client, "sound_bgm"))
+					{
+						played = true;
 						break;
+					}
 				}
+				
+				if(found && !played && !DeniedByFileNet[client])
+					PlayPluginSong(client);
 			}
 		}
 

@@ -13,6 +13,7 @@ public void Steps_ff2_test_sounds()
 	AddStep(Step_SoundsJump);
 	AddStep(Step_SoundsWeighdown);
 	AddStep(Step_SoundsMusic);
+	AddStep(Step_SoundsMusicPlayed);
 }
 
 static Action OnSound(int clients[MAXPLAYERS], int &numClients, char sample[PLATFORM_MAX_PATH], int &entity, int &channel, float &volume, int &level, int &pitch, int &flags, char soundEntry[PLATFORM_MAX_PATH], int &seed)
@@ -58,13 +59,18 @@ static bool Step_SoundsWeighdown()
 	return true;
 }
 
-// Without # in front, TF2 ignores the player's music volume
 static bool Step_SoundsMusic()
 {
 	RageSong[0] = 0;
 	Bosses_UseSlot(Boss, 30, 30);
-	CheckString(RageSong, "#ui/gamestartup2.mp3", "song of rage_music");
-	RemoveNormalSoundHook(OnSound);
 	Wait(1.0);
+	return true;
+}
+
+// Without # in front, TF2 ignores the player's music volume
+static bool Step_SoundsMusicPlayed()
+{
+	RemoveNormalSoundHook(OnSound);
+	CheckString(RageSong, "#ui/gamestartup2.mp3", "song of rage_music");
 	return true;
 }
