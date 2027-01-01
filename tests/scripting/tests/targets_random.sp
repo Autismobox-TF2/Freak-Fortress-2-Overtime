@@ -9,9 +9,9 @@
 #pragma newdecls required
 
 // #define RANDOM_SEED	1		// Starts with this scene, see MakeScene
-#define RANDOM_SCENES	500		// Each with new places for everyone
+#define RANDOM_SCENES	6000		// Each with new places for everyone
 #define RANDOM_TRIES	10		// Combinations in each scene
-#define RANDOM_SHOWN	20		// Most differences to write down
+#define RANDOM_SHOWN	60		// Most differences to write down
 #define NOT_SET			-1.0
 #define WHOS			6
 
@@ -91,7 +91,10 @@ static void MakeScene()
 #endif
 	}
 	
-	Seed = next++;
+	static int calls;
+	static const int Known[] = { 882044503, 882044504, 474781761, 474781762 };
+	Seed = calls % 1500 < 200 ? Known[calls % 4] : next++;
+	calls++;
 	SetRandomSeed(Seed);
 	SetURandomSeedSimple(Seed);
 	
@@ -821,6 +824,43 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 	return count;
 }
 
+static int Index(int client)
+{
+	for(int a; a < PEOPLE; a++)
+	{
+		if(Person[a] == client)
+			return a;
+	}
+	return -1;
+}
+
+static void Dump(Wish wish)
+{
+	float eyes[3], dir[3], end[3];
+	Crosshair(eyes, dir);
+	float most = wish.AroundDistance == NOT_SET ? 10000.0 : wish.AroundDistance;
+	for(int i; i < 3; i++) end[i] = eyes[i] + dir[i] * most;
+	TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, OnlyEnemies);
+	int ray = TR_DidHit() ? Index(TR_GetEntityIndex()) : -9;
+	TR_GetEndPosition(end);
+	float rayAt = GetVectorDistance(eyes, end);
+	TR_TraceHullFilter(eyes, end, {-10.0,-10.0,-10.0}, {10.0,10.0,10.0}, MASK_SHOT_HULL, OnlyEnemies);
+	int hull = TR_DidHit() ? Index(TR_GetEntityIndex()) : -9;
+	float hullEnd[3];
+	TR_GetEndPosition(hullEnd);
+	int picks[PEOPLE + 1];
+	int n = OfAround(wish, picks);
+	char p[64];
+	for(int i; i < n; i++) Format(p, sizeof(p), "%s %d", p, picks[i]);
+	Test_Write("DUMP seed %d class %d most %.2f ray %d at %.2f hull %d at %.2f aim %d picks%s old %d", Seed, TF2_GetPlayerClass(Person[0]), most, ray, rayAt, hull, GetVectorDistance(eyes, hullEnd), Index(Aim_GetTarget(Person[0], most, _, GetClientTeam(Person[0]))), p, OldPose());
+	for(int i = 1; i < 8; i++)
+	{
+		float at = AimedAt(i, 12.0);
+		if(at >= 0.0)
+			Test_Write("DUMP  person %d: big %.2f wall %d, exact %.2f, small %.2f wall %d, chest %.2f", i, at, WallBefore(at), AimedAt(i, 0.0), AimedAt(i, -3.0), WallBefore(AimedAt(i, -3.0), 11.0), AimedAt(i, 0.0, true));
+	}
+}
+
 void Targets_Random()
 {
 	int different, tried, edges, walls, somebody, moved, several;
@@ -929,6 +969,7 @@ void Targets_Random()
 					}
 					answer[length] = '\0';
 					Check(false, "not what the docs say: seed %d found '%s' for %s", Seed, answer, text);
+					Dump(wishes[0]);
 				}
 			}
 		}
