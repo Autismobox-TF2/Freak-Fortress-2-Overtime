@@ -1,0 +1,183 @@
+/*
+	"only if" of abilities that a player sets off: first with somebody who doesn't fit, then with a Medic who does
+*/
+
+#pragma semicolon 1
+#pragma newdecls required
+
+static int Other, Fit;
+static int Jar;
+static int Stabs;
+static int HealthBefore;
+
+public void Steps_ff2_test_only_if()
+{
+	AddStep(Step_Hits);
+	AddStep(Step_NextHitOther);
+	AddStep(Step_NextHitFit);
+	AddStep(Step_JarFlies);
+	AddStep(Step_JarLands);
+	AddStep(Step_JarLanded);
+	AddStep(Step_Spy);
+	AddStep(Step_Stab);
+	AddStep(Step_Stabbed);
+	AddStep(Step_Stab);
+	AddStep(Step_Stabbed);
+	AddStep(Step_Kills);
+}
+
+static void ExpectUses(const char[] ability, int uses, const char[] text)
+{
+	CheckInt(Uses(ability), uses, text);
+}
+
+static void Airblast(int client)
+{
+	Event event = CreateEvent("object_deflected", true);
+	event.SetInt("userid", GetClientUserId(Boss));
+	event.SetInt("ownerid", GetClientUserId(client));
+	event.SetInt("weaponid", 0);
+	event.Fire();
+}
+
+static void Uber(int client)
+{
+	TF2_AddCondition(client, TFCond_Ubercharged, 1.0);
+	TF2_RemoveCondition(client, TFCond_Ubercharged);
+}
+
+static bool Step_Hits()
+{
+	Other = 0;
+	Fit = 0;
+	for(int client = 1; client <= MaxClients && !Fit; client++)
+	{
+		if(!IsLivingEnemy(client))
+			continue;
+		
+		if(Other)
+			Fit = client;
+		else
+			Other = client;
+	}
+	SetEntProp(Other, Prop_Send, "m_iClass", TFClass_Soldier);
+	SetEntProp(Fit, Prop_Send, "m_iClass", TFClass_Medic);
+	SetEntityHealth(Other, 1000);
+	SetEntityHealth(Fit, 1000);
+	
+	Hurt(Other, Boss, 1.0);
+	ExpectUses("special_test_hit", 0, "\"special_hit\" with somebody who doesn't fit");
+	Hurt(Fit, Boss, 1.0);
+	ExpectUses("special_test_hit", 1, "\"special_hit\" with somebody who fits");
+	
+	Airblast(Other);
+	ExpectUses("special_test_blast", 0, "\"special_airblast\" with somebody who doesn't fit");
+	Airblast(Fit);
+	ExpectUses("special_test_blast", 1, "\"special_airblast\" with somebody who fits");
+	
+	Uber(Other);
+	ExpectUses("special_test_sense", 0, "\"special_sense\" with somebody who doesn't fit");
+	Uber(Fit);
+	ExpectUses("special_test_sense", 1, "\"special_sense\" with somebody who fits");
+	
+	Bosses_UseSlot(Boss, 30, 30);
+	Hurt(Other, Boss, 1.0);
+	Wait(0.1);
+	return true;
+}
+
+static bool Step_NextHitOther()
+{
+	ExpectUses("special_test_next", 0, "\"rage_next_hit\" with somebody who doesn't fit");
+	Hurt(Fit, Boss, 1.0);
+	Wait(0.1);
+	return true;
+}
+
+static bool Step_NextHitFit()
+{
+	ExpectUses("special_test_next", 1, "\"rage_next_hit\" with somebody who fits");
+	ExpectUses("special_test_hit", 1, "\"special_hit\" within the cooldown of the player");
+	
+	// It lands on the boss and both of them
+	float pos[3];
+	GetClientAbsOrigin(Boss, pos);
+	TeleportEntity(Other, pos, NULL_VECTOR, {0.0, 0.0, 0.0});
+	TeleportEntity(Fit, pos, NULL_VECTOR, {0.0, 0.0, 0.0});
+	
+	Jar = CreateEntityByName("tf_projectile_jar");
+	SetEntPropEnt(Jar, Prop_Send, "m_hThrower", Boss);
+	pos[2] += 40.0;
+	TeleportEntity(Jar, pos, NULL_VECTOR, NULL_VECTOR);
+	Jar = EntIndexToEntRef(Jar);
+	Wait(0.1);
+	return true;
+}
+
+static bool Step_JarFlies()
+{
+	ExpectUses("special_test_jar", 0, "\"special_jar\" before it lands");
+	RemoveEntity(Jar);
+	return true;
+}
+
+static bool Step_JarLands()
+{
+	Wait(0.1);
+	return true;
+}
+
+static bool Step_JarLanded()
+{
+	ExpectUses("special_test_jar", 1, "\"special_jar\" with one enemy who fits");
+	ExpectUses("special_test_jar_ally", 0, "\"special_jar\" with a boss who doesn't fit");
+	
+	TF2_SetPlayerClass(Other, TFClass_Spy);
+	TF2_RespawnPlayer(Other);
+	Stabs = 0;
+	Wait(0.5);
+	return true;
+}
+
+static bool Step_Spy()
+{
+	FakeClientCommand(Other, "use tf_weapon_knife");
+	Wait(1.0);
+	return true;
+}
+
+// Once with too little health, and once with enough
+static bool Step_Stab()
+{
+	float pos[3];
+	GetClientAbsOrigin(Boss, pos);
+	TeleportEntity(Boss, NULL_VECTOR, {0.0, 0.0, 0.0}, {0.0, 0.0, 0.0});
+	pos[0] -= 55.0;
+	TeleportEntity(Other, pos, {0.0, 0.0, 0.0}, {0.0, 0.0, 0.0});
+	SetEntityHealth(Other, Stabs ? 1000 : 100);
+	SetEntProp(Other, Prop_Data, "m_afButtonForced", IN_ATTACK);
+	HealthBefore = Client(Boss).Health;
+	Wait(0.3);
+	return true;
+}
+
+static bool Step_Stabbed()
+{
+	SetEntProp(Other, Prop_Data, "m_afButtonForced", 0);
+	Check(HealthBefore - Client(Boss).Health > 200, "the Spy didn't backstab the boss, who lost %d health", HealthBefore - Client(Boss).Health);
+	ExpectUses("special_test_stab", Stabs, Stabs ? "\"special_stabbed\" with a Spy who fits" : "\"special_stabbed\" with a Spy who doesn't fit");
+	if(!Stabs++)
+	{
+		Wait(2.5);
+	}
+	return true;
+}
+
+static bool Step_Kills()
+{
+	Hurt(Other, Boss, 5000.0);
+	ExpectUses("special_test_streak", 0, "\"special_kill_streak\" with somebody who doesn't fit");
+	Hurt(Fit, Boss, 5000.0);
+	ExpectUses("special_test_streak", 1, "\"special_kill_streak\" with somebody who fits");
+	return true;
+}

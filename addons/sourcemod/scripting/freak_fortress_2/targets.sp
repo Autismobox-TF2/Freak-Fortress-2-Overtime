@@ -719,6 +719,32 @@ stock void DropSpot(float pos[3])
 	delete trace;
 }
 
+// For abilities that a player sets off: if that player fits "only if", a section with the same settings as a part of "targets".
+// True without it. Settings about several players don't count, such as "count" and "order"
+stock bool FitsOnlyIf(int client, int target, ConfigData cfg)
+{
+	ConfigData part = cfg.GetSection("only if");
+	if(!part)
+		return true;
+	
+	char buffer[4];
+	if(part.GetString("who", buffer, sizeof(buffer)) && !IsWho(client, target, GetWho(part), GetClientTeam(client), GetTarget(client)))
+		return false;
+	
+	float spots[MAXTF2PLAYERS][3];
+	int users[MAXTF2PLAYERS];
+	int amount = GetSpots(client, part, spots, users);
+	return amount && IsInArea(client, target, part, spots, amount) && !IsCoolingDown(GetClientUserId(target), part) && FitsConditions(client, target, part);
+}
+
+// Call it when the ability activates, for "cooldown" in that section
+stock void StartOnlyIf(int target, ConfigData cfg)
+{
+	ConfigData part = cfg.GetSection("only if");
+	if(part)
+		StartCooldown(GetClientUserId(target), part);
+}
+
 // For abilities that are about buildings or packs. Leaves only those of the list that the section chooses, in its order.
 // "who" is whose building it is. Settings about a player don't count, such as "class"
 stock void ChooseEntities(int client, ConfigData cfg, ArrayList list)
