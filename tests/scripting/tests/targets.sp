@@ -575,11 +575,13 @@ static void Targets_Conditions()
 			
 			SetEntPropEnt(Person[i], Prop_Send, "m_hActiveWeapon", weapon);
 			tested++;
+			char text[48];
 			for(int a; a < sizeof(Slots); a++)
 			{
-				char text[48], expected[2];
+				char expected[2];
 				FormatEx(text, sizeof(text), "holding=%s", Slots[a]);
-				expected[0] = a == slot ? Letters[i] : 0;
+				if(a == slot)
+					expected[0] = Letters[i];
 				ExpectOf(i, text, expected);
 			}
 			FormatEx(text, sizeof(text), "holding=other, %s", Slots[slot]);

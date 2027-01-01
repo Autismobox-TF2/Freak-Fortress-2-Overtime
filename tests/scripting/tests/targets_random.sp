@@ -14,8 +14,9 @@
 #define RANDOM_SHOWN	20		// Most differences to write down
 #define NOT_SET			-1.0
 #define WHOS			6
+#define CONDITIONS		4
 
-static const int Conditions[] = { 1, 22, 27, 33 };
+static const int Conditions[CONDITIONS] = { 1, 22, 27, 33 };
 static const char WhoNames[WHOS][] = { "enemies", "allies", "boss", "target", "other bosses", "minions" };
 static const char AroundNames[][] = { "boss", "look", "target", "enemies", "allies", "aimed enemy", "nearest enemy", "random enemy" };
 static const char OrderNames[][] = { "closest", "farthest", "crosshair", "random", "lowest health", "highest health", "most damage" };
@@ -61,8 +62,8 @@ enum struct Wish
 	bool MinPercent;
 	bool MaxPercent;
 	bool States[3];
-	bool Needs[sizeof(Conditions)];
-	bool Without[sizeof(Conditions)];
+	bool Needs[CONDITIONS];
+	bool Without[CONDITIONS];
 	int Looks;	// 1 to the boss, 2 away from it
 	float LookAngle;
 	bool Holding[4];
