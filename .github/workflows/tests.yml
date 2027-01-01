@@ -37,6 +37,13 @@ jobs:
       - name: Run Tests
         run: python3 tests/run.py "$RUNNER_TEMP/server" ${{ matrix.options }}
 
+      - name: Show Failures
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/server/tf/addons/sourcemod/logs"
+          t=$( (grep -hv "^PASS" ff2_tests.log; cat errors_*.log | sort | uniq -c) | head -c 3500 | tr '\n' '~')
+          echo "::notice title=fails::$t"
+
       - name: Keep Logs
         if: always()
         uses: actions/upload-artifact@v4
