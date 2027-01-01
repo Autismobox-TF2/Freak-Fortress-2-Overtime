@@ -9,6 +9,7 @@ static int Other, Fit;
 static int Jar;
 static int Stabs;
 static int HealthBefore;
+static float LastDamage;
 static float Starts[2][3];	// Where the two players were at first
 
 public void Steps_ff2_test_only_if()
@@ -23,8 +24,10 @@ public void Steps_ff2_test_only_if()
 	AddStep(Step_JarLanded);
 	AddStep(Step_Spy);
 	AddStep(Step_Stab);
+	AddStep(Step_Press);
 	AddStep(Step_Stabbed);
 	AddStep(Step_Stab);
+	AddStep(Step_Press);
 	AddStep(Step_Stabbed);
 	AddStep(Step_Kills);
 }
@@ -41,6 +44,12 @@ static void Airblast(int client)
 	event.SetInt("ownerid", GetClientUserId(client));
 	event.SetInt("weaponid", 0);
 	event.Fire();
+}
+
+static Action OnStabbed(int victim, int &attacker, int &inflictor, float &damage, int &type)
+{
+	LastDamage = damage;
+	return Plugin_Continue;
 }
 
 static bool OnlyMap(int entity, int mask)
@@ -195,6 +204,14 @@ static bool Step_Stab()
 	TeleportEntity(Boss, pos, ang, {0.0, 0.0, 0.0});
 	TeleportEntity(Other, behind, ang, {0.0, 0.0, 0.0});
 	SetEntityHealth(Other, Stabs ? 1000 : 100);
+	LastDamage = -1.0;
+	Wait(0.3);
+	return true;
+}
+
+static bool Step_Press()
+{
+	SDKHook(Boss, SDKHook_OnTakeDamage, OnStabbed);
 	SDKHook(Other, SDKHook_PreThink, OnSpyThink);
 	HealthBefore = Client(Boss).Health;
 	Wait(0.3);
@@ -204,6 +221,7 @@ static bool Step_Stab()
 static bool Step_Stabbed()
 {
 	SDKUnhook(Other, SDKHook_PreThink, OnSpyThink);
+	SDKUnhook(Boss, SDKHook_OnTakeDamage, OnStabbed);
 	
 	float pos1[3], pos2[3];
 	GetClientAbsOrigin(Boss, pos1);
@@ -218,7 +236,7 @@ static bool Step_Stabbed()
 		GetEntityClassname(active, weapon, sizeof(weapon));
 		Format(weapon, sizeof(weapon), "%s (ready in %.2f)", weapon, GetEntPropFloat(active, Prop_Send, "m_flNextPrimaryAttack") - GetGameTime());
 	}
-	Check(HealthBefore - Client(Boss).Health > 200, "the Spy with %s, %.0f units away, looking at %.0f and the boss at %.0f, didn't backstab the boss, who lost %d health", weapon, GetVectorDistance(pos1, pos2), ang2[1], ang1[1], HealthBefore - Client(Boss).Health);
+	Check(HealthBefore - Client(Boss).Health > 200, "the Spy with %s, %.0f units away, looking at %.0f and the boss at %.0f, didn't backstab the boss, who lost %d health, damage %.0f, conditions %d %d and %d %d", weapon, GetVectorDistance(pos1, pos2), ang2[1], ang1[1], HealthBefore - Client(Boss).Health, LastDamage, GetEntProp(Boss, Prop_Send, "m_nPlayerCond"), GetEntProp(Boss, Prop_Send, "m_nPlayerCondEx"), GetEntProp(Other, Prop_Send, "m_nPlayerCond"), GetEntProp(Other, Prop_Send, "m_nPlayerCondEx"));
 	ExpectUses("special_test_stab", Stabs, Stabs ? "\"special_stabbed\" with a Spy who fits" : "\"special_stabbed\" with a Spy who doesn't fit");
 	if(!Stabs++)
 	{
