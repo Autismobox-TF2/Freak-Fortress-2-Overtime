@@ -13,6 +13,8 @@ static int HealthBefore;
 public void Steps_ff2_test_only_if()
 {
 	AddStep(Step_Hits);
+	AddStep(Step_SenseOther);
+	AddStep(Step_SenseFit);
 	AddStep(Step_NextHitOther);
 	AddStep(Step_NextHitFit);
 	AddStep(Step_JarFlies);
@@ -40,10 +42,10 @@ static void Airblast(int client)
 	event.Fire();
 }
 
-static void Uber(int client)
+// A bot doesn't press buttons by itself
+static void OnSpyThink(int client)
 {
-	TF2_AddCondition(client, TFCond_Ubercharged, 1.0);
-	TF2_RemoveCondition(client, TFCond_Ubercharged);
+	SetEntProp(client, Prop_Data, "m_nButtons", GetEntProp(client, Prop_Data, "m_nButtons")|IN_ATTACK);
 }
 
 static bool Step_Hits()
@@ -75,9 +77,21 @@ static bool Step_Hits()
 	Airblast(Fit);
 	ExpectUses("special_test_blast", 1, "\"special_airblast\" with somebody who fits");
 	
-	Uber(Other);
+	TF2_AddCondition(Other, TFCond_Ubercharged, 0.5);
+	Wait(0.7);
+	return true;
+}
+
+static bool Step_SenseOther()
+{
 	ExpectUses("special_test_sense", 0, "\"special_sense\" with somebody who doesn't fit");
-	Uber(Fit);
+	TF2_AddCondition(Fit, TFCond_Ubercharged, 0.5);
+	Wait(0.7);
+	return true;
+}
+
+static bool Step_SenseFit()
+{
 	ExpectUses("special_test_sense", 1, "\"special_sense\" with somebody who fits");
 	
 	Bosses_UseSlot(Boss, 30, 30);
@@ -155,7 +169,7 @@ static bool Step_Stab()
 	pos[0] -= 55.0;
 	TeleportEntity(Other, pos, {0.0, 0.0, 0.0}, {0.0, 0.0, 0.0});
 	SetEntityHealth(Other, Stabs ? 1000 : 100);
-	SetEntProp(Other, Prop_Data, "m_afButtonForced", IN_ATTACK);
+	SDKHook(Other, SDKHook_PreThink, OnSpyThink);
 	HealthBefore = Client(Boss).Health;
 	Wait(0.3);
 	return true;
@@ -163,8 +177,16 @@ static bool Step_Stab()
 
 static bool Step_Stabbed()
 {
-	SetEntProp(Other, Prop_Data, "m_afButtonForced", 0);
-	Check(HealthBefore - Client(Boss).Health > 200, "the Spy didn't backstab the boss, who lost %d health", HealthBefore - Client(Boss).Health);
+	SDKUnhook(Other, SDKHook_PreThink, OnSpyThink);
+	
+	float pos1[3], pos2[3];
+	GetClientAbsOrigin(Boss, pos1);
+	GetClientAbsOrigin(Other, pos2);
+	char weapon[36] = "nothing";
+	int active = GetEntPropEnt(Other, Prop_Send, "m_hActiveWeapon");
+	if(active != -1)
+		GetEntityClassname(active, weapon, sizeof(weapon));
+	Check(HealthBefore - Client(Boss).Health > 200, "the Spy with %s, %.0f units away, didn't backstab the boss, who lost %d health", weapon, GetVectorDistance(pos1, pos2), HealthBefore - Client(Boss).Health);
 	ExpectUses("special_test_stab", Stabs, Stabs ? "\"special_stabbed\" with a Spy who fits" : "\"special_stabbed\" with a Spy who doesn't fit");
 	if(!Stabs++)
 	{
