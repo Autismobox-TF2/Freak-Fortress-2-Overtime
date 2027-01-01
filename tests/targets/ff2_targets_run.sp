@@ -100,12 +100,18 @@ public void OnGameFrame()
 				Phase = 9; Say("DONE core"); Say("DONE abilities"); ServerCommand("quit"); return;
 			}
 			ClearUp();
+			for(int c = 1; c <= MaxClients; c++) if(IsClientInGame(c) && !IsClientSourceTV(c) && GetClientTeam(c) > 1)
+			{
+				bool known;
+				for(int i; i < PEOPLE; i++) if(Who[i] == c) known = true;
+				if(!known) ChangeClientTeam(c, 1);
+			}
 			int team = GetClientTeam(Who[0]) == 2 ? 2 : 3;
 			for(int i = 1; i < PEOPLE; i++) Join(Who[i], i < 3 ? team : 5 - team, i < 3);
 			FF2R_CreateBoss(Who[0], FF2R_GetSpecialData(0), team);
 			if(!IsPlayerAlive(Who[0])) TF2_RespawnPlayer(Who[0]);
 			char next[64]; Cases.GetString(Case, next, sizeof(next));
-			if(!StrContains(next, "rage_target_player")) FF2R_CreateBoss(Who[8], FF2R_GetSpecialData(0), 5 - team);
+			if(!StrContains(next, "rage_target_player")) { FF2R_CreateBoss(Who[8], FF2R_GetSpecialData(0), 5 - team); FF2R_CreateBoss(Who[10], FF2R_GetSpecialData(0), 5 - team); }
 			Until = GetGameTime() + 0.6; Phase = 3;
 		}
 		case 3:
