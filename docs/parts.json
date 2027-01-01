@@ -4113,6 +4113,12 @@
 					"type": "boolean"
 				},
 				{
+					"name": "sounds",
+					"example": "",
+					"description": "Sounds from players who start taunting, such as \"a.wav ; b.wav\". Up to 8, picked at random. No sound if left blank",
+					"type": "text"
+				},
+				{
 					"name": "boss",
 					"example": "false",
 					"description": "If the boss taunts",
@@ -7244,7 +7250,7 @@
 				{
 					"name": "particle",
 					"example": "ghost_appearation",
-					"description": "Particle effect",
+					"description": "Particle effect. {team} becomes \"red\" or \"blue\", the player's team",
 					"type": "text"
 				},
 				{
@@ -7264,6 +7270,18 @@
 					"example": "",
 					"description": "Attachment point of the model, such as \"head\". Overrides \"height\"",
 					"type": "text"
+				},
+				{
+					"name": "body",
+					"example": "false",
+					"description": "If the effect can spread over the whole body, such as fire. Overrides \"height\" and \"attachment\"",
+					"type": "boolean"
+				},
+				{
+					"name": "own view",
+					"example": "true",
+					"description": "If players see it on themselves. Only works with \"body\"",
+					"type": "boolean"
 				},
 				{
 					"name": "boss",
@@ -11029,6 +11047,24 @@
 					"type": "text"
 				},
 				{
+					"name": "edge particle",
+					"example": "",
+					"description": "Particle effects for each hit, such as \"a ; b\". Up to 8, each at a random spot on the edge. Only for effects that end by themselves. {team} becomes \"red\" or \"blue\", the player's team",
+					"type": "text"
+				},
+				{
+					"name": "sound",
+					"example": "",
+					"description": "Sound during it",
+					"type": "text"
+				},
+				{
+					"name": "pitch",
+					"example": "100",
+					"description": "Pitch of the sound",
+					"type": "number"
+				},
+				{
 					"name": "boss",
 					"example": "false",
 					"description": "If the boss gets this",
@@ -11180,7 +11216,7 @@
 			"name": "rage_aura_heal",
 			"plugin": "ff2r_power_abilities",
 			"kind": "action",
-			"description": "Players heal themselves and their teammates nearby",
+			"description": "Players heal themselves and their teammates nearby, except cloaked and disguised Spies",
 			"settings": [
 				{
 					"name": "slot",
@@ -11217,6 +11253,24 @@
 					"example": "1.0",
 					"description": "Max health to heal up to, as a multiplier of max health",
 					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on who is healed. {team} becomes \"red\" or \"blue\", the player's team",
+					"type": "text"
+				},
+				{
+					"name": "sound",
+					"example": "",
+					"description": "Sound from who is healed, until their health is full",
+					"type": "text"
+				},
+				{
+					"name": "full sound",
+					"example": "",
+					"description": "Sound from who gets to full health",
+					"type": "text"
 				},
 				{
 					"name": "boss",
@@ -11323,6 +11377,18 @@
 					"description": "Highest slot to activate. Uses \"low\" if left blank",
 					"default": "\"low\"",
 					"type": "slot to activate"
+				},
+				{
+					"name": "cooldown low",
+					"example": "",
+					"description": "Lowest slot to activate for hits during the cooldown. No slot if both are left blank",
+					"type": "text"
+				},
+				{
+					"name": "cooldown high",
+					"example": "",
+					"description": "Highest slot to activate for hits during the cooldown",
+					"type": "text"
 				},
 				{
 					"name": "boss",
@@ -12299,7 +12365,7 @@
 				{
 					"name": "sounds",
 					"example": "misc/halloween/duck_pickup_neg_01.wav",
-					"description": "Sounds of the jumps, picked at random. No sound if left blank",
+					"description": "Sounds of the jumps, such as \"a.wav ; b.wav\". Up to 8, picked at random. No sound if left blank",
 					"type": "text"
 				},
 				{
@@ -13407,6 +13473,24 @@
 					"type": "number"
 				},
 				{
+					"name": "bump",
+					"example": "false",
+					"description": "If bumping into an enemy counts too",
+					"type": "boolean"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect over their body at that moment. Only for effects that end by themselves. {team} becomes \"red\" or \"blue\", the player's team",
+					"type": "text"
+				},
+				{
+					"name": "sound",
+					"example": "",
+					"description": "Sound from them at that moment",
+					"type": "text"
+				},
+				{
 					"name": "boss",
 					"example": "false",
 					"description": "If the boss gets this",
@@ -13638,7 +13722,7 @@
 			"name": "rage_endless_ammo",
 			"plugin": "ff2r_power_abilities",
 			"kind": "action",
-			"description": "Players don't use ammo",
+			"description": "Players get full ammo, and don't use any",
 			"settings": [
 				{
 					"name": "slot",
@@ -18035,6 +18119,12 @@
 					"example": "0",
 					"description": "Last rolls a player can't get again (0 to 4)",
 					"type": "number"
+				},
+				{
+					"name": "one at a time",
+					"example": "false",
+					"description": "If players can't roll again during the \"time\" of their last roll",
+					"type": "boolean"
 				},
 				{
 					"name": "rolls",

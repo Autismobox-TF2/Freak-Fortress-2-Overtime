@@ -674,6 +674,20 @@ methodmap BossData < ConfigData
 		}
 	}
 	
+	// If the boss gains rage from taking damage
+	// Abilities, such as rage_charge, still add rage without it
+	property bool RageFromDamage
+	{
+		public get()
+		{
+			return this.GetBool("ragefromdamage", true);
+		}
+		public set(bool value)
+		{
+			this.SetBool("ragefromdamage", value);
+		}
+	}
+	
 	// If to block normal class voicelines
 	property bool BlockVo
 	{

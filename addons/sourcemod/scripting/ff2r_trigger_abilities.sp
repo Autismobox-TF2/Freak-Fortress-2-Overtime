@@ -363,6 +363,7 @@
 		"distance"		""			// Max distance of enemies and allies. No max range if left blank
 		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		"no repeats"	"0"			// Last rolls a player can't get again (0 to 4)
+		"one at a time"	"false"		// If players can't roll again during the "time" of their last roll
 		"rolls"						// More about each slot, for players who get their own roll
 		{
 			"1"						// Number of the slot, 1 is the lowest one
@@ -715,6 +716,7 @@ float DiceUntil[MAXTF2PLAYERS];
 int LastRolls[MAXTF2PLAYERS][4];	// Slots, the last one first
 char RollName[MAXTF2PLAYERS][64];
 float RollUntil[MAXTF2PLAYERS];
+int RollBoss[MAXTF2PLAYERS];	// User id of the boss whose dice it was
 Handle RollTimer[MAXTF2PLAYERS];
 bool HasRerolls[MAXTF2PLAYERS];
 int Rerolls[MAXTF2PLAYERS];
@@ -807,6 +809,7 @@ public void OnClientPutInServer(int client)
 	{
 		LastRolls[client][i] = NO_SLOT;
 	}
+	EndRoll(client);
 	
 	SDKHook(client, SDKHook_OnTakeDamage, HazardTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamageAlivePost, PlayerTookDamage);
@@ -1341,12 +1344,19 @@ void Rage_Delay(int client, const char[] ability, ConfigData cfg)
 	if(cfg.GetString("text", text, sizeof(text)))
 		ShowDelay(client, uses, GetGameTime() + delay, ability);
 	
+	// Not when an ability in the same slot chose another target, or none
+	BossData boss = FF2R_GetBossData(client);
+	int about = boss.GetInt("slot userid");
+	if(boss.GetInt("target userid") != about)
+		about = 0;
+	
 	DataPack pack;
 	CreateDataTimer(delay, Timer_Delay, pack, TIMER_FLAG_NO_MAPCHANGE);
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(BossLife[client]);
 	pack.WriteCell(uses);
 	pack.WriteCell(GetKilledUserId(client));
+	pack.WriteCell(about);
 	pack.WriteString(ability);
 }
 
@@ -1407,6 +1417,7 @@ Action Timer_Delay(Handle timer, DataPack pack)
 	
 	int uses = pack.ReadCell();
 	int killed = pack.ReadCell();
+	int about = pack.ReadCell();
 	char ability[64];
 	pack.ReadString(ability, sizeof(ability));
 	
@@ -1415,8 +1426,30 @@ Action Timer_Delay(Handle timer, DataPack pack)
 		return Plugin_Continue;
 	
 	AbilityData cfg = boss.GetAbility(ability);
-	if(cfg && (!cfg.GetBool("restart", true) || cfg.GetInt("uses") == uses))
+	if(!cfg || (cfg.GetBool("restart", true) && cfg.GetInt("uses") != uses))
+		return Plugin_Continue;
+	
+	if(!about)
+	{
 		DoSlotsForKill(client, killed, cfg, "low", "high");
+		return Plugin_Continue;
+	}
+	
+	// The slot that started the wait was about a player, such as the Spy of a backstab. They are the target again
+	int before = boss.GetInt("target userid");
+	int aboutBefore = boss.GetInt("slot userid");
+	boss.SetInt("target userid", about);
+	boss.SetInt("slot userid", about);
+	DoSlotsForKill(client, killed, cfg, "low", "high");
+	
+	// The slots can end the round, and with it the boss
+	boss = FF2R_GetBossData(client);
+	if(boss)
+	{
+		boss.SetInt("slot userid", aboutBefore);
+		if(boss.GetInt("target userid") == about)
+			boss.SetInt("target userid", before);
+	}
 	
 	return Plugin_Continue;
 }
@@ -2446,6 +2479,8 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if(!client || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 		return;
+	
+	EndRoll(client);
 
 	for(int boss = 1; boss <= MaxClients; boss++)
 	{
@@ -2818,6 +2853,7 @@ void ForgetBoss(int client)
 	HasSense[client] = false;
 	HasRerolls[client] = false;
 	DiceAbility[client][0] = 0;
+	EndRollsOf(GetClientUserId(client));
 	EndMarksOf(client);
 	ForgetNoticed(client);
 }
@@ -2855,6 +2891,7 @@ void Rage_Dice(int client, const char[] ability, ConfigData cfg)
 	int low = cfg.GetInt("low", cfg.GetInt("high", 10));
 	int high = cfg.GetInt("high", low);
 	bool everyone, rolled[MAXTF2PLAYERS];
+	bool single = cfg.GetBool("one at a time", false);
 	
 	for(int group = Group_Target; group < Group_MAX; group++)
 	{
@@ -2875,6 +2912,9 @@ void Rage_Dice(int client, const char[] ability, ConfigData cfg)
 		{
 			// A roll before this one can kill, and two groups can have the same player
 			if(rolled[players[i]] || !IsPlayerAlive(players[i]))
+				continue;
+			
+			if(single && RollUntil[players[i]] > GetGameTime())
 				continue;
 			
 			rolled[players[i]] = true;
@@ -2942,7 +2982,10 @@ bool RollFor(int client, int target, ConfigData cfg, int low, int high)
 		
 		float time = roll.GetFloat("time");
 		if(time > 0.0)
+		{
 			ShowRoll(target, name, time);
+			RollBoss[target] = GetClientUserId(client);
+		}
 		
 		roll.GetString("description", buffer, sizeof(buffer));
 	}
@@ -3075,6 +3118,22 @@ bool FitsRoll(int client, ConfigData roll)
 		return false;
 	}
 	return true;
+}
+
+// The effects of a roll end with the boss, so the countdown does too
+void EndRollsOf(int user)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(RollBoss[client] == user)
+			EndRoll(client);
+	}
+}
+
+void EndRoll(int client)
+{
+	RollBoss[client] = 0;
+	RollUntil[client] = 0.0;	// The timer stops by itself
 }
 
 // Counts down on the screen of the player, until it ends or they roll something else

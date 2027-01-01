@@ -71,6 +71,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
 	Count(cfg, "test uses");
 	
+	// Dying, so without health but still alive for the game
+	int target = GetTarget(client);
+	if(target)
+		Count(cfg, "test targets");
+	
+	if(target && GetClientHealth(target) < 1)
+		Count(cfg, "test targets killed");
+	
 	if(!StrContains(ability, "special_test_each"))
 		Targets_EachUsed(client, StrEqual(ability, "special_test_each") ? 0 : 1);
 	
