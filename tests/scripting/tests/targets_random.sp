@@ -260,13 +260,19 @@ static void Crosshair(float eyes[3], float dir[3])
 }
 
 // How far along the crosshair a player is hit, when their box is this much bigger on every side. -1.0 is a miss
-static float AimedAt(int person, float more)
+// "chest" is only the middle of their body, which no shot goes past
+static float AimedAt(int person, float more, bool chest = false)
 {
 	float eyes[3], dir[3], pos[3], mins[3], maxs[3];
 	Crosshair(eyes, dir);
 	GetClientAbsOrigin(Person[person], pos);
 	GetClientMins(Person[person], mins);
 	GetClientMaxs(Person[person], maxs);
+	if(chest)
+	{
+		mins = {-5.0, -5.0, 40.0};
+		maxs = {5.0, 5.0, 55.0};
+	}
 	
 	float near = 0.0, far = 100000.0;
 	for(int i; i < 3; i++)
@@ -654,31 +660,39 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 	
 	if(wish.Around == Around_Aimed)
 	{
-		// The crosshair is 20 units wide. Around the edges of a player, both answers are fine
+		// The crosshair is 20 units wide, but somebody right under it goes first. So a shot past the arm of the closest one
+		// can find the next one, and both answers are fine
 		float first = 99999.0;
-		for(int i = 1; i < PEOPLE; i++)
-		{
-			float at = IsFriend(i) ? -1.0 : AimedAt(i, -3.0);
-			if(at >= 0.0 && at < first && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
-				first = at;
-		}
-		
+		bool any;
 		float eyes[3], pos[3];
 		GetClientEyePosition(Person[0], eyes);
 		for(int i = 1; i < PEOPLE; i++)
 		{
-			float at = IsFriend(i) ? -1.0 : AimedAt(i, 12.0);
-			if(at < 0.0 || at > first || (wish.AroundDistance != NOT_SET && at > wish.AroundDistance + 20.0))
+			GetClientEyePosition(Person[i], pos);
+			if(IsFriend(i) || Wall(eyes, pos))
 				continue;
 			
-			GetClientEyePosition(Person[i], pos);
-			if(!Wall(eyes, pos))
-				picks[count++] = i;
-			else if(first < 99999.0)
-				first = 99999.0;
+			float at = AimedAt(i, -3.0);
+			if(at >= 0.0 && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
+				any = true;
+			
+			at = AimedAt(i, 0.0, true);
+			if(at >= 0.0 && at < first && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
+				first = at;
 		}
 		
-		if(first == 99999.0)
+		for(int i = 1; i < PEOPLE; i++)
+		{
+			GetClientEyePosition(Person[i], pos);
+			if(IsFriend(i) || Wall(eyes, pos))
+				continue;
+			
+			float at = AimedAt(i, 12.0);
+			if(at >= 0.0 && at <= first && (wish.AroundDistance == NOT_SET || at <= wish.AroundDistance + 20.0))
+				picks[count++] = i;
+		}
+		
+		if(!any)
 			picks[count++] = 0;
 		
 		return count;

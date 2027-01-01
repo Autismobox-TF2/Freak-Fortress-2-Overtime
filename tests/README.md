@@ -14,6 +14,7 @@ They run twice: once with the plugins and extensions that the README recommends,
 | `helpers.sp` | Small functions that many parts of the core use |
 | `rounds.sp` | A whole round for every boss: health, class, model, weapons, damage, rage, kills and the end of the round |
 | `targets.sp` | Every setting of the `"targets"` section of abilities, with the bots of the round as targets |
+| `targets_random.sp` | 10,000 random combinations of those settings, compared with a second calculation made from `docs/targets.md` |
 | `projectiles.sp` | The time of grenades and the damage of rockets and pipes, which a TF2 update can move |
 
 `scripting/ff2_test_abilities.sp` tests what ability plugins share in `parts.sp` and `projectiles.sp`. It also counts how often the abilities of a boss are used, for `rounds.sp`.

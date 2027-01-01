@@ -91,6 +91,11 @@ void Targets_Run(int client)
 	SetEntProp(Person[8], Prop_Send, "m_iTeamNum", enemies);
 	SetEntProp(Person[9], Prop_Send, "m_iTeamNum", enemies);
 	boss.SetInt("target userid", marked);
+	
+	// FF2 counts the living players again when somebody becomes a boss, and now everyone is on their own team
+	MakeBoss(9);
+	MakeBoss(9, false);
+	
 	for(int i; i < PEOPLE; i++)
 	{
 		SetEntityHealth(Person[i], health[i]);
@@ -165,7 +170,7 @@ ConfigData Section(const char[] text)
 	ConfigData cfg = view_as<ConfigData>(new StringMap());
 	ConfigData targets = cfg.SetSection("targets");
 	
-	char parts[4][448], settings[20][64], words[2][48];
+	char parts[4][448], settings[20][96], words[2][96];
 	int amount = ExplodeString(text, "|", parts, sizeof(parts), sizeof(parts[]));
 	for(int i; i < amount; i++)
 	{
