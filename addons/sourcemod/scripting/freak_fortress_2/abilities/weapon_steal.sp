@@ -201,7 +201,7 @@ void WeaponSteal_BossEquipped(int client, bool weapons)
 			}
 			
 			int active = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-			if(weapon != active)
+			if(weapon != active || RazorbackDeployed[client] == INVALID_ENT_REFERENCE)	// OnWeaponSwitch turns the one on the back into the one in the hands
 			{
 				weapon = EquipRazorback(client);
 				if(weapon != -1)
