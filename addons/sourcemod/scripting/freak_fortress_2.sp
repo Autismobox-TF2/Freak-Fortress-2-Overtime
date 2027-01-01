@@ -181,6 +181,7 @@ Handle ThisPlugin;
 #include "freak_fortress_2/core/events.sp"
 #include "freak_fortress_2/core/filenetwork.sp"
 #include "freak_fortress_2/formula_parser.sp"
+#include "freak_fortress_2/core/firstperson.sp"
 #include "freak_fortress_2/core/forwards.sp"
 #include "freak_fortress_2/core/forwards_old.sp"
 #include "freak_fortress_2/core/gamemode.sp"
@@ -341,6 +342,7 @@ public void OnPluginEnd()
 	ConVar_Disable();
 	Database_PluginEnd();
 	DHook_PluginEnd();
+	FirstPerson_PluginEnd();
 	Gamemode_PluginEnd();
 	Music_PlaySongToAll();
 }
@@ -430,4 +432,9 @@ public void TF2_OnConditionAdded(int client, TFCond cond)
 {
 	Bosses_OnConditonAdded(client, cond);
 	Gamemode_ConditionAdded(client, cond);
+}
+
+public void TF2_OnConditionRemoved(int client, TFCond cond)
+{
+	FirstPerson_ConditionRemoved(client, cond);
 }

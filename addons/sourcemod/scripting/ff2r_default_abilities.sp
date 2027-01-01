@@ -134,7 +134,7 @@
 		"ammo"			"n"								// Weapon ammo. n is the number of living enemies
 		"maxammo"		"5"								// Max ammo, for formulas
 		"show"			"true"							// If others can see the weapon. Always visible in first person
-		"worldmodel"	""								// Weapon worldmodel
+		"worldmodel"	""								// Weapon model. Only shows in first person if it has the bone weapon_bone
 		"alpha"			"255"							// Weapon alpha
 		"red"			"255"							// Weapon red
 		"green"			"255"							// Weapon green
