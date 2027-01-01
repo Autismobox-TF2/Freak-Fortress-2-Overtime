@@ -964,6 +964,9 @@ void PlaceDispenser(int builder, ConfigData cfg, const float place[3] = NULL_VEC
 	{
 		SetVariantInt(9999);
 		AcceptEntityInput(first, "RemoveHealth");
+		
+		// It is only gone at the end of the frame, and the next place has to break another one
+		Placed.Erase(Placed.FindValue(EntIndexToEntRef(first)));
 	}
 	
 	float start[3], pos[3], ang[3];

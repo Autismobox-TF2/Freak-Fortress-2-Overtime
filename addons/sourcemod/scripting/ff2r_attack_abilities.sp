@@ -1418,6 +1418,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	{
 		ReleaseHold(client);
 		EndTouch(client);
+		SentryBuster_PlayerDied(client);
 	}
 }
 
