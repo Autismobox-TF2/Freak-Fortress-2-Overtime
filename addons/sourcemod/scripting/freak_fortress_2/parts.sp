@@ -7,8 +7,8 @@
 #pragma dynamic 32768	// An ability for kills that kills runs inside itself, up to once for every player
 
 #include "aim.sp"
+#include "slots.sp"
 
-#define NO_SLOT			-2147483647
 #define NO_LIMIT		1000000.0
 
 enum
@@ -366,9 +366,9 @@ stock void DoSlot(int client, int low, int high = NO_SLOT)
 // Activates the slots between two keys, either of which can be left out
 stock void DoSlots(int client, ConfigData cfg, const char[] lowKey, const char[] highKey)
 {
-	int high = cfg.GetInt(highKey, cfg.GetInt(lowKey, NO_SLOT));
+	int high = GetSlot(cfg, highKey, GetSlot(cfg, lowKey));
 	if(high != NO_SLOT)
-		DoSlot(client, cfg.GetInt(lowKey, high), high);
+		DoSlot(client, GetSlot(cfg, lowKey, high), high);
 }
 
 // Above 1.0, a curve that rises quickly at first. Starts at 0.0 and ends at 1.0 either way
