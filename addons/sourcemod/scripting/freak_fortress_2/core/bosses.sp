@@ -2390,8 +2390,7 @@ void Bosses_PlayerRunCmd(int client, int buttons)
 					Bosses_UseRage(client);
 			}
 			
-			// An ability can have removed the boss
-			if(Client(client).IsBoss && !Client(client).NoHud && !(buttons & IN_SCORE))
+			if(!Client(client).NoHud && !(buttons & IN_SCORE))
 			{
 				time = GetEngineTime();
 				if(Client(client).RefreshAt < time)
@@ -2506,9 +2505,6 @@ void Bosses_UseSlotOn(int client, int slot, int target)
 
 void Bosses_UseSlot(int client, int low, int high)
 {
-	if(!Client(client).IsBoss)
-		return;
-	
 	char buffer[12];
 	for(int slot = low; slot<=high; slot++)
 	{
