@@ -10,6 +10,9 @@
 		"low prio"			"false"		// If clones can be resummoned while still alive and bypasses "allow bosses" (if true, does not resummon other low prio)
 		"high prio"			"false"		// If the clone is NOT considered a minion
 		"weapons only"		"false"		// If the clone is NOT considered a boss (will use config to setup, then removed after)
+		"where"				"boss"		// Where they start. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""			// Max distance of the players from "where". No max range if left blank
+		"targets"			""			// Section that chooses the places instead of these settings, see docs/targets.md. With several places, each next one gets the next minion
 
 		"character"	// Boss config of the clones
 		{
@@ -30,9 +33,12 @@
 		
 		"amount"		"5"		// Amount of explosions per a tick
 		"damage"		"180.0"	// Explosion damage force
-		"distance"		"350.0"	// Max spawn distance from the boss
+		"distance"		"350.0"	// Max spawn distance from the middle
 		"magnitude"		"280"	// Explosion magnitude
 		"radius"		"200"	// Explosion radius
+		"where"			"boss"	// Middle of the explosions. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""	// Max distance of the players from "where". No max range if left blank
+		"targets"		""		// Section that chooses the places instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -1674,6 +1680,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		LastMoveType[client] = GetEntityMoveType(client);
 		SetEntityMoveType(client, MOVETYPE_NONE);
+		StartTargets(cfg);
 		
 		DataPack pack;
 		BossTimers[client].Push(CreateDataTimer(GetFormula(cfg, "initial", TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : GetClientTeam(client)), 0.15), Timer_RageExplosiveDance, pack));
@@ -2695,7 +2702,11 @@ void Rage_CloneAttack(int client, ConfigData cfg)
 				victims = amount;
 			}
 			
-			SpawnCloneList(victim, victims, minion, owner, team1, pos, cfg);
+			ArrayList places = GetPlaces(client, cfg);
+			if(!places || places.Length)
+				SpawnCloneList(victim, victims, minion, owner, team1, pos, cfg, places);
+			
+			delete places;
 		}
 	}
 }
@@ -2711,7 +2722,7 @@ int CloneSorting(int[] elem1, int[] elem2, const int[][] array, Handle hndl)
 	return 0;
 }
 
-void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int team, const float pos[3], ConfigData ability)
+void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int team, const float pos[3], ConfigData ability, ArrayList places = null)
 {
 	bool rivalTeam = ability.GetBool("rival", false);
 	bool teleToSpawn = ability.GetBool("move to spawn", false);
@@ -2758,7 +2769,16 @@ void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int 
 		if(!teleToSpawn)
 		{
 			float spot[3];
-			FindFreeSpotOrSame(client, pos, spot);
+			if(places)
+			{
+				Spot place;
+				places.GetArray(i % places.Length, place);
+				FindFreeSpotOrSame(client, place.Pos, spot);
+			}
+			else
+			{
+				FindFreeSpotOrSame(client, pos, spot);
+			}
 			TeleportEntity(client, spot, _, vel);
 		}
 		
@@ -2914,6 +2934,46 @@ void Rage_ExplosiveDance(int client, ConfigData cfg, const char[] ability, int c
 		return;
 	}
 	
+	if(count == 0 && cfg.GetBool("taunt", true))
+		FakeClientCommand(client, "taunt");
+	
+	ContinueTargets(cfg);
+	ArrayList places = GetPlaces(client, cfg);
+	if(places)
+	{
+		for(int i; i < places.Length && HasRoomForEffects(); i++)
+		{
+			Spot place;
+			places.GetArray(i, place);
+			int user = GetClientOfUserId(place.User);
+			ExplodeAround(client, cfg, place.Pos, !user || (GetEntityFlags(user) & FL_ONGROUND));
+		}
+		delete places;
+	}
+	else
+	{
+		float pos[3];
+		GetEntPropVector(client, Prop_Send, "m_vecOrigin", pos);
+		ExplodeAround(client, cfg, pos, view_as<bool>(GetEntityFlags(client) & FL_ONGROUND));
+	}
+	
+	if(cfg.GetInt("count", 35) > count)
+	{
+		DataPack pack;
+		BossTimers[client].Push(CreateDataTimer(GetFormula(cfg, "delay", count, 0.12), Timer_RageExplosiveDance, pack));
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteString(ability);
+		pack.WriteCell(count + 1);
+	}
+	else
+	{
+		if(GetEntityMoveType(client) == MOVETYPE_NONE)
+			SetEntityMoveType(client, LastMoveType[client]);
+	}
+}
+
+void ExplodeAround(int client, ConfigData cfg, const float pos1[3], bool ground)
+{
 	int alive = TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : GetClientTeam(client));
 	float damage = GetFormula(cfg, "damage", alive, 180.0);
 	float distance = GetFormula(cfg, "distance", alive, 350.0);
@@ -2921,13 +2981,7 @@ void Rage_ExplosiveDance(int client, ConfigData cfg, const char[] ability, int c
 	int radius = RoundFloat(GetFormula(cfg, "radius", alive, 200.0));
 	int amount = cfg.GetInt("amount", 5);
 	
-	if(count == 0 && cfg.GetBool("taunt", true))
-		FakeClientCommand(client, "taunt");
-	
-	bool ground = view_as<bool>(GetEntityFlags(client) & FL_ONGROUND);
-	
-	float pos1[3], pos2[3];
-	GetEntPropVector(client, Prop_Send, "m_vecOrigin", pos1);
+	float pos2[3];
 	for(int i; i < amount; i++)
 	{
 		int entity = CreateEntityByName("env_explosion");
@@ -2956,20 +3010,6 @@ void Rage_ExplosiveDance(int client, ConfigData cfg, const char[] ability, int c
 			AcceptEntityInput(entity, "Explode");
 			AcceptEntityInput(entity, "kill");
 		}
-	}
-	
-	if(cfg.GetInt("count", 35) > count)
-	{
-		DataPack pack;
-		BossTimers[client].Push(CreateDataTimer(GetFormula(cfg, "delay", count, 0.12), Timer_RageExplosiveDance, pack));
-		pack.WriteCell(GetClientUserId(client));
-		pack.WriteString(ability);
-		pack.WriteCell(count + 1);
-	}
-	else
-	{
-		if(GetEntityMoveType(client) == MOVETYPE_NONE)
-			SetEntityMoveType(client, LastMoveType[client]);
 	}
 }
 

@@ -1,0 +1,283 @@
+/*
+	"targets" of abilities that happen at a place, and the same abilities without it, which happen at the boss
+*/
+
+#pragma semicolon 1
+#pragma newdecls required
+
+static int Beams, BeamsAt[3];	// At the boss and the two of Listed
+static bool Exploded[MAXPLAYERS + 1];
+static int Dead[2];
+
+public void Steps_ff2_test_targets_where()
+{
+	AddStep(Step_Instant);
+	AddStep(Step_BombsListed);
+	AddStep(Step_BombsBoss);
+	AddStep(Step_DebrisListed);
+	AddStep(Step_DebrisBoss);
+	AddStep(Step_DanceListed);
+	AddStep(Step_DanceBoss);
+	AddStep(Step_DanceEnd);
+	AddStep(Step_ClonesListed);
+	AddStep(Step_ClonesBoss);
+	AddStep(Step_MinionsListed);
+	AddStep(Step_MinionsBoss);
+	AddStep(Step_Busters);
+	AddStep(Step_BustersSpin);
+	AddStep(Step_BustersGone);
+}
+
+static void Use(int slot)
+{
+	Bosses_UseSlot(Boss, slot, slot);
+}
+
+static bool IsNear(const float pos[3], int client)
+{
+	float feet[3];
+	GetClientAbsOrigin(client, feet);
+	return GetVectorDistance(pos, feet) < 200.0;
+}
+
+static void RemoveAll(const char[] classname)
+{
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, classname)) != -1)
+	{
+		RemoveEntity(entity);
+	}
+}
+
+// Whether the entities of a class are at the two of Listed or at the boss, and removes them
+static void CheckPlaces(const char[] text, const char[] classname, bool listed)
+{
+	int atBoss, atFirst, atSecond, count;
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, classname)) != -1)
+	{
+		float pos[3];
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+		count++;
+		if(IsNear(pos, Boss))
+			atBoss++;
+		if(IsNear(pos, Listed[0]))
+			atFirst++;
+		if(IsNear(pos, Listed[1]))
+			atSecond++;
+	}
+	
+	if(listed)
+		Check(!atBoss && atFirst && atSecond, "%s with \"targets\": %d, of which %d at the boss and %d and %d at the two players", text, count, atBoss, atFirst, atSecond);
+	else
+		Check(count && atBoss == count, "%s without \"targets\": %d, of which %d at the boss", text, count, atBoss);
+	
+	RemoveAll(classname);
+}
+
+static Action OnBeam(const char[] name, const int[] clients, int count, float delay)
+{
+	float pos[3];
+	TE_ReadVector("m_vecStartPoint", pos);
+	Beams++;
+	if(IsNear(pos, Boss))
+		BeamsAt[0]++;
+	if(IsNear(pos, Listed[0]))
+		BeamsAt[1]++;
+	if(IsNear(pos, Listed[1]))
+		BeamsAt[2]++;
+	return Plugin_Continue;
+}
+
+static bool Step_Instant()
+{
+	FindListed();
+	RemoveAll("obj_dispenser");
+	
+	Use(30);
+	CheckPlaces("Dispensers", "obj_dispenser", true);
+	Use(31);
+	CheckPlaces("Dispensers", "obj_dispenser", false);
+	
+	Use(32);
+	CheckPlaces("rings of rockets", "tf_projectile_rocket", true);
+	Use(33);
+	CheckPlaces("rings of rockets", "tf_projectile_rocket", false);
+	
+	AddTempEntHook("BeamPoints", OnBeam);
+	Use(34);
+	Check(Beams == 12 && !BeamsAt[0] && BeamsAt[1] >= 6 && BeamsAt[2] >= 6, "beams of light with \"targets\": %d, of which %d at the boss and %d and %d at the two players", Beams, BeamsAt[0], BeamsAt[1], BeamsAt[2]);
+	Beams = 0;
+	BeamsAt[0] = 0;
+	Use(35);
+	Check(Beams == 6 && BeamsAt[0] == 6, "beams of light without \"targets\": %d, of which %d at the boss", Beams, BeamsAt[0]);
+	RemoveTempEntHook("BeamPoints", OnBeam);
+	return true;
+}
+
+static bool Step_BombsListed()
+{
+	Use(36);
+	Wait(0.5);
+	return true;
+}
+
+static bool Step_BombsBoss()
+{
+	CheckPlaces("bombs", "tf_projectile_pipe", true);
+	Use(37);
+	Wait(0.5);
+	return true;
+}
+
+static bool Step_DebrisListed()
+{
+	CheckPlaces("bombs", "tf_projectile_pipe", false);
+	RemoveAll("prop_physics");
+	Use(38);
+	Wait(0.15);
+	return true;
+}
+
+static bool Step_DebrisBoss()
+{
+	CheckPlaces("debris", "prop_physics", true);
+	Use(39);
+	Wait(0.15);
+	return true;
+}
+
+static Action OnHurt(int victim, int &attacker, int &inflictor, float &damage, int &type)
+{
+	char classname[32];
+	if(inflictor > MaxClients && GetEntityClassname(inflictor, classname, sizeof(classname)) && StrEqual(classname, "env_explosion"))
+		Exploded[victim] = true;
+	return Plugin_Continue;
+}
+
+static bool Step_DanceListed()
+{
+	CheckPlaces("debris", "prop_physics", false);
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+			SDKHook(client, SDKHook_OnTakeDamage, OnHurt);
+	}
+	Use(40);
+	Wait(0.5);
+	return true;
+}
+
+static bool Step_DanceBoss()
+{
+	Check(Exploded[Listed[0]] && Exploded[Listed[1]], "explosions with \"targets\": player %d %d, player %d %d", Listed[0], Exploded[Listed[0]], Listed[1], Exploded[Listed[1]]);
+	Check(!Exploded[Boss], "the explosions with \"targets\" are at the boss too");
+	Exploded[Listed[0]] = false;
+	Exploded[Listed[1]] = false;
+	Use(41);
+	Wait(0.5);
+	return true;
+}
+
+static bool Step_DanceEnd()
+{
+	Check(Exploded[Boss], "the explosions without \"targets\" aren't at the boss");
+	Check(!Exploded[Listed[0]] && !Exploded[Listed[1]], "the explosions without \"targets\" are at other players");
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+			SDKUnhook(client, SDKHook_OnTakeDamage, OnHurt);
+	}
+	
+	FindListed();
+	int count;
+	for(int client = 1; client <= MaxClients && count < 2; client++)
+	{
+		if(IsLivingEnemy(client) && client != Listed[0] && client != Listed[1])
+			Dead[count++] = client;
+	}
+	CheckInt(count, 2, "enemies to kill");
+	KillDead();
+	return true;
+}
+
+static void KillDead()
+{
+	ForcePlayerSuicide(Dead[0]);
+	ForcePlayerSuicide(Dead[1]);
+	Wait(0.3);
+}
+
+static void CheckMinions(const char[] text, int slot, bool listed)
+{
+	Use(slot);
+	
+	float pos[2][3];
+	for(int i; i < 2; i++)
+	{
+		Check(IsPlayerAlive(Dead[i]) && GetClientTeam(Dead[i]) == GetClientTeam(Boss), "%s: player %d didn't come back", text, Dead[i]);
+		GetClientAbsOrigin(Dead[i], pos[i]);
+	}
+	
+	if(listed)
+	{
+		bool spread = (IsNear(pos[0], Listed[0]) && IsNear(pos[1], Listed[1])) || (IsNear(pos[0], Listed[1]) && IsNear(pos[1], Listed[0]));
+		Check(spread, "%s with \"targets\": not one at each player", text);
+	}
+	else
+	{
+		Check(IsNear(pos[0], Boss) && IsNear(pos[1], Boss), "%s without \"targets\": not at the boss", text);
+	}
+	KillDead();
+}
+
+static bool Step_ClonesListed()
+{
+	CheckMinions("clones", 42, true);
+	return true;
+}
+
+static bool Step_ClonesBoss()
+{
+	CheckMinions("clones", 43, false);
+	return true;
+}
+
+static bool Step_MinionsListed()
+{
+	CheckMinions("minions", 44, true);
+	return true;
+}
+
+static bool Step_MinionsBoss()
+{
+	CheckMinions("minions", 45, false);
+	return true;
+}
+
+static bool IsSpinning(int client)
+{
+	return GetEntityMoveType(client) == MOVETYPE_NONE;
+}
+
+static bool Step_Busters()
+{
+	FindListed();
+	Use(46);
+	Wait(1.0);
+	return true;
+}
+
+static bool Step_BustersSpin()
+{
+	CheckWho("about to explode", IsSpinning, false, Enemies_Listed);
+	Wait(2.0);
+	return true;
+}
+
+static bool Step_BustersGone()
+{
+	Check(!IsPlayerAlive(Listed[0]) && !IsPlayerAlive(Listed[1]), "a player with \"targets\" didn't explode");
+	Check(IsPlayerAlive(Boss), "the boss exploded too");
+	return true;
+}

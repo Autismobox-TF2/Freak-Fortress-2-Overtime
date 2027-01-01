@@ -845,6 +845,24 @@
 					"example": "",
 					"description": "Bomb model, such as \"models/props_lakeside_event/bomb_temp.mdl\"",
 					"type": "text"
+				},
+				{
+					"name": "where",
+					"example": "boss",
+					"description": "Where the bombs come from. \"look\" is where the boss looks. Also \"boss\", \"target\", \"enemies\", \"allies\", \"aimed enemy\", \"nearest enemy\" and \"random enemy\"",
+					"type": "text"
+				},
+				{
+					"name": "where distance",
+					"example": "",
+					"description": "Max distance of the players from \"where\". No max range if left blank",
+					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the places instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -1714,6 +1732,24 @@
 					"type": "boolean"
 				},
 				{
+					"name": "where",
+					"example": "boss",
+					"description": "Middle of the ring. \"look\" is where the boss looks. Also \"boss\", \"target\", \"enemies\", \"allies\", \"aimed enemy\", \"nearest enemy\" and \"random enemy\"",
+					"type": "text"
+				},
+				{
+					"name": "where distance",
+					"example": "",
+					"description": "Max distance of the players from \"where\". No max range if left blank",
+					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the places instead of these settings, see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "model",
 					"example": "",
 					"description": "Rocket model. Uses the default model if left blank",
@@ -2402,6 +2438,24 @@
 					"example": "255 ; 186 ; 1 ; 255",
 					"description": "Color",
 					"type": "text"
+				},
+				{
+					"name": "where",
+					"example": "boss",
+					"description": "Middle of the beams. \"look\" is where the boss looks. Also \"boss\", \"target\", \"enemies\", \"allies\", \"aimed enemy\", \"nearest enemy\" and \"random enemy\"",
+					"type": "text"
+				},
+				{
+					"name": "where distance",
+					"example": "",
+					"description": "Max distance of the players from \"where\". No max range if left blank",
+					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the places instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -2506,6 +2560,24 @@
 					"example": "models/gibs/hgibs.mdl",
 					"description": "Model. Needs physics",
 					"type": "model"
+				},
+				{
+					"name": "where",
+					"example": "boss",
+					"description": "Where the debris comes from. \"look\" is where the boss looks. Also \"boss\", \"target\", \"enemies\", \"allies\", \"aimed enemy\", \"nearest enemy\" and \"random enemy\"",
+					"type": "text"
+				},
+				{
+					"name": "where distance",
+					"example": "",
+					"description": "Max distance of the players from \"where\". No max range if left blank",
+					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the places instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			],
 			"sounds": [
@@ -2952,6 +3024,12 @@
 					"example": "200.0",
 					"description": "Explosion push force",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses who explodes instead of the boss, see docs/targets.md. The explosion of an enemy hurts the other enemies",
+					"type": "targets"
 				}
 			]
 		},
@@ -3287,6 +3365,24 @@
 					"example": "false",
 					"description": "If the target places it instead of the boss",
 					"type": "boolean"
+				},
+				{
+					"name": "where",
+					"example": "",
+					"description": "Where to place it. In front of the boss if left blank. \"look\" is where the boss looks. Also \"boss\", \"target\", \"enemies\", \"allies\", \"aimed enemy\", \"nearest enemy\" and \"random enemy\"",
+					"type": "text"
+				},
+				{
+					"name": "where distance",
+					"example": "",
+					"description": "Max distance of the players from \"where\". No max range if left blank",
+					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the places instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -5605,6 +5701,24 @@
 					"type": "boolean"
 				},
 				{
+					"name": "where",
+					"example": "boss",
+					"description": "Where they start. \"look\" is where the boss looks. Also \"boss\", \"target\", \"enemies\", \"allies\", \"aimed enemy\", \"nearest enemy\" and \"random enemy\"",
+					"type": "text"
+				},
+				{
+					"name": "where distance",
+					"example": "",
+					"description": "Max distance of the players from \"where\". No max range if left blank",
+					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the places instead of these settings, see docs/targets.md. With several places, each next one gets the next minion",
+					"type": "targets"
+				},
+				{
 					"name": "character",
 					"description": "Boss config of the clones",
 					"settings": [],
@@ -5663,7 +5777,7 @@
 				{
 					"name": "distance",
 					"example": "350.0",
-					"description": "Max spawn distance from the boss",
+					"description": "Max spawn distance from the middle",
 					"type": "number"
 				},
 				{
@@ -5677,6 +5791,24 @@
 					"example": "200",
 					"description": "Explosion radius",
 					"type": "number"
+				},
+				{
+					"name": "where",
+					"example": "boss",
+					"description": "Middle of the explosions. \"look\" is where the boss looks. Also \"boss\", \"target\", \"enemies\", \"allies\", \"aimed enemy\", \"nearest enemy\" and \"random enemy\"",
+					"type": "text"
+				},
+				{
+					"name": "where distance",
+					"example": "",
+					"description": "Max distance of the players from \"where\". No max range if left blank",
+					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the places instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -9410,6 +9542,24 @@
 					"example": "false",
 					"description": "If the character is only used for weapons and looks. They don't count as bosses",
 					"type": "boolean"
+				},
+				{
+					"name": "where",
+					"example": "boss",
+					"description": "Where they start. Doesn't count with \"killed\" and \"sentry\". \"look\" is where the boss looks. Also \"boss\", \"target\", \"enemies\", \"allies\", \"aimed enemy\", \"nearest enemy\" and \"random enemy\"",
+					"type": "text"
+				},
+				{
+					"name": "where distance",
+					"example": "",
+					"description": "Max distance of the players from \"where\". No max range if left blank",
+					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the places instead of these settings, see docs/targets.md. With several places, each next one gets the next minion",
+					"type": "targets"
 				},
 				{
 					"name": "character",
