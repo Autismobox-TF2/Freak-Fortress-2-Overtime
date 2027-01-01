@@ -11,6 +11,7 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <cfgmap>
+#undef REQUIRE_PLUGIN	// For the last test, without the core
 #include <ff2r>
 
 #pragma semicolon 1
@@ -49,6 +50,39 @@ void Tests_Done()
 	static int done;
 	if(++done == 2)
 		Test_Write("DONE abilities");
+}
+
+// The core is done with its tests and goes first, like it can when a server stops
+public void OnLibraryRemoved(const char[] name)
+{
+	if(StrEqual(name, "ff2r"))
+		CreateTimer(0.1, Timer_EndPlugins);
+}
+
+// OnPluginEnd of an ability plugin has to work without the core. What goes wrong is in the error log
+static Action Timer_EndPlugins(Handle timer)
+{
+	char file[64];
+	ArrayList files = new ArrayList(ByteCountToCells(sizeof(file)));
+	Handle iter = GetPluginIterator();
+	while(MorePlugins(iter))
+	{
+		GetPluginFilename(ReadPlugin(iter), file, sizeof(file));
+		if(!StrContains(file, "ff2r_"))
+			files.PushString(file);
+	}
+	delete iter;
+	
+	int length = files.Length;
+	for(int i; i < length; i++)
+	{
+		files.GetString(i, file, sizeof(file));
+		ServerCommand("sm plugins unload %s", file);
+	}
+	delete files;
+	
+	ServerCommand("quit");
+	return Plugin_Continue;
 }
 
 static void Count(ConfigData cfg, const char[] key)
@@ -172,6 +206,8 @@ static void Parts_Endless()
 {
 	Check(IsEndlessEffect("utaunt_beams_yellow"), "an effect of a taunt");
 	Check(IsEndlessEffect("unusual_storm"), "an effect of a hat");
+	Check(IsEndlessEffect("spell_lightningball_parent_blue"), "the ball of the lightning spell");
+	Check(!IsEndlessEffect("spell_lightningball_hit_blue"), "the hit of the lightning spell");
 	Check(!IsEndlessEffect("yikes_fx"), "an effect that ends");
 	Check(!IsEndlessEffect(""), "no effect");
 }

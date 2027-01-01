@@ -3473,7 +3473,8 @@ void ShowParticle(const float pos[3], const char[] effect, float duration)
 	DispatchSpawn(entity);
 	ActivateEntity(entity);
 	AcceptEntityInput(entity, "Start");
-	KillAfter(entity, duration);
+	if(!EndEndlessAfter(entity, effect, duration))
+		KillAfter(entity, duration);
 }
 
 Action Timer_BlackHoles(Handle timer)
