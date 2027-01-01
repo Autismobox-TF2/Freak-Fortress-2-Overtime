@@ -67,13 +67,13 @@ static bool IsFriend(int person)
 
 static void Setting(char[] text, int length, const char[] key, float value)
 {
-	Format(text, length, "%s;%s=%.2f", text, key, value);
+	Format(text, length, "%s;%s=%.3f", text, key, value);
 }
 
-// Also rounds the value to what is in the config
+// In steps of 0.125, as those are exactly the same in the config
 static float Dice(float low, float high)
 {
-	return float(RoundFloat(GetRandomFloat(low, high) * 10.0)) / 10.0;
+	return float(RoundFloat(GetRandomFloat(low, high) * 8.0)) / 8.0;
 }
 
 static int Seed;
@@ -542,22 +542,35 @@ static float DocsLine(int person)
 	GetClientAbsOrigin(Person[person], feet);
 	GetClientEyePosition(Person[person], head);
 	
-	float best = 99999.0;
-	for(int step; step <= 200; step++)
+	// First in big steps over the whole body, and then in small ones around the best
+	float best = 99999.0, middle = 0.5, reach = 0.5;
+	for(int round; round < 2; round++)
 	{
-		float pos[3], cross[3];
-		for(int i; i < 3; i++)
+		float low = middle - reach;
+		for(int step; step <= 200; step++)
 		{
-			pos[i] = feet[i] + (head[i] - feet[i]) * step / 200.0 - eyes[i];
+			float part = low + step / 100.0 * reach;
+			if(part < 0.0 || part > 1.0)
+				continue;
+			
+			float pos[3], cross[3];
+			for(int i; i < 3; i++)
+			{
+				pos[i] = feet[i] + (head[i] - feet[i]) * part - eyes[i];
+			}
+			
+			if(GetVectorDotProduct(pos, dir) <= 0.0)
+				continue;
+			
+			GetVectorCrossProduct(pos, dir, cross);
+			float away = GetVectorLength(cross);
+			if(away < best)
+			{
+				best = away;
+				middle = part;
+			}
 		}
-		
-		if(GetVectorDotProduct(pos, dir) <= 0.0)
-			continue;
-		
-		GetVectorCrossProduct(pos, dir, cross);
-		float away = GetVectorLength(cross);
-		if(away < best)
-			best = away;
+		reach = 0.01;
 	}
 	return best;
 }
@@ -612,7 +625,7 @@ static bool DocsArea(Wish wish, int person, const float spots[PEOPLE][3], int am
 	if(wish.Width > 0.0)
 	{
 		float away = DocsLine(person);
-		if(FloatAbs(away - wish.Width / 2.0) < 0.1)
+		if(FloatAbs(away - wish.Width / 2.0) < 0.02)
 			close = true;
 		
 		if(away > wish.Width / 2.0)
