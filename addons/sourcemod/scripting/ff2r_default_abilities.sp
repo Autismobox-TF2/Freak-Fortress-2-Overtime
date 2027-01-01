@@ -918,6 +918,10 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 				GetEntPropVector(client, Prop_Data, "m_vecVelocity", velocity);
 				velocity[2] = -ability.GetFloat("velocity", 1000.0);
 				TeleportEntity(client, _, _, velocity);
+				
+				char slot[8];
+				if(ability.GetString("slot", slot, sizeof(slot)))
+					FF2R_EmitBossSoundToAll("sound_ability", client, slot, client, _, SNDLEVEL_TRAFFIC);
 			}
 			else
 			{
