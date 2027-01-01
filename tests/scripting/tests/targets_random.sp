@@ -798,7 +798,7 @@ void Targets_Random()
 						for(int a; a < PEOPLE; a++)
 						{
 							if(Person[a] == players[i])
-								answer[length++] = Names[a];
+								answer[length++] = Letters[a];
 						}
 					}
 					answer[length] = '\0';

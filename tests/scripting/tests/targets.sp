@@ -17,7 +17,7 @@
 
 // What targets_random.sp uses too isn't static
 
-stock const char Names[] = "01234567ab";
+stock const char Letters[] = "01234567ab";
 
 static const float Places[PEOPLE][3] =
 {
@@ -199,7 +199,7 @@ static void Find(ConfigData cfg, char answer[PEOPLE + 1])
 		for(int a; a < PEOPLE && length < PEOPLE; a++)
 		{
 			if(Person[a] == players[i])
-				answer[length++] = Names[a];
+				answer[length++] = Letters[a];
 		}
 	}
 	answer[length] = '\0';
@@ -363,7 +363,7 @@ static void Targets_Order()
 	}
 	Check(most > 0, "nobody did damage in this round");
 	char expected[2];
-	expected[0] = Names[best];
+	expected[0] = Letters[best];
 	Expect("order=most damage;count=1", expected);
 	
 	ConfigData cfg = Section("order=random");
