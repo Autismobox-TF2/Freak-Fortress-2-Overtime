@@ -38,7 +38,7 @@ static char EachFound[2][32];	// Targets during slots 41 and 42, "-" without one
 static int EachMove;	// Person who goes away as soon as the first slot is used
 static int EachKill;	// Person who dies then
 
-void Targets_Run(int client)
+static int FindPeople(int client)
 {
 	Person[0] = client;
 	int team = GetClientTeam(client);
@@ -48,6 +48,13 @@ void Targets_Run(int client)
 		if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
 			Person[count++] = target;
 	}
+	return count;
+}
+
+void Targets_Run(int client)
+{
+	int count = FindPeople(client);
+	int team = GetClientTeam(client);
 	
 	Test_Begin("targets: people and room for the tests");
 	Check(count == PEOPLE, "expected %d players, found %d", PEOPLE, count);
@@ -730,4 +737,62 @@ static void Targets_Each()
 	UseEach("low=41;miss_low=42", "distance=10");
 	CheckString(EachFound[1], "-", "slot for nobody, without a target");
 	UseEach("", "");
+}
+
+// "rage_delay" in the slots of "rage_target_each", and by itself. This takes a few frames, so the checks come at the end
+static char DelayFound[2][32];
+static char DelayExpected[32];
+static int DelayTarget;
+static int DelayStep;
+
+void Targets_DelayStart(int client)
+{
+	FindPeople(client);
+	
+	ConfigData cfg = Section("count=3");
+	char answer[PEOPLE + 1];
+	Find(cfg, answer);
+	strcopy(DelayExpected, sizeof(DelayExpected), answer);
+	DeleteCfg(cfg);
+	
+	DelayStep = 0;
+	SetTarget(client, Person[9]);
+	UseEach("low=43", "count=3");
+	CreateTimer(0.2, Timer_Delays, _, TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
+}
+
+static Action Timer_Delays(Handle timer)
+{
+	bool boss = FF2R_GetBossData(Person[0]) != null;
+	if(boss)
+	{
+		strcopy(DelayFound[DelayStep], sizeof(DelayFound[]), EachFound[0]);
+		if(!DelayStep)
+		{
+			DelayTarget = GetTarget(Person[0]);
+			
+			// By itself it has the target of when it ends, as before
+			DelayStep++;
+			EachFound[0][0] = '\0';
+			SetTarget(Person[0], Person[8]);
+			FF2R_DoBossSlot(Person[0], 43);
+			SetTarget(Person[0], Person[9]);
+			return Plugin_Continue;
+		}
+		
+		UseEach("", "");
+		SetTarget(Person[0], 0);
+	}
+	
+	Test_Run("targets: waiting for each", Targets_Delays);
+	Tests_Done();
+	return Plugin_Stop;
+}
+
+static void Targets_Delays()
+{
+	CheckInt(strlen(DelayExpected), 3, "players to wait for");
+	CheckString(DelayFound[0], DelayExpected, "delays for three players");
+	Check(DelayTarget == Person[5], "the target after those delays is %d, and not the one that their slots chose", DelayTarget);
+	CheckString(DelayFound[1], "b", "a delay by itself");
 }

@@ -35,6 +35,14 @@ You need SourceMod 1.12 or newer.
 The boss is now in the `/ff2` menu.  
 An admin can test the boss by becoming it with the command `ff2_makeboss @me "Boss Name"`. Use the name from the `/ff2` menu.
 
+## Settings that do nothing there
+
+Batfoxkid's version ignores these settings of a boss:
+
+| Setting | What happens instead |
+| --- | --- |
+| `"ragefromdamage" "0"` | The boss still gains rage from taking damage |
+
 ## Crashes
 
 If TF2 crashes when players spawn, look at [TF2Items](tf2items.md) first.

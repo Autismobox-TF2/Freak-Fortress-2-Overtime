@@ -132,9 +132,10 @@ Each ability chooses for itself, so two abilities with a random order get differ
 ```
 
 - **The abilities in its slots need `"target"`**, or `"who" "target"` and `"around" "target"` in a section of their own. Otherwise they affect the same players again for each player it found.
-- **Nobody found** activates `"miss_low"` to `"miss_high"`. Without those, nothing happens.
+- **Nobody found** activates `"miss_low"` to `"miss_high"`. Without those, nothing happens. The target stays the one from before, so an ability with `"target"` in those slots affects that player. `rage_target_near` and `rage_target_aim` clear it there.
 - **A player who dies because of an earlier one is skipped.**
-- **Afterwards the boss has the target from before again**, also for abilities that look at the target later. So `rage_delay` in these slots forgets the player, and with its `"restart"` only the last delay runs. Wait before `rage_target_each` instead. `rage_repeat` does remember the player.
+- **Afterwards the boss has the target from before again**, also for abilities that look at the target later.
+- **`rage_delay` in these slots remembers the player**, unless another ability in the same slot chose a new target. Give it `"restart" "false"`, or only the delay of the last player runs. When the player died or left during the delay, there is no target. `rage_repeat` remembers the player too.
 
 ## On Batfoxkid's version
 
@@ -146,4 +147,4 @@ The section is read by our ability plugins, so it also works there with our plug
 
 List the setting in the opening comment of the plugin, as `"targets"` with an empty value.
 
-An ability that starts slots for each player has to check `FF2R_GetBossData` and get its config again after each of them, because the slots can end the boss. `Rage_TargetEach` in `ff2r_trigger_abilities.sp` shows how. `DoSlots` takes a blank `"low"` or `"high"` for slot 0, so a new ability that can have them blank needs `DoFilledSlots` from that file.
+An ability that starts slots for each player sets `"slot userid"` of the boss while they run, so `rage_delay` remembers the player. It also has to check `FF2R_GetBossData` and get its config again after each of them, because the slots can end the boss. `Rage_TargetEach` in `ff2r_trigger_abilities.sp` shows how. `DoSlots` takes a blank `"low"` or `"high"` for slot 0, so a new ability that can have them blank needs `DoFilledSlots` from that file.
