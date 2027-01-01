@@ -24,10 +24,10 @@ A new boss does not belong here. Neither does an ability that does several thing
 The boss creator website shows every ability as a card, so an ability should do one thing well. A boss gets the rest by adding more abilities.
 
 - **Don't add a second effect as a setting.** Flooding the map and changing how much damage weapons do are two abilities.
-- **Use the shared target settings** in `freak_fortress_2/parts.sp` to choose who is hit. Don't make one ability for enemies and another for every player.
+- **Use the shared target settings** in `freak_fortress_2/parts.sp` to choose who is hit. Don't make one ability for enemies and another for every player. An ability that uses them also has the `"targets"` section of [docs/targets.md](docs/targets.md), where "In the code" tells what to call.
 - **Don't write an ability for the boss alone** if it could work on any player, such as a shield or a skin.
 - **Don't tie an ability to a button.** `special_button` activates any ability, and so do the other triggers.
-- **Use the shared `"where"` setting** to choose the place, such as where the boss looks, on the target or on every enemy.
+- **Use the shared `"where"` setting** to choose the place, such as where the boss looks, on the target or on every enemy. `GetPlaces` reads it, and the spots of `"targets"` too.
 - **Use `FindFreeSpot`** in `freak_fortress_2/free_spot.sp` to teleport a player to another one. Bosses can be bigger than who they teleport to, and get stuck in a wall or under a ceiling without it. Keep the player where they are when it finds no room.
 - **Don't add settings to repeat an ability.** `rage_repeat` repeats any ability.
 - **Don't count on places in the game's memory that have no name.** A TF2 update can move them. When there is no other way, find the value by what is in it, like `FindFuse` in `freak_fortress_2/projectiles.sp`. Only when nothing recognizes it, use a fixed place, and add a test that fails when it is wrong to `tests/scripting/tests/projectiles.sp`.

@@ -22,6 +22,7 @@
 #include "tests/harness.sp"
 #include "freak_fortress_2/free_spot.sp"
 #include "freak_fortress_2/parts.sp"
+#include "tests/targets.sp"
 #include "freak_fortress_2/projectiles.sp"
 #include "tests/projectiles.sp"
 
@@ -41,7 +42,15 @@ public void OnAllPluginsLoaded()
 	Test_Run("parts: colors", Parts_Colors);
 	Test_Run("parts: endless effects", Parts_Endless);
 	Test_Run("parts: end of a round", Parts_RoundOver);
-	Projectiles_Start();	// Writes that the tests of this plugin are done
+	Projectiles_Start();
+}
+
+// For the tests that wait for a round. The last one writes that this plugin is done
+void Tests_Done()
+{
+	static int done;
+	if(++done == 2)
+		Test_Write("DONE abilities");
 }
 
 // The walls and spawn points of the map aren't there before this
@@ -119,6 +128,12 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	// Not again and again when something is wrong, as that stops FF2
 	if(StrEqual(ability, "special_test_kill_chain") && cfg.GetInt("test uses") < 5)
 		HurtEnemies(client);
+	
+	if(StrEqual(ability, "rage_test_targets"))
+	{
+		Targets_Run(client);
+		Tests_Done();
+	}
 	
 	if(StrEqual(ability, "special_test_replace"))
 		FF2R_CreateBoss(client, FF2R_GetBossData(client), GetClientTeam(client));

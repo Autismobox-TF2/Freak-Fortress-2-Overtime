@@ -169,5 +169,5 @@ static void Finish(bool fuse)
 	}
 	
 	Running = false;
-	Test_Write("DONE abilities");
+	Tests_Done();
 }
