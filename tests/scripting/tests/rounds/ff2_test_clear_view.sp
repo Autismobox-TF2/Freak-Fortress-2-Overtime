@@ -23,6 +23,10 @@ static void CheckHands(const char[] expected, const char[] weapon)
 	char model[PLATFORM_MAX_PATH];
 	GetEntPropString(GetEntPropEnt(Boss, Prop_Send, "m_hViewModel"), Prop_Data, "m_ModelName", model, sizeof(model));
 	CheckString(model, expected, "hands with the %s", weapon);
+	
+	// The game picks the animations from this model, so it has to be the same
+	GetEntPropString(GetEntPropEnt(Boss, Prop_Send, "m_hActiveWeapon"), Prop_Data, "m_ModelName", model, sizeof(model));
+	CheckString(model, expected, "animations of the %s", weapon);
 }
 
 static bool Step_ClearViewLauncher()
