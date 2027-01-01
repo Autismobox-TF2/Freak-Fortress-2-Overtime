@@ -14,19 +14,8 @@ public void Steps_ff2_test_clear_view()
 
 static void HoldWeapon(const char[] classname)
 {
-	int entity, i;
-	while(TF2_GetItem(Boss, entity, i))
-	{
-		char buffer[36];
-		GetEntityClassname(entity, buffer, sizeof(buffer));
-		if(StrEqual(buffer, classname))
-		{
-			TF2U_SetPlayerActiveWeapon(Boss, entity);
-			Wait(0.3);
-			return;
-		}
-	}
-	Check(false, "the boss has no %s", classname);
+	FakeClientCommand(Boss, "use %s", classname);
+	Wait(0.3);
 }
 
 static void CheckHands(const char[] expected, const char[] weapon)
