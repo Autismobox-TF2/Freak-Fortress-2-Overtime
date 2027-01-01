@@ -59,6 +59,23 @@
 		"plugin_name"	"ff2r_status_abilities"
 	}
 	
+	"rage_immune"	// Makes players immune to conditions for a while. Ends on death. Use "special_immune" for a boss who is always immune
+	{
+		"slot"			"0"			// Ability slot
+		"conditions"	"22 ; 25"	// Up to 16 conditions, 15=Stun, 22=Fire, 24=Jarate, 25=Bleeding, 27=Mad Milk
+		"duration"		"10.0"		// Duration. 0 lasts the rest of the round
+		"boss"			"true"		// If to affect the boss
+		"target"		"false"		// If to affect the target
+		"enemies"		"false"		// If to affect enemies
+		"allies"		"false"		// If to affect allies
+		"aimed enemy"	"false"		// If to affect the enemy under the crosshair
+		"nearest enemy"	"false"		// If to affect the nearest enemy
+		"random enemy"	"false"		// If to affect a random enemy
+		"distance"		""			// Max distance of enemies and allies. No max range if left blank
+		
+		"plugin_name"	"ff2r_status_abilities"
+	}
+	
 	"rage_heal"	// Heals players
 	{
 		"slot"			"0"			// Ability slot
@@ -138,10 +155,11 @@
 		"plugin_name"	"ff2r_status_abilities"
 	}
 	
-	"rage_charge"	// Adds or removes rage
+	"rage_charge"	// Adds, removes or sets rage
 	{
 		"slot"			"4"			// Ability slot
-		"amount"		"10.0"		// Rage to add. Below 0 removes rage
+		"amount"		"10.0"		// Rage to add. Below 0 removes rage. Formulas supported, "n" is the amount of living enemies
+		"set"			"false"		// If the boss's rage becomes "amount" instead of adding it
 		"block"			"0.0"		// Time the boss can't gain rage after this
 		
 		"plugin_name"	"ff2r_status_abilities"
@@ -312,6 +330,7 @@
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
+#include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
@@ -340,6 +359,13 @@ int ImmuneCount[MAXTF2PLAYERS];
 int ImmuneWhile[MAXTF2PLAYERS];	// Condition the boss needs for it, -1 for always
 TFCond Immune[MAXTF2PLAYERS][16];
 bool HidesOutline[MAXTF2PLAYERS];
+
+// From "rage_immune". Not only bosses can have these
+#define MAX_GIVEN_IMMUNE	16
+int GivenImmuneCount[MAXTF2PLAYERS];
+TFCond GivenImmune[MAXTF2PLAYERS][MAX_GIVEN_IMMUNE];
+float GivenImmuneUntil[MAXTF2PLAYERS][MAX_GIVEN_IMMUNE];	// 0.0 for no end
+int GivenImmuneBy[MAXTF2PLAYERS][MAX_GIVEN_IMMUNE];	// Userid of the boss
 
 bool WasGiant[MAXTF2PLAYERS];
 int GiantHealth[MAXTF2PLAYERS];	// Health one moment ago, 0 when not known
@@ -431,6 +457,7 @@ public void OnMapEnd()
 	{
 		ForgetConditions(client);
 		ForgetShields(client);
+		GivenImmuneCount[client] = 0;
 		ShieldSoundAt[client] = 0.0;	// The clock starts over on the next map
 		RegenAt[client] = 0.0;
 	}
@@ -494,6 +521,7 @@ public void OnClientDisconnect(int client)
 {
 	ForgetConditions(client);
 	ForgetShields(client);
+	GivenImmuneCount[client] = 0;
 }
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
@@ -543,6 +571,7 @@ public void FF2R_OnBossRemoved(int client)
 	StopConditions(client);
 	EndShields(client);
 	EndAttributesOf(client);
+	EndImmuneOf(client);
 	ConditionsCount[client] = 0;
 	
 	BossLife[client]++;
@@ -583,12 +612,18 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_shield", false))
 		Rage_Shield(client, ability, cfg);
+	else if(!StrContains(ability, "rage_immune", false))
+		Rage_Immune(client, cfg);
 	else if(!StrContains(ability, "rage_attributes", false))
 		Rage_Attributes(client, cfg);
 	else if(!StrContains(ability, "rage_charge", false))
 	{
 		BossData boss = FF2R_GetBossData(client);
-		float rage = boss.GetFloat("charge0") + cfg.GetFloat("amount", 10.0);
+		char amount[256];
+		float rage = cfg.GetString("amount", amount, sizeof(amount)) ? ParseExpr(amount, Formula_Enemies, client) : cfg.GetFloat("amount", 10.0);	// 0 when left blank
+		if(!cfg.GetBool("set", false))
+			rage += boss.GetFloat("charge0");
+		
 		float maximum = boss.RageMax;
 		rage = rage < 0.0 ? 0.0 : rage > maximum ? maximum : rage;
 		boss.SetFloat("charge0", rage);
@@ -642,6 +677,9 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 			TF2Tools_RemoveCondition(client, Immune[client][i]);
 	}
 	
+	if(GivenImmuneCount[client])
+		KeepImmune(client);
+	
 	if(HidesOutline[client] && GetEntProp(client, Prop_Send, "m_bGlowEnabled"))
 		SetEntProp(client, Prop_Send, "m_bGlowEnabled", false);
 
@@ -681,6 +719,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	if(client && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 	{
 		EndShields(client);
+		GivenImmuneCount[client] = 0;
 	}
 }
 
@@ -1456,6 +1495,97 @@ void FindImmune(int client, AbilityData cfg)
 	}
 }
 
+void Rage_Immune(int client, ConfigData cfg)
+{
+	char list[128], buffers[MAX_GIVEN_IMMUNE][8];
+	cfg.GetString("conditions", list, sizeof(list));
+	int amount = ExplodeString(list, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	
+	float duration = cfg.GetFloat("duration", 10.0);
+	float until = duration > 0.0 ? GetGameTime() + duration : 0.0;
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			for(int a; a < amount; a++)
+			{
+				int condition = StringToInt(buffers[a]);
+				if(condition > 0)
+					GiveImmune(players[i], view_as<TFCond>(condition), until, GetClientUserId(client));
+			}
+			KeepImmune(players[i]);
+		}
+	}
+}
+
+void GiveImmune(int client, TFCond condition, float until, int by)
+{
+	for(int i; i < GivenImmuneCount[client]; i++)
+	{
+		if(GivenImmune[client][i] != condition)
+			continue;
+		
+		// The one that lasts the longest counts
+		if(GivenImmuneUntil[client][i] && (!until || until > GivenImmuneUntil[client][i]))
+		{
+			GivenImmuneUntil[client][i] = until;
+			GivenImmuneBy[client][i] = by;
+		}
+		return;
+	}
+	
+	if(GivenImmuneCount[client] >= MAX_GIVEN_IMMUNE)
+		return;
+	
+	int place = GivenImmuneCount[client]++;
+	GivenImmune[client][place] = condition;
+	GivenImmuneUntil[client][place] = until;
+	GivenImmuneBy[client][place] = by;
+}
+
+void KeepImmune(int client)
+{
+	for(int i = GivenImmuneCount[client] - 1; i >= 0; i--)
+	{
+		if(GivenImmuneUntil[client][i] && GetGameTime() >= GivenImmuneUntil[client][i])
+		{
+			ForgetImmune(client, i);
+		}
+		else if(TF2_IsPlayerInCondition(client, GivenImmune[client][i]))
+		{
+			TF2Tools_RemoveCondition(client, GivenImmune[client][i]);
+		}
+	}
+}
+
+void ForgetImmune(int client, int place)
+{
+	int last = --GivenImmuneCount[client];
+	GivenImmune[client][place] = GivenImmune[client][last];
+	GivenImmuneUntil[client][place] = GivenImmuneUntil[client][last];
+	GivenImmuneBy[client][place] = GivenImmuneBy[client][last];
+}
+
+// What a boss gave to anyone
+void EndImmuneOf(int client)
+{
+	int user = GetClientUserId(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		for(int i = GivenImmuneCount[target] - 1; i >= 0; i--)
+		{
+			if(GivenImmuneBy[target][i] == user)
+				ForgetImmune(target, i);
+		}
+	}
+}
+
 void Rage_Lives(int client, const char[] ability, ConfigData cfg)
 {
 	float delay = cfg.GetFloat("delay") + cfg.GetFloat("increase") * LivesDelays[client];
@@ -1624,6 +1754,11 @@ AbilityData GetSettings(int client, const char[] ability)
 {
 	BossData boss = FF2R_GetBossData(client);
 	return boss ? boss.GetAbility(ability) : null;
+}
+
+void Formula_Enemies(const char[] name, int length, float &value, any client)
+{
+	value = float(CountEnemies(client));
 }
 
 int CountEnemies(int client)
