@@ -6125,6 +6125,12 @@
 					"example": "",
 					"description": "Weapon lifetime (Won't replace weapon slot if used)",
 					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses who gets it. The boss if left blank, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -6169,6 +6175,12 @@
 					"example": "600.0",
 					"description": "Max distance. No max range if removed, but Batfoxkid's version reaches nobody then",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of \"distance\", see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -6315,6 +6327,12 @@
 					"example": "true",
 					"description": "If health and damage resistance shorten the stun. 15% shorter at 300 health, up to 38% from 525, 10% longer at 50. Marked for death adds 35%. Always the same duration if false",
 					"type": "boolean"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of \"distance\" and \"friendly\", see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -6441,6 +6459,12 @@
 					"example": "10.0",
 					"description": "Base uration",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses who gets it. The boss if left blank, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},

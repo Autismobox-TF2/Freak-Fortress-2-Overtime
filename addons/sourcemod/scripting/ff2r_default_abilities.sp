@@ -143,6 +143,7 @@
 		"class"			""								// Override class setup
 		"force switch"	"false"							// If to switch even when the game would refuse it. Switches normally if false
 		"lifetime"		""								// Weapon lifetime (Won't replace weapon slot if used)
+		"targets"		""								// Section that chooses who gets it. The boss if left blank, see docs/targets.md
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -156,6 +157,7 @@
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
 		"distance"		"600.0"								// Max distance. No max range if removed, but Batfoxkid's version reaches nobody then
+		"targets"		""									// Section that chooses the players instead of "distance", see docs/targets.md
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -186,6 +188,7 @@
 		"max"			"6.0"		// Max stun duration, before "scaling"
 		"solo"			"2.5"		// Stun duration on single hit
 		"scaling"		"true"		// If health and damage resistance shorten the stun. 15% shorter at 300 health, up to 38% from 525, 10% longer at 50. Marked for death adds 35%. Always the same duration if false
+		"targets"		""			// Section that chooses the players instead of "distance" and "friendly", see docs/targets.md
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -216,6 +219,7 @@
 	{
 		"slot"			"0"		// Ability slot
 		"duration"		"10.0"	// Base uration
+		"targets"		""		// Section that chooses who gets it. The boss if left blank, see docs/targets.md
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -580,6 +584,10 @@ public void OnPluginEnd()
 			
 			if(Subplugin_GetBossData(client))
 				FF2R_OnBossRemoved(client);
+			
+			// Others can have it too
+			if(SpecialUber[client])
+				SetEntProp(client, Prop_Data, "m_takedamage", 2);
 		}
 	}
 }
@@ -1519,11 +1527,16 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		float duration = GetFormula(cfg, "duration", TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : GetClientTeam(client)), 5.0);
 		
-		SpecialUber[client] = GetGameTime() + duration;
-		TF2Tools_AddCondition(client, TFCond_UberchargedOnTakeDamage, duration, client);
-
-		if(TF2Tools_Loaded())
-			SetEntProp(client, Prop_Data, "m_takedamage", 0);
+		int players[MAXTF2PLAYERS];
+		int count = GetTargetsOrBoss(client, cfg, players);
+		for(int i; i < count; i++)
+		{
+			SpecialUber[players[i]] = GetGameTime() + duration;
+			TF2Tools_AddCondition(players[i], TFCond_UberchargedOnTakeDamage, duration, client);
+			
+			if(TF2Tools_Loaded())
+				SetEntProp(players[i], Prop_Data, "m_takedamage", 0);
+		}
 	}
 	else if(!StrContains(ability, "rage_overlay", false))
 	{
@@ -1539,15 +1552,18 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		
 		float pos1[3], pos2[3];
 		GetClientEyePosition(client, pos1);
+		
+		Targets found;
+		bool listed = FindListed(client, cfg, found);
 
 		int victims;
-		int[] victim = new int[MaxClients - 1];
+		int[] victim = new int[MaxClients];
 		for(int target = 1; target <= MaxClients; target++)
 		{
-			if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
+			if(listed ? found.Part[target] != 0 : (target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team))
 			{
 				GetClientEyePosition(target, pos2);
-				if(GetVectorDistance(pos1, pos2, true) > distance)
+				if(!listed && GetVectorDistance(pos1, pos2, true) > distance)
 					continue;
 				
 				delete OverlayTimer[target];
@@ -2181,16 +2197,24 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 		float pos1[3], pos2[3];
 		GetClientEyePosition(client, pos1);
 		
+		Targets found;
+		bool listed = FindListed(client, cfg, found);
+		
 		int victims;
-		int[] victim = new int[MaxClients - 1];
+		int[] victim = new int[MaxClients];
 		for(int target = 1; target <= MaxClients; target++)
 		{
-			if(target == client || !IsClientInGame(target) || !IsPlayerAlive(target))
-				continue;
-			
-			if(!friendly)
+			if(listed)
 			{
-				if(GetClientTeam(target) == team)
+				if(!found.Part[target])
+					continue;
+			}
+			else
+			{
+				if(target == client || !IsClientInGame(target) || !IsPlayerAlive(target))
+					continue;
+				
+				if(!friendly && GetClientTeam(target) == team)
 					continue;
 			}
 			
@@ -2207,7 +2231,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 			}
 			
 			GetClientEyePosition(target, pos2);
-			if(GetVectorDistance(pos1, pos2, true) > distance)
+			if(!listed && GetVectorDistance(pos1, pos2, true) > distance)
 				continue;
 			
 			victim[victims++] = target;
@@ -2223,7 +2247,8 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 		{
 			duration = soloduration;
 			
-			if(TF2Tools_Loaded())
+			// Not when the config only wants one player
+			if(!listed && TF2Tools_Loaded())
 			{
 				SoloVictim[victim[0]] = true;
 				
@@ -2502,6 +2527,16 @@ void Formula_EnemyPlayers(const char[] var_name, int var_name_len, float &f, any
 }
 
 void Rage_NewWeapon(int client, ConfigData cfg, const char[] ability)
+{
+	int players[MAXTF2PLAYERS];
+	int count = GetTargetsOrBoss(client, cfg, players);
+	for(int i; i < count; i++)
+	{
+		GiveNewWeapon(players[i], cfg, ability);
+	}
+}
+
+void GiveNewWeapon(int client, ConfigData cfg, const char[] ability)
 {
 	static char classname[36];
 	if(!cfg.GetString("classname", classname, sizeof(classname)))

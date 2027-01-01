@@ -139,7 +139,7 @@ Each ability chooses for itself, so two abilities with a random order get differ
 
 ## On Batfoxkid's version
 
-The section is read by our ability plugins, so it also works there with our plugins installed. The exception is `rage_tradespam`, because that version has its own `ff2r_default_abilities`, which doesn't know the section.
+The section is read by our ability plugins, so it also works there with our plugins installed. The exception is everything in `ff2r_default_abilities`, such as `rage_stun`, `rage_overlay` and `rage_tradespam`, because that version has its own copy of that plugin, which doesn't know the section. There they use their normal target and distance.
 
 ## In the code
 

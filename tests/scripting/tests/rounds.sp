@@ -13,6 +13,7 @@
 #define STEP_TIMEOUT	40.0
 
 typedef StepFunc = function bool ();
+typedef WhoFunc = function bool (int client);	// If an ability affected this player
 
 static ArrayList Steps;		// DataPack for each function, because an ArrayList can't hold one
 static int Special = -1;	// Boss of this round
@@ -192,6 +193,56 @@ int Uses(const char[] ability, const char[] key = "test uses")
 	int uses;
 	Client(Boss).Cfg.GetInt(buffer, uses);
 	return uses;
+}
+
+// For abilities with "targets": two enemies with more health than the others, so "count" "2" with "order" "highest health" finds them
+int Listed[2];
+
+bool IsLivingEnemy(int client)
+{
+	return IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) != GetClientTeam(Boss);
+}
+
+void FindListed()
+{
+	int count;
+	for(int client = 1; client <= MaxClients && count < 2; client++)
+	{
+		if(IsLivingEnemy(client))
+			Listed[count++] = client;
+	}
+	CheckInt(count, 2, "enemies for \"targets\"");
+	SetEntityHealth(Listed[0], 2000);
+	SetEntityHealth(Listed[1], 1900);
+}
+
+// Who an ability affected: the boss or not, and no enemies, the two of Listed or everyone
+enum
+{
+	Enemies_None,
+	Enemies_Listed,
+	Enemies_All
+}
+
+void CheckWho(const char[] text, WhoFunc func, bool boss, int enemies)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		bool expected = boss;
+		if(client != Boss)
+		{
+			if(!IsLivingEnemy(client))
+				continue;
+			
+			expected = enemies == Enemies_All || (enemies == Enemies_Listed && (client == Listed[0] || client == Listed[1]));
+		}
+		
+		bool found;
+		Call_StartFunction(null, func);
+		Call_PushCell(client);
+		Call_Finish(found);
+		Check(found == expected, "%s: %s %d %s", text, client == Boss ? "the boss" : "player", client, found ? "has it" : "doesn't have it");
+	}
 }
 
 void CallMedic()
