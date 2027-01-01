@@ -18,6 +18,7 @@ This is a fork of its own. You may change code from the original when that makes
 | `docs/compatibility-layer.md` | How old FF2 bosses and plugins are supported |
 | `docs/boss-selection.md` | Settings for who can opt out, and who gets a whitelist or a blacklist |
 | `docs/porting-todo.md` | Engine changes that ports need |
+| `docs/engine-notes.md` | What earlier changes taught us about TF2, SourceMod and tests with bots. Read it before you write or test an ability |
 
 ## How a boss runs
 
