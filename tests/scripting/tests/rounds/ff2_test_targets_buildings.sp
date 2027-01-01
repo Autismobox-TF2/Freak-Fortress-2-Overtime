@@ -36,8 +36,6 @@ static int Create(const char[] classname, int builder, float away)
 	if(builder)
 	{
 		int team = GetClientTeam(builder);
-		SetEntProp(entity, Prop_Send, "m_iUpgradeLevel", 3);
-		SetEntProp(entity, Prop_Send, "m_iHighestUpgradeLevel", 3);
 		SetEntProp(entity, Prop_Data, "m_spawnflags", 4);
 		SetEntProp(entity, Prop_Send, "m_bBuilding", 0);
 		SetEntProp(entity, Prop_Send, "m_iTeamNum", team);
@@ -46,6 +44,8 @@ static int Create(const char[] classname, int builder, float away)
 		AcceptEntityInput(entity, "SetTeam");
 		ActivateEntity(entity);
 		SetEntPropEnt(entity, Prop_Send, "m_hBuilder", builder);
+		SetEntProp(entity, Prop_Send, "m_iUpgradeLevel", 3);
+		SetEntProp(entity, Prop_Send, "m_iHighestUpgradeLevel", 3);
 	}
 	else
 	{
