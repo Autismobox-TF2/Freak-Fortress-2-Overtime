@@ -21,9 +21,12 @@ public void Steps_ff2_test_lift()
 	}
 }
 
-// An enemy near the boss, with nothing in between
+// For the two that pull, an enemy near the boss with nothing in between
 static bool Step_LiftPlace()
 {
+	if(Slot != 30 && Slot != 31)
+		return true;
+	
 	float pos[3], end[3], dir[3], ang[3];
 	GetClientAbsOrigin(Boss, pos);
 	pos[2] += 10.0;
