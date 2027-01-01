@@ -13,7 +13,7 @@
 int Phase, Frames, Case, Boss, Marked;
 float Until;
 float Hurt[MAXTF2PLAYERS]; int Hits[MAXTF2PLAYERS];
-int Slots[] = { 100, 120, 130, 140, 150, 180, 160, 170 };
+int Slots[] = { 100, 120, 130, 140, 150, 180, 181, 182, 160, 170 };
 void Say(const char[] format, any ...)
 {
 	char buffer[1024]; VFormat(buffer, sizeof(buffer), format, 2);
@@ -65,7 +65,14 @@ public void OnGameFrame()
 			boss.SetInt("target userid", Marked ? GetClientUserId(Marked) : 0);
 			boss.SetCharge(0, 10.0);
 			Say("SLOT %d, %d enemies, target %d", Slots[Case], at, Marked);
-			FF2R_DoBossSlot(Boss, Slots[Case]);
+			int real = Slots[Case] == 181 || Slots[Case] == 182 ? 185 : Slots[Case];
+			FF2R_DoBossSlot(Boss, real);
+			if(real == 185)	// The closest one dies or leaves during the wait, and everyone else stays
+			{
+				int players[MAXTF2PLAYERS]; GetGroupWithin(Boss, Group_Nearest, NO_LIMIT, 0.0, players);
+				Say("  %d %s", players[0], Slots[Case] == 181 ? "dies" : "leaves");
+				if(Slots[Case] == 181) ForcePlayerSuicide(players[0]); else KickClient(players[0]);
+			}
 			Report("at once");
 			Until = GetGameTime() + 0.2; Phase = 3;
 		}
