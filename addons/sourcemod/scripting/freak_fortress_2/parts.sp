@@ -439,6 +439,33 @@ stock void KillLater(int entity)
 	AcceptEntityInput(entity, "FireUser1");
 }
 
+// One of up to 8 sounds, such as "a.wav ; b.wav". False when there is none
+stock bool PickSound(const char[] sounds, char[] sound, int length)
+{
+	char list[8][PLATFORM_MAX_PATH];
+	int count = ExplodeString(sounds, ";", list, sizeof(list), sizeof(list[]));
+	int found;
+	for(int i; i < count; i++)
+	{
+		TrimString(list[i]);
+		if(list[i][0] && GetURandomInt() % ++found == 0)
+			strcopy(sound, length, list[i]);
+	}
+	return found > 0;
+}
+
+// For effects that can be left out. A map with too many entities crashes the server
+stock bool HasRoomForEffects()
+{
+	return GetEntityCount() < GetMaxEntities() - 300;
+}
+
+// "{team}" in the name of an effect becomes the player's team, such as "player_sparkles_{team}"
+stock void PutTeam(int client, char[] effect, int length)
+{
+	ReplaceString(effect, length, "{team}", GetClientTeam(client) == view_as<int>(TFTeam_Red) ? "red" : "blue", false);
+}
+
 stock int AttachParticle(int client, const char[] effect, float duration, float height, const char[] attachment = "")
 {
 	int entity = CreateEntityByName("info_particle_system");
@@ -486,6 +513,91 @@ stock int AttachParticle(int client, const char[] effect, float duration, float 
 		AcceptEntityInput(entity, "AddOutput");
 		AcceptEntityInput(entity, "FireUser1");
 	}
+	return entity;
+}
+
+// The number of an effect for a temporary entity
+stock int GetEffectIndex(const char[] effect)
+{
+	int table = FindStringTable("ParticleEffectNames");
+	if(table == INVALID_STRING_TABLE)
+		return INVALID_STRING_INDEX;
+	
+	int index = FindStringIndex(table, effect);
+	if(index == INVALID_STRING_INDEX)
+	{
+		bool locked = LockStringTables(false);
+		AddToStringTable(table, effect);
+		LockStringTables(locked);
+		index = FindStringIndex(table, effect);
+	}
+	return index;
+}
+
+// A temporary entity keeps the values of the last one, so all of them are set
+stock void StartEffect(int index, int entity, int attach)
+{
+	TE_Start("TFParticleEffect");
+	TE_WriteNum("m_iParticleSystemIndex", index);
+	TE_WriteNum("entindex", entity);
+	TE_WriteNum("m_iAttachType", attach);
+	TE_WriteNum("m_iAttachmentPointIndex", 0);
+	TE_WriteNum("m_bResetParticles", false);
+	TE_WriteNum("m_bCustomColors", false);
+	TE_WriteNum("m_bControlPoint1", false);
+	
+	static const char start[][] = { "m_vecStart[0]", "m_vecStart[1]", "m_vecStart[2]" };
+	for(int i; i < sizeof(start); i++)
+	{
+		TE_WriteFloat(start[i], 0.0);
+	}
+}
+
+// Some effects spread over a model, but a particle entity has none, so they would only show at one point.
+// An unseen copy of the player's model carries the effect, and the effect ends with it
+stock int AttachBodyParticle(int client, const char[] effect, float duration, bool own)
+{
+	int index = GetEffectIndex(effect);
+	if(index == INVALID_STRING_INDEX)
+		return -1;
+	
+	char model[PLATFORM_MAX_PATH];
+	GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
+	if(!model[0])
+		GetEntPropString(client, Prop_Data, "m_ModelName", model, sizeof(model));
+	
+	int entity = model[0] ? CreateEntityByName("tf_taunt_prop") : -1;
+	if(entity == -1)
+		return -1;
+	
+	DispatchSpawn(entity);
+	SetEntityModel(entity, model);
+	SetEntPropEnt(entity, Prop_Data, "m_hEffectEntity", client);
+	SetEntProp(entity, Prop_Send, "m_fEffects", GetEntProp(entity, Prop_Send, "m_fEffects")|1|8|16);	// EF_BONEMERGE, EF_NOINTERP and EF_NOSHADOW
+	SetEntityRenderMode(entity, RENDER_TRANSALPHA);
+	SetEntityRenderColor(entity, 255, 255, 255, 0);
+	
+	float pos[3];
+	GetEntPropVector(client, Prop_Data, "m_vecAbsOrigin", pos);
+	TeleportEntity(entity, pos);
+	SetVariantString("!activator");
+	AcceptEntityInput(entity, "SetParent", client);
+	
+	// The effect stays away for players who don't know this entity yet
+	SetEdictFlags(entity, GetEdictFlags(entity)|FL_EDICT_ALWAYS);
+	
+	int players[MAXPLAYERS];
+	int count;
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(IsClientInGame(target) && (own || target != client))
+			players[count++] = target;
+	}
+	
+	StartEffect(index, entity, 1);	// Follows the entity
+	TE_Send(players, count, -1.0);	// In the same update as the entity, not before it
+	
+	WatchParticle(entity, client, duration, 0.0, true);
 	return entity;
 }
 
@@ -603,6 +715,12 @@ stock void OnEndlessDisconnect(Event event, const char[] name, bool dontBroadcas
 	}
 }
 
+// From AttachBodyParticle, all others are particle entities
+stock bool IsBodyParticle(int entity)
+{
+	return !HasEntProp(entity, Prop_Data, "m_iszEffectName");
+}
+
 // Removes a particle entity, also when its effect is endless
 stock void RemoveParticle(int entity)
 {
@@ -610,8 +728,11 @@ stock void RemoveParticle(int entity)
 		return;
 	
 	char effect[64];
-	GetEntPropString(entity, Prop_Data, "m_iszEffectName", effect, sizeof(effect));
-	if(IsEndlessEffect(effect))
+	bool body = IsBodyParticle(entity);
+	if(!body)
+		GetEntPropString(entity, Prop_Data, "m_iszEffectName", effect, sizeof(effect));
+	
+	if(body || IsEndlessEffect(effect))
 	{
 		EndParticle(entity);
 	}
@@ -629,6 +750,14 @@ stock void EndParticle(int entity)
 	int at = EndlessEffects ? EndlessEffects.FindValue(ref, EndlessEffect::Entity) : -1;
 	if(at != -1)
 		EndlessEffects.Erase(at);
+	
+	// A copy of a player can't stop its effect, so it goes away at once. It has to be out of sight for the game clients too
+	if(IsBodyParticle(entity))
+	{
+		SetEdictFlags(entity, GetEdictFlags(entity) & ~FL_EDICT_ALWAYS);
+		AcceptEntityInput(entity, "ClearParent");
+		TeleportEntity(entity, {0.0, 0.0, -15000.0});
+	}
 	
 	// Outputs still work after this plugin is gone, but a new round forgets them. The timers are for that
 	static const char steps[][] = { "Stop:", "ClearParent:", "AddOutput:origin 0 0 -15000", "Kill:" };
