@@ -955,6 +955,7 @@ int OrbRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 float SpearUntil[MAXTF2PLAYERS];
 float SpearFactor[MAXTF2PLAYERS];
 bool Mirroring;
+bool HitsActive;	// What "rage_hits" activates can hurt players too
 
 enum struct Shot
 {
@@ -1796,7 +1797,7 @@ void PowerTakeDamagePost(int victim, int attacker, int inflictor, float damage, 
 	{
 		int at = Slot(attacker, Power_Hits);
 		AbilityData cfg = PowerConfig(attacker, Power_Hits);
-		if(cfg && Powers[at].Next <= now && damage >= cfg.GetFloat("minimum", 5.0) && (cfg.GetBool("melee", true) || !(damagetype & DMG_CLUB)))
+		if(cfg && !HitsActive && Powers[at].Next <= now && damage >= cfg.GetFloat("minimum", 5.0) && (cfg.GetBool("melee", true) || !(damagetype & DMG_CLUB)))
 		{
 			Powers[at].Next = now + cfg.GetFloat("cooldown");
 			
@@ -1832,7 +1833,11 @@ void Frame_Hits(DataPack pack)
 	
 	AbilityData cfg = PowerConfig(client, Power_Hits);
 	if(cfg)
+	{
+		HitsActive = true;
 		DoSlotsOn(Powers[Slot(client, Power_Hits)].Boss, victim, cfg);
+		HitsActive = false;
+	}
 }
 
 // -------------------- Helpers --------------------
@@ -2497,6 +2502,7 @@ void RunHop(int client, int at, ConfigData cfg, float now)
 	vel[2] = cfg.GetFloat("up", 300.0);
 	
 	SetEntPropEnt(client, Prop_Send, "m_hGroundEntity", -1);
+	SetEntityFlags(client, GetEntityFlags(client) & ~FL_ONGROUND);	// The game leaves this until they land
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	Powers[at].Next = 0.0;
 	

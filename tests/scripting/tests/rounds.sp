@@ -22,6 +22,9 @@ static float WaitUntil;
 static int Boss;			// Client
 static int Winner;
 static int EnemiesBefore;
+static int HopFrames;
+static int HopFramesWrong;
+static float HopUntil;
 
 void Rounds_Start()
 {
@@ -152,9 +155,13 @@ static void NextRound()
 		AddStep(Step_Commands);
 		AddStep(Step_Listing);
 		AddStep(Step_Toggle);
+		AddStep(Step_Hop);
+		AddStep(Step_HopAir);
 		AddStep(Step_RageCharge);
 		AddStep(Step_RageUse);
 		AddStep(Step_Slots);
+		AddStep(Step_Hits);
+		AddStep(Step_HitsOnce);
 		AddStep(Step_Passive);
 		AddStep(Step_EndlessAmmo);
 		AddStep(Step_EndlessAmmoFilled);
@@ -386,6 +393,20 @@ static bool Step_KillEnemy()
 	
 	EnemiesBefore = PlayersAlive[TFTeam_Red];
 	TF2_RemoveCondition(enemy, TFCond_Ubercharged);
+	
+	// The ability for kills of the test boss kills this one too
+	if(Uses("special_test_kill", "slot") == 4)
+	{
+		for(int client = 1; client <= MaxClients; client++)
+		{
+			if(client != enemy && IsClientInGame(client) && !Client(client).IsBoss && IsPlayerAlive(client) && GetClientTeam(client) == TFTeam_Red)
+			{
+				SetEntityHealth(client, 10);
+				break;
+			}
+		}
+	}
+	
 	Hurt(enemy, Boss, 5000.0);
 	Check(!IsPlayerAlive(enemy), "an enemy survived 5000 damage");
 	Wait(0.2);
@@ -396,7 +417,11 @@ static bool Step_KilledEnemy()
 {
 	Check(PlayersAlive[TFTeam_Red] < EnemiesBefore, "FF2 still counts %d enemies, there were %d", PlayersAlive[TFTeam_Red], EnemiesBefore);
 	if(Uses("special_test_kill", "slot") == 4)
-		CheckInt(Uses("special_test_kill"), 1, "uses of the ability for kills");
+	{
+		CheckInt(EnemiesBefore - PlayersAlive[TFTeam_Red], 2, "enemies killed by a hit and the ability for kills");
+		CheckInt(Uses("special_test_kill"), 2, "uses of the ability for kills");
+		CheckInt(Uses("special_test_kill_chain"), 2, "uses of an ability for kills that kills");
+	}
 	
 	return true;
 }
@@ -637,6 +662,34 @@ static bool Step_Toggle()
 	return true;
 }
 
+static bool Step_Hop()
+{
+	HopFrames = 0;
+	HopFramesWrong = 0;
+	HopUntil = GetGameTime() + 2.5;
+	Bosses_UseSlot(Boss, 29, 29);
+	return true;
+}
+
+// In the air, the boss can't count as standing on the ground, or the next jump begins there
+static bool Step_HopAir()
+{
+	if(GetEntPropEnt(Boss, Prop_Send, "m_hGroundEntity") == -1)
+	{
+		HopFrames++;
+		if(GetEntityFlags(Boss) & FL_ONGROUND)
+			HopFramesWrong++;
+	}
+	
+	if(GetGameTime() < HopUntil)
+		return false;
+	
+	Check(HopFrames > 0, "the boss didn't jump");
+	CheckInt(HopFramesWrong, 0, "frames of %d in the air as if on the ground", HopFrames);
+	Wait(1.5);
+	return true;
+}
+
 static bool Step_RageCharge()
 {
 	CheckInt(Client(Boss).MaxHealth, 1000 + BOTS * 100, "maximum health");
@@ -646,6 +699,7 @@ static bool Step_RageCharge()
 	int starts;
 	Client(Boss).Cfg.GetInt("test starts", starts);
 	CheckInt(starts, 1, "times that the start was announced");
+	CheckInt(Uses("special_test_start"), 1, "uses of the ability for the start of the round");
 	
 	// 1000 damage is 100% rage
 	int health = GetClientHealth(Boss);
@@ -700,6 +754,24 @@ static bool Step_Slots()
 	CheckInt(Uses("special_test_other"), 0, "uses of an ability of another plugin");
 	CheckInt(Uses("special_test_other", "test forwards"), 1, "times that every plugin heard of an ability of another plugin");
 	CheckInt(Uses("rage_test_all"), 2, "uses of slot 0 when another is used");
+	return true;
+}
+
+// The ability that a hit activates hurts every enemy
+static bool Step_Hits()
+{
+	Bosses_UseSlot(Boss, 27, 27);
+	
+	int enemy = FindEnemy();
+	TF2_RemoveCondition(enemy, TFCond_Ubercharged);
+	Hurt(enemy, Boss, 10.0);
+	Wait(0.6);
+	return true;
+}
+
+static bool Step_HitsOnce()
+{
+	CheckInt(Uses("special_test_hits"), 1, "uses of the ability for hits after one hit");
 	return true;
 }
 
