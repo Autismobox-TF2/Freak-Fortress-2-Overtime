@@ -155,6 +155,16 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	Count(cfg, setup ? "test setups" : "test starts");
 }
 
+// The last music that the boss got to hear
+public Action FF2R_OnMusicStart(int client, FF2RMusicInfo info)
+{
+	BossData cfg = FF2R_GetBossData(client);
+	if(cfg)
+		cfg.SetString("test music", info.path);
+	
+	return Plugin_Continue;
+}
+
 static ConfigData Empty()
 {
 	return view_as<ConfigData>(new StringMap());

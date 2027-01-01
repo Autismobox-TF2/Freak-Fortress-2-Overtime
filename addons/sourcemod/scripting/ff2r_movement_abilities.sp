@@ -1509,8 +1509,7 @@ void Rage_Launch(int client, ConfigData cfg)
 		vel[0] = vel[0] * forwards + dir[0] * push;
 		vel[1] = vel[1] * forwards + dir[1] * push;
 		vel[2] = speeds[target];
-		SetEntPropEnt(target, Prop_Send, "m_hGroundEntity", -1);
-		SetEntityFlags(target, GetEntityFlags(target) & ~FL_ONGROUND);
+		LiftOff(target);
 		TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, vel);
 		sound = true;
 	}

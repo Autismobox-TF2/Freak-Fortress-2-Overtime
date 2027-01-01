@@ -81,17 +81,14 @@ static Action Interval_Timer(Handle timer, int client)
 	{
 		if(IsPlayerAlive(client))
 		{
-			if(ability.GetBool("rand"))
+			int high = ability.GetInt("high", ability.GetInt("low", NO_SLOT));
+			int low = ability.GetInt("low", high);
+			if(high != NO_SLOT)
 			{
-				int high = ability.GetInt("high", ability.GetInt("low"));
-				int low = ability.GetInt("low", high);
-				int slot = GetRandomInt(low, high);
-				FF2R_DoBossSlot(client, slot);
-			}
-			else
-			{
-				int slot = ability.GetInt("high", ability.GetInt("low"));
-				FF2R_DoBossSlot(client, ability.GetInt("low", slot), slot);
+				if(ability.GetBool("rand"))
+					low = high = GetRandomInt(low, high);
+				
+				FF2R_DoBossSlot(client, low, high);
 			}
 		}
 

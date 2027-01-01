@@ -1590,7 +1590,7 @@ void Rage_Pull(int client, ConfigData cfg)
 			ScaleVector(vel, multiply + (distance > 1.0 ? speed / distance : 0.0));
 			vel[2] += upward;
 			
-			SetEntPropEnt(target, Prop_Send, "m_hGroundEntity", -1);
+			LiftOff(target);
 			TeleportEntity(target, _, _, vel);
 			
 			if(weightless > 0.0)

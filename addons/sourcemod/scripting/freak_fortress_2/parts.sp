@@ -372,6 +372,13 @@ stock float CurveDistance(float part, float curve)
 	return Pow(1.0 - Pow(1.0 - part, curve), 1.0 / curve);
 }
 
+// Before a push that should lift a player. The game keeps calling them on the ground until they land when only one of these is cleared
+stock void LiftOff(int client)
+{
+	SetEntPropEnt(client, Prop_Send, "m_hGroundEntity", -1);
+	SetEntityFlags(client, GetEntityFlags(client) & ~FL_ONGROUND);
+}
+
 // On the ground, or not far above it
 stock bool NearGround(int client)
 {

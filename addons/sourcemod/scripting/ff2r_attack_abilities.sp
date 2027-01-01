@@ -5594,7 +5594,7 @@ void Frame_Orb(DataPack pack)
 				continue;
 			
 			ScaleVector(vel, pull * (1.0 - distance / radius));
-			SetEntPropEnt(target, Prop_Send, "m_hGroundEntity", -1);
+			LiftOff(target);
 			TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, vel);
 		}
 	}

@@ -167,6 +167,8 @@
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 #define FAR_FUTURE		100000000.0
 
+#define NO_SLOT			-2147483647
+
 #define MAG_MAGIC		0x0001	// Can be blocked by sapper effect
 #define MAG_MIND		0x0002	// Can't be blocked by stun effects
 #define MAG_SUMMON		0x0004	// Require dead players to use
@@ -1125,8 +1127,9 @@ bool CastSpell(int client, BossData boss, AbilityData ability, ConfigData spell)
 	
 	spell.SetFloat("delayfor", gameTime + spell.GetFloat("cooldown"));
 	
-	int slot = spell.GetInt("high", spell.GetInt("low"));
-	FF2R_DoBossSlot(client, spell.GetInt("low", slot), slot);
+	int slot = spell.GetInt("high", spell.GetInt("low", NO_SLOT));
+	if(slot != NO_SLOT)
+		FF2R_DoBossSlot(client, spell.GetInt("low", slot), slot);
 	
 	if(ability.GetInt("refresh") & RAN_ONUSE)
 		RefreshSpells(client, boss, ability);
