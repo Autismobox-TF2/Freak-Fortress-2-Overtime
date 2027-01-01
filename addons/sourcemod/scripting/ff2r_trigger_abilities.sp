@@ -1275,7 +1275,7 @@ void Rage_TargetEach(int client, const char[] ability, ConfigData cfg)
 	
 	if(!amount)
 	{
-		DoSlots(client, cfg, "miss_low", "miss_high");
+		DoFilledSlots(client, cfg, "miss_low", "miss_high");
 		return;
 	}
 	
@@ -1287,7 +1287,7 @@ void Rage_TargetEach(int client, const char[] ability, ConfigData cfg)
 			continue;
 		
 		SetTarget(client, found[i]);
-		DoSlots(client, cfg, "low", "high");
+		DoFilledSlots(client, cfg, "low", "high");
 		
 		// The slots can end the boss
 		boss = FF2R_GetBossData(client);
@@ -1298,6 +1298,19 @@ void Rage_TargetEach(int client, const char[] ability, ConfigData cfg)
 	
 	// Other abilities keep the target they had
 	boss.SetInt("target userid", before);
+}
+
+// A blank value is the same as one that is left out. In DoSlots it is slot 0, which older bosses may rely on
+void DoFilledSlots(int client, ConfigData cfg, const char[] lowKey, const char[] highKey)
+{
+	char buffer[16];
+	int low = cfg.GetString(lowKey, buffer, sizeof(buffer)) ? StringToInt(buffer) : NO_SLOT;
+	int high = cfg.GetString(highKey, buffer, sizeof(buffer)) ? StringToInt(buffer) : low;
+	if(low == NO_SLOT)
+		low = high;
+	
+	if(low != NO_SLOT)
+		FF2R_DoBossSlot(client, low, high);
 }
 
 void Rage_Sequence(int client, ConfigData cfg)
