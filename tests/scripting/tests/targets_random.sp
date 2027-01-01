@@ -835,6 +835,23 @@ void Targets_Random()
 }
 
 // The places of "spot" and "random spot"
+// A random spot stops in front of a wall, so then it can be closer than the min distance
+static bool WallAround(const float spot[3], float distance)
+{
+	float from[3], to[3];
+	from = spot;
+	from[2] += 20.0;
+	for(float turn; turn < 360.0; turn += 5.0)
+	{
+		to = from;
+		to[0] += Cosine(DegToRad(turn)) * distance;
+		to[1] += Sine(DegToRad(turn)) * distance;
+		if(Wall(from, to))
+			return true;
+	}
+	return false;
+}
+
 void Targets_RandomPlaces()
 {
 	int different, tried, edges;
@@ -901,7 +918,7 @@ void Targets_RandomPlaces()
 						move[2] = 0.0;
 						float away = GetVectorLength(move);
 						if(wish.Distance > wish.MinDistance)
-							there = there || (away <= wish.Distance + 30.0 && (away >= wish.MinDistance - 1.0 || Wall(spots[b], place.Pos)));
+							there = there || (away <= wish.Distance + 30.0 && (away >= wish.MinDistance - 1.0 || WallAround(spots[b], wish.Distance)));
 						else
 							there = there || GetVectorDistance(place.Pos, spots[b]) < 0.5;
 					}

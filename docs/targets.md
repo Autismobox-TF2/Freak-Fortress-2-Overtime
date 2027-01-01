@@ -81,7 +81,7 @@ In `rage_damage`, `"falloff"` is measured from the spot, up to the `distance` of
 Abilities that happen at a place, such as `rage_strike` and `rage_sentry`, use every spot and every player that the section finds.
 
 - **`spot`** is the place of `around` itself. With `"around" "allies"`, every ally is one.
-- **`random spot`** is a place at random within `distance` of it, on the ground. `count` is how many, one if left blank. Without `distance`, it is the spot itself.
+- **`random spot`** is a place at random within `distance` of it, on the ground. `count` is how many, one if left blank. A wall in the way stops it earlier. Without `distance`, it is the spot itself.
 - **The other choices** are the places of those players.
 
 Abilities that affect players find nobody with `spot`. Abilities that need one place or one player, such as `rage_lunge` and `rage_target_swap`, use the first one that isn't the boss.
