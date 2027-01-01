@@ -3,7 +3,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 // fp_old USERID: how the weapon in hand looked before. fp_state USERID: what the player has in first person
-public void OnPluginStart() { RegServerCmd("fp_old", Old); RegServerCmd("fp_state", State); }
+public void OnPluginStart() { RegServerCmd("fp_old", Old); RegServerCmd("fp_state", State); RegServerCmd("fp_shoot", Shoot); }
 int Who() { char b[16]; GetCmdArg(1, b, sizeof(b)); return GetClientOfUserId(StringToInt(b)); }
 Action Old(int args)
 {
@@ -27,3 +27,15 @@ Action State(int args)
 	PrintToServer("FP weapon %s item %d hands %s hidden %d extra %d own %s seq %d", a, w == -1 ? -1 : GetEntProp(w, Prop_Send, "m_iItemDefinitionIndex"), v, w == -1 ? -1 : GetEntProp(w, Prop_Send, "m_bBeingRepurposedForTaunt"), w == -1 ? -1 : GetEntPropEnt(w, Prop_Send, "m_hExtraWearableViewModel"), o, GetEntProp(GetEntPropEnt(c, Prop_Send, "m_hViewModel"), Prop_Send, "m_nSequence"));
 	return Plugin_Handled;
 }
+// fp_shoot USERID: hold the attack button for a second and print every new animation of the hands, and of the weapon in hand
+int Shooter; float Until; int Last;
+public void OnMapStart() { Shooter = 0; }
+public Action OnPlayerRunCmd(int c, int &buttons)
+{
+	if(c != Shooter) return Plugin_Continue;
+	int s = GetEntProp(GetEntPropEnt(c, Prop_Send, "m_hViewModel"), Prop_Send, "m_nSequence");
+	if(s != Last) { Last = s; int w = GetEntPropEnt(c, Prop_Send, "m_hActiveWeapon"); PrintToServer("FP plays %d activity %d weapon plays %d", s, w == -1 ? -1 : GetEntProp(w, Prop_Data, "m_IdealActivity"), w == -1 ? -1 : GetEntProp(w, Prop_Send, "m_nSequence")); }
+	if(GetGameTime() > Until) { Shooter = 0; PrintToServer("FP shot"); return Plugin_Continue; }
+	buttons |= IN_ATTACK; return Plugin_Changed;
+}
+Action Shoot(int args) { Shooter = Who(); Last = -1; Until = GetGameTime() + 1.6; return Plugin_Handled; }
