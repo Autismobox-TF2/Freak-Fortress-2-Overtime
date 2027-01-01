@@ -673,9 +673,9 @@ static float DocsKey(Wish wish, int person, const float spots[PEOPLE][3], int am
 	return 0.0;	// Any order is fine
 }
 
-// If the docs allow these players for a part, when "had" were already chosen by the parts before it
 static bool Blocked;	// A wall was in the way of a spot that moves, so this combination can't be compared
 
+// If the docs allow these players for a part, when "had" were already chosen by the parts before it
 static bool DocsAllow(Wish wish, int pick, const bool had[PEOPLE], const int[] found, int count, bool &close)
 {
 	float spots[PEOPLE][3];
