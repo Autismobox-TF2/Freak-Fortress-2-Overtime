@@ -9,6 +9,7 @@ static int Other, Fit;
 static int Jar;
 static int Stabs;
 static int HealthBefore;
+static float Starts[2][3];	// Where the two players were at first
 
 public void Steps_ff2_test_only_if()
 {
@@ -71,6 +72,8 @@ static bool Step_Hits()
 	SetEntProp(Fit, Prop_Send, "m_iClass", TFClass_Medic);
 	SetEntityHealth(Other, 1000);
 	SetEntityHealth(Fit, 1000);
+	GetClientAbsOrigin(Other, Starts[0]);
+	GetClientAbsOrigin(Fit, Starts[1]);
 	
 	Hurt(Other, Boss, 1.0);
 	ExpectUses("special_test_hit", 0, "\"special_hit\" with somebody who doesn't fit");
@@ -168,12 +171,12 @@ static bool Step_Spy()
 // Once with too little health, and once with enough
 static bool Step_Stab()
 {
-	// Both look away from the place behind the boss, which has to be free
+	// Both look away from the place behind the boss, which has to be free. The boss can be next to an object of the map
 	float pos[3], behind[3], ang[3];
-	GetClientAbsOrigin(Boss, pos);
 	bool free;
-	for(int turn; turn < 8 && !free; turn++)
+	for(int turn; turn < 16 && !free; turn++)
 	{
+		pos = Starts[turn / 8];
 		ang[1] = turn * 45.0;
 		behind = pos;
 		behind[0] -= Cosine(DegToRad(ang[1])) * 55.0;
@@ -189,7 +192,7 @@ static bool Step_Stab()
 			GetEntityClassname(entity, solid, sizeof(solid));
 		Check(false, "no room for a Spy behind the boss at %.0f %.0f %.0f, entity %d %s, started in it %d", pos[0], pos[1], pos[2], entity, solid, TR_StartSolid());
 	}
-	TeleportEntity(Boss, NULL_VECTOR, ang, {0.0, 0.0, 0.0});
+	TeleportEntity(Boss, pos, ang, {0.0, 0.0, 0.0});
 	TeleportEntity(Other, behind, ang, {0.0, 0.0, 0.0});
 	SetEntityHealth(Other, Stabs ? 1000 : 100);
 	SDKHook(Other, SDKHook_PreThink, OnSpyThink);
