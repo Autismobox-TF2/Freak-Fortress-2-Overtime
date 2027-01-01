@@ -367,6 +367,7 @@
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration. 0 lasts until the round ends
 		"damage"		"0.2"		// Damage of the lightning, as a fraction of max health. Never kills
+		"shocks"		"true"		// If shocks follow the lightning
 		"shock damage"	"0.04"		// Damage of each tick, as a fraction of max health
 		"ticks"			"3"			// Damage ticks per shock
 		"interval"		"2.3 ; 3.3"	// Minimum and maximum time between shocks. Taking damage makes it 1 second shorter
@@ -839,6 +840,7 @@
 
 #include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/projectiles.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
 
@@ -2827,7 +2829,7 @@ void RunSmite(int client, int at, ConfigData cfg, float now)
 	int ticks = cfg.GetInt("ticks", 3);
 	if(!Powers[at].Count)
 	{
-		if(Powers[at].Next > now)
+		if(Powers[at].Next > now || !cfg.GetBool("shocks", true))
 			return;
 		
 		Powers[at].Count = ticks > 0 ? ticks : 1;
@@ -4266,11 +4268,7 @@ Action Timer_Orb(Handle timer, DataPack pack)
 	if(star == -1)
 		return Plugin_Continue;
 	
-	static int offset;
-	if(!offset)
-		offset = FindSendPropInfo("CTFProjectile_EnergyBall", "m_iDeflected") + 4;	// The game keeps the damage behind this one
-	
-	SetEntDataFloat(star, offset, ConfigDamage(client, damage), true);
+	SetEntDataFloat(star, GetDamageOffset(star), ConfigDamage(client, damage), true);
 	RemoveLater(star, 2.0);
 	
 	Shot shot;

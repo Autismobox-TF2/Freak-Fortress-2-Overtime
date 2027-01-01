@@ -710,6 +710,7 @@
 #include "freak_fortress_2/aim.sp"
 #include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/projectiles.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/te_particle.sp"
 #include "freak_fortress_2/tf2tools.sp"
@@ -2462,21 +2463,6 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 	return Plugin_Continue;
 }
 
-// The property called "m_flDetonateTime" belongs to grenades of other games. TF2 keeps its own time without a name, behind this one
-// A game update can move it. When bombs and pipes ignore "fuse" after one, look here first
-// The damage of a direct hit in ShootProjectile is found the same way
-void SetFuse(int entity, float time)
-{
-	if(time <= 0.0)
-		return;
-	
-	static int offset;
-	if(!offset)
-		offset = FindSendPropInfo("CTFGrenadePipebombProjectile", "m_hDeflectOwner") + 20;
-	
-	SetEntDataFloat(entity, offset, GetGameTime() + time, true);
-}
-
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	DamageMulti_EntityCreated(entity, classname);
@@ -2967,13 +2953,8 @@ void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 		}
 		else
 		{
-			// The game has another damage for a direct hit, which has no name
-			// A game update can move it, like the time in SetFuse. When pipes deal the wrong damage on a direct hit after one, look here first
-			static int directOffset;
-			if(!directOffset)
-				directOffset = FindSendPropInfo("CTFGrenadePipebombProjectile", "m_hDeflectOwner") + 56;
-			
-			SetEntDataFloat(entity, directOffset, damage, true);
+			// The game has another damage for a direct hit
+			SetEntDataFloat(entity, GetDamageOffset(entity), damage, true);
 		}
 	}
 	
@@ -2983,21 +2964,13 @@ void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 	if(GetEntProp(entity, Prop_Send, "m_CollisionGroup") == 24)
 		SetEntProp(entity, Prop_Send, "m_CollisionGroup", 27);	// Rockets that start in the same place don't hit each other
 	
-	// Rockets and the likes keep their damage behind this one
-	static int offset, ballOffset;
-	if(!offset)
-	{
-		offset = FindSendPropInfo("CTFProjectile_Rocket", "m_iDeflected") + 4;
-		ballOffset = FindSendPropInfo("CTFProjectile_EnergyBall", "m_iDeflected") + 4;
-	}
-	
 	float hit;
 	if(pipe)
 		SetFuse(entity, cfg.GetFloat("fuse"));
 	else if(StrEqual(classname, "tf_projectile_rocket") || StrEqual(classname, "tf_projectile_sentryrocket"))
-		SetEntDataFloat(entity, offset, damage, true);
+		SetEntDataFloat(entity, GetDamageOffset(entity), damage, true);
 	else if(StrEqual(classname, "tf_projectile_energy_ball"))
-		SetEntDataFloat(entity, ballOffset, cfg.GetFloat("damage"), true);
+		SetEntDataFloat(entity, GetDamageOffset(entity), cfg.GetFloat("damage"), true);
 	else if(StrContains(classname, "tf_projectile_spell") != 0)
 		hit = cfg.GetFloat("damage");	// Other kinds always do their own damage, so it changes when they hit
 	
@@ -4101,7 +4074,6 @@ public void OnGameFrame()
 int CreateRocket(int client, int type, const float pos[3], const float ang[3], float speed, float damage, ConfigData cfg)
 {
 	static const char Classes[][] = { "tf_projectile_rocket", "tf_projectile_sentryrocket", "tf_projectile_energy_ball" };
-	static const char NetClasses[][] = { "CTFProjectile_Rocket", "CTFProjectile_SentryRocket", "CTFProjectile_EnergyBall" };
 	if(type < 0 || type >= sizeof(Classes))
 		type = Rocket_Normal;
 	
@@ -4122,8 +4094,7 @@ int CreateRocket(int client, int type, const float pos[3], const float ang[3], f
 	if(type == Rocket_Mangler)
 		SetEntProp(entity, Prop_Send, "m_bChargedShot", true);
 	
-	// The damage has no name, it is behind this one
-	SetEntDataFloat(entity, FindSendPropInfo(NetClasses[type], "m_iDeflected") + 4, damage, true);
+	SetEntDataFloat(entity, GetDamageOffset(entity), damage, true);
 	
 	TeleportEntity(entity, pos, ang, vel);
 	DispatchSpawn(entity);
@@ -4504,14 +4475,13 @@ void StyleRocket(int client, int entity, const char[] ability, ConfigData cfg)
 	char classname[36];
 	GetEntityClassname(entity, classname, sizeof(classname));
 	bool mangler = StrEqual(classname, "tf_projectile_energy_ball");
-	int offset = FindSendPropInfo(mangler ? "CTFProjectile_EnergyBall" : "CTFProjectile_Rocket", "m_iDeflected") + 4;
 	
 	float pos[3], ang[3], vel[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
 	GetEntPropVector(entity, Prop_Data, "m_angAbsRotation", ang);
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsVelocity", vel);
 	float speed = GetVectorLength(vel);
-	float damage = GetEntDataFloat(entity, offset);
+	float damage = GetEntDataFloat(entity, GetDamageOffset(entity));
 	
 	DressRocket(entity, cfg);
 	
