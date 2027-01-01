@@ -68,6 +68,9 @@ static bool Step_SiteRaged()
 		bool near = SiteHealth[client] == 1;
 		CheckInt(GetEntProp(client, Prop_Data, "m_iMaxHealth") - GetClientHealth(client), near ? 50 : 0, "damage of a %s enemy", near ? "near" : "far");
 		Check((GetEntityMoveType(client) == MOVETYPE_NONE || TF2_IsPlayerInCondition(client, TFCond_FreezeInput) || (GetEntityFlags(client) & FL_FROZEN)) == near, "a %s enemy is%s frozen", near ? "near" : "far", near ? " not" : "");
+		
+		// So that the rages below don't kill anyone
+		SetEntityHealth(client, 1000);
 	}
 	
 	for(int i; i < 10; i++)
