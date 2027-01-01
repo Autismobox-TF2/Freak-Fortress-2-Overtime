@@ -153,6 +153,12 @@ static Action OnPatientHurt(int victim, int &attacker, int &inflictor, float &da
 	return Plugin_Continue;
 }
 
+// The game counts the healers again each time
+static void OnPatientThink(int client)
+{
+	SetEntProp(client, Prop_Send, "m_nNumHealers", 1);
+}
+
 // Somebody at each Dispenser, who is being healed
 static void AddPatients()
 {
@@ -167,7 +173,7 @@ static void AddPatients()
 		TeleportEntity(client, pos, NULL_VECTOR, {0.0, 0.0, 0.0});
 		SetEntityMoveType(client, MOVETYPE_NONE);
 		SetEntityHealth(client, 2000);
-		SetEntProp(client, Prop_Send, "m_nNumHealers", 1);
+		SDKHook(client, SDKHook_PostThinkPost, OnPatientThink);
 		SDKHook(client, SDKHook_OnTakeDamage, OnPatientHurt);
 		Patients[count++] = client;
 	}
@@ -180,7 +186,7 @@ static void RemovePatients()
 	for(int i; i < 2; i++)
 	{
 		SDKUnhook(Patients[i], SDKHook_OnTakeDamage, OnPatientHurt);
-		SetEntProp(Patients[i], Prop_Send, "m_nNumHealers", 0);
+		SDKUnhook(Patients[i], SDKHook_PostThinkPost, OnPatientThink);
 		if(IsPlayerAlive(Patients[i]))
 			SetEntityMoveType(Patients[i], MOVETYPE_WALK);
 	}
