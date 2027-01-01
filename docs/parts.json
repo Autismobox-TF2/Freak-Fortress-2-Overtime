@@ -6312,14 +6312,8 @@
 				{
 					"name": "speed",
 					"example": "175.0",
-					"description": "Movement speed while crouching (Capped at 173 HU/s by default TF2, -1=Don't change)",
-					"options": [
-						{
-							"value": -1,
-							"text": "Don't change"
-						}
-					],
-					"type": "choice"
+					"description": "Movement speed while crouching (Capped at 173 HU/s by default TF2). Below 0 doesn't change it",
+					"type": "number"
 				}
 			],
 			"single": true

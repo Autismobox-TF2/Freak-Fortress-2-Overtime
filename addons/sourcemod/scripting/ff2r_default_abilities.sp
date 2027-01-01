@@ -244,7 +244,7 @@
 	{
 		"basic"			"0.5"	// Crouch time before gaining knockback resistance
 		"full"			"3.5"	// Crouch time before gaining stun & airblast resistance
-		"speed"			"175.0"	// Movement speed while crouching (Capped at 173 HU/s by default TF2, -1=Don't change)
+		"speed"			"175.0"	// Movement speed while crouching (Capped at 173 HU/s by default TF2). Below 0 doesn't change it
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
