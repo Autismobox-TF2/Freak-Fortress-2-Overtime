@@ -566,6 +566,8 @@ Handle SyncButtons;
 Handle SyncButtonsRed;
 
 int StartedLife[MAXTF2PLAYERS] = {-1, ...};	// The BossLife that "special_start" was used in
+int StartedTick[MAXTF2PLAYERS];	// When
+int StartCount[MAXTF2PLAYERS];	// Changes whenever "special_start" is used, so only the last one counts
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 
 bool PlayersLeftDone[MAXTF2PLAYERS];
@@ -802,7 +804,10 @@ public void OnClientDisconnect(int client)
 void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 {
 	for(int client = 1; client <= MaxClients; client++)
+	{
 		PlayersLeftDone[client] = false;
+		StartedLife[client] = -1;
+	}
 
 	ClearAll();
 }
@@ -1553,6 +1558,10 @@ void OnArenaStart(Event event, const char[] name, bool dontBroadcast)
 		if(!IsClientInGame(client))
 			continue;
 		
+		// FF2 told about the boss just before this. They have their weapons already, so start again without the longer wait
+		if(StartedLife[client] == BossLife[client] && StartedTick[client] != GetGameTickCount())
+			continue;
+		
 		BossData boss = FF2R_GetBossData(client);
 		if(boss)
 			StartSlots(client, boss);
@@ -1561,6 +1570,8 @@ void OnArenaStart(Event event, const char[] name, bool dontBroadcast)
 
 void StartSlots(int client, BossData boss, float least = 0.1)
 {
+	StartCount[client]++;
+	
 	StringMapSnapshot snap = boss.Snapshot();
 	int length = snap.Length;
 	for(int i; i < length; i++)
@@ -1575,6 +1586,7 @@ void StartSlots(int client, BossData boss, float least = 0.1)
 			continue;
 		
 		StartedLife[client] = BossLife[client];
+		StartedTick[client] = GetGameTickCount();
 		
 		// Never at once, the other plugins may not know this boss yet
 		float delay = cfg.GetFloat("delay");
@@ -1582,6 +1594,7 @@ void StartSlots(int client, BossData boss, float least = 0.1)
 		CreateDataTimer(delay > least ? delay : least, Timer_StartSlots, pack, TIMER_FLAG_NO_MAPCHANGE);
 		pack.WriteCell(GetClientUserId(client));
 		pack.WriteCell(BossLife[client]);
+		pack.WriteCell(StartCount[client]);
 		pack.WriteString(key);
 	}
 	delete snap;
@@ -1591,7 +1604,7 @@ Action Timer_StartSlots(Handle timer, DataPack pack)
 {
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
-	if(!client || !IsPlayerAlive(client) || pack.ReadCell() != BossLife[client])
+	if(!client || !IsPlayerAlive(client) || pack.ReadCell() != BossLife[client] || pack.ReadCell() != StartCount[client])
 		return Plugin_Continue;
 	
 	char key[64];
