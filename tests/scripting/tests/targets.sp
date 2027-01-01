@@ -36,6 +36,61 @@ static const float Places[PEOPLE][3] =
 int Person[PEOPLE];
 float Middle[3];
 
+// What the conditions look at. The tests only change these numbers, so nothing else happens to the players
+enum struct Looks
+{
+	int Class;
+	int Water;
+	int Flags;
+	int Weapon;
+	int Cond;
+	int CondEx;
+	
+	void Save(int client)
+	{
+		this.Class = GetEntProp(client, Prop_Send, "m_iClass");
+		this.Water = GetEntProp(client, Prop_Send, "m_nWaterLevel");
+		this.Flags = GetEntityFlags(client);
+		this.Weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+		this.Cond = GetEntProp(client, Prop_Send, "m_nPlayerCond");
+		this.CondEx = GetEntProp(client, Prop_Send, "m_nPlayerCondEx");
+	}
+	
+	void Restore(int client)
+	{
+		SetEntProp(client, Prop_Send, "m_iClass", this.Class);
+		SetEntProp(client, Prop_Send, "m_nWaterLevel", this.Water);
+		SetEntityFlags(client, this.Flags);
+		SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", this.Weapon);
+		SetEntProp(client, Prop_Send, "m_nPlayerCond", this.Cond);
+		SetEntProp(client, Prop_Send, "m_nPlayerCondEx", this.CondEx);
+	}
+}
+
+// 0 on the ground, 1 in midair and 2 in water
+void SetState(int client, int state)
+{
+	SetEntProp(client, Prop_Send, "m_nWaterLevel", state == 2 ? 2 : 0);
+	int flags = GetEntityFlags(client);
+	SetEntityFlags(client, state ? flags & ~FL_ONGROUND : flags|FL_ONGROUND);
+}
+
+// Without what the game does with a condition
+void SetCondition(int client, int condition, bool on)
+{
+	char prop[24];
+	strcopy(prop, sizeof(prop), condition < 32 ? "m_nPlayerCond" : "m_nPlayerCondEx");
+	int bits = GetEntProp(client, Prop_Send, prop);
+	int bit = 1 << (condition % 32);
+	SetEntProp(client, Prop_Send, prop, on ? bits|bit : bits & ~bit);
+}
+
+int GetMostHealth(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	return boss ? boss.MaxHealth : GetEntProp(GetPlayerResourceEntity(), Prop_Send, "m_iMaxHealth", _, client);
+}
+
 static char EachFound[2][32];	// Targets during slots 41 and 42, "-" without one
 static int EachMove;	// Person who goes away as soon as the first slot is used
 static int EachKill;	// Person who dies then
@@ -76,11 +131,13 @@ void Targets_Run(int client, bool each = false)
 	
 	float pos[PEOPLE][3], ang[PEOPLE][3];
 	int health[PEOPLE];
+	Looks looks[PEOPLE];
 	for(int i; i < PEOPLE; i++)
 	{
 		GetClientAbsOrigin(Person[i], pos[i]);
 		GetClientEyeAngles(Person[i], ang[i]);
 		health[i] = GetClientHealth(Person[i]);
+		looks[i].Save(Person[i]);
 	}
 	
 	BossData boss = FF2R_GetBossData(client);
@@ -99,6 +156,9 @@ void Targets_Run(int client, bool each = false)
 		Test_Run("targets: area", Targets_Area);
 		Test_Run("targets: around", Targets_Around);
 		Test_Run("targets: count and order", Targets_Order);
+		Test_Run("targets: conditions", Targets_Conditions);
+		Test_Run("targets: chance", Targets_Chance);
+		Test_Run("targets: cooldown", Targets_Cooldown);
 		Test_Run("targets: several parts", Targets_Parts);
 		Test_Run("targets: keeping players", Targets_Keep);
 		Test_Run("targets: amounts", Targets_Amounts);
@@ -119,6 +179,7 @@ void Targets_Run(int client, bool each = false)
 	for(int i; i < PEOPLE; i++)
 	{
 		SetEntityHealth(Person[i], health[i]);
+		looks[i].Restore(Person[i]);
 		TeleportEntity(Person[i], pos[i], ang[i]);
 	}
 }
@@ -196,7 +257,7 @@ static void FillSection(ConfigData cfg, const char[] text)
 {
 	ConfigData targets = cfg.SetSection("targets");
 	
-	char parts[4][448], settings[20][96], words[2][96];
+	char parts[4][800], settings[32][96], words[2][96];
 	int amount = ExplodeString(text, "|", parts, sizeof(parts), sizeof(parts[]));
 	for(int i; i < amount; i++)
 	{
@@ -236,6 +297,21 @@ static void Expect(const char[] text, const char[] expected)
 	char answer[PEOPLE + 1];
 	Find(cfg, answer);
 	CheckString(answer, expected, "%s", text[0] ? text : "nothing filled in");
+	DeleteCfg(cfg);
+}
+
+// The answer for one enemy, as the others hold something else
+static void ExpectOf(int person, const char[] text, const char[] expected)
+{
+	ConfigData cfg = Section(text);
+	char answer[PEOPLE + 1], one[2];
+	Find(cfg, answer);
+	if(FindCharInString(answer, Letters[person]) != -1)
+		one[0] = Letters[person];
+	
+	char wanted[2];
+	wanted[0] = expected[0];
+	CheckString(one, wanted, "person %d, %s", person, text);
 	DeleteCfg(cfg);
 }
 
@@ -398,6 +474,206 @@ static void Targets_Order()
 		different = different || !StrEqual(answer, first);
 	}
 	Check(different, "a random order is always the same");
+	DeleteCfg(cfg);
+}
+
+static void Targets_Conditions()
+{
+	Reset();
+	for(int i = 1; i < PEOPLE; i++)
+	{
+		SetEntProp(Person[i], Prop_Send, "m_iClass", TFClass_Soldier);
+	}
+	SetEntProp(Person[2], Prop_Send, "m_iClass", TFClass_Medic);
+	SetEntProp(Person[3], Prop_Send, "m_iClass", TFClass_Heavy);
+	SetEntProp(Person[9], Prop_Send, "m_iClass", TFClass_Medic);
+	Expect("class=medic", "2");
+	Expect("class=Medic , heavy", "23");
+	Expect("class=", "1472563");
+	Expect("class=scout", "");
+	Expect("who=enemies,allies;class=medic", "2b");
+	Expect("class=soldier;count=2;skip=1", "47");
+	
+	for(int i = 1; i <= 7; i++)
+	{
+		int most = GetMostHealth(Person[i]);
+		Check(most >= 100 && most <= 450, "max health of a player: %d", most);
+		SetEntityHealth(Person[i], most);
+	}
+	SetEntityHealth(Person[4], 40);
+	SetEntityHealth(Person[7], GetMostHealth(Person[7]) * 3 / 2);
+	SetEntityHealth(Person[1], GetMostHealth(Person[1]) / 2 - 2);
+	Expect("max health=40", "4");
+	Expect("max health=39", "");
+	Expect("min health=41", "172563");
+	Expect("max health=50%", "14");
+	Expect("min health=50%", "72563");
+	Expect("min health=101%", "7");
+	Expect("max health=100%;min health=50%", "2563");
+	Expect("min health=;max health=", "1472563");
+	
+	int most = GetMostHealth(Person[0]);
+	SetEntityHealth(Person[0], most / 4);
+	Expect("who=boss;max health=30%", "0");
+	Expect("who=boss;max health=20%", "");
+	SetEntityHealth(Person[0], most);
+	
+	for(int i; i < PEOPLE; i++)
+	{
+		SetState(Person[i], 0);
+	}
+	SetState(Person[1], 1);
+	SetState(Person[2], 2);
+	Expect("state=air", "1");
+	Expect("state=water", "2");
+	Expect("state=ground", "47563");
+	Expect("state=water, air", "12");
+	Expect("who=boss;state=air", "");
+	Expect("who=boss;state=ground", "0");
+	
+	// Standing on the bottom is in water, and only wet feet are not
+	SetEntityFlags(Person[2], GetEntityFlags(Person[2])|FL_ONGROUND);
+	SetEntProp(Person[4], Prop_Send, "m_nWaterLevel", 1);
+	Expect("state=water", "2");
+	Expect("state=ground", "47563");
+	
+	for(int i; i < PEOPLE; i++)
+	{
+		SetCondition(Person[i], 22, i == 1 || i == 3);
+		SetCondition(Person[i], 24, i == 4);
+		SetCondition(Person[i], 33, i == 3 || i == 0);
+	}
+	Expect("condition=22", "13");
+	Expect("condition=22,24", "143");
+	Expect("without=22", "47256");
+	Expect("without=22, 24", "7256");
+	Expect("condition=22;without=33", "1");
+	Expect("who=boss;condition=33", "0");
+	Expect("who=boss;without=33", "");
+	
+	// Everyone looks away from the boss at first, except 5 behind it
+	Expect("looks at boss=true", "5");
+	Expect("looks at boss=false", "147263");
+	Expect("looks at boss=", "1472563");
+	TeleportEntity(Person[3], NULL_VECTOR, view_as<float>({0.0, 150.0, 0.0}));
+	Expect("looks at boss=true", "53");
+	Expect("looks at boss=true;look angle=25", "5");
+	Expect("looks at boss=false;look angle=25", "147263");
+	Expect("who=boss;looks at boss=true", "0");
+	Expect("who=boss;looks at boss=false", "0");
+	
+	// Whoever has one in both slots
+	static const char Slots[][] = { "primary", "secondary", "melee" };
+	int tested;
+	for(int i = 1; i <= 7; i++)
+	{
+		for(int slot; slot < sizeof(Slots); slot++)
+		{
+			int weapon = GetPlayerWeaponSlot(Person[i], slot);
+			if(weapon == -1)
+				continue;
+			
+			SetEntPropEnt(Person[i], Prop_Send, "m_hActiveWeapon", weapon);
+			tested++;
+			char text[48];
+			for(int a; a < sizeof(Slots); a++)
+			{
+				char expected[2];
+				FormatEx(text, sizeof(text), "holding=%s", Slots[a]);
+				if(a == slot)
+					expected[0] = Letters[i];
+				ExpectOf(i, text, expected);
+			}
+			FormatEx(text, sizeof(text), "holding=other, %s", Slots[slot]);
+			ExpectOf(i, text, Letters[i]);
+			ExpectOf(i, "holding=other", "");
+		}
+		SetEntPropEnt(Person[i], Prop_Send, "m_hActiveWeapon", -1);
+		ExpectOf(i, "holding=primary,secondary,melee,other", "");
+	}
+	Check(tested > 7, "only %d weapons to hold", tested);
+}
+
+static void Targets_Chance()
+{
+	Reset();
+	Expect("chance=100%", "1472563");
+	Expect("chance=1.0", "1472563");
+	Expect("chance=", "1472563");
+	Expect("chance=0", "");
+	
+	static const char Chances[][] = { "chance=25%", "chance=0.25" };
+	for(int i; i < sizeof(Chances); i++)
+	{
+		ConfigData cfg = Section(Chances[i]);
+		char answer[PEOPLE + 1];
+		int total;
+		for(int turn; turn < 1000; turn++)
+		{
+			Find(cfg, answer);
+			total += strlen(answer);
+		}
+		Check(total > 1500 && total < 2000, "%s: %d of 7000", Chances[i], total);
+		
+		// Once each time the ability starts
+		for(int start; start < 20; start++)
+		{
+			char first[PEOPLE + 1];
+			StartTargets(cfg);
+			while(!first[0])
+			{
+				Find(cfg, first);
+			}
+			Find(cfg, answer);
+			CheckString(answer, first, "%s: later", Chances[i]);
+		}
+		DeleteCfg(cfg);
+	}
+}
+
+// As if everyone was chosen this much earlier
+static void Earlier(ConfigData cfg, float seconds)
+{
+	ConfigData part = GetTargetsPart(cfg, 1);
+	for(int i; i < PEOPLE; i++)
+	{
+		char key[24];
+		FormatEx(key, sizeof(key), "chosen %d", GetClientUserId(Person[i]));
+		int tick = part.GetInt(key, -1);
+		if(tick != -1)
+			part.SetInt(key, tick - RoundToNearest(seconds / GetTickInterval()));
+	}
+}
+
+static void Targets_Cooldown()
+{
+	Reset();
+	char answer[PEOPLE + 1];
+	ConfigData cfg = Section("count=2;cooldown=5|who=allies");
+	Find(cfg, answer);
+	CheckString(answer, "14ab", "the first time");
+	Find(cfg, answer);
+	CheckString(answer, "14ab", "again within the same tick");
+	Earlier(cfg, 2.0);
+	Find(cfg, answer);
+	CheckString(answer, "72ab", "after 2 seconds");
+	Earlier(cfg, 2.0);
+	Find(cfg, answer);
+	CheckString(answer, "56ab", "after 4 seconds");
+	Earlier(cfg, 2.0);
+	Find(cfg, answer);
+	CheckString(answer, "14ab", "after 6 seconds");
+	DeleteCfg(cfg);
+	
+	// Abilities that always run keep their players
+	cfg = Section("count=2;cooldown=5");
+	for(int i; i < 4; i++)
+	{
+		ContinueTargets(cfg);
+		Find(cfg, answer);
+		CheckString(answer, "14", "an ability that always runs");
+		Earlier(cfg, 1.0);
+	}
 	DeleteCfg(cfg);
 }
 
