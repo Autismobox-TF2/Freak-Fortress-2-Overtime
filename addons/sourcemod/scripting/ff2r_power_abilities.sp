@@ -19,6 +19,9 @@
 		"interval"		"0.2"			// Time between hits. Higher than "duration" hits once
 		"radius"		"192.0"			// Radius
 		"particle"		"god_rays_fog"	// Particle effect for each hit. No effect if left blank
+		"edge particle"	""				// Particle effects for each hit, such as "a ; b". Up to 8, each at a random spot on the edge. Only for effects that end by themselves. {team} becomes "red" or "blue", the player's team
+		"sound"			""				// Sound during it
+		"pitch"			"100"			// Pitch of the sound
 		"boss"			"false"			// If the boss gets this
 		"target"		"true"			// If the target gets this
 		"enemies"		"false"			// If enemies get this
@@ -50,7 +53,7 @@
 		"plugin_name"	"ff2r_power_abilities"
 	}
 	
-	"rage_aura_heal"	// Players heal themselves and their teammates nearby
+	"rage_aura_heal"	// Players heal themselves and their teammates nearby, except cloaked and disguised Spies
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration. 0 lasts until the round ends
@@ -58,6 +61,9 @@
 		"interval"		"0.1"		// Time between heals
 		"radius"		"270.0"		// Radius. 0 only heals the player
 		"overheal"		"1.0"		// Max health to heal up to, as a multiplier of max health
+		"particle"		""			// Particle effect on who is healed. {team} becomes "red" or "blue", the player's team
+		"sound"			""			// Sound from who is healed, until their health is full
+		"full sound"	""			// Sound from who gets to full health
 		"boss"			"false"		// If the boss gets this
 		"target"		"true"		// If the target gets this
 		"enemies"		"false"		// If enemies get this
@@ -79,6 +85,8 @@
 		"melee"			"true"		// If melee hits count
 		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
 		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
+		"cooldown low"	""			// Lowest slot to activate for hits during the cooldown. No slot if both are left blank
+		"cooldown high"	""			// Highest slot to activate for hits during the cooldown
 		"boss"			"false"		// If the boss gets this
 		"target"		"true"		// If the target gets this
 		"enemies"		"false"		// If enemies get this
@@ -281,7 +289,7 @@
 		"up"			"300.0"									// Upward speed of the jumps
 		"forward"		"0.0"									// Speed in the direction they walk. Above 0 they can only move by jumping
 		"interval"		"0.25"									// Time on the ground before the next jump
-		"sounds"		"misc/halloween/duck_pickup_neg_01.wav"	// Sounds of the jumps, picked at random. No sound if left blank
+		"sounds"		"misc/halloween/duck_pickup_neg_01.wav"	// Sounds of the jumps, such as "a.wav ; b.wav". Up to 8, picked at random. No sound if left blank
 		"boss"			"false"									// If the boss gets this
 		"target"		"true"									// If the target gets this
 		"enemies"		"false"									// If enemies get this
@@ -510,6 +518,9 @@
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration. 0 lasts until the round ends
 		"blink"			"0.5"		// Time they can be seen after firing or getting hurt
+		"bump"			"false"		// If bumping into an enemy counts too
+		"particle"		""			// Particle effect over their body at that moment. Only for effects that end by themselves. {team} becomes "red" or "blue", the player's team
+		"sound"			""			// Sound from them at that moment
 		"boss"			"false"		// If the boss gets this
 		"target"		"true"		// If the target gets this
 		"enemies"		"false"		// If enemies get this
@@ -558,7 +569,7 @@
 		"plugin_name"	"ff2r_power_abilities"
 	}
 	
-	"rage_endless_ammo"	// Players don't use ammo
+	"rage_endless_ammo"	// Players get full ammo, and don't use any
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration. 0 lasts until the round ends
@@ -951,6 +962,10 @@ int AmmoClip[MAXTF2PLAYERS][3];		// The most seen for each weapon while ammo is 
 int AmmoLeft[MAXTF2PLAYERS][3];
 int AmmoWeapon[MAXTF2PLAYERS][3];
 float BlindClearAt[MAXTF2PLAYERS];
+char ToxicSound[MAXTF2PLAYERS][PLATFORM_MAX_PATH];	// The sound that has to stop, blank for none
+char HealSound[MAXTF2PLAYERS][PLATFORM_MAX_PATH];
+int HealedBy[MAXTF2PLAYERS];		// Who heals them right now
+int FilledBy[MAXTF2PLAYERS];		// Who healed them all the way, until they get hurt. The game drains overheal all the time
 int OrbRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 float SpearUntil[MAXTF2PLAYERS];
 float SpearFactor[MAXTF2PLAYERS];
@@ -985,8 +1000,8 @@ int HaloSprite;
 
 public Plugin myinfo =
 {
-	name		=	"Freak Fortress 2 Rewrite: Power Abilities",
-	author		=	"Autismobox-TF2",
+	name		=	"Freak Fortress 2: Overtime - Power Abilities",
+	author		=	"Autismobox",
 	description	=	"Powers and curses that any player can have for a while",
 	version		=	PLUGIN_VERSION
 };
@@ -1055,11 +1070,14 @@ public void OnClientPutInServer(int client)
 {
 	SDKHook(client, SDKHook_OnTakeDamageAlive, PowerTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamageAlivePost, PowerTakeDamagePost);
+	SDKHook(client, SDKHook_StartTouchPost, PowerTouch);
 }
 
 public void OnClientDisconnect(int client)
 {
 	EndPowers(client);
+	HealedBy[client] = 0;
+	FilledBy[client] = 0;
 	SpeedHooked[client] = false;	// The hook goes with the player
 	OrbRef[client] = INVALID_ENT_REFERENCE;
 }
@@ -1280,6 +1298,11 @@ void StartPower(int boss, int client, int power, const char[] ability, ConfigDat
 	
 	switch(power)
 	{
+		case Power_Toxic:
+		{
+			if(cfg.GetString("sound", ToxicSound[client], sizeof(ToxicSound[])))
+				PlayLoop(client, ToxicSound[client], cfg.GetInt("pitch", SNDPITCH_NORMAL), 0.5);
+		}
 		case Power_Voice, Power_BatSwarm:
 			Powers[at].Next = now + 0.05;	// Not for the call that started the rage
 		
@@ -1385,6 +1408,20 @@ void EndPower(int client, int power, bool natural)
 	bool alive = IsPlayerAlive(client);
 	switch(power)
 	{
+		case Power_Toxic:
+			StopLoop(client, ToxicSound[client], sizeof(ToxicSound[]));
+		
+		case Power_AuraHeal:
+		{
+			for(int target = 1; target <= MaxClients; target++)
+			{
+				if(FilledBy[target] == client)
+					FilledBy[target] = 0;
+				
+				if(HealedBy[target] == client)
+					EndHealing(target);
+			}
+		}
 		case Power_Blind:
 			EndBlind(client);
 		
@@ -1652,7 +1689,7 @@ Action OnVoiceMenu(int client, const char[] command, int args)
 }
 
 // Activates "low" to "high" of the boss with another target, and gives the old target back
-void DoSlotsOn(int user, int target, ConfigData cfg)
+void DoSlotsOn(int user, int target, ConfigData cfg, const char[] low = "low", const char[] high = "high")
 {
 	int boss = GetClientOfUserId(user);
 	if(!boss)
@@ -1660,7 +1697,7 @@ void DoSlotsOn(int user, int target, ConfigData cfg)
 	
 	int before = GetTarget(boss);
 	SetTarget(boss, target);
-	DoSlots(boss, cfg, "low", "high");
+	DoSlots(boss, cfg, low, high);
 	if(FF2R_GetBossData(boss))
 		SetTarget(boss, before);
 }
@@ -1797,14 +1834,17 @@ void PowerTakeDamagePost(int victim, int attacker, int inflictor, float damage, 
 	{
 		int at = Slot(attacker, Power_Hits);
 		AbilityData cfg = PowerConfig(attacker, Power_Hits);
-		if(cfg && !HitsActive && Powers[at].Next <= now && damage >= cfg.GetFloat("minimum", 5.0) && (cfg.GetBool("melee", true) || !(damagetype & DMG_CLUB)))
+		if(cfg && !HitsActive && damage >= cfg.GetFloat("minimum", 5.0) && (cfg.GetBool("melee", true) || !(damagetype & DMG_CLUB)))
 		{
-			Powers[at].Next = now + cfg.GetFloat("cooldown");
+			bool ready = Powers[at].Next <= now;
+			if(ready)
+				Powers[at].Next = now + cfg.GetFloat("cooldown");
 			
 			// Not in the middle of the damage
 			DataPack pack = new DataPack();
 			pack.WriteCell(GetClientUserId(attacker));
 			pack.WriteCell(GetClientUserId(victim));
+			pack.WriteCell(ready);
 			RequestFrame(Frame_Hits, pack);
 		}
 	}
@@ -1826,6 +1866,7 @@ void Frame_Hits(DataPack pack)
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
 	int victim = GetClientOfUserId(pack.ReadCell());
+	bool ready = view_as<bool>(pack.ReadCell());
 	delete pack;
 	
 	if(!client || !victim || !IsPlayerAlive(victim) || !HasPower(client, Power_Hits))
@@ -1835,7 +1876,7 @@ void Frame_Hits(DataPack pack)
 	if(cfg)
 	{
 		HitsActive = true;
-		DoSlotsOn(Powers[Slot(client, Power_Hits)].Boss, victim, cfg);
+		DoSlotsOn(Powers[Slot(client, Power_Hits)].Boss, victim, cfg, ready ? "low" : "cooldown low", ready ? "high" : "cooldown high");
 		HitsActive = false;
 	}
 }
@@ -1846,6 +1887,21 @@ void PlaySound(int entity, const char[] sound, int level = SNDLEVEL_NORMAL, int 
 {
 	PrecacheSound(sound);
 	EmitSoundToAll(sound, entity, SNDCHAN_AUTO, level, _, volume, pitch);
+}
+
+// A channel of its own, so that it can be stopped
+void PlayLoop(int client, const char[] sound, int pitch, float volume)
+{
+	PrecacheSound(sound);
+	EmitSoundToAll(sound, client, SNDCHAN_STATIC, _, _, volume, pitch);
+}
+
+void StopLoop(int client, char[] sound, int length)
+{
+	if(sound[0])
+		StopSound(client, SNDCHAN_STATIC, sound);
+	
+	strcopy(sound, length, "");
 }
 
 void PlaySoundAt(const float pos[3], const char[] sound, int level = SNDLEVEL_NORMAL)
@@ -2028,6 +2084,35 @@ void Blink(int client)
 		Powers[at].Next2 = GetGameTime() + blink;
 		Powers[at].Next = 0.0;
 	}
+	
+	if(!cfg || Powers[at].Value2 > GetGameTime())
+		return;
+	
+	Powers[at].Value2 = GetGameTime() + 0.5;
+	
+	char buffer[PLATFORM_MAX_PATH];
+	if(cfg.GetString("particle", buffer, sizeof(buffer)))
+	{
+		PutTeam(client, buffer, sizeof(buffer));
+		int index = GetEffectIndex(buffer);
+		if(index != INVALID_STRING_INDEX)
+		{
+			StartEffect(index, client, 1);	// Follows the player, and can spread over the model
+			TE_SendToAll();
+		}
+	}
+	if(cfg.GetString("sound", buffer, sizeof(buffer)))
+		PlaySound(client, buffer);
+}
+
+void PowerTouch(int client, int other)
+{
+	if(!PowerCount[client] || other < 1 || other > MaxClients || !HasPower(client, Power_Invisible) || GetClientTeam(client) == GetClientTeam(other))
+		return;
+	
+	AbilityData cfg = PowerConfig(client, Power_Invisible);
+	if(cfg && cfg.GetBool("bump", false))
+		Blink(client);
 }
 
 // -------------------- Speed --------------------
@@ -2108,9 +2193,33 @@ void RunToxic(int client, ConfigData cfg)
 	if(GetStringOrBlank(cfg, "particle", particle, sizeof(particle), "god_rays_fog"))
 		ShowEffect(particle, pos, 1.0);
 	
+	float radius = cfg.GetFloat("radius", 192.0);
+	char edge[256];
+	if(cfg.GetString("edge particle", edge, sizeof(edge)))
+	{
+		PutTeam(client, edge, sizeof(edge));
+		
+		char list[8][64];
+		int amount = ExplodeString(edge, ";", list, sizeof(list), sizeof(list[]));
+		for(int i; i < amount; i++)
+		{
+			TrimString(list[i]);
+			if(!list[i][0])
+				continue;
+			
+			float ang[3], dir[3];
+			ang[0] = GetRandomFloat(-90.0, 90.0);
+			ang[1] = GetRandomFloat(-180.0, 180.0);
+			GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
+			ScaleVector(dir, radius);
+			AddVectors(pos, dir, dir);
+			ShowEffectTo(0, list[i], dir);	// Without an entity, there can be many
+		}
+	}
+	
 	float damage = cfg.GetFloat("damage", 20.0);
 	int players[MAXTF2PLAYERS];
-	int count = GetEnemies(client, pos, cfg.GetFloat("radius", 192.0), players);
+	int count = GetEnemies(client, pos, radius, players);
 	for(int i; i < count; i++)
 	{
 		Hurt(players[i], client, damage, DMG_BLAST);
@@ -2170,13 +2279,70 @@ void RunAuraHeal(int client, ConfigData cfg)
 	float overheal = cfg.GetFloat("overheal", 1.0);
 	int players[MAXTF2PLAYERS];
 	int count = GetFriends(client, cfg.GetFloat("radius", 270.0), players);
+	
+	char particle[64], sound[PLATFORM_MAX_PATH];
+	cfg.GetString("particle", particle, sizeof(particle));
+	PutTeam(client, particle, sizeof(particle));
+	
+	bool near[MAXTF2PLAYERS];
 	for(int i; i < count; i++)
 	{
-		int health = GetClientHealth(players[i]);
-		int max = RoundToFloor(float(GetMaxHealth(players[i])) * overheal);
+		int target = players[i];
+		
+		// It would give them away
+		if(i && (TF2_IsPlayerInCondition(target, TFCond_Cloaked) || TF2_IsPlayerInCondition(target, TFCond_Disguised)))
+			continue;
+		
+		near[target] = true;
+		
+		int health = GetClientHealth(target);
+		int full = GetMaxHealth(target);
+		int max = RoundToFloor(float(full) * overheal);
 		if(health < max)
-			SetEntityHealth(players[i], health + amount > max ? max : health + amount);
+		{
+			SetEntityHealth(target, health + amount > max ? max : health + amount);
+			
+			if(FilledBy[target])
+			{
+				if(health >= full)
+					continue;	// Only overheal that drained
+				
+				FilledBy[target] = 0;
+			}
+			
+			if(particle[0] && HasRoomForEffects())
+				AttachParticle(target, particle, 0.5, GetRandomFloat(10.0, 70.0));
+			
+			if(!HealedBy[target])
+			{
+				HealedBy[target] = client;
+				if(cfg.GetString("sound", HealSound[target], sizeof(HealSound[])))
+					PlayLoop(target, HealSound[target], SNDPITCH_NORMAL, 0.35);
+			}
+		}
+		
+		if(health + amount >= max && HealedBy[target] == client)
+		{
+			EndHealing(target);
+			FilledBy[target] = client;
+			if(cfg.GetString("full sound", sound, sizeof(sound)))
+				PlaySound(target, sound);
+		}
 	}
+	
+	// They walked away or died
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(HealedBy[target] == client && !near[target])
+			EndHealing(target);
+	}
+}
+
+void EndHealing(int client)
+{
+	HealedBy[client] = 0;
+	if(IsClientInGame(client))
+		StopLoop(client, HealSound[client], sizeof(HealSound[]));
 }
 
 int GetMaxHealth(int client)
@@ -2420,20 +2586,25 @@ void RunParanoia(int client, int at, ConfigData cfg, float now)
 	}
 }
 
-// Only one player sees it
+// Only one player sees it, or everyone with 0
 void ShowEffectTo(int client, const char[] effect, const float pos[3])
 {
-	int table = FindStringTable("ParticleEffectNames");
-	int index = table == INVALID_STRING_TABLE ? INVALID_STRING_INDEX : FindStringIndex(table, effect);
+	int index = GetEffectIndex(effect);
 	if(index == INVALID_STRING_INDEX)
 		return;
 	
-	TE_Start("TFParticleEffect");
+	StartEffect(index, 0, 2);	// Stays at its place
 	TE_WriteFloat("m_vecOrigin[0]", pos[0]);
 	TE_WriteFloat("m_vecOrigin[1]", pos[1]);
 	TE_WriteFloat("m_vecOrigin[2]", pos[2]);
-	TE_WriteNum("m_iParticleSystemIndex", index);
-	TE_SendToClient(client);
+	if(client)
+	{
+		TE_SendToClient(client);
+	}
+	else
+	{
+		TE_SendToAll();
+	}
 }
 
 // -------------------- Walking --------------------
@@ -2507,13 +2678,10 @@ void RunHop(int client, int at, ConfigData cfg, float now)
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	Powers[at].Next = 0.0;
 	
-	char buffer[512], list[8][PLATFORM_MAX_PATH];
-	if(GetStringOrBlank(cfg, "sounds", buffer, sizeof(buffer), "misc/halloween/duck_pickup_neg_01.wav"))
-	{
-		int kind = GetURandomInt() % ExplodeString(buffer, ";", list, sizeof(list), sizeof(list[]));
-		TrimString(list[kind]);
-		PlaySound(client, list[kind], _, GetRandomInt(80, 120));
-	}
+	char buffer[512], sound[PLATFORM_MAX_PATH];
+	GetStringOrBlank(cfg, "sounds", buffer, sizeof(buffer), "misc/halloween/duck_pickup_neg_01.wav");
+	if(PickSound(buffer, sound, sizeof(sound)))
+		PlaySound(client, sound, _, GetRandomInt(80, 120));
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
@@ -3289,6 +3457,14 @@ void RunEndlessAmmo(int client, ConfigData cfg)
 		if(EntRefToEntIndex(AmmoWeapon[client][slot]) != weapon)
 		{
 			AmmoWeapon[client][slot] = EntIndexToEntRef(weapon);
+			
+			// With too little left they could never fire, or never airblast
+			if(type >= 0)
+			{
+				GivePlayerAmmo(client, 999, type, true);
+				left = GetReserve(client, weapon, type);
+			}
+			
 			AmmoClip[client][slot] = clip;
 			AmmoLeft[client][slot] = left;
 			if(clip == 0)	// Nothing loaded would stay nothing
