@@ -164,7 +164,7 @@
 	{
 		"slot"			"0"			// Ability slot
 		"delay"			"0.1"		// Ability delay
-		"duration"		"2.25"		// Base stun duration
+		"duration"		"2.25"		// Stun duration of a player with 150 health. "scaling" changes it for other players
 		"distance"		"800.0"		// Stun radius
 		"flags"			"97"		// Stun flags
 		// 1: Slows movement
@@ -182,8 +182,9 @@
 		"friendly"		""			// Friendly fire (Auto detects if removed)
 		"basejumper"	"false"		// Removes base jumper effect
 		"add"			"0.75"		// Duration added per player hit
-		"max"			"6.0"		// Max stun duration
+		"max"			"6.0"		// Max stun duration, before "scaling"
 		"solo"			"2.5"		// Stun duration on single hit
+		"scaling"		"true"		// If health and damage resistance shorten the stun. 15% shorter at 300 health, up to 38% from 525, 10% longer at 50. Marked for death adds 35%. Always the same duration if false
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -193,7 +194,7 @@
 	{
 		"slot"			"0"			// Ability slot
 		"delay"			"0.1"		// Ability delay
-		"duration"		"5.0"		// Base stun duration
+		"duration"		"5.0"		// Stun duration of a level 1 building. "scaling" changes it for other buildings
 		"distance"		"800.0"		// Stun radius
 		"health"		"0.6"		// Building health multiplier
 		"ammo"			"0.5"		// Building ammo/metal multiplier
@@ -202,8 +203,9 @@
 		"building"		"1"			// Building types (1 = Sentry, 2 = Dispenser, 4 = Teleporter)
 		"friendly"		""			// Friendly fire (Auto detects if removed)
 		"add"			"1.0"		// Duration added per building hit
-		"max"			"10.0"		// Max stun duration
+		"max"			"10.0"		// Max stun duration, before "scaling"
 		"solo"			"5.75"		// Stun duration on single hit
+		"scaling"		"true"		// If the level changes the stun duration. 10% longer at level 2, 20% at level 3, 20% shorter for mini-sentries. Always the same duration if false
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -2137,6 +2139,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 		float maxduration = GetFormula(cfg, "max", alive, duration);
 		float addduration = GetFormula(cfg, "add", alive, 0.0);
 		float soloduration = GetFormula(cfg, "solo", alive, duration);
+		bool scaling = cfg.GetBool("scaling", true);
 		
 		char particle[48];
 		GetStringOrBlank(cfg, "particle", particle, sizeof(particle), "yikes_fx");
@@ -2216,7 +2219,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 				if(basejumper)
 					TF2Tools_RemoveCondition(victim[i], TFCond_Parachute);
 				
-				TF2Tools_StunPlayer(victim[i], duration * GetPlayerStunMulti(victim[i]), slowdown, flags, sound ? client : 0);
+				TF2Tools_StunPlayer(victim[i], scaling ? duration * GetPlayerStunMulti(victim[i]) : duration, slowdown, flags, sound ? client : 0);
 				
 				if(particle[0])
 					AttachParticle(victim[i], particle, duration, 75.0);
@@ -2261,6 +2264,7 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 		float maxduration = GetFormula(cfg, "max", alive, duration);
 		float addduration = GetFormula(cfg, "add", alive, 0.0);
 		float soloduration = GetFormula(cfg, "solo", alive, duration);
+		bool scaling = cfg.GetBool("scaling", true);
 		
 		char particle[48];
 		GetStringOrBlank(cfg, "particle", particle, sizeof(particle), "yikes_fx");
@@ -2340,7 +2344,7 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 				if(duration > 0.0 && !GetEntProp(victim[i], Prop_Send, "m_bDisabled"))
 				{
 					SetEntProp(victim[i], Prop_Send, "m_bDisabled", true);
-					CreateTimer(duration * GetBuildingStunMulti(victim[i]), Timer_EnableBuilding, EntIndexToEntRef(victim[i]), TIMER_FLAG_NO_MAPCHANGE);
+					CreateTimer(scaling ? duration * GetBuildingStunMulti(victim[i]) : duration, Timer_EnableBuilding, EntIndexToEntRef(victim[i]), TIMER_FLAG_NO_MAPCHANGE);
 				}
 				
 				if(health != 1.0)

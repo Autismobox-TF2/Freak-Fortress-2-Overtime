@@ -18,12 +18,12 @@ enum struct StunCase
 static const StunCase StunCases[] =
 {
 	{30, 150, false, 1.0, 2.0},
-	{30, 50, false, 1.0, 2.2},
+	{30, 10, false, 1.0, 2.28},
 	{30, 300, false, 1.0, 1.7},
 	{30, 2000, false, 1.0, 1.25},
 	{30, 150, true, 1.0, 2.7},
 	{30, 150, false, 0.5, 1.0},
-	{31, 50, false, 1.0, 2.0},
+	{31, 10, false, 1.0, 2.0},
 	{31, 2000, false, 1.0, 2.0},
 	{31, 150, true, 1.0, 2.0},
 	{31, 150, false, 0.5, 2.0},
@@ -98,8 +98,9 @@ static bool Step_StunOver()
 	if(stunned && time < 5.0)
 		return false;
 	
-	// Timers and conditions can be a few frames late
-	Check(FloatAbs(time - stun.Expected) < 0.16, "stun of slot %d, with %s %d%s and damage taken x%.1f: expected %.2f seconds, found %.2f",
+	// The timers that start the ability and end a stun can each be a tenth of a second late
+	float late = time - stun.Expected;
+	Check(late > -0.05 && late < 0.25, "stun of slot %d, with %s %d%s and damage taken x%.1f: expected %.2f seconds, found %.2f",
 		stun.Slot, building ? "level" : "health", stun.Health, stun.Marked ? ", marked for death" : "", stun.Taken, stun.Expected, time);
 	
 	if(building)
