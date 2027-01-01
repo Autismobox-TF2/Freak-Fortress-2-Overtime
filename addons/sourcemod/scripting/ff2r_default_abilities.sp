@@ -75,6 +75,7 @@
 		"random enemy"	"false"								// If to show them to a random enemy. Another one with each picture
 		"aimed enemy"	"false"								// If to show them to the enemy under the crosshair
 		"distance"		"600.0"								// Max distance. No max range if removed, but Batfoxkid's version reaches nobody then
+		"targets"		""									// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"count"			"12"		// Amount of phases
 		"delay"			"1.0 / n"	// Delay between phases (n is phase here)
@@ -2399,13 +2400,14 @@ void Rage_TradeSpam(int client, ConfigData cfg, const char[] ability, int phase)
 	FormatEx(temp, sizeof(temp), "%s%d", file, phase);
 	bool[] chosen = new bool[MaxClients + 1];
 	int players[MAXTF2PLAYERS];
+	Targets found;
 	for(int group; group < Group_MAX; group++)
 	{
 		// Teammates are enemies too with friendly fire
 		if(!IsChosen(cfg, group, Group_Enemies) && !(team == -1 && group == Group_Allies && IsChosen(cfg, Group_Enemies, Group_Enemies)))
 			continue;
 		
-		int count = GetGroupWithin(client, group, distance, 0.0, players);
+		int count = group == Group_Listed ? GetTargets(client, cfg, players, found) : GetGroupWithin(client, group, distance, 0.0, players);
 		for(int i; i < count; i++)
 		{
 			chosen[players[i]] = true;
