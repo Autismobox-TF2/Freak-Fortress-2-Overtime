@@ -337,7 +337,7 @@ void Equal()
 }
 #endif
 
-void OtherBosses()
+stock void OtherBosses()
 {
 #if !defined OLD
 	int other = Who[PEOPLE - 1];
@@ -357,7 +357,7 @@ void OtherBosses()
 }
 
 // special_hud_text and special_water always run. There is no water here, so the boss makes everyone wet before its plugins look
-void Specials()
+stock void Specials()
 {
 	for(int i; i < PEOPLE; i++) { Place(i); SetEntityHealth(Who[i], 3000); }
 	PrintToServer("[CASE] specials");
