@@ -14,6 +14,7 @@
 #include "tests/helpers.sp"
 #include "tests/server.sp"
 #include "tests/rounds.sp"
+#include "tests/rounds_all.sp"	// tests/run.py makes this one, with every file in tests/rounds/
 
 static bool Started;
 static bool Done;
