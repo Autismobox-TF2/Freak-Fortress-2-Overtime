@@ -478,6 +478,20 @@ methodmap Client
 		}
 	}
 	
+	property bool RageFromDamage
+	{
+		public get()
+		{
+			bool value = true;
+			this.Cfg.GetBool("ragefromdamage", value, false);
+			return value;
+		}
+		public set(bool value)
+		{
+			this.Cfg.SetInt("ragefromdamage", value ? 1 : 0);
+		}
+	}
+	
 	property bool BlockVo
 	{
 		public get()
