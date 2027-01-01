@@ -105,6 +105,20 @@ static bool Step_Shots()
 	CheckInt(CountRockets(0), 1, "rockets that fly where the boss looks without \"targets\"");
 	RemoveRockets();
 	
+	// The first player shoots at the second one and the boss, but not at their own feet
+	Client(Boss).Cfg.SetInt("target userid", GetClientUserId(Listed[0]));
+	Use(38);
+	Check(CountRockets(Listed[1]) && CountRockets(Boss), "the rockets with \"by target\" and \"targets\" don't fly to the other player and the boss");
+	int rockets;
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "tf_projectile_rocket")) != -1)
+	{
+		if(GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == Listed[0])
+			rockets++;
+	}
+	CheckInt(rockets, 2, "rockets that the target shoots with \"by target\" and \"targets\"");
+	RemoveRockets();
+	
 	AddTempEntHook("BeamPoints", OnBeam);
 	Use(32);
 	Wait(0.2);
