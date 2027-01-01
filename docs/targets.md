@@ -28,7 +28,7 @@ This freezes the two enemies closest to where the boss looks, and the boss too:
 }
 ```
 
-- **Number the parts `"1"`, `"2"` and so on**, without gaps. A player who fits in more than one part is affected once, by the first of them.
+- **Number the parts `"1"`, `"2"` and so on**, without gaps. A player who fits in more than one part is affected once, by the first of them. The later part doesn't take somebody else instead.
 - **With this section, the older settings don't count**: `"enemies"`, `"target"` and the other groups, their `"distance"` and `"angle"`, and `"where"` with `"where distance"`.
 - **Without it, nothing changes.** Bosses that don't have it work as before.
 - **When nobody fits, nothing happens.**
@@ -40,22 +40,22 @@ Every setting can be left out, and they all work together.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `who` | `enemies` | `enemies`, `allies`, `boss`, `target`, `other bosses`, `minions`, `spot` or `random spot`. Use a comma for more than one, such as `enemies, allies`. The boss is not one of the allies. Other bosses and minions can be from either team |
-| `around` | `boss` | The spot that distances are measured from. `look` is where the boss looks. Also `boss`, `target`, `enemies`, `allies`, `aimed enemy`, `nearest enemy` and `random enemy`. With several players, it is enough to be near one of them |
-| `around distance` | | Max distance between the boss and the players of `around`. `look` stops at this distance. No max range if left blank |
-| `forward`, `right`, `up` | `0` | Moves the spot, seen from where the player of the spot looks, or the boss for `look`. Below 0 is the other way. Walls stop it |
+| `around` | `boss` | The spot that distances are measured from, up to the feet of each player. `look` is where the boss looks, and 30 units in front of it when that is a wall, door or object. It goes through players. Also `boss`, `target`, `enemies`, `allies`, `aimed enemy`, `nearest enemy` and `random enemy`. With several players, it is enough to be near one of them, and the closest one counts for `order` |
+| `around distance` | | Max distance between the boss and the players of `around`. `look` stops at this distance from the eyes of the boss. No max range if left blank |
+| `forward`, `right`, `up` | `0` | Moves the spot, seen from where the player of the spot looks, or the boss for `look`. Looking up or down makes no difference. Below 0 is the other way. Walls, doors and objects stop it |
 | `distance` | | Max distance from the spot. No max range if left blank |
 | `min distance` | `0` | Min distance from the spot |
 | `height` | `0` | Max height difference with the spot. 0 means no limit |
-| `angle` | `0` | Max angle from the boss's crosshair, in degrees. 0 means no limit |
-| `width` | `0` | Width of a line in front of the boss that players have to be in. 0 means no limit |
-| `visible` | `false` | If there can't be a wall between the boss and the player |
+| `angle` | `0` | Max angle between the boss's crosshair and the eyes of a player, in degrees. 0 means no limit |
+| `width` | `0` | Width of a line in front of the boss that the middle of a player's body has to be in, anywhere between their feet and eyes. 0 means no limit |
+| `visible` | `false` | If there can't be a wall of the map between the boss and the player. Doors and objects don't count |
 | `count` | | Most players to take. `50%` is half of the ones that fit, rounded up. No limit if left blank |
 | `order` | `closest` | Who goes first: `closest` to the spot, `farthest`, `crosshair`, `random`, `lowest health`, `highest health` or `most damage` |
 | `skip` | `0` | Players to leave out at the start of the order. 1 starts at the second one |
 | `keep` | `false` | If an ability that repeats keeps its first players. See "Abilities that take a while" |
 | `amount` | | What these players get, for abilities with a value for each group |
 
-`angle` and `width` are always about where the boss looks, also when `around` is something else. Unlike the older `"angle"`, this one goes through walls unless `visible` is `true`.
+`angle`, `width` and `visible` are always seen from the boss, also when `around` is something else. The boss itself always fits them, and goes last with `"order" "crosshair"`. Unlike the older `"angle"`, this one goes through walls unless `visible` is `true`.
 
 ## Abilities with a value for each group
 
@@ -81,7 +81,7 @@ In `rage_damage`, `"falloff"` is measured from the spot, up to the `distance` of
 Abilities that happen at a place, such as `rage_strike` and `rage_sentry`, use every spot and every player that the section finds.
 
 - **`spot`** is the place of `around` itself. With `"around" "allies"`, every ally is one.
-- **`random spot`** is a place at random within `distance` of it, on the ground. `count` is how many, one if left blank. Without `distance`, it is the spot itself.
+- **`random spot`** is a place at random within `distance` of it, on the ground. `count` is how many, one if left blank. A wall, door or object in the way stops it earlier. Without `distance`, it is the spot itself.
 - **The other choices** are the places of those players.
 
 Abilities that affect players find nobody with `spot`. Abilities that need one place or one player, such as `rage_lunge` and `rage_target_swap`, use the first one that isn't the boss.

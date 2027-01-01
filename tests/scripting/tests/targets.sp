@@ -15,7 +15,9 @@
 
 #define PEOPLE	10
 
-static const char Names[] = "01234567ab";
+// What targets_random.sp uses too isn't static
+
+stock const char Letters[] = "01234567ab";
 
 static const float Places[PEOPLE][3] =
 {
@@ -31,8 +33,8 @@ static const float Places[PEOPLE][3] =
 	{ 0.0, -260.0, 0.0 }
 };
 
-static int Person[PEOPLE];
-static float Middle[3];
+int Person[PEOPLE];
+float Middle[3];
 
 static char EachFound[2][32];	// Targets during slots 41 and 42, "-" without one
 static int EachMove;	// Person who goes away as soon as the first slot is used
@@ -65,6 +67,12 @@ void Targets_Run(int client)
 	if(!room)
 		return;
 	
+	// Different amounts, so "most damage" has one answer
+	for(int i = 1; i < PEOPLE; i++)
+	{
+		SDKHooks_TakeDamage(client, Person[i], Person[i], 7.0 * i);
+	}
+	
 	float pos[PEOPLE][3], ang[PEOPLE][3];
 	int health[PEOPLE];
 	for(int i; i < PEOPLE; i++)
@@ -88,11 +96,19 @@ void Targets_Run(int client)
 	Test_Run("targets: keeping players", Targets_Keep);
 	Test_Run("targets: amounts", Targets_Amounts);
 	Test_Run("targets: places", Targets_Places);
+	Test_Run("targets: another boss", Targets_Bosses);
+	Test_Run("targets: random combinations", Targets_Random);
+	Test_Run("targets: random places", Targets_RandomPlaces);
 	Test_Run("targets: for each", Targets_Each);
 	
 	SetEntProp(Person[8], Prop_Send, "m_iTeamNum", enemies);
 	SetEntProp(Person[9], Prop_Send, "m_iTeamNum", enemies);
 	boss.SetInt("target userid", marked);
+	
+	// FF2 counts the living players again when somebody becomes a boss, and now everyone is on their own team
+	MakeBoss(9);
+	MakeBoss(9, false);
+	
 	for(int i; i < PEOPLE; i++)
 	{
 		SetEntityHealth(Person[i], health[i]);
@@ -162,7 +178,7 @@ static void Reset()
 }
 
 // "who=boss|count=2;order=random" are two parts
-static ConfigData Section(const char[] text)
+ConfigData Section(const char[] text)
 {
 	ConfigData cfg = view_as<ConfigData>(new StringMap());
 	FillSection(cfg, text);
@@ -173,7 +189,7 @@ static void FillSection(ConfigData cfg, const char[] text)
 {
 	ConfigData targets = cfg.SetSection("targets");
 	
-	char parts[4][128], settings[8][48], words[2][32];
+	char parts[4][448], settings[20][96], words[2][96];
 	int amount = ExplodeString(text, "|", parts, sizeof(parts), sizeof(parts[]));
 	for(int i; i < amount; i++)
 	{
@@ -201,7 +217,7 @@ static void Find(ConfigData cfg, char answer[PEOPLE + 1])
 		for(int a; a < PEOPLE && length < PEOPLE; a++)
 		{
 			if(Person[a] == players[i])
-				answer[length++] = Names[a];
+				answer[length++] = Letters[a];
 		}
 	}
 	answer[length] = '\0';
@@ -269,7 +285,7 @@ static void Targets_Area()
 }
 
 // Solid for everything, as the air of a map can have walls for players
-static void GetGround(float pos[3])
+void GetGround(float pos[3])
 {
 	Handle trace = TR_TraceRayFilterEx(Middle, view_as<float>({90.0, 0.0, 0.0}), MASK_SOLID_BRUSHONLY, RayType_Infinite, TraceRay_NoPlayers);
 	TR_GetEndPosition(pos, trace);
@@ -365,7 +381,7 @@ static void Targets_Order()
 	}
 	Check(most > 0, "nobody did damage in this round");
 	char expected[2];
-	expected[0] = Names[best];
+	expected[0] = Letters[best];
 	Expect("order=most damage;count=1", expected);
 	
 	ConfigData cfg = Section("order=random");
@@ -511,6 +527,51 @@ static void CheckPlace(Spot place, const float offset[3], const char[] text)
 	float pos[3];
 	AddVectors(Middle, offset, pos);
 	Check(GetVectorDistance(pos, place.Pos) < 1.0, "%s: %.0f units off", text, GetVectorDistance(pos, place.Pos));
+}
+
+// Makes somebody a second boss, or a normal player again
+void MakeBoss(int person, bool create = true)
+{
+	if(!create)
+	{
+		FF2R_CreateBoss(Person[person], null);
+		return;
+	}
+	
+	ConfigMap cfg = view_as<ConfigMap>(new StringMap());
+	cfg.Set("name", "Other Boss");
+	cfg.Set("class", "heavy");
+	cfg.Set("fversion", "2");
+	FF2R_CreateBoss(Person[person], cfg, GetClientTeam(Person[person]));
+	DeleteCfg(cfg);
+}
+
+static void Targets_Bosses()
+{
+	// On the other team
+	MakeBoss(5);
+	Reset();
+	Check(IsPlayerAlive(Person[5]) && FF2R_GetBossData(Person[5]), "the other boss");
+	Expect("who=other bosses", "5");
+	Expect("who=boss,other bosses", "05");
+	Expect("who=enemies", "1472563");
+	Expect("who=other bosses;distance=200", "");
+	Expect("who=target,other bosses", "25");
+	
+	// And one on the same team
+	MakeBoss(9);
+	Reset();
+	Check(IsPlayerAlive(Person[9]) && FF2R_GetBossData(Person[9]), "the boss on the same team");
+	Expect("who=other bosses", "5b");
+	Expect("who=allies", "ab");
+	Expect("who=other bosses;count=1;order=farthest", "b");
+	
+	MakeBoss(5, false);
+	Reset();
+	Expect("who=other bosses", "b");
+	MakeBoss(9, false);
+	Reset();
+	Expect("who=other bosses", "");
 }
 
 static void Targets_Places()
@@ -807,3 +868,5 @@ static void Targets_Delays()
 	Check(DelayTarget == Person[9], "the target after those delays is %d", DelayTarget);
 	CheckString(DelayFound[1], "b", "a delay by itself");
 }
+
+#include "targets_random.sp"

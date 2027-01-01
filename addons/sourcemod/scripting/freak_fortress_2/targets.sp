@@ -279,7 +279,24 @@ stock bool IsInArea(int client, int target, ConfigData part, const float spots[M
 	if(width > 0.0 && !IsInLine(client, target, width))
 		return false;
 	
-	return !part.GetBool("visible", false) || HasClearView(client, target);
+	return !part.GetBool("visible", false) || !IsBehindWall(client, target);
+}
+
+// Only the map counts. HasClearView stops at the first door or object, and then misses a wall behind it
+stock bool IsBehindWall(int client, int target)
+{
+	float pos1[3], pos2[3];
+	GetClientEyePosition(client, pos1);
+	GetClientEyePosition(target, pos2);
+	Handle trace = TR_TraceRayFilterEx(pos1, pos2, MASK_SOLID_BRUSHONLY, RayType_EndPoint, TraceRay_OnlyMap);
+	bool blocked = TR_DidHit(trace);
+	delete trace;
+	return blocked;
+}
+
+stock bool TraceRay_OnlyMap(int entity, int mask)
+{
+	return !entity;
 }
 
 // How many degrees a player is off from where the boss looks
@@ -305,31 +322,44 @@ stock float GetLookAngle(int client, int target)
 // In a line of this width in front of the boss. Any part of their body counts, from their feet to their eyes
 stock bool IsInLine(int client, int target, float width)
 {
-	float start[3], feet[3], eyes[3], ang[3], dir[3];
+	float start[3], feet[3], body[3], ang[3], dir[3];
 	GetClientEyePosition(client, start);
 	GetClientEyeAngles(client, ang);
 	GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
 	GetClientAbsOrigin(target, feet);
-	GetClientEyePosition(target, eyes);
+	GetClientEyePosition(target, body);
+	SubtractVectors(body, feet, body);
+	SubtractVectors(feet, start, feet);
 	
-	// Nine heights are less than 10 units apart
-	for(int i; i <= 8; i++)
+	// "part" goes from 0.0 at the feet to 1.0 at the eyes. Only the parts in front of the boss count
+	float along = GetVectorDotProduct(feet, dir);
+	float rise = GetVectorDotProduct(body, dir);
+	float low, high = 1.0;
+	if(rise > 0.0 && along < 0.0)
+		low = -along / rise;
+	else if(rise < 0.0 && along + rise < 0.0)
+		high = -along / rise;
+	
+	if(low > high || (along <= 0.0 && along + rise <= 0.0))
+		return false;
+	
+	// The part that is the closest to the middle of the line
+	float part = low;
+	float square = GetVectorDotProduct(body, body) - rise * rise;
+	if(square > 0.0001)
+		part = (along * rise - GetVectorDotProduct(feet, body)) / square;
+	
+	if(part < low)
+		part = low;
+	else if(part > high)
+		part = high;
+	
+	float pos[3];
+	for(int i; i < 3; i++)
 	{
-		float pos[3], vec[3];
-		pos = feet;
-		pos[2] += (eyes[2] - feet[2]) * float(i) / 8.0;
-		SubtractVectors(pos, start, vec);
-		float along = GetVectorDotProduct(vec, dir);
-		if(along <= 0.0)
-			continue;
-		
-		vec = dir;
-		ScaleVector(vec, along);
-		AddVectors(start, vec, vec);
-		if(GetVectorDistance(pos, vec) <= width / 2.0)
-			return true;
+		pos[i] = feet[i] + body[i] * part - dir[i] * (along + rise * part);
 	}
-	return false;
+	return GetVectorLength(pos) <= width / 2.0;
 }
 
 // The middle of the area, several when it is around each player of a group. "users" is 0 for a place that stays where it is
