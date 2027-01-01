@@ -513,6 +513,26 @@
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 
+	"rage_target_each"	// Activates slots for each chosen player, who is the target during them. Players are chosen once, so every ability gets the same ones
+	{
+		"slot"			"0"			// Ability slot
+		"boss"			"false"		// If to choose the boss
+		"target"		"false"		// If to choose the target
+		"enemies"		"true"		// If to choose enemies
+		"allies"		"false"		// If to choose allies
+		"aimed enemy"	"false"		// If to choose the enemy under the crosshair
+		"nearest enemy"	"false"		// If to choose the nearest enemy
+		"random enemy"	"false"		// If to choose a random enemy
+		"distance"		""			// Max distance of enemies and allies. No max range if left blank
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
+		"low"			"10"		// Lowest slot to activate for each player. Uses "high" if left blank
+		"high"			"10"		// Highest slot to activate for each player. Uses "low" if left blank
+		"miss_low"		""			// Lowest slot to activate if nobody was found. Uses "miss_high" if left blank
+		"miss_high"		""			// Highest slot to activate if nobody was found. Uses "miss_low" if left blank
+		
+		"plugin_name"	"ff2r_trigger_abilities"
+	}
+
 	"rage_random_slot"	// Activates random slots
 	{
 		"slot"			"0"	// Ability slot
@@ -1024,6 +1044,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		Rage_TargetAim(client, cfg);
 	else if(!StrContains(ability, "rage_target_near", false))
 		Rage_TargetNear(client, cfg);
+	else if(!StrContains(ability, "rage_target_each", false))
+		Rage_TargetEach(client, ability, cfg);
 	else if(!StrContains(ability, "rage_button_uses", false))
 		Rage_ButtonUses(client, cfg);
 	else if(!StrContains(ability, "rage_check", false))
@@ -1229,6 +1251,73 @@ void Rage_TargetAim(int client, ConfigData cfg)
 		SetTarget(client, 0);
 		DoSlots(client, cfg, "miss_low", "miss_high");
 	}
+}
+
+void Rage_TargetEach(int client, const char[] ability, ConfigData cfg)
+{
+	// Everyone first, as the slots can move players, and two groups can have the same one
+	int found[MAXTF2PLAYERS], amount;
+	bool had[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int players[MAXTF2PLAYERS];
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			if(had[players[i]])
+				continue;
+			
+			had[players[i]] = true;
+			found[amount++] = players[i];
+		}
+	}
+	
+	if(!amount)
+	{
+		DoFilledSlots(client, cfg, "miss_low", "miss_high");
+		return;
+	}
+	
+	BossData boss = FF2R_GetBossData(client);
+	int before = boss.GetInt("target userid");	// Also one that just died
+	int aboutBefore = boss.GetInt("slot userid");
+	for(int i; i < amount; i++)
+	{
+		if(!IsClientInGame(found[i]) || !IsPlayerAlive(found[i]))	// What the slots did to another one can kill too
+			continue;
+		
+		SetTarget(client, found[i]);
+		boss.SetInt("slot userid", GetClientUserId(found[i]));	// For "rage_delay", which gives them back as the target
+		DoFilledSlots(client, cfg, "low", "high");
+		
+		// The slots can end the boss
+		boss = FF2R_GetBossData(client);
+		if(boss)
+			boss.SetInt("slot userid", aboutBefore);
+		
+		cfg = boss ? boss.GetAbility(ability) : null;
+		if(!cfg)
+			return;
+	}
+	
+	// Other abilities keep the target they had
+	boss.SetInt("target userid", before);
+}
+
+// A blank value is the same as one that is left out. In DoSlots it is slot 0, which older bosses may rely on
+void DoFilledSlots(int client, ConfigData cfg, const char[] lowKey, const char[] highKey)
+{
+	char buffer[16];
+	int low = cfg.GetString(lowKey, buffer, sizeof(buffer)) ? StringToInt(buffer) : NO_SLOT;
+	int high = cfg.GetString(highKey, buffer, sizeof(buffer)) ? StringToInt(buffer) : low;
+	if(low == NO_SLOT)
+		low = high;
+	
+	if(low != NO_SLOT)
+		DoSlot(client, low, high);
 }
 
 void Rage_Sequence(int client, ConfigData cfg)

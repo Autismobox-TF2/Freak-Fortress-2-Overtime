@@ -49,7 +49,7 @@ public void OnAllPluginsLoaded()
 void Tests_Done()
 {
 	static int done;
-	if(++done == 2)
+	if(++done == 3)
 		Test_Write("DONE abilities");
 }
 
@@ -105,6 +105,13 @@ public Action FF2R_OnAbilityPre(int client, const char[] ability, AbilityData cf
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
 	Count(cfg, "test uses");
+	
+	if(StrEqual(ability, "rage_test_each"))
+		Targets_Run(client, true);
+	else if(StrEqual(ability, "rage_test_each_delay"))
+		Targets_DelayStart(client);
+	else if(!StrContains(ability, "special_test_each"))
+		Targets_EachUsed(client, StrEqual(ability, "special_test_each") ? 0 : 1);
 	
 	// Dying, so without health but still alive for the game
 	int target = GetTarget(client);

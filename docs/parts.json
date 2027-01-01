@@ -6193,7 +6193,7 @@
 				{
 					"name": "duration",
 					"example": "2.25",
-					"description": "Base stun duration",
+					"description": "Stun duration of a player with 150 health. \"scaling\" changes it for other players",
 					"type": "number"
 				},
 				{
@@ -6301,7 +6301,7 @@
 				{
 					"name": "max",
 					"example": "6.0",
-					"description": "Max stun duration",
+					"description": "Max stun duration, before \"scaling\"",
 					"type": "number"
 				},
 				{
@@ -6309,6 +6309,12 @@
 					"example": "2.5",
 					"description": "Stun duration on single hit",
 					"type": "number"
+				},
+				{
+					"name": "scaling",
+					"example": "true",
+					"description": "If health and damage resistance shorten the stun. 15% shorter at 300 health, up to 38% from 525, 10% longer at 50. Marked for death adds 35%. Always the same duration if false",
+					"type": "boolean"
 				}
 			]
 		},
@@ -6333,7 +6339,7 @@
 				{
 					"name": "duration",
 					"example": "5.0",
-					"description": "Base stun duration",
+					"description": "Stun duration of a level 1 building. \"scaling\" changes it for other buildings",
 					"type": "number"
 				},
 				{
@@ -6401,7 +6407,7 @@
 				{
 					"name": "max",
 					"example": "10.0",
-					"description": "Max stun duration",
+					"description": "Max stun duration, before \"scaling\"",
 					"type": "number"
 				},
 				{
@@ -6409,6 +6415,12 @@
 					"example": "5.75",
 					"description": "Stun duration on single hit",
 					"type": "number"
+				},
+				{
+					"name": "scaling",
+					"example": "true",
+					"description": "If the level changes the stun duration. 10% longer at level 2, 20% at level 3, 20% shorter for mini-sentries. Always the same duration if false",
+					"type": "boolean"
 				}
 			]
 		},
@@ -18983,6 +18995,102 @@
 					"name": "miss_high",
 					"example": "",
 					"description": "Highest slot to activate without a target. Uses \"miss_low\" if left blank",
+					"default": "\"miss_low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "rage_target_each",
+			"plugin": "ff2r_trigger_abilities",
+			"kind": "action",
+			"description": "Activates slots for each chosen player, who is the target during them. Players are chosen once, so every ability gets the same ones",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to choose the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to choose the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to choose enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to choose allies",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to choose the enemy under the crosshair",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to choose the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to choose a random enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies. No max range if left blank",
+					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate for each player. Uses \"high\" if left blank",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate for each player. Uses \"low\" if left blank",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "miss_low",
+					"example": "",
+					"description": "Lowest slot to activate if nobody was found. Uses \"miss_high\" if left blank",
+					"default": "\"miss_high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "miss_high",
+					"example": "",
+					"description": "Highest slot to activate if nobody was found. Uses \"miss_low\" if left blank",
 					"default": "\"miss_low\"",
 					"type": "slot to activate"
 				}
