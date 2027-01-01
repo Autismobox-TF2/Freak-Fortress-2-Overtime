@@ -71,6 +71,16 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	// Not again and again when something is wrong, as that stops FF2
 	if(StrEqual(ability, "special_test_kill_chain") && cfg.GetInt("test uses") < 5)
 		HurtEnemies(client);
+	
+	if(StrEqual(ability, "special_test_replace"))
+		FF2R_CreateBoss(client, FF2R_GetBossData(client), GetClientTeam(client));
+	
+	// The settings are still there for the rest of the ability
+	if(StrEqual(ability, "special_test_remove"))
+	{
+		FF2R_CreateBoss(client, null);
+		cfg.GetInt("slot");
+	}
 }
 
 // Also hurts an enemy who is dying, as the game still sees them as alive
