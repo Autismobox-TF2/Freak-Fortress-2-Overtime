@@ -147,14 +147,6 @@ static bool Step_RemovedOwn()
 	return true;
 }
 
-static Action OnPatientHurt(int victim, int &attacker, int &inflictor, float &damage, int &type)
-{
-	if(attacker == Boss)
-		Hurts[victim == Patients[0] ? 0 : 1] = true;
-	
-	return Plugin_Continue;
-}
-
 // Somebody at each Dispenser, who is being healed
 static void AddPatients(float time)
 {
@@ -168,8 +160,7 @@ static void AddPatients(float time)
 		GetEntPropVector(Dispensers[count], Prop_Data, "m_vecAbsOrigin", pos);
 		TeleportEntity(client, pos, NULL_VECTOR, {0.0, 0.0, 0.0});
 		SetEntityMoveType(client, MOVETYPE_NONE);
-		SetEntityHealth(client, 2000);
-		SDKHook(client, SDKHook_OnTakeDamage, OnPatientHurt);
+		SetEntityHealth(client, 100);
 		Patients[count++] = client;
 	}
 	Hurts[0] = false;
@@ -177,12 +168,15 @@ static void AddPatients(float time)
 	HealUntil = GetGameTime() + time;
 }
 
-// The game counts the healers of a player again all the time, so this sets them in every frame
+// The game counts the healers of a player again all the time, so this sets them in every frame.
+// The damage doesn't go through SDKHook_OnTakeDamage
 static bool HealPatients()
 {
 	for(int i; i < 2; i++)
 	{
 		SetEntProp(Patients[i], Prop_Send, "m_nNumHealers", 1);
+		if(GetClientHealth(Patients[i]) < 90)
+			Hurts[i] = true;
 	}
 	return GetGameTime() >= HealUntil;
 }
@@ -191,7 +185,6 @@ static void RemovePatients()
 {
 	for(int i; i < 2; i++)
 	{
-		SDKUnhook(Patients[i], SDKHook_OnTakeDamage, OnPatientHurt);
 		if(IsPlayerAlive(Patients[i]))
 			SetEntityMoveType(Patients[i], MOVETYPE_WALK);
 	}
