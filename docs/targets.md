@@ -1,6 +1,6 @@
 # Choosing targets
 
-Abilities that affect players, or that happen at a place, can have a `"targets"` section. It says who is affected, around which spot, how many of them and in what order. [parts.json](parts.json) lists the abilities that read it: they have a setting named `targets`.
+Abilities that affect players, or that happen at a place, can have a `"targets"` section. It says who is affected, around which spot, how many of them and in what order. [parts.json](parts.json) lists the abilities that read it: they have a setting named `targets` of the type `targets`. The `"targets"` of `special_mobility` is something else, a number.
 
 This freezes the two enemies closest to where the boss looks, and the boss too:
 

@@ -37,7 +37,7 @@ def header(path):
 def setting_type(name, value, options):
     if name == "slot":
         return "slot"
-    if name == "targets":
+    if name == "targets" and not value:  # "special_mobility" has a number with that name
         return "targets"
     if CASTS.match(name):
         return "slot to activate"
