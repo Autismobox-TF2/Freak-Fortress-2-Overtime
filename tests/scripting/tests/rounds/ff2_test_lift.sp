@@ -44,9 +44,10 @@ static bool Step_LiftPlace()
 	return true;
 }
 
+// Not the weapons and other things that players wear
 static bool Trace_Walls(int entity, int mask)
 {
-	return entity > MaxClients;
+	return !entity;
 }
 
 static bool Step_Lift()
