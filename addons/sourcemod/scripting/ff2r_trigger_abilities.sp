@@ -1284,16 +1284,21 @@ void Rage_TargetEach(int client, const char[] ability, ConfigData cfg)
 	
 	BossData boss = FF2R_GetBossData(client);
 	int before = boss.GetInt("target userid");	// Also one that just died
+	int aboutBefore = boss.GetInt("slot userid");
 	for(int i; i < amount; i++)
 	{
 		if(!IsClientInGame(found[i]) || !IsPlayerAlive(found[i]))	// What the slots did to another one can kill too
 			continue;
 		
 		SetTarget(client, found[i]);
+		boss.SetInt("slot userid", GetClientUserId(found[i]));	// For "rage_delay", which gives them back as the target
 		DoFilledSlots(client, cfg, "low", "high");
 		
 		// The slots can end the boss
 		boss = FF2R_GetBossData(client);
+		if(boss)
+			boss.SetInt("slot userid", aboutBefore);
+		
 		cfg = boss ? boss.GetAbility(ability) : null;
 		if(!cfg)
 			return;

@@ -47,7 +47,7 @@ public void OnAllPluginsLoaded()
 void Tests_Done()
 {
 	static int done;
-	if(++done == 2)
+	if(++done == 3)
 		Test_Write("DONE abilities");
 }
 
@@ -85,6 +85,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	// Not again and again when something is wrong, as that stops FF2
 	if(StrEqual(ability, "special_test_kill_chain") && cfg.GetInt("test uses") < 5)
 		HurtEnemies(client);
+	
+	// Nobody dies in the moments after the first rage
+	if(StrEqual(ability, "rage_test_all") && cfg.GetInt("test uses") == 1)
+		Targets_DelayStart(client);
 	
 	// The last one of its round that is used while every enemy is alive
 	if(StrEqual(ability, "rage_test_last_life"))
