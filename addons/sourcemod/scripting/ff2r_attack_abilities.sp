@@ -659,6 +659,7 @@
 		"crit"			"0.05"		// Crit chance (0.0 to 1.0). Doesn't work with "tf_projectile_rocket", use "rage_projectiles" for that
 		"spread"		"0.0"		// Spread in degrees
 		"by target"		"false"		// If the target casts it instead of the boss
+		"targets"		""			// Section that chooses who casts it instead of "by target", see docs/targets.md. Each of them casts it
 		
 		// Old settings that still work. Use "rage_repeat" instead
 		"count"			"1"			// Number of spells
@@ -6105,10 +6106,26 @@ void RemoveBall(int client)
 
 void Rage_Spell(int client, const char[] ability, ConfigData cfg)
 {
-	int caster = GetCaster(client, cfg);
-	if(!caster)
+	if(!HasTargets(cfg))
+	{
+		int caster = GetCaster(client, cfg);
+		if(caster)
+			StartSpell(client, caster, ability, cfg);
+		
 		return;
+	}
 	
+	int players[MAXTF2PLAYERS];
+	Targets found;
+	int casters = GetTargets(client, cfg, players, found);
+	for(int i; i < casters; i++)
+	{
+		StartSpell(client, players[i], ability, cfg);
+	}
+}
+
+void StartSpell(int client, int caster, const char[] ability, ConfigData cfg)
+{
 	int count = cfg.GetInt("count", 1);
 	float interval = cfg.GetFloat("interval", 0.2);
 	if(count > 1 && interval > 0.0)

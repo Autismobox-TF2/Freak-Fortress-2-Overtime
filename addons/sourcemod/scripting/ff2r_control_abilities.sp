@@ -277,6 +277,7 @@
 		"safe"			"5.0"		// Duration of map damage protection after being spat out. Pits teleport them back
 		"overlay"		""			// Overlay while inside
 		"sound interval"	"5.0"	// Time between sounds
+		"targets"		""			// Section that chooses who can be swallowed instead of every enemy, see docs/targets.md. They still have to be within "radius"
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -2981,6 +2982,7 @@ void StartSwallow(int client, const char[] ability, ConfigData cfg)
 	SwallowSoundAt[client] = time;
 	GetClientAbsOrigin(client, SwallowPos[client]);
 	strcopy(SwallowAbility[client], sizeof(SwallowAbility[]), ability);
+	StartTargets(cfg);
 }
 
 void RunSwallow(int client, float time)
@@ -3009,6 +3011,10 @@ void RunSwallow(int client, float time)
 	if(pull)
 		SwallowPullAt[client] = time + 0.1;
 	
+	ContinueTargets(cfg);
+	Targets found;
+	bool listed = FindListed(client, cfg, found);
+	
 	float reach = cfg.GetFloat("reach", 48.0);
 	float radius = cfg.GetFloat("radius", 1000.0);
 	float strength = cfg.GetFloat("pull", 750.0);
@@ -3028,7 +3034,10 @@ void RunSwallow(int client, float time)
 			continue;
 		}
 		
-		if(SwallowedBy[target] || GetClientTeam(target) == team || DoomedBy[target])
+		if(SwallowedBy[target] || target == client || DoomedBy[target])
+			continue;
+		
+		if(listed ? !found.Part[target] : GetClientTeam(target) == team)
 			continue;
 		
 		GetClientAbsOrigin(target, other);
