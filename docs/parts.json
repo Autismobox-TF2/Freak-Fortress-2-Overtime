@@ -6081,7 +6081,7 @@
 				{
 					"name": "worldmodel",
 					"example": "",
-					"description": "Weapon worldmodel",
+					"description": "Weapon model. Only shows in first person if it has the bone weapon_bone",
 					"type": "text"
 				},
 				{
@@ -19761,7 +19761,7 @@
 				{
 					"name": "worldmodel",
 					"example": "",
-					"description": "Weapon model",
+					"description": "Weapon model. Only shows in first person if it has the bone weapon_bone",
 					"type": "text"
 				},
 				{
