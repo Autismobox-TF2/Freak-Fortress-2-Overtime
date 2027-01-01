@@ -89,10 +89,12 @@
 	"rage_particle"	// Shows a particle effect on players
 	{
 		"slot"			"0"			// Ability slot
-		"particle"		"ghost_appearation"	// Particle effect
+		"particle"		"ghost_appearation"	// Particle effect. {team} becomes "red" or "blue", the player's team
 		"duration"		"3.0"		// Duration
 		"height"		"40.0"		// Height above the feet
 		"attachment"	""			// Attachment point of the model, such as "head". Overrides "height"
+		"body"			"false"		// If the effect can spread over the whole body, such as fire. Overrides "height" and "attachment"
+		"own view"		"true"		// If players see it on themselves. Only works with "body"
 		"boss"			"true"		// If to show it on the boss
 		"target"		"false"		// If to show it on the target
 		"enemies"		"false"		// If to show it on enemies
@@ -1249,6 +1251,9 @@ void Rage_Particle(int client, ConfigData cfg)
 	char attachment[64];
 	cfg.GetString("attachment", attachment, sizeof(attachment));
 	
+	bool body = cfg.GetBool("body", false);
+	bool own = cfg.GetBool("own view", true);
+	
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
@@ -1258,7 +1263,11 @@ void Rage_Particle(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			int entity = AttachParticle(players[i], effect, duration, height, attachment);
+			char name[64];
+			strcopy(name, sizeof(name), effect);
+			PutTeam(players[i], name, sizeof(name));
+			
+			int entity = body ? AttachBodyParticle(players[i], name, duration, own) : AttachParticle(players[i], name, duration, height, attachment);
 			if(entity != -1)
 				AddParticle(client, players[i], entity);
 		}

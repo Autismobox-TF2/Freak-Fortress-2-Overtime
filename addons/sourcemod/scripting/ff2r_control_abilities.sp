@@ -185,6 +185,7 @@
 		"slot"			"0"			// Ability slot
 		"through uber"	"false"		// If invulnerable players also taunt
 		"thriller"		"false"		// If to force the Thriller taunt
+		"sounds"		""			// Sounds from players who start taunting, such as "a.wav ; b.wav". Up to 8, picked at random. No sound if left blank
 		"boss"			"false"		// If the boss taunts
 		"target"		"false"		// If the target taunts
 		"enemies"		"true"		// If enemies taunt
@@ -1471,6 +1472,9 @@ void DoTaunt(int client, ConfigData cfg)
 	bool uber = cfg.GetBool("through uber", false);
 	bool thriller = cfg.GetBool("thriller", false);
 	
+	char sounds[512], sound[PLATFORM_MAX_PATH];
+	cfg.GetString("sounds", sounds, sizeof(sounds));
+	
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
@@ -1489,7 +1493,14 @@ void DoTaunt(int client, ConfigData cfg)
 				TF2Tools_AddCondition(players[i], TFCond_HalloweenThriller, 3.0);
 			}
 			
+			bool taunting = TF2_IsPlayerInCondition(players[i], TFCond_Taunting);
 			FakeClientCommand(players[i], "taunt");
+			
+			if(!taunting && TF2_IsPlayerInCondition(players[i], TFCond_Taunting) && PickSound(sounds, sound, sizeof(sound)))
+			{
+				PrecacheSound(sound);
+				EmitSoundToAll(sound, players[i]);
+			}
 		}
 	}
 }
