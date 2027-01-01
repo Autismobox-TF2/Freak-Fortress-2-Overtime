@@ -13,7 +13,7 @@ They run twice: once with the plugins and extensions that the README recommends,
 | `configs.sp` | Reading and changing boss configs, moved abilities, and which maps FF2 runs on |
 | `helpers.sp` | Small functions that many parts of the core use |
 | `rounds.sp` | A whole round for every boss: health, class, model, weapons, damage, rage, kills and the end of the round |
-| `targets.sp` | Every setting of the `"targets"` section of abilities, with the bots of the round as targets |
+| `targets.sp` | Every setting of the `"targets"` section of abilities and of `rage_target_each`, with the bots of the round as targets |
 
 `scripting/ff2_test_abilities.sp` tests what ability plugins share in `parts.sp`. It also counts how often the abilities of a boss are used, for `rounds.sp`.
 

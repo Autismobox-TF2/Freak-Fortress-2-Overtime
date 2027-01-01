@@ -60,6 +60,9 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
 	Count(cfg, "test uses");
 	
+	if(!StrContains(ability, "special_test_each"))
+		Targets_EachUsed(client, StrEqual(ability, "special_test_each") ? 0 : 1);
+	
 	// Not again and again when something is wrong, as that stops FF2
 	if(StrEqual(ability, "special_test_kill_chain") && cfg.GetInt("test uses") < 5)
 		HurtEnemies(client);

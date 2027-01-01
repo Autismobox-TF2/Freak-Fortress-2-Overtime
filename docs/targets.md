@@ -92,6 +92,50 @@ Abilities that affect players find nobody with `spot`. Abilities that need one p
 - **`rage_damage`, `rage_heal` and `rage_taunt` with `"repeat"`**, `special_hud_text` and `special_water` look for players again each time. Random choices are still made only once: the players of a `count` with `"order" "random"`, and the `random enemy` of `around`. With `keep`, all players of the part stay the same.
 - **`special_hud_text` and `special_water`** choose again when nobody of them is left.
 
+## The same players for several abilities
+
+Each ability chooses for itself, so two abilities with a random order get different players. `rage_target_each` chooses once and activates its slots for each player it found, who is the target during them. This freezes three random enemies and damages the same three:
+
+```
+"rage_target_each"
+{
+	"slot"		"0"
+	"low"		"10"
+	"high"		"10"
+	"miss_low"	"11"
+	"targets"
+	{
+		"1"
+		{
+			"distance"	"800"
+			"count"		"3"
+			"order"		"random"
+		}
+	}
+
+	"plugin_name"	"ff2r_trigger_abilities"
+}
+"rage_freeze"
+{
+	"slot"		"10"
+	"target"	"true"
+
+	"plugin_name"	"ff2r_control_abilities"
+}
+"rage_damage"
+{
+	"slot"		"10"
+	"target"	"50.0"
+
+	"plugin_name"	"ff2r_attack_abilities"
+}
+```
+
+- **The abilities in its slots need `"target"`**, or `"who" "target"` and `"around" "target"` in a section of their own. Otherwise they affect the same players again for each player it found.
+- **Nobody found** activates `"miss_low"` to `"miss_high"`. Without those, nothing happens.
+- **A player who dies because of an earlier one is skipped.**
+- **Afterwards the boss has the target from before again**, also for abilities that look at the target later. So `rage_delay` in these slots forgets the player, and with its `"restart"` only the last delay runs. Wait before `rage_target_each` instead. `rage_repeat` does remember the player.
+
 ## On Batfoxkid's version
 
 The section is read by our ability plugins, so it also works there with our plugins installed. The exception is `rage_tradespam`, because that version has its own `ff2r_default_abilities`, which doesn't know the section.
