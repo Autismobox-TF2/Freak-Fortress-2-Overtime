@@ -8642,6 +8642,68 @@
 			]
 		},
 		{
+			"name": "rage_target_player",
+			"plugin": "ff2r_minion_abilities",
+			"kind": "action",
+			"description": "Turns bosses into normal players who fight this boss. The last boss of a team never turns",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If this boss turns into a player",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If the target turns into a player",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If enemy bosses turn into players",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allied bosses turn into players",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If the enemy boss under the crosshair turns into a player",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If the nearest enemy turns into a player. Does nothing if that isn't a boss",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If a random enemy turns into a player. Does nothing if that isn't a boss",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies. No max range if left blank",
+					"type": "number"
+				}
+			]
+		},
+		{
 			"name": "special_respawn",
 			"plugin": "ff2r_minion_abilities",
 			"kind": "passive",
