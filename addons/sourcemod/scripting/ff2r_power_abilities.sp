@@ -2672,8 +2672,7 @@ void RunHop(int client, int at, ConfigData cfg, float now)
 	}
 	vel[2] = cfg.GetFloat("up", 300.0);
 	
-	SetEntPropEnt(client, Prop_Send, "m_hGroundEntity", -1);
-	SetEntityFlags(client, GetEntityFlags(client) & ~FL_ONGROUND);	// The game leaves this until they land
+	LiftOff(client);
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	Powers[at].Next = 0.0;
 	
@@ -2864,7 +2863,7 @@ void StartFirework(int client, ConfigData cfg)
 {
 	float vel[3];
 	vel[2] = cfg.GetFloat("speed", 4096.0);
-	SetEntPropEnt(client, Prop_Send, "m_hGroundEntity", -1);
+	LiftOff(client);
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	
 	AttachParticle(client, "burningplayer_rainbow_flame", cfg.GetFloat("delay", 0.5) + 0.2, 0.0);
