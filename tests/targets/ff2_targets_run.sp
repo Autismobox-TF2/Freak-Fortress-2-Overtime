@@ -81,7 +81,19 @@ public void OnGameFrame()
 		case 4: { Say("RESULT shocks %s: %d hits, %d damage", Shocks[Case], Hits, 3000 - Last); Case++; Phase = 2; }
 		case 5:
 		{
-			if(Case >= sizeof(Speeds)) { Say("DONE core"); Say("DONE abilities"); ServerCommand("quit"); Phase = 9; Until = now + 99.0; return; }
+			if(Case >= sizeof(Speeds))
+			{
+				static const char Extras[][] = {"(none)", "", "65", "159"};
+				for(int i; i < sizeof(Extras); i++)
+				{
+					Fresh();
+					for(int c = 1; c <= MaxClients; c++) if(IsClientInGame(c) && c != Boss && IsPlayerAlive(c)) { TF2_AddCondition(c, view_as<TFCond>(16), 20.0); TF2_AddCondition(c, view_as<TFCond>(65), 20.0); }
+					TF2_RemoveCondition(Boss, view_as<TFCond>(16)); TF2_RemoveCondition(Boss, view_as<TFCond>(65));
+					if(i) FF2R_GetBossData(Boss).GetAbility("rage_steal_conditions").SetString("extra", Extras[i]);
+					FF2R_DoBossSlot(Boss, 1001, 1001);
+					Say("STEAL extra %s: boss has 16 %d, 65 %d", Extras[i], TF2_IsPlayerInCondition(Boss, view_as<TFCond>(16)), TF2_IsPlayerInCondition(Boss, view_as<TFCond>(65)));
+				}
+			 Say("DONE core"); Say("DONE abilities"); ServerCommand("quit"); Phase = 9; Until = now + 99.0; return; }
 			Duck = false; Fresh(); Until = now + 1.5; Phase = 6;
 		}
 		case 6:
