@@ -62,7 +62,7 @@ stock void FindFreeSpotOrSame(int client, const float pos[3], float spot[3])
 		spot = pos;
 }
 
-static bool FreeSpot_Fits(const float pos[3], const float mins[3], const float maxs[3])
+static bool FreeSpot_Fits(float pos[3], const float mins[3], const float maxs[3])
 {
 	TR_TraceHullFilter(pos, pos, mins, maxs, MASK_PLAYERSOLID, FreeSpot_TraceBox);
 	return !TR_DidHit() && !TR_PointOutsideWorld(pos);
