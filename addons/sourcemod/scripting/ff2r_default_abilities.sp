@@ -244,7 +244,7 @@
 	{
 		"basic"			"0.5"	// Crouch time before gaining knockback resistance
 		"full"			"3.5"	// Crouch time before gaining stun & airblast resistance
-		"speed"			"175.0"	// Movement speed while crouching (Capped at 173 HU/s by default TF2)
+		"speed"			"175.0"	// Movement speed while crouching (Capped at 173 HU/s by default TF2). Below 0 doesn't change it
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -803,7 +803,7 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 						if(AnchorStartTime[client] < (gameTime - ability.GetFloat("full", 3.5)))
 						{
 							TF2Tools_AddCondition(client, TFCond_MegaHeal, 0.05, client);
-							if(SDKSetSpeed && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
+							if(SDKSetSpeed && ability.GetFloat("speed", 175.0) >= 0.0 && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
 								SetEntPropFloat(client, Prop_Send, "m_flMaxspeed", ability.GetFloat("speed", 175.0) * 3.0);
 						}
 						else if(AnchorStartTime[client] < (gameTime - ability.GetFloat("basic", 0.5)))
@@ -816,7 +816,7 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 							
 							Attrib_Set(client, "damage force reduction", 252, 0.0);
 							TF2Tools_AddCondition(client, TFCond_InHealRadius, 0.05, client);
-							if(SDKSetSpeed && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
+							if(SDKSetSpeed && ability.GetFloat("speed", 175.0) >= 0.0 && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
 								SetEntPropFloat(client, Prop_Send, "m_flMaxspeed", ability.GetFloat("speed", 175.0) * 3.0);
 						}
 					}
