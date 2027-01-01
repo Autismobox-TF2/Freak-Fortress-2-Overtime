@@ -161,9 +161,14 @@ static void NextRound()
 		AddStep(Step_RageUse);
 		AddStep(Step_Slots);
 		AddStep(Step_ProjectileModel);
+		AddStep(Step_DelayOn);
+		AddStep(Step_DelayOnOther);
+		AddStep(Step_DelayedOnOther);
 		AddStep(Step_Hits);
 		AddStep(Step_HitsOnce);
 		AddStep(Step_Passive);
+		AddStep(Step_EndlessAmmo);
+		AddStep(Step_EndlessAmmoFilled);
 		AddStep(Step_LoseLife);
 		AddStep(Step_LastLifeRage);
 	}
@@ -420,6 +425,11 @@ static bool Step_KilledEnemy()
 		CheckInt(EnemiesBefore - PlayersAlive[TFTeam_Red], 2, "enemies killed by a hit and the ability for kills");
 		CheckInt(Uses("special_test_kill"), 2, "uses of the ability for kills");
 		CheckInt(Uses("special_test_kill_chain"), 2, "uses of an ability for kills that kills");
+		CheckInt(Uses("special_test_kill", "test targets killed"), 2, "times that the killed enemy was the target of the ability for kills");
+		
+		int target;
+		Client(Boss).Cfg.GetInt("target userid", target);
+		CheckInt(target, 0, "target of the boss after the abilities for kills");
 	}
 	
 	return true;
@@ -710,6 +720,16 @@ static bool Step_RageCharge()
 	Hurt(Boss, FindEnemy(), 100.0);
 	CheckFloat(Client(Boss).GetCharge(0), 150.0, "rage above its maximum");
 	
+	health = GetClientHealth(Boss);
+	Client(Boss).SetCharge(0, 20.0);
+	Client(Boss).Cfg.Set("ragefromdamage", "0");
+	Hurt(Boss, FindEnemy(), 100.0);
+	Check(GetClientHealth(Boss) < health, "a hit without rage did no damage");
+	CheckFloat(Client(Boss).GetCharge(0), 20.0, "rage from damage when it is turned off");
+	Bosses_UseSlot(Boss, 34, 34);
+	CheckFloat(Client(Boss).GetCharge(0), 35.0, "rage from an ability when rage from damage is turned off");
+	Client(Boss).Cfg.DeleteSection("ragefromdamage");
+	
 	Client(Boss).SetCharge(0, 90.0);
 	CallMedic();
 	return true;
@@ -737,6 +757,32 @@ static bool Step_RageUse()
 	// There is 10% left
 	CheckInt(view_as<int>(Bosses_UseRage(Boss)), view_as<int>(Plugin_Continue), "result of a rage without enough charge");
 	CheckInt(Uses("rage_test_all"), 2, "uses after a rage without enough charge");
+	return true;
+}
+
+// A slot about a player, which starts another one later
+static bool Step_DelayOn()
+{
+	Bosses_UseSlotOn(Boss, 32, FindEnemy());
+	Wait(0.5);
+	return true;
+}
+
+// The same, but an ability in between chose another target, here nobody
+static bool Step_DelayOnOther()
+{
+	CheckInt(Uses("special_test_delayed"), 1, "uses of a delayed ability");
+	CheckInt(Uses("special_test_delayed", "test targets"), 1, "times that the player of the slot was the target after the delay");
+	
+	Bosses_UseSlotOn(Boss, 31, FindEnemy());
+	Wait(0.5);
+	return true;
+}
+
+static bool Step_DelayedOnOther()
+{
+	CheckInt(Uses("special_test_delayed"), 2, "uses of a delayed ability after the second time");
+	CheckInt(Uses("special_test_delayed", "test targets"), 1, "times that there was a target after another ability chose nobody");
 	return true;
 }
 
@@ -796,6 +842,21 @@ static bool Step_HitsOnce()
 static bool Step_Passive()
 {
 	return Uses("special_test_passive") > 3;
+}
+
+// For someone who used up all ammo before
+static bool Step_EndlessAmmo()
+{
+	SetEntProp(FindEnemy(), Prop_Data, "m_iAmmo", 0, _, 1);
+	Bosses_UseSlot(Boss, 30, 30);
+	Wait(0.5);
+	return true;
+}
+
+static bool Step_EndlessAmmoFilled()
+{
+	Check(GetEntProp(FindEnemy(), Prop_Data, "m_iAmmo", _, 1) > 0, "a player with endless ammo has none");
+	return true;
 }
 
 static bool Step_LoseLife()

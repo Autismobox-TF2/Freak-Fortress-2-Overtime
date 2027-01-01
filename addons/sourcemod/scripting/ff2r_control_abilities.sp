@@ -185,6 +185,7 @@
 		"slot"			"0"			// Ability slot
 		"through uber"	"false"		// If invulnerable players also taunt
 		"thriller"		"false"		// If to force the Thriller taunt
+		"sounds"		""			// Sounds from players who start taunting, such as "a.wav ; b.wav". Up to 8, picked at random. No sound if left blank
 		"boss"			"false"		// If the boss taunts
 		"target"		"false"		// If the target taunts
 		"enemies"		"true"		// If enemies taunt
@@ -546,6 +547,7 @@ float GravityBefore[MAXTF2PLAYERS];	// Before "rage_pull" or "rage_abduct" took 
 
 int PropRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 Handle PropTimer[MAXTF2PLAYERS];
+bool PropForDeath[MAXTF2PLAYERS];	// Put there because they died, so it stays after that
 
 enum struct AbductBeam
 {
@@ -1096,7 +1098,9 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 		ReleaseHold(client);
 		UndoChanges(client);
 		NormalGravity(client);
-		RemoveProp(client);
+		if(!PropForDeath[client])
+			RemoveProp(client);
+		
 		CharmUntil[client] = 0.0;
 	}
 }
@@ -1471,6 +1475,9 @@ void DoTaunt(int client, ConfigData cfg)
 	bool uber = cfg.GetBool("through uber", false);
 	bool thriller = cfg.GetBool("thriller", false);
 	
+	char sounds[512], sound[PLATFORM_MAX_PATH];
+	cfg.GetString("sounds", sounds, sizeof(sounds));
+	
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
@@ -1489,7 +1496,14 @@ void DoTaunt(int client, ConfigData cfg)
 				TF2Tools_AddCondition(players[i], TFCond_HalloweenThriller, 3.0);
 			}
 			
+			bool taunting = TF2_IsPlayerInCondition(players[i], TFCond_Taunting);
 			FakeClientCommand(players[i], "taunt");
+			
+			if(!taunting && TF2_IsPlayerInCondition(players[i], TFCond_Taunting) && PickSound(sounds, sound, sizeof(sound)))
+			{
+				PrecacheSound(sound);
+				EmitSoundToAll(sound, players[i]);
+			}
 		}
 	}
 }
@@ -1962,7 +1976,9 @@ void Rage_Prop(int client, const char[] ability, ConfigData cfg)
 				SetEntityRenderColor(prop, color[0], color[1], color[2], color[3]);
 			}
 			
-			if(cfg.GetBool("follow", false))
+			// Someone who died moves along with who they watch
+			PropForDeath[target] = GetClientHealth(target) < 1;
+			if(!PropForDeath[target] && cfg.GetBool("follow", false))
 				FollowPlayer(prop, target, cfg.GetFloat("height"));
 			
 			if(hide)

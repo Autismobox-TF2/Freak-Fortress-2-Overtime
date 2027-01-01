@@ -60,6 +60,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
 	Count(cfg, "test uses");
 	
+	// Dying, so without health but still alive for the game
+	int target = GetTarget(client);
+	if(target)
+		Count(cfg, "test targets");
+	
+	if(target && GetClientHealth(target) < 1)
+		Count(cfg, "test targets killed");
+	
 	// Not again and again when something is wrong, as that stops FF2
 	if(StrEqual(ability, "special_test_kill_chain") && cfg.GetInt("test uses") < 5)
 		HurtEnemies(client);

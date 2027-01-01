@@ -475,7 +475,7 @@ static Action Events_PlayerHurt(Event event, const char[] name, bool dontBroadca
 		if(Client(victim).IsBoss)
 		{
 			float ragedmg = Client(victim).RageDamage;
-			if(ragedmg > 0.0)
+			if(ragedmg > 0.0 && Client(victim).RageFromDamage)
 			{
 				float rage = Client(victim).GetCharge(0);
 				float maxrage = Client(victim).RageMax;
@@ -774,7 +774,7 @@ static void Events_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 					}
 					
 					Client(attacker).LastKillTime = engineTime;
-					Bosses_UseSlot(attacker, 4, 4);
+					Bosses_UseSlotOn(attacker, 4, victim);
 				}
 				
 				FirstBlood = false;
