@@ -52,9 +52,14 @@ static Action OnStabbed(int victim, int &attacker, int &inflictor, float &damage
 	return Plugin_Continue;
 }
 
-static bool OnlyMap(int entity, int mask)
+static bool NotTheTwo(int entity, int mask)
 {
-	return !entity || entity > MaxClients;
+	return entity != Boss && entity != Other;
+}
+
+static bool NotTheSpy(int entity, int mask)
+{
+	return entity != Other;
 }
 
 // A bot doesn't press buttons by itself
@@ -190,7 +195,7 @@ static bool Step_Stab()
 		behind = pos;
 		behind[0] -= Cosine(DegToRad(ang[1])) * 55.0;
 		behind[1] -= Sine(DegToRad(ang[1])) * 55.0;
-		TR_TraceHullFilter(pos, behind, {-24.0, -24.0, 20.0}, {24.0, 24.0, 82.0}, MASK_PLAYERSOLID, OnlyMap);
+		TR_TraceHullFilter(pos, behind, {-24.0, -24.0, 20.0}, {24.0, 24.0, 82.0}, MASK_PLAYERSOLID, NotTheTwo);
 		free = !TR_DidHit();
 	}
 	if(!free)
@@ -236,6 +241,13 @@ static bool Step_Stabbed()
 		GetEntityClassname(active, weapon, sizeof(weapon));
 		Format(weapon, sizeof(weapon), "%s (ready in %.2f)", weapon, GetEntPropFloat(active, Prop_Send, "m_flNextPrimaryAttack") - GetGameTime());
 	}
+	float eyes[3], forwards[3];
+	GetClientEyePosition(Other, eyes);
+	GetAngleVectors(ang2, forwards, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(forwards, 48.0);
+	AddVectors(eyes, forwards, forwards);
+	TR_TraceRayFilter(eyes, forwards, MASK_SOLID, RayType_EndPoint, NotTheSpy);
+	Test_Write("The knife reaches %d, the boss is %d, can be damaged %d, teams %d and %d, pitch %.0f", TR_DidHit() ? TR_GetEntityIndex() : -1, Boss, GetEntProp(Boss, Prop_Data, "m_takedamage"), GetClientTeam(Boss), GetClientTeam(Other), ang2[0]);
 	Check(HealthBefore - Client(Boss).Health > 200, "the Spy with %s, %.0f units away, looking at %.0f and the boss at %.0f, didn't backstab the boss, who lost %d health, damage %.0f, conditions %d %d and %d %d", weapon, GetVectorDistance(pos1, pos2), ang2[1], ang1[1], HealthBefore - Client(Boss).Health, LastDamage, GetEntProp(Boss, Prop_Send, "m_nPlayerCond"), GetEntProp(Boss, Prop_Send, "m_nPlayerCondEx"), GetEntProp(Other, Prop_Send, "m_nPlayerCond"), GetEntProp(Other, Prop_Send, "m_nPlayerCondEx"));
 	ExpectUses("special_test_stab", Stabs, Stabs ? "\"special_stabbed\" with a Spy who fits" : "\"special_stabbed\" with a Spy who doesn't fit");
 	if(!Stabs++)
