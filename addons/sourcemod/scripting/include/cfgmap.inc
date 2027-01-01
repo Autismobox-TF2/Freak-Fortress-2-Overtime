@@ -377,7 +377,7 @@ methodmap ConfigMap < StringMap {
 	 * name:      GetInt
 	 * @param     key_path : key path to the data you need.
 	 * @param     val : int reference to store data.
-	 * @param     base : numeric base to do the conversion with.
+	 * @param     base : numeric base to do the conversion with. With 10, a value that starts with 0x is read as hexadecimal.
 	 * @return    Number of chars used, 0 if error.
 	 * @note      to directly access subsections, use a '.' like "root.section1.section2"
 	 *            for keys that have a dot in their name, use '\\.'
@@ -389,6 +389,10 @@ methodmap ConfigMap < StringMap {
 		PackVal val;
 		bool result = this.GetVal(key_path, val);
 		if( result && val.tag==KeyValType_Value ) {
+			// Flags are often written as 0x0003
+			if( base==10 && val.data[0]=='0' && (val.data[1]=='x' || val.data[1]=='X') ) {
+				base = 16;
+			}
 			return StringToIntEx(val.data, i, base);
 		}
 		return 0;
