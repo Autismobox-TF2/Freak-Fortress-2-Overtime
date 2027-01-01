@@ -126,8 +126,9 @@ Abilities that affect players find nobody with `spot`. Abilities that need one p
 ## Abilities that take a while
 
 - **Most abilities choose once**, when they start.
-- **`rage_damage`, `rage_heal` and `rage_taunt` with `"repeat"`**, `rage_bombs`, `rage_debris`, `rage_explosive_dance`, `rage_gaze`, `rage_swallow`, `special_hud_text` and `special_water` look again each time. Random choices are still made only once: the players of a `count` with `"order" "random"`, those of a `chance`, and the `random enemy` of `around`. With `keep`, all players of the part stay the same.
-- **`rage_bombs`, `rage_debris`, `rage_explosive_dance`, `rage_gaze`, `rage_swallow`, `special_hud_text` and `special_water`** choose again when nobody of them is left. With a `cooldown`, they keep their players until then. With a `chance`, they try again right away when nobody was chosen.
+- **`rage_damage`, `rage_heal` and `rage_taunt` with `"repeat"`**, `rage_bombs`, `rage_debris`, `rage_explosive_dance`, `rage_attack`, `rage_gaze`, `rage_swallow`, `special_hud_text` and `special_water` look again each time. Random choices are still made only once: the players of a `count` with `"order" "random"`, those of a `chance`, and the `random enemy` of `around`. With `keep`, all players of the part stay the same.
+- **`rage_bombs`, `rage_debris`, `rage_explosive_dance`, `rage_attack`, `rage_gaze`, `rage_swallow`, `special_hud_text` and `special_water`** choose again when nobody of them is left. With a `cooldown`, they keep their players until then. With a `chance`, they try again right away when nobody was chosen.
+- **`rage_beam`** chooses once, but the beam keeps following its player, or where the boss looks with `"around" "look"`.
 
 ## The same players for several abilities
 
