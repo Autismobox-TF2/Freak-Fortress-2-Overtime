@@ -8,6 +8,7 @@
 static int Beams, BeamsAt[3];	// At the boss and the two of Listed
 static bool Exploded[MAXPLAYERS + 1];
 static int Dead[2];
+static ArrayList Seen;
 
 public void Steps_ff2_test_targets_where()
 {
@@ -56,6 +57,12 @@ static void CheckPlaces(const char[] text, const char[] classname, bool listed)
 	int entity = -1;
 	while((entity = FindEntityByClassname(entity, classname)) != -1)
 	{
+		// The ones of the check before are only gone at the end of the frame
+		if(Seen.FindValue(EntIndexToEntRef(entity)) != -1)
+			continue;
+		
+		Seen.Push(EntIndexToEntRef(entity));
+		
 		float pos[3];
 		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
 		count++;
@@ -91,8 +98,9 @@ static Action OnBeam(const char[] name, const int[] clients, int count, float de
 
 static bool Step_Instant()
 {
+	delete Seen;
+	Seen = new ArrayList();
 	FindListed();
-	RemoveAll("obj_dispenser");
 	
 	Use(30);
 	CheckPlaces("Dispensers", "obj_dispenser", true);
@@ -115,8 +123,15 @@ static bool Step_Instant()
 	return true;
 }
 
+// Bombs and debris that start in an enemy hit that enemy right away, and are gone then
+static void CheckHurt(const char[] text)
+{
+	Check(GetClientHealth(Listed[0]) < 2000 && GetClientHealth(Listed[1]) < 1900, "%s with \"targets\": the players have %d and %d health", text, GetClientHealth(Listed[0]), GetClientHealth(Listed[1]));
+}
+
 static bool Step_BombsListed()
 {
+	FindListed();
 	Use(36);
 	Wait(0.5);
 	return true;
@@ -124,7 +139,7 @@ static bool Step_BombsListed()
 
 static bool Step_BombsBoss()
 {
-	CheckPlaces("bombs", "tf_projectile_pipe", true);
+	CheckHurt("bombs");
 	Use(37);
 	Wait(0.5);
 	return true;
@@ -133,7 +148,7 @@ static bool Step_BombsBoss()
 static bool Step_DebrisListed()
 {
 	CheckPlaces("bombs", "tf_projectile_pipe", false);
-	RemoveAll("prop_physics");
+	FindListed();
 	Use(38);
 	Wait(0.15);
 	return true;
@@ -141,7 +156,7 @@ static bool Step_DebrisListed()
 
 static bool Step_DebrisBoss()
 {
-	CheckPlaces("debris", "prop_physics", true);
+	CheckHurt("debris");
 	Use(39);
 	Wait(0.15);
 	return true;
