@@ -11,6 +11,7 @@ static int Dispensers[2];
 static int Packs[2];
 static int Patients[2];	// At each Dispenser
 static bool Hurts[2];
+static float HealUntil;
 
 public void Steps_ff2_test_targets_buildings()
 {
@@ -18,7 +19,9 @@ public void Steps_ff2_test_targets_buildings()
 	AddStep(Step_Stunned);
 	AddStep(Step_Removed);
 	AddStep(Step_RemovedOwn);
+	AddStep(HealPatients);
 	AddStep(Step_DispensersEnd);
+	AddStep(HealPatients);
 	AddStep(Step_DispensersAll);
 }
 
@@ -140,8 +143,7 @@ static bool Step_RemovedOwn()
 	RemoveEntity(Packs[0]);
 	RemoveEntity(Packs[1]);
 	
-	AddPatients();
-	Wait(1.3);
+	AddPatients(1.3);
 	return true;
 }
 
@@ -153,14 +155,8 @@ static Action OnPatientHurt(int victim, int &attacker, int &inflictor, float &da
 	return Plugin_Continue;
 }
 
-// The game counts the healers again each time
-static void OnPatientThink(int client)
-{
-	SetEntProp(client, Prop_Send, "m_nNumHealers", 1);
-}
-
 // Somebody at each Dispenser, who is being healed
-static void AddPatients()
+static void AddPatients(float time)
 {
 	int count;
 	for(int client = 1; client <= MaxClients && count < 2; client++)
@@ -173,12 +169,22 @@ static void AddPatients()
 		TeleportEntity(client, pos, NULL_VECTOR, {0.0, 0.0, 0.0});
 		SetEntityMoveType(client, MOVETYPE_NONE);
 		SetEntityHealth(client, 2000);
-		SDKHook(client, SDKHook_PostThinkPost, OnPatientThink);
 		SDKHook(client, SDKHook_OnTakeDamage, OnPatientHurt);
 		Patients[count++] = client;
 	}
 	Hurts[0] = false;
 	Hurts[1] = false;
+	HealUntil = GetGameTime() + time;
+}
+
+// The game counts the healers of a player again all the time, so this sets them in every frame
+static bool HealPatients()
+{
+	for(int i; i < 2; i++)
+	{
+		SetEntProp(Patients[i], Prop_Send, "m_nNumHealers", 1);
+	}
+	return GetGameTime() >= HealUntil;
 }
 
 static void RemovePatients()
@@ -186,7 +192,6 @@ static void RemovePatients()
 	for(int i; i < 2; i++)
 	{
 		SDKUnhook(Patients[i], SDKHook_OnTakeDamage, OnPatientHurt);
-		SDKUnhook(Patients[i], SDKHook_PostThinkPost, OnPatientThink);
 		if(IsPlayerAlive(Patients[i]))
 			SetEntityMoveType(Patients[i], MOVETYPE_WALK);
 	}
@@ -197,10 +202,9 @@ static bool Step_DispensersEnd()
 	Check(Hurts[0] && !Hurts[1], "\"rage_bad_dispensers\" with \"targets\" hurts the player at the chosen one %d, at the other %d", Hurts[0], Hurts[1]);
 	RemovePatients();
 	Check(!IsBlack(Dispensers[0]), "the Dispenser keeps its color after \"rage_bad_dispensers\"");
-	AddPatients();
+	AddPatients(0.8);
 	Use(39);
 	Check(IsBlack(Dispensers[0]) && IsBlack(Dispensers[1]), "\"rage_bad_dispensers\" without \"targets\" has the color on %d and %d", IsBlack(Dispensers[0]), IsBlack(Dispensers[1]));
-	Wait(0.8);
 	return true;
 }
 
