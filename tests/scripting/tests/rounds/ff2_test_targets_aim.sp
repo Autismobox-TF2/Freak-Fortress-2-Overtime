@@ -7,12 +7,16 @@
 
 static float BeamFrom[3], BeamTo[3];
 static int Beams;
+static float AttackOff;
+static int AttackThinks, AttackHits;
+static char AttackView[64];
 
 public void Steps_ff2_test_targets_aim()
 {
 	AddStep(Step_Shots);
 	AddStep(Step_BeamListed);
 	AddStep(Step_BeamBoss);
+	AddStep(Step_BallBoss);
 	AddStep(Step_Attack);
 	AddStep(Step_Attacked);
 }
@@ -128,8 +132,12 @@ static bool Step_BeamBoss()
 	
 	Use(34);
 	CheckBall(Listed[0]);
-	Use(34);	// Teleports to the ball, which removes it
-	
+	Use(34);	// Teleports to the ball, which is removed at the end of the frame
+	return true;
+}
+
+static bool Step_BallBoss()
+{
 	Use(35);
 	CheckBall(0);
 	Use(35);
@@ -159,6 +167,29 @@ static void CheckBall(int client)
 	CheckInt(balls, 1, "balls");
 }
 
+// The view during the command is what counts for an attack
+static void OnBossThink(int client)
+{
+	float eyes[3], ang[3], dir[3];
+	GetClientEyePosition(client, eyes);
+	GetClientEyeAngles(client, ang);
+	GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
+	AttackOff = GetOff(eyes, dir, Listed[0]);
+	AttackThinks++;
+	
+	char buffer[64];
+	FormatEx(buffer, sizeof(buffer), "%.0f %.0f, %d", ang[0], ang[1], GetClientButtons(client) & (IN_ATTACK|IN_ATTACK2));
+	AttackView = buffer;
+}
+
+static Action OnAttacked(int victim, int &attacker, int &inflictor, float &damage, int &type)
+{
+	if(attacker == Boss)
+		AttackHits++;
+	
+	return Plugin_Continue;
+}
+
 static bool Step_Attack()
 {
 	// In front of the boss, which looks away from there
@@ -169,6 +200,8 @@ static bool Step_Attack()
 	TeleportEntity(Boss, NULL_VECTOR, {0.0, 180.0, 0.0}, NULL_VECTOR);
 	FindListed();
 	SetEntityMoveType(Listed[0], MOVETYPE_NONE);
+	SDKHook(Boss, SDKHook_PostThink, OnBossThink);
+	SDKHook(Listed[0], SDKHook_OnTakeDamage, OnAttacked);
 	Use(36);
 	Wait(1.3);
 	return true;
@@ -176,12 +209,10 @@ static bool Step_Attack()
 
 static bool Step_Attacked()
 {
-	float eyes[3], ang[3], dir[3];
-	GetClientEyePosition(Boss, eyes);
-	GetClientEyeAngles(Boss, ang);
-	GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
-	Check(GetOff(eyes, dir, Listed[0]) < 10.0, "the boss attacks %.1f degrees off", GetOff(eyes, dir, Listed[0]));
-	Check(!IsPlayerAlive(Listed[0]) || GetClientHealth(Listed[0]) < 2000, "the boss didn't hit the player it attacks");
+	SDKUnhook(Boss, SDKHook_PostThink, OnBossThink);
+	SDKUnhook(Listed[0], SDKHook_OnTakeDamage, OnAttacked);
+	Check(AttackThinks && AttackOff < 10.0, "the boss attacks %.1f degrees off after %d commands, with the view and buttons %s", AttackOff, AttackThinks, AttackView);
+	Check(AttackHits > 0, "the boss didn't hit the player it attacks");
 	if(IsPlayerAlive(Listed[0]))
 		SetEntityMoveType(Listed[0], MOVETYPE_WALK);
 	return true;

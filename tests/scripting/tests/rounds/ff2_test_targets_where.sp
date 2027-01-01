@@ -157,6 +157,13 @@ static bool Step_DebrisListed()
 static bool Step_DebrisBoss()
 {
 	CheckHurt("debris");
+	
+	// What is left of it doesn't count for the next one
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "prop_physics")) != -1)
+	{
+		Seen.Push(EntIndexToEntRef(entity));
+	}
 	Use(39);
 	Wait(0.15);
 	return true;
