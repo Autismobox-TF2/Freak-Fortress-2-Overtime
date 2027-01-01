@@ -76,6 +76,7 @@ void Targets_Run(int client)
 	SetEntProp(Person[8], Prop_Send, "m_iTeamNum", team);
 	SetEntProp(Person[9], Prop_Send, "m_iTeamNum", team);
 	
+	Test_Run("targets: fair", Targets_Fair);
 	Test_Run("targets: who", Targets_Who);
 	Test_Run("targets: area", Targets_Area);
 	Test_Run("targets: around", Targets_Around);
@@ -212,6 +213,28 @@ static void Expect(const char[] text, const char[] expected)
 	Find(cfg, answer);
 	CheckString(answer, expected, "%s", text[0] ? text : "nothing filled in");
 	DeleteCfg(cfg);
+}
+
+static void Targets_Fair()
+{
+	static const char cases[][] = { "around=look;around distance=100;distance=150;count=1;order=random", "count=1;order=random", "count=2;order=random", "around=random enemy;distance=10" };
+	for(int c; c < sizeof(cases); c++)
+	{
+		Reset();
+		int found[PEOPLE], row, same; char answer[PEOPLE + 1], last[PEOPLE + 1], line[200];
+		for(int i; i < 30000; i++)
+		{
+			ConfigData cfg = Section(cases[c]);
+			Find(cfg, answer);
+			DeleteCfg(cfg);
+			for(int a; answer[a]; a++) for(int b; b < PEOPLE; b++) if(Letters[b] == answer[a]) found[b]++;
+			row = StrEqual(answer, last) ? row + 1 : 1;
+			if(row >= 3) same++;
+			strcopy(last, sizeof(last), answer);
+		}
+		for(int i; i < PEOPLE; i++) Format(line, sizeof(line), "%s %c:%d", line, Letters[i], found[i]);
+		Test_Write("NOTE fair %s =%s, 3 the same in a row: %d", cases[c], line, same);
+	}
 }
 
 static void Targets_Who()
