@@ -2901,11 +2901,12 @@ void Rage_Projectiles(int client, const char[] ability, ConfigData cfg)
 		return;
 	}
 	
-	for(int i; i < places.Length; i++)
+	int shooter = GetCaster(client, cfg);
+	for(int i; shooter && i < places.Length; i++)
 	{
 		Spot place;
 		places.GetArray(i, place);
-		if(eyes && place.User == GetClientUserId(client))
+		if(eyes && place.User == GetClientUserId(shooter))
 			continue;	// Nothing to aim at
 		
 		StartProjectiles(client, ability, cfg, place);
