@@ -15,6 +15,7 @@ public void Steps_ff2_test_first_person()
 	AddStep(Step_FirstPersonRocketLauncherShown);
 	AddStep(Step_FirstPersonShovel);
 	AddStep(Step_FirstPersonTaunt);
+	AddStep(Step_FirstPersonTauntEnds);
 	AddStep(Step_FirstPersonShovelShown);
 	AddStep(Step_FirstPersonRemoved);
 }
@@ -37,7 +38,9 @@ static int CountModels(int &model = -1)
 
 static void HoldWeapon(int slot)
 {
-	TF2U_SetPlayerActiveWeapon(Boss, GetPlayerWeaponSlot(Boss, slot));
+	char classname[36];
+	GetEntityClassname(GetPlayerWeaponSlot(Boss, slot), classname, sizeof(classname));
+	FakeClientCommand(Boss, "use %s", classname);
 	Wait(0.3);
 }
 
@@ -95,7 +98,13 @@ static bool Step_FirstPersonRocketLauncherShown()
 // The game does this at the end of a taunt
 static bool Step_FirstPersonTaunt()
 {
-	TF2_AddCondition(Boss, TFCond_Taunting, 1.0);
+	TF2_AddCondition(Boss, TFCond_Taunting, 5.0);
+	Wait(0.3);
+	return true;
+}
+
+static bool Step_FirstPersonTauntEnds()
+{
 	TF2_RemoveCondition(Boss, TFCond_Taunting);
 	Wait(0.3);
 	return true;
