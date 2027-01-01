@@ -350,7 +350,8 @@ static bool WallBefore(float at, float size = 0.0)
 }
 
 // TF2 remembers the pose of a player for a moment, so shots can go through somebody who was just moved here, and hit them
-// where they were. That only happens in this test, which moves everyone many times at once
+// where they were. That only happens in this test, which moves everyone many times at once: of 64 shots at the middle of
+// somebody's body, 26 missed right after the move, and none 0.15 seconds later
 static bool OldPose()
 {
 	float eyes[3], dir[3], end[3];
@@ -369,11 +370,11 @@ static bool OldPose()
 			continue;
 		
 		float at = AimedAt(i, 12.0);
-		if(Person[i] == hit && (at < 0.0 || FloatAbs(at - away) > 60.0))
+		if(Person[i] == hit && (at < 0.0 || FloatAbs(at - away) > 45.0))
 			return true;
 		
 		at = AimedAt(i, 0.0, true);
-		if(Person[i] != hit && at >= 0.0 && at < away - 60.0)
+		if(Person[i] != hit && at >= 0.0 && at < away - 15.0)
 			return true;
 	}
 	return false;
