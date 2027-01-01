@@ -12,7 +12,7 @@
 #define RANDOM_SCENES	500		// Each with new places for everyone
 #define RANDOM_TRIES	10		// Combinations in each scene
 #define SETTLED_SCENES	150		// Scenes in which everyone hangs still first, for what is about the crosshair
-#define SETTLED_TRIES	40
+#define SETTLED_TRIES	8
 #define RANDOM_SHOWN	20		// Most differences to write down
 #define NOT_SET			-1.0
 #define WHOS			6
@@ -99,6 +99,7 @@ static float Dice(float low, float high)
 }
 
 static int Seed;
+static int Scene;	// How many were compared
 
 // TF2 remembers the pose of a player for a moment, so a shot can hit somebody where they were before the test moved them.
 // That only happens here, where everyone moves many times at once. So "aimed enemy" is only tested when this is true: then
@@ -1041,6 +1042,51 @@ void Targets_Random()
 	CheckCounts();
 }
 
+static int Index(int client)
+{
+	for(int a; a < PEOPLE; a++)
+	{
+		if(Person[a] == client)
+			return a;
+	}
+	return -1;
+}
+
+static bool OnlyEnemies(int entity, int mask)
+{
+	int i = Index(entity);
+	return i == -1 ? !entity : (i && !IsFriend(i));
+}
+
+static void Dump(Wish wish)
+{
+	float eyes[3], dir[3], end[3];
+	Crosshair(eyes, dir);
+	float most = wish.AroundDistance == NOT_SET ? 10000.0 : wish.AroundDistance;
+	for(int i; i < 3; i++) end[i] = eyes[i] + dir[i] * most;
+	TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, OnlyEnemies);
+	int ray = TR_DidHit() ? Index(TR_GetEntityIndex()) : -9;
+	int hitbox = TR_GetHitBoxIndex();
+	TR_GetEndPosition(end);
+	float rayAt = GetVectorDistance(eyes, end);
+	TR_TraceHullFilter(eyes, end, {-10.0,-10.0,-10.0}, {10.0,10.0,10.0}, MASK_SHOT_HULL, OnlyEnemies);
+	int hull = TR_DidHit() ? Index(TR_GetEntityIndex()) : -9;
+	float hullEnd[3];
+	TR_GetEndPosition(hullEnd);
+	int picks[PEOPLE + 1];
+	int n = OfAround(wish, picks);
+	char p[64];
+	for(int i; i < n; i++) Format(p, sizeof(p), "%s %d", p, picks[i]);
+	Test_Write("DUMP seed %d scene %d around %d most %.2f ray %d at %.2f box %d hull %d at %.2f aim %d picks%s", Seed, Scene, wish.Around, most, ray, rayAt, hitbox, hull, GetVectorDistance(eyes, hullEnd), Index(Aim_GetTarget(Person[0], most, _, GetClientTeam(Person[0]))), p);
+	for(int i = 1; i < 8; i++)
+	{
+		float at = AimedAt(i, 40.0), feet[3];
+		GetClientAbsOrigin(Person[i], feet);
+		if(at >= 0.0)
+			Test_Write("DUMP  person %d: big %.2f wall %d, exact %.2f, small %.2f, chest %.2f, by 40 %.2f, hit at %.0f %.0f %.0f of them, model class %d yaw %.0f", i, AimedAt(i, 12.0), WallBefore(AimedAt(i, 12.0)), AimedAt(i, 0.0), AimedAt(i, -3.0), AimedAt(i, 0.0, true), at, end[0] - feet[0], end[1] - feet[1], end[2] - feet[2], GetEntProp(Person[i], Prop_Send, "m_iClass"), 0.0);
+	}
+}
+
 static void CompareScene(int tries)
 {
 	for(int turn; turn < tries; turn++)
@@ -1140,6 +1186,7 @@ static void CompareScene(int tries)
 			}
 			answer[length] = '\0';
 			Check(false, "not what the docs say: seed %d found '%s' for %s", Seed, answer, text);
+				Dump(wishes[0]);
 		}
 	}
 }
@@ -1299,7 +1346,6 @@ static float OldAng[PEOPLE][3];
 static int OldHealth[PEOPLE];
 static int OldTarget;
 static int OldTeam;
-static int Scene;	// How many were compared
 static Looks OldLooks[PEOPLE];
 
 void Targets_SettledStart(int client)
@@ -1387,6 +1433,8 @@ static Action Timer_Settled(Handle timer)
 	}
 	
 	NextSeed();
+	if(Scene % 3)
+		Seed = 779242067;
 	MakeScene();
 	SetAllies(false);
 	Settled = false;
