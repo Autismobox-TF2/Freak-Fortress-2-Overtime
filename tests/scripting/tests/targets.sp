@@ -664,7 +664,7 @@ void Targets_EachUsed(int client, int slot)
 	for(int i; i < PEOPLE && target; i++)
 	{
 		if(Person[i] == target)
-			name[0] = Names[i];
+			name[0] = Letters[i];
 	}
 	StrCat(EachFound[slot], sizeof(EachFound[]), name);
 	
