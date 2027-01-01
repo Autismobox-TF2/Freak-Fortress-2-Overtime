@@ -36,7 +36,7 @@ static float Middle[3];
 
 static char EachFound[2][32];	// Targets during slots 41 and 42, "-" without one
 static int EachMove;	// Person who goes away as soon as the first slot is used
-static int EachKill;	// Client who dies then
+static int EachKill;	// Person who dies then
 
 void Targets_Run(int client)
 {
@@ -90,9 +90,6 @@ void Targets_Run(int client)
 		SetEntityHealth(Person[i], health[i]);
 		TeleportEntity(Person[i], pos[i], ang[i]);
 	}
-	
-	// Somebody dies in this one
-	Test_Run("targets: for each, with a death", Targets_EachDeath);
 }
 
 // A place in the air with nothing around it, above one of the players
@@ -610,9 +607,8 @@ void Targets_EachUsed(int client, int slot)
 	
 	if(EachKill)
 	{
-		int kill = EachKill;
+		SetEntProp(Person[EachKill], Prop_Send, "m_lifeState", 2);	// Only looks dead, as a real death counts as a kill of the boss
 		EachKill = 0;
-		ForcePlayerSuicide(kill);
 	}
 	
 	// An ability can choose another target, which is only for the abilities after it
@@ -723,37 +719,15 @@ static void Targets_Each()
 	ExpectEach("low=41", "distance=200", "147");
 	Reset();
 	
+	// They kill the second one
+	EachKill = 4;
+	ExpectEach("low=41", "count=3", "17");
+	SetEntProp(Person[4], Prop_Send, "m_lifeState", 0);
+	
 	// Without a target before
 	SetTarget(Person[0], 0);
 	ExpectEach("low=41", "count=2", "14", .marked = 0);
 	UseEach("low=41;miss_low=42", "distance=10");
 	CheckString(EachFound[1], "-", "slot for nobody, without a target");
-	UseEach("", "");
-}
-
-static void Targets_EachDeath()
-{
-	ConfigData cfg = Section("");
-	char all[PEOPLE + 1], expected[PEOPLE + 1];
-	Find(cfg, all);
-	DeleteCfg(cfg);
-	Check(strlen(all) > 3, "only '%s' found", all);
-	
-	// The second one dies while the first has their turn
-	for(int i; i < PEOPLE; i++)
-	{
-		if(Names[i] == all[1])
-			EachKill = Person[i];
-	}
-	
-	int length;
-	for(int i; all[i]; i++)
-	{
-		if(i != 1)
-			expected[length++] = all[i];
-	}
-	
-	UseEach("low=41", "who=enemies");
-	CheckString(EachFound[0], expected, "without the one who died");
 	UseEach("", "");
 }
