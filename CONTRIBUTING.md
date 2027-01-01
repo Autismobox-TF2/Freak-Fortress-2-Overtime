@@ -29,6 +29,7 @@ The boss creator website shows every ability as a card, so an ability should do 
 - **Don't tie an ability to a button.** `special_button` activates any ability, and so do the other triggers.
 - **Use the shared `"where"` setting** to choose the place, such as where the boss looks, on the target or on every enemy. `GetPlaces` reads it, and the spots of `"targets"` too.
 - **Don't add settings to repeat an ability.** `rage_repeat` repeats any ability.
+- **Don't count on places in the game's memory that have no name.** A TF2 update can move them. When there is no other way, find the value by what is in it, like `FindFuse` in `freak_fortress_2/projectiles.sp`. Only when nothing recognizes it, use a fixed place, and add a test that fails when it is wrong to `tests/scripting/tests/projectiles.sp`.
 - **Old settings keep working.** Move them below a line that says `// Old settings that still work` in the comment at the top of the plugin. The website then leaves them out of new cards.
 
 ## Making a change
