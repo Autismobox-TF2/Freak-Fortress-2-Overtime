@@ -39,7 +39,8 @@ static bool Step_SiteRage()
 		to[0] += near < 2 ? 100.0 * (near + 1) : 1500.0;
 		near++;
 		TeleportEntity(client, to, NULL_VECTOR, {0.0, 0.0, 0.0});
-		SetEntityHealth(client, 1000);
+		// Not more than their normal health, as that drops by itself
+		SetEntityHealth(client, GetEntProp(client, Prop_Data, "m_iMaxHealth"));
 		SiteHealth[client] = near <= 2 ? 1 : 2;
 	}
 	Check(near > 2, "only %d enemies", near);
@@ -65,7 +66,7 @@ static bool Step_SiteRaged()
 			continue;
 		
 		bool near = SiteHealth[client] == 1;
-		CheckInt(1000 - GetClientHealth(client), near ? 50 : 0, "damage of a %s enemy", near ? "near" : "far");
+		CheckInt(GetEntProp(client, Prop_Data, "m_iMaxHealth") - GetClientHealth(client), near ? 50 : 0, "damage of a %s enemy", near ? "near" : "far");
 		Check((GetEntityMoveType(client) == MOVETYPE_NONE || TF2_IsPlayerInCondition(client, TFCond_FreezeInput) || (GetEntityFlags(client) & FL_FROZEN)) == near, "a %s enemy is%s frozen", near ? "near" : "far", near ? " not" : "");
 	}
 	
