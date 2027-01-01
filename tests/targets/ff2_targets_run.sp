@@ -23,7 +23,12 @@ void Say(const char[] format, any ...)
 }
 public void OnPluginStart() { Made = new StringMap(); }
 public void OnClientPutInServer(int client) { SDKHook(client, SDKHook_OnTakeDamageAlivePost, Damage); }
-public void Damage(int victim, int attacker, int inflictor, float damage, int type, int weapon, const float force[3], const float pos[3], int custom) { Hurts[victim] += damage; }
+public void Damage(int victim, int attacker, int inflictor, float damage, int type, int weapon, const float force[3], const float pos[3], int custom) 
+{
+	Hurts[victim] += damage;
+	char n[64]; if(inflictor > 0) GetEntityClassname(inflictor, n, sizeof(n));
+	if(Case >= sizeof(Slots) || (Slots[Case] >= 300 && Slots[Case] < 400)) Say("  @%.2f hurt %d by %d with %s %.0f type %x custom %d", GetGameTime(), victim, attacker, n, damage, type, custom);
+}
 public void OnEntityCreated(int entity, const char[] name)
 {
 	if(!Counting) return;
@@ -100,8 +105,8 @@ void Trigger(int turn)
 		case 1: { Say("hit medic"); Hit(fit); }
 		case 2: { Say("airblast other"); Blast(other); }
 		case 3: { Say("airblast medic"); Blast(fit); }
-		case 4: { Say("uber other"); TF2_AddCondition(other, TFCond_Ubercharged, 0.3); }
-		case 5: { Say("uber medic"); TF2_AddCondition(fit, TFCond_Ubercharged, 0.3); }
+		case 4: { Say("uber other"); TF2_AddCondition(other, TFCond_Ubercharged, 0.5); }
+		case 5: { Say("uber medic"); TF2_AddCondition(fit, TFCond_Ubercharged, 0.5); }
 		case 6: { Say("next hit other"); FF2R_DoBossSlot(Boss, 530); Hit(other); }
 		case 7: { Say("next hit medic"); Hit(fit); }
 		case 8:
@@ -163,8 +168,8 @@ public void OnGameFrame()
 		case 5:
 		{
 			if(Turn > 11) { Say("DONE core"); Say("DONE abilities"); Phase = 9; ServerCommand("quit"); return; }
-			FF2R_GetBossData(Boss).SetCharge(0, 10.0); Trigger(Turn++); Until = GetGameTime() + 0.25; Phase = 6;
+			FF2R_GetBossData(Boss).SetCharge(0, 10.0); Trigger(Turn++); Until = GetGameTime() + 0.8; Phase = 6;
 		}
-		case 6: { Say("   rage %.0f", FF2R_GetBossData(Boss) ? FF2R_GetBossData(Boss).GetCharge(0) : -1.0); Until = GetGameTime() + 0.3; Phase = 5; }
+		case 6: { Say("   rage %.0f, round %d, class %d %d, alive %d %d %d, uber %d %d, teams %d %d %d", FF2R_GetBossData(Boss) ? FF2R_GetBossData(Boss).GetCharge(0) : -1.0, GameRules_GetRoundState(), TF2_GetPlayerClass(Team[0]), TF2_GetPlayerClass(Team[1]), IsPlayerAlive(Team[0]), IsPlayerAlive(Team[1]), IsPlayerAlive(Boss), TF2_IsPlayerInCondition(Team[0], TFCond_Ubercharged), TF2_IsPlayerInCondition(Team[1], TFCond_Ubercharged), GetClientTeam(Team[0]), GetClientTeam(Team[1]), GetClientTeam(Boss)); Until = GetGameTime() + 0.3; Phase = 5; }
 	}
 }
