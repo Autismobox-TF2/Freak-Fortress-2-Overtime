@@ -1896,7 +1896,7 @@ void Bosses_CreateFromConfig(int client, ConfigMap cfg, int team, int lead = 0, 
 	
 	Forward_OnBossCreated(client, Client(client).Cfg, !active);
 	Goomba_BossCreated(Client(client).Cfg);
-	Music_BossCreated(client);
+	Music_BossCreated(client, active);
 	
 	int leader = lead ? lead : client;
 
