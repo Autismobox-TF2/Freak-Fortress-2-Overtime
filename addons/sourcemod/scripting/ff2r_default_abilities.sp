@@ -398,7 +398,6 @@
 #define PLUGIN_VERSION	"Custom"
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
-#define MAX_ROOM_TRIES	6	// Players without room that a teleport looks at. Each takes up to 20 ms
 #define FAR_FUTURE		100000000.0
 
 #define TF_PLAYER_ENEMY_BLASTED_ME (1 << 2)

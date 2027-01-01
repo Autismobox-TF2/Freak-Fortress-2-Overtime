@@ -2578,9 +2578,11 @@ void Rage_TeleportAim(int client, ConfigData cfg)
 	if(where != -1 && where != WHERE_LOOK)
 	{
 		int players[MAXTF2PLAYERS];
-		int count = where == Group_Boss ? 0 : GetGroupWithin(client, where, GetWhereDistance(cfg), 0.0, players);
+		
+		// Another random enemy if there is no room at the first one
+		int count = where == Group_Boss ? 0 : GetGroupWithin(client, where == Group_Random ? Group_Enemies : where, GetWhereDistance(cfg), 0.0, players);
 		SortIntegers(players, count, Sort_Random);
-		for(int i; i < count && !TeleportToPlayer(client, players[i], cfg); i++) { }
+		for(int i; i < count && i < MAX_ROOM_TRIES && !TeleportToPlayer(client, players[i], cfg); i++) { }
 		
 		return;
 	}

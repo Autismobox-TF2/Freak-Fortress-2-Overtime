@@ -17,6 +17,7 @@
 #define FREE_SPOT_STEPS	16	// Up to 128 units to the side
 #define FREE_SPOT_EYES	20.0	// Above the feet, and inside of everyone, even tiny players
 #define FREE_SPOT_DROP	72.0	// How much lower the floor may be
+#define MAX_ROOM_TRIES	6	// Players without room that a teleport looks at. Each takes up to 20 ms
 
 // The place itself when the player fits there, or else the closest one around it. Returns false if there is none
 stock bool FindFreeSpot(int client, const float pos[3], float spot[3])
