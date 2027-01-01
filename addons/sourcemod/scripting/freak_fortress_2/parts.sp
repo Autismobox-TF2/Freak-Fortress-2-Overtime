@@ -20,11 +20,12 @@ enum
 	Group_Aimed,	// The enemy under the crosshair
 	Group_Nearest,
 	Group_Random,
+	Group_Listed,	// Whoever "targets" chooses, see targets.sp. No other group counts then
 	
 	Group_MAX
 }
 
-stock const char GroupNames[][] = { "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy", "random enemy" };
+stock const char GroupNames[][] = { "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy", "random enemy", "targets" };
 
 #define WHERE_LOOK	Group_MAX	// Where the boss looks
 
@@ -33,6 +34,7 @@ enum struct Spot
 {
 	int User;	// 0 for a place on the map
 	float Pos[3];
+	int Look;	// Part of "targets" for which this is where the boss looks, 0 for other places. See LookAgain
 	
 	void Get(float pos[3])
 	{
@@ -43,6 +45,8 @@ enum struct Spot
 		pos = this.Pos;
 	}
 }
+
+#include "targets.sp"
 
 // The boss's target, 0 if there is none or it can't be used anymore
 stock int GetTarget(int client)
@@ -79,15 +83,27 @@ stock void EndOverlay(int client, const char[] overlay)
 // The usual group only counts when the config doesn't choose any
 stock bool IsChosen(ConfigData cfg, int group, int usual)
 {
+	if(group == Group_Listed || HasTargets(cfg))
+		return group == Group_Listed && HasTargets(cfg);
+	
 	char buffer[8];
 	bool any;
-	for(int i; i < Group_MAX; i++)
+	for(int i; i < Group_Listed; i++)
 	{
 		if(cfg.GetString(GroupNames[i], buffer, sizeof(buffer)) && cfg.GetBool(GroupNames[i], false))
 			any = true;
 	}
 	
 	return any ? cfg.GetBool(GroupNames[group], false) : (group == usual && !cfg.GetString(GroupNames[group], buffer, sizeof(buffer)));
+}
+
+// The same for a part where each group has its own default, and choosing one doesn't turn off the others
+stock bool IsGroupOn(ConfigData cfg, int group, bool usual = false)
+{
+	if(group == Group_Listed || HasTargets(cfg))
+		return group == Group_Listed && HasTargets(cfg);
+	
+	return cfg.GetBool(GroupNames[group], usual);
 }
 
 // There is no limit when "distance" is left out or blank. GetFloat gives 0 for a blank value
@@ -106,6 +122,12 @@ stock int GetCaster(int client, ConfigData cfg)
 // The living players of a group. "distance" limits enemies and allies, and so does "angle": how far they can be from where the boss looks
 stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAYERS], bool aimed = true)
 {
+	if(group == Group_Listed)
+	{
+		Targets found;
+		return GetTargets(client, cfg, players, found);
+	}
+	
 	return GetGroupWithin(client, group, cfg ? GetMaxDistance(cfg) : NO_LIMIT, cfg && aimed ? cfg.GetFloat("angle") : 0.0, players);
 }
 
@@ -148,7 +170,7 @@ stock int GetGroupWithin(int client, int group, float distance, float angle, int
 				count = 1;
 			}
 		}
-		default:
+		case Group_Enemies, Group_Allies:
 		{
 			distance *= distance;
 			
@@ -192,7 +214,8 @@ stock int GetNearest(int client, const int[] players, int count)
 	return best;
 }
 
-// For parts that work on one player: the target, unless the config chooses another group. One of them at random when it has several
+// For parts that work on one player: the target, unless the config chooses another group. One of them at random when it has several,
+// or the first one of "targets"
 stock int GetOnePlayer(int client, ConfigData cfg)
 {
 	int players[MAXTF2PLAYERS];
@@ -202,6 +225,16 @@ stock int GetOnePlayer(int client, ConfigData cfg)
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
+		if(group == Group_Listed)
+		{
+			for(int i; i < count; i++)
+			{
+				if(players[i] != client)
+					return players[i];
+			}
+			return 0;
+		}
+		
 		if(count)
 			return players[GetURandomInt() % count];
 	}
@@ -218,7 +251,7 @@ stock int GetWhere(ConfigData cfg)
 	if(StrEqual(buffer, "look", false))
 		return WHERE_LOOK;
 	
-	for(int group; group < Group_MAX; group++)
+	for(int group; group < Group_Listed; group++)
 	{
 		if(StrEqual(buffer, GroupNames[group], false))
 			return group;
@@ -235,10 +268,41 @@ stock float GetWhereDistance(ConfigData cfg)
 	return cfg.GetString("where distance", buffer, sizeof(buffer)) ? StringToFloat(buffer) : NO_LIMIT;
 }
 
+// The place on the map where the boss looks, or a place on the way there that isn't farther than the limit
+stock void GetLookPlace(int client, float pos[3], float limit = NO_LIMIT)
+{
+	float start[3], ang[3], normal[3];
+	GetClientEyePosition(client, start);
+	GetClientEyeAngles(client, ang);
+	
+	Handle trace = TR_TraceRayFilterEx(start, ang, MASK_SHOT, RayType_Infinite, TraceRay_NoPlayers);
+	TR_GetEndPosition(pos, trace);
+	TR_GetPlaneNormal(trace, normal);
+	delete trace;
+	
+	if(GetVectorDistance(start, pos) > limit)
+	{
+		GetAngleVectors(ang, pos, NULL_VECTOR, NULL_VECTOR);
+		ScaleVector(pos, limit);
+		AddVectors(start, pos, pos);
+		return;
+	}
+	
+	// Off a wall or ceiling, so it isn't inside of it
+	if(normal[2] < 0.7)
+	{
+		ScaleVector(normal, 30.0);
+		AddVectors(pos, normal, pos);
+	}
+}
+
 // Finds the places that "where" names, with one for each player of a group. "where distance" limits how far those players can be.
 // Returns null when it is left out, so the part uses its usual place. An empty list means that nobody was found. Has to be deleted
 stock ArrayList GetPlaces(int client, ConfigData cfg)
 {
+	if(HasTargets(cfg))
+		return GetTargetPlaces(client, cfg);
+	
 	int where = GetWhere(cfg);
 	if(where == -1)
 		return null;
@@ -247,21 +311,7 @@ stock ArrayList GetPlaces(int client, ConfigData cfg)
 	Spot place;
 	if(where == WHERE_LOOK)
 	{
-		float ang[3], normal[3];
-		GetClientEyePosition(client, place.Pos);
-		GetClientEyeAngles(client, ang);
-		
-		Handle trace = TR_TraceRayFilterEx(place.Pos, ang, MASK_SHOT, RayType_Infinite, TraceRay_NoPlayers);
-		TR_GetEndPosition(place.Pos, trace);
-		TR_GetPlaneNormal(trace, normal);
-		delete trace;
-		
-		// Off a wall or ceiling, so it isn't inside of it
-		if(normal[2] < 0.7)
-		{
-			ScaleVector(normal, 30.0);
-			AddVectors(place.Pos, normal, place.Pos);
-		}
+		GetLookPlace(client, place.Pos);
 		places.PushArray(place);
 		return places;
 	}
@@ -290,6 +340,14 @@ stock bool LooksAt(int client, int target, float angle)
 	if(GetVectorDotProduct(dir, pos2) < Cosine(DegToRad(angle)))
 		return false;
 	
+	return HasClearView(client, target);
+}
+
+// If no wall is between two players
+stock bool HasClearView(int client, int target)
+{
+	float pos1[3], pos2[3];
+	GetClientEyePosition(client, pos1);
 	GetClientEyePosition(target, pos2);
 	Handle trace = TR_TraceRayFilterEx(pos1, pos2, MASK_SOLID_BRUSHONLY, RayType_EndPoint, TraceRay_NoPlayers);
 	bool blocked = TR_DidHit(trace) && !TR_GetEntityIndex(trace);
@@ -297,12 +355,20 @@ stock bool LooksAt(int client, int target, float angle)
 	return !blocked;
 }
 
+// Activates the slots from low to high, or only low. Nothing happens for a player who isn't a boss, such as when
+// the boss was removed in the meantime, or when a projectile has a new owner
+stock void DoSlot(int client, int low, int high = NO_SLOT)
+{
+	if(FF2R_GetBossData(client))
+		FF2R_DoBossSlot(client, low, high);
+}
+
 // Activates the slots between two keys, either of which can be left out
 stock void DoSlots(int client, ConfigData cfg, const char[] lowKey, const char[] highKey)
 {
 	int high = cfg.GetInt(highKey, cfg.GetInt(lowKey, NO_SLOT));
 	if(high != NO_SLOT)
-		FF2R_DoBossSlot(client, cfg.GetInt(lowKey, high), high);
+		DoSlot(client, cfg.GetInt(lowKey, high), high);
 }
 
 // Above 1.0, a curve that rises quickly at first. Starts at 0.0 and ends at 1.0 either way

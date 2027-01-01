@@ -9,12 +9,14 @@
 	Most of these also have "aimed enemy", "nearest enemy" and "random enemy": groups of one enemy, within "distance".
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
+	"targets" chooses players and places in more detail, such as the 2 enemies closest to where the boss looks. See docs/targets.md.
 	
 	"rage_sentry"	// Places or throws a sentry gun
 	{
 		"slot"			"0"			// Ability slot
 		"where"			""			// Where to place it. In front of the boss if left blank. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the place instead of "where", see docs/targets.md
 		"level"			"1"			// Sentry level
 		"max"			"0"			// Max sentry guns. Moves the furthest one here when at the limit. 0 means no limit
 		"speed"			"0.0"		// Throw speed. 0 places it in front of the boss
@@ -107,6 +109,7 @@
 		"slot"			"0"			// Ability slot
 		"where"			"look"		// Where to place it. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the place instead of "where", see docs/targets.md
 		"health"		"450"		// Dispenser health
 		"duration"		"0.0"		// Lifetime (0=Unlimited)
 		"distance"		"1000.0"	// Max placement distance
@@ -684,7 +687,7 @@ void DoSentrySlots(int client, const char[] lowKey, const char[] highKey)
 	
 	int low = cfg.GetInt(lowKey, -1);
 	if(low != -1)
-		FF2R_DoBossSlot(client, low, cfg.GetInt(highKey, low));
+		DoSlot(client, low, cfg.GetInt(highKey, low));
 }
 
 void OnSentryWeaponSwitch(int client, int weapon)
@@ -994,7 +997,7 @@ void Rage_Dispenser(int client, ConfigData cfg)
 void Rage_Totem(int client, const char[] ability, ConfigData cfg)
 {
 	ArrayList places;
-	if(GetWhere(cfg) != WHERE_LOOK)
+	if(HasTargets(cfg) || GetWhere(cfg) != WHERE_LOOK)
 		places = GetPlaces(client, cfg);
 	
 	if(places)

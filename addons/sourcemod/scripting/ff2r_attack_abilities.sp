@@ -10,6 +10,7 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
+	"targets" chooses players and places in more detail, such as the 2 enemies closest to where the boss looks. See docs/targets.md.
 	
 	"rage_haywire"	// Sentry guns start spinning around and firing rockets
 	{
@@ -71,6 +72,7 @@
 		"distance"		"500.0"		// Max distance of enemies and allies
 		"share"			"1.0"		// Fraction of enemies in range that get hurt, picked at random. 0.5 is half of them. Always at least one
 		"angle"			"0.0"		// Max angle from the boss's crosshair, in degrees. Needs line of sight. 0 hits all around the boss
+		"targets"		""			// Section that chooses the players instead of these settings, with an "amount" in each part, see docs/targets.md
 		"combo"			"0.0"		// Added to the damage multiplier each time this hits anyone
 		"combo time"	"2.0"		// Combo duration. Each hit extends it by this much
 		"falloff"		"0.0"		// Fraction of the damage lost at max distance
@@ -94,6 +96,7 @@
 		"slot"			"0"			// Ability slot
 		"where"			"look"		// Where it hits. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the place instead of "where", see docs/targets.md
 		"share"			"1.0"		// Fraction of enemies in range that get a beam, picked at random (0.0 to 1.0). Always at least one
 		"delay"			"6.0"		// Delay before the hit. Beams close in as a warning
 		"damage"		"800.0"		// Damage at the center
@@ -148,6 +151,7 @@
 		"nearest enemy"	"false"		// If to hit the nearest enemy
 		"random enemy"	"false"		// If to hit a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -211,6 +215,7 @@
 		"from"			"eyes"						// Where projectiles come from. "eyes" shoots where the boss looks, "sky" drops them, "ground" throws them up
 		"where"			"boss"						// Place for "sky" and "ground". "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""						// Max distance of the players from "where". No max range if left blank
+		"targets"		""							// Section that chooses the place instead of "where", see docs/targets.md
 		"radius"		"450.0"						// Radius around the boss with "sky" and "ground"
 		"height"		"800.0"						// Height above the boss with "sky"
 		"steepness"		"50.0"						// Lowest angle they fall at with "sky", in degrees. 90.0 is straight down
@@ -320,6 +325,7 @@
 		"model"			"models/props_forest/sawblade_moving.mdl"	// Model
 		"where"			"look"		// Where to place it. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the place instead of "where", see docs/targets.md
 		"scale"			"1.0"		// Size
 		"animation"		"idle"		// Animation while active
 		"height"		"90.0"		// Distance from the wall or ground
@@ -408,6 +414,7 @@
 		"slot"			"0"			// Ability slot
 		"where"			"boss"		// Where it rains. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the place instead of "where", see docs/targets.md
 		"duration"		"10.0"		// Duration
 		"rate"			"13.0"		// Rockets per second
 		"distance"		"800.0"		// Max distance from the boss
@@ -450,6 +457,7 @@
 		"slot"			"0"			// Ability slot
 		"where"			"boss"		// Where it starts. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the place instead of "where", see docs/targets.md
 		"delay"			"1.0"		// Delay before it can stick to someone
 		"duration"		"60.0"		// Total duration
 		"stay"			"10.0"		// Max time on one enemy
@@ -482,6 +490,7 @@
 		"model"			""			// Machine model
 		"where"			"boss"		// Where to drop it. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the place instead of "where", see docs/targets.md
 		"duration"		"10.0"		// Duration
 		"radius"		"1000.0"	// Radius
 		"height"		"80.0"		// Enemies higher above the ground than this don't get hurt
@@ -522,6 +531,7 @@
 		"slot"			"0"			// Ability slot
 		"where"			"boss"		// Where it starts. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the place instead of "where", see docs/targets.md
 		"duration"		"3.0"		// Duration
 		"speed"			"0.0"		// Flying speed in the direction the boss looks. 0 stays in place
 		"harmless"		"false"		// If it deals no damage
@@ -1517,6 +1527,8 @@ void Rage_Damage(int client, const char[] ability, ConfigData cfg)
 // Does the same part again a few times, for parts with "repeat" and "interval"
 bool StartRepeat(int client, const char[] ability, ConfigData cfg)
 {
+	StartTargets(cfg);
+	
 	int count = cfg.GetInt("repeat");
 	if(count < 0)
 	{
@@ -1586,23 +1598,36 @@ void DoDamage(int client, ConfigData cfg)
 	GetClientAbsOrigin(client, pos1);
 	
 	int players[MAXTF2PLAYERS];
+	Targets found;
 	for(int group; group < Group_MAX; group++)
 	{
-		float damage = cfg.GetFloat(GroupNames[group]);
-		if(damage <= 0.0)
+		if(!HasAmount(cfg, group))
 			continue;
 		
-		int count = GetGroup(client, group, cfg, players);
+		int count = GetAmountGroup(client, group, cfg, players, found);
 		if(group == Group_Enemies)
 			count = PickShare(players, count, cfg.GetFloat("share", 1.0));
 		
+		// Before anyone is hurt, as that can end the boss
+		float damages[MAXTF2PLAYERS], ranges[MAXTF2PLAYERS];
 		for(int i; i < count; i++)
 		{
-			float amount = damage + share * float(GetEntProp(players[i], Prop_Data, "m_iMaxHealth"));
-			if(falloff > 0.0 && distance > 0.0)
+			char buffer[16];
+			GetAmount(cfg, group, players[i], found, buffer, sizeof(buffer));
+			damages[i] = StringToFloat(buffer);
+			ranges[i] = group == Group_Listed ? GetMaxDistance(GetTargetsPart(cfg, found.Part[players[i]])) : distance;
+		}
+		
+		for(int i; i < count; i++)
+		{
+			if(damages[i] <= 0.0)
+				continue;
+			
+			float amount = damages[i] + share * float(GetEntProp(players[i], Prop_Data, "m_iMaxHealth"));
+			if(falloff > 0.0 && ranges[i] > 0.0)
 			{
 				GetClientAbsOrigin(players[i], pos2);
-				float part = GetVectorDistance(pos1, pos2) / distance;
+				float part = (group == Group_Listed ? found.Away[players[i]] : GetVectorDistance(pos1, pos2)) / ranges[i];
 				amount *= 1.0 - falloff * (part > 1.0 ? 1.0 : part);
 				if(amount < minimum)
 					amount = minimum;
@@ -1611,7 +1636,7 @@ void DoDamage(int client, ConfigData cfg)
 			if(amount > 0.0)
 			{
 				hit = true;
-				if(group == Group_Boss || group == Group_Allies)
+				if(group == Group_Boss || group == Group_Allies || (group == Group_Listed && GetClientTeam(players[i]) == GetClientTeam(client)))
 				{
 					// TF2 stops damage from teammates, so this comes from the map
 					SDKHooks_TakeDamage(players[i], 0, 0, amount * multiply, type | DMG_PREVENT_PHYSICS_FORCE);
@@ -1703,6 +1728,21 @@ Action PlayerTakeDamageRest(int victim, int attacker, bool player, float &damage
 void Rage_Strike(int client, const char[] ability, ConfigData cfg)
 {
 	int times = cfg.GetInt("count", 1);
+	if(HasTargets(cfg))
+	{
+		ArrayList places = GetPlaces(client, cfg);
+		for(int i; i < places.Length; i++)
+		{
+			Spot place;
+			places.GetArray(i, place);
+			StrikePlace(client, ability, cfg, place);
+			RepeatStrike(client, ability, cfg, place.User, times, place);
+		}
+		delete places;
+		return;
+	}
+	
+	Spot none;
 	int players[MAXTF2PLAYERS], count = -1;
 	int where = GetWhere(cfg);
 	if(where != -1)
@@ -1729,13 +1769,28 @@ void Rage_Strike(int client, const char[] ability, ConfigData cfg)
 		for(int i; i < count; i++)
 		{
 			StrikeOnce(client, ability, cfg, players[i]);
-			RepeatStrike(client, ability, cfg, GetClientUserId(players[i]), times);
+			RepeatStrike(client, ability, cfg, GetClientUserId(players[i]), times, none);
 		}
 		return;
 	}
 	
 	StrikeOnce(client, ability, cfg, 0);
-	RepeatStrike(client, ability, cfg, 0, times);
+	RepeatStrike(client, ability, cfg, 0, times, none);
+}
+
+// The same for a place of "targets"
+void StrikePlace(int client, const char[] ability, ConfigData cfg, Spot place)
+{
+	LookAgain(client, cfg, place);
+	
+	float pos[3];
+	place.Get(pos);
+	StrikeAt(client, ability, cfg, pos);
+	if(cfg.GetBool("hammer"))
+	{
+		int target = GetClientOfUserId(place.User);
+		DropHammer(target ? target : client, pos);
+	}
 }
 
 void StrikeOnce(int client, const char[] ability, ConfigData cfg, int target)
@@ -1766,7 +1821,7 @@ void StrikeOnce(int client, const char[] ability, ConfigData cfg, int target)
 		DropHammer(target ? target : client, pos);
 }
 
-void RepeatStrike(int client, const char[] ability, ConfigData cfg, int target, int times)
+void RepeatStrike(int client, const char[] ability, ConfigData cfg, int target, int times, Spot place)
 {
 	if(times < 2)
 		return;
@@ -1777,6 +1832,8 @@ void RepeatStrike(int client, const char[] ability, ConfigData cfg, int target, 
 	pack.WriteCell(BossLife[client]);
 	pack.WriteCell(target);
 	pack.WriteString(ability);
+	pack.WriteFloatArray(place.Pos, sizeof(place.Pos));
+	pack.WriteCell(place.Look);
 	pack.WriteCell(times - 1);
 }
 
@@ -1806,9 +1863,18 @@ Action Timer_RepeatStrike(Handle timer, DataPack pack)
 	if(!cfg)
 		return Plugin_Stop;
 	
+	Spot place;
+	place.User = target ? GetClientUserId(target) : 0;
+	pack.ReadFloatArray(place.Pos, sizeof(place.Pos));
+	place.Look = pack.ReadCell();
+	
 	DataPackPos at = pack.Position;
 	int left = pack.ReadCell();
-	StrikeOnce(client, ability, cfg, target);
+	if(HasTargets(cfg))
+		StrikePlace(client, ability, cfg, place);
+	else
+		StrikeOnce(client, ability, cfg, target);
+	
 	if(left < 2)
 		return Plugin_Stop;
 	
@@ -3188,7 +3254,7 @@ void Frame_ShotHit(DataPack pack)
 	if(client && target && IsPlayerAlive(client) && IsPlayerAlive(target) && FF2R_GetBossData(client))
 	{
 		SetTarget(client, target);
-		FF2R_DoBossSlot(client, low, high);
+		DoSlot(client, low, high);
 	}
 }
 
@@ -3301,7 +3367,7 @@ void BlastShot(int entity)
 		if(low && boss && IsPlayerAlive(players[i]))	// A Pyro who airblasts it becomes the owner
 		{
 			SetTarget(boss, players[i]);
-			FF2R_DoBossSlot(boss, low, high);
+			DoSlot(boss, low, high);
 		}
 	}
 	
@@ -4781,7 +4847,22 @@ void Rage_Parasite(int client, const char[] ability, ConfigData cfg)
 	int start;
 	int where = GetWhere(cfg);
 	int from = cfg.GetInt("place", 1);
-	if(where == WHERE_LOOK)
+	if(HasTargets(cfg))
+	{
+		from = -1;
+		ArrayList places = GetPlaces(client, cfg);
+		bool any = places.Length > 0;
+		if(any)
+		{
+			Spot place;
+			places.GetArray(0, place);
+			pos = place.Pos;
+		}
+		delete places;
+		if(!any)
+			return;
+	}
+	else if(where == WHERE_LOOK)
 	{
 		from = 0;
 	}

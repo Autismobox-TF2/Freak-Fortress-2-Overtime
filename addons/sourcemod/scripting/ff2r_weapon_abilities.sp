@@ -10,6 +10,7 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
+	"targets" chooses players and places in more detail, such as the 2 enemies closest to where the boss looks. See docs/targets.md.
 	
 	"rage_target_copy_weapons"	// Copies the target's weapons
 	{
@@ -25,6 +26,7 @@
 		"nearest enemy"	"false"	// If to copy the nearest enemy
 		"random enemy"	"false"	// If to copy a random enemy
 		"distance"		""		// Max distance of enemies and allies
+		"targets"		""		// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
@@ -43,6 +45,7 @@
 		"nearest enemy"	"false"		// If to affect the nearest enemy
 		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		"500.0"		// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
@@ -60,6 +63,7 @@
 		"nearest enemy"	"false"		// If to block it for the nearest enemy
 		"random enemy"	"false"		// If to block it for a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
@@ -79,6 +83,7 @@
 		"nearest enemy"	"false"		// If to change the nearest enemy
 		"random enemy"	"false"		// If to change a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
@@ -96,6 +101,7 @@
 		"nearest enemy"	"false"		// If to change the nearest enemy
 		"random enemy"	"false"		// If to change a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
@@ -134,7 +140,7 @@
 		"ammo"			"n"								// Weapon ammo (Can be a formula). n is the number of living enemies of whoever gets the weapon
 		"maxammo"		"5"								// Max ammo, for formulas
 		"show"			"true"							// If others can see the weapon. Always visible in first person
-		"worldmodel"	""								// Weapon model
+		"worldmodel"	""								// Weapon model. Only shows in first person if it has the bone weapon_bone
 		"alpha"			"255"							// Weapon alpha
 		"red"			"255"							// Weapon color
 		"green"			"255"							// Weapon green
@@ -150,6 +156,7 @@
 		"nearest enemy"	"false"							// If to give it to the nearest enemy
 		"random enemy"	"false"							// If to give it to a random enemy
 		"distance"		""								// Max distance of enemies and allies
+		"targets"		""								// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}

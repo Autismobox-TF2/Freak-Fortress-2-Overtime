@@ -3,6 +3,7 @@
 
 It fails when:
 - OnPluginEnd of an ability plugin calls FF2R_GetBossData, which gives an error when Freak Fortress is already gone
+- an ability plugin with parts.sp calls FF2R_DoBossSlot, which gives an error when the player is no boss anymore
 - TF2_OnTakeDamage hurts somebody or starts a slot, which crashes a server with the plugin tf_ontakedamage
 - a command that players can type doesn't look at who may use it
 
@@ -18,13 +19,13 @@ from list_parts import SCRIPTS
 
 CALL = re.compile(r"\b([A-Za-z_]\w*)\(")
 COMMAND = re.compile(r"\b(?:RegFreakCmd|RegPlayerCmd)\((?:\"[^\"]*\", )+(\w+)")
-HURTS = {"SDKHooks_TakeDamage", "ForcePlayerSuicide", "FF2R_DoBossSlot", "DoSlots", "Bosses_UseSlot", "Bosses_UseSlotOn", "Bosses_UseAbility"}
+HURTS = {"SDKHooks_TakeDamage", "ForcePlayerSuicide", "FF2R_DoBossSlot", "DoSlot", "DoSlots", "Bosses_UseSlot", "Bosses_UseSlotOn", "Bosses_UseAbility"}
 
 
 # These know if Freak Fortress is still there, so what comes after them is fine
 SAFE = {"Subplugin_GetBossData", "Subplugin_Enabled"}
-# This one only hurts somebody when it ends by itself, not when the plugin ends
-NOT_AT_THE_END = {"EndHeadBomb"}
+# These do nothing when a plugin ends without Freak Fortress, because there are no settings to read then
+NOT_AT_THE_END = {"EndHeadBomb", "DoSlots"}
 
 
 def functions(files):
@@ -77,6 +78,10 @@ def main():
 
         for way in find(code, "OnPluginEnd", {"FF2R_GetBossData"}, stop=NOT_AT_THE_END, until=SAFE):
             problems.append(f"{path.name}: {way} gives an error when Freak Fortress is gone. Use Subplugin_GetBossData")
+        if SCRIPTS / "freak_fortress_2/parts.sp" in files:
+            for name, bodies in code.items():
+                if name != "DoSlot" and any("FF2R_DoBossSlot(" in body for body in bodies):
+                    problems.append(f"{path.name}: {name} has to use DoSlot or DoSlots instead of FF2R_DoBossSlot")
 
     for text in dict.fromkeys(problems):
         print(text)

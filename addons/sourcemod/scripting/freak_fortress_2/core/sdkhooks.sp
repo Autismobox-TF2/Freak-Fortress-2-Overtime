@@ -546,6 +546,7 @@ static void SDKHook_TakeDamagePost(int victim, int attacker, int inflictor, floa
 static void SDKHook_SwitchPost(int client, int weapon)
 {
 	CustomAttrib_OnWeaponSwitch(client);
+	FirstPerson_WeaponSwitch(client);
 }
 
 static Action SDKHook_NormalSHook(int clients[MAXPLAYERS], int &numClients, char sample[PLATFORM_MAX_PATH], int &entity, int &channel, float &volume, int &level, int &pitch, int &flags, char soundEntry[PLATFORM_MAX_PATH], int &seed)
