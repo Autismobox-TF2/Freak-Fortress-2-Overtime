@@ -53,6 +53,12 @@ void Targets_Run(int client)
 	if(!room)
 		return;
 	
+	// Different amounts, so "most damage" has one answer
+	for(int i = 1; i < PEOPLE; i++)
+	{
+		SDKHooks_TakeDamage(client, Person[i], Person[i], 7.0 * i);
+	}
+	
 	float pos[PEOPLE][3], ang[PEOPLE][3];
 	int health[PEOPLE];
 	for(int i; i < PEOPLE; i++)
@@ -76,6 +82,9 @@ void Targets_Run(int client)
 	Test_Run("targets: keeping players", Targets_Keep);
 	Test_Run("targets: amounts", Targets_Amounts);
 	Test_Run("targets: places", Targets_Places);
+	Test_Run("targets: another boss", Targets_Bosses);
+	Test_Run("targets: random combinations", Targets_Random);
+	Test_Run("targets: random places", Targets_RandomPlaces);
 	
 	SetEntProp(Person[8], Prop_Send, "m_iTeamNum", enemies);
 	SetEntProp(Person[9], Prop_Send, "m_iTeamNum", enemies);
@@ -154,7 +163,7 @@ static ConfigData Section(const char[] text)
 	ConfigData cfg = view_as<ConfigData>(new StringMap());
 	ConfigData targets = cfg.SetSection("targets");
 	
-	char parts[4][128], settings[8][48], words[2][32];
+	char parts[4][448], settings[20][64], words[2][48];
 	int amount = ExplodeString(text, "|", parts, sizeof(parts), sizeof(parts[]));
 	for(int i; i < amount; i++)
 	{
@@ -495,6 +504,51 @@ static void CheckPlace(Spot place, const float offset[3], const char[] text)
 	Check(GetVectorDistance(pos, place.Pos) < 1.0, "%s: %.0f units off", text, GetVectorDistance(pos, place.Pos));
 }
 
+// Makes somebody a second boss, or a normal player again
+static void MakeBoss(int person, bool create = true)
+{
+	if(!create)
+	{
+		FF2R_CreateBoss(Person[person], null);
+		return;
+	}
+	
+	ConfigMap cfg = view_as<ConfigMap>(new StringMap());
+	cfg.Set("name", "Other Boss");
+	cfg.Set("class", "heavy");
+	cfg.Set("fversion", "2");
+	FF2R_CreateBoss(Person[person], cfg, GetClientTeam(Person[person]));
+	DeleteCfg(cfg);
+}
+
+static void Targets_Bosses()
+{
+	// On the other team
+	MakeBoss(5);
+	Reset();
+	Check(IsPlayerAlive(Person[5]) && FF2R_GetBossData(Person[5]), "the other boss");
+	Expect("who=other bosses", "5");
+	Expect("who=boss,other bosses", "05");
+	Expect("who=enemies", "1472563");
+	Expect("who=other bosses;distance=200", "");
+	Expect("who=target,other bosses", "25");
+	
+	// And one on the same team
+	MakeBoss(9);
+	Reset();
+	Check(IsPlayerAlive(Person[9]) && FF2R_GetBossData(Person[9]), "the boss on the same team");
+	Expect("who=other bosses", "5b");
+	Expect("who=allies", "ab");
+	Expect("who=other bosses;count=1;order=farthest", "b");
+	
+	MakeBoss(5, false);
+	Reset();
+	Expect("who=other bosses", "b");
+	MakeBoss(9, false);
+	Reset();
+	Expect("who=other bosses", "");
+}
+
 static void Targets_Places()
 {
 	Reset();
@@ -576,3 +630,5 @@ static void Targets_Places()
 	Check(!GetOnePlace(Person[0], cfg, place), "a place when it is only the boss");
 	DeleteCfg(cfg);
 }
+
+#include "targets_random.sp"
