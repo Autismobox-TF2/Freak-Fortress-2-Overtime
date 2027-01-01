@@ -96,7 +96,7 @@ static int EachMove;	// Person who goes away as soon as the first slot is used
 static int EachKill;	// Person who dies then
 static bool EachOther;	// The slots choose another target
 
-static int FindPeople(int client)
+int FindPeople(int client)
 {
 	Person[0] = client;
 	int team = GetClientTeam(client);
