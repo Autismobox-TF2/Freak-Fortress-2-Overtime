@@ -275,7 +275,7 @@
 	"rage_repeat"	// Activates slots several times
 	{
 		"slot"			"0"		// Ability slot
-		"count"			"3"		// Amount of times
+		"count"			"3"		// Amount of times. 0 means no limit
 		"interval"		"1.0"	// Time between them
 		"restart"		"false"	// If using it again stops the earlier series. Both continue if false
 		"low"			"10"	// Lowest slot to activate. Uses "high" if left blank
@@ -361,6 +361,7 @@
 		"random enemy"	"false"		// If a random enemy gets their own roll
 		"distance"		""			// Max distance of enemies and allies. No max range if left blank
 		"no repeats"	"0"			// Last rolls a player can't get again (0 to 4)
+		"one at a time"	"false"		// If players can't roll again during the "time" of their last roll
 		"rolls"						// More about each slot, for players who get their own roll
 		{
 			"1"						// Number of the slot, 1 is the lowest one
@@ -428,7 +429,10 @@
 		"slot"			"0"			// Ability slot
 		"ability"		"special_mobility"	// Ability name
 		"setting"		"options"	// Setting name. Only works for settings that are read during the round
-		"value"			"2"			// New value
+		"value"			"2"			// New value, or the number to add or multiply by
+		"change"		"set"		// How to change it. "set", "add" or "multiply". The last two need the other ability to have a number for the setting
+		"minimum"		""			// Lowest number after adding or multiplying. No limit if left blank
+		"maximum"		""			// Highest number after adding or multiplying. No limit if left blank
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
@@ -691,6 +695,7 @@ float DiceUntil[MAXTF2PLAYERS];
 int LastRolls[MAXTF2PLAYERS][4];	// Slots, the last one first
 char RollName[MAXTF2PLAYERS][64];
 float RollUntil[MAXTF2PLAYERS];
+int RollBoss[MAXTF2PLAYERS];	// User id of the boss whose dice it was
 Handle RollTimer[MAXTF2PLAYERS];
 bool HasRerolls[MAXTF2PLAYERS];
 int Rerolls[MAXTF2PLAYERS];
@@ -700,6 +705,7 @@ bool RerollHeld[MAXTF2PLAYERS];
 Handle SyncDice;
 
 #define MAX_ROLLS	5	// With "again" for every roll
+#define REPEAT_ENDLESS	-1
 
 #define MAXMARKS	8
 int Mark[MAXTF2PLAYERS];	// 0 for none
@@ -783,6 +789,7 @@ public void OnClientPutInServer(int client)
 	{
 		LastRolls[client][i] = NO_SLOT;
 	}
+	EndRoll(client);
 	
 	SDKHook(client, SDKHook_OnTakeDamage, HazardTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamageAlivePost, PlayerTookDamage);
@@ -972,16 +979,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		}
 	}
 	else if(!StrContains(ability, "rage_change_setting", false))
-	{
-		char name[64], setting[64], value[256];
-		BossData boss = FF2R_GetBossData(client);
-		if(boss && cfg.GetString("ability", name, sizeof(name)) && cfg.GetString("setting", setting, sizeof(setting)) && cfg.GetString("value", value, sizeof(value)))
-		{
-			AbilityData other = boss.GetAbility(name);
-			if(other)
-				other.Set(setting, value);
-		}
-	}
+		Rage_ChangeSetting(client, cfg);
 
 	if(!StrContains(ability, "rage_random_slot", false))
 		Rage_RandomSlot(client, cfg);
@@ -1253,12 +1251,19 @@ void Rage_Delay(int client, const char[] ability, ConfigData cfg)
 	if(cfg.GetString("text", text, sizeof(text)))
 		ShowDelay(client, uses, GetGameTime() + delay, ability);
 	
+	// Not when an ability in the same slot chose another target, or none
+	BossData boss = FF2R_GetBossData(client);
+	int about = boss.GetInt("slot userid");
+	if(boss.GetInt("target userid") != about)
+		about = 0;
+	
 	DataPack pack;
 	CreateDataTimer(delay, Timer_Delay, pack, TIMER_FLAG_NO_MAPCHANGE);
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(BossLife[client]);
 	pack.WriteCell(uses);
 	pack.WriteCell(GetKilledUserId(client));
+	pack.WriteCell(about);
 	pack.WriteString(ability);
 }
 
@@ -1319,6 +1324,7 @@ Action Timer_Delay(Handle timer, DataPack pack)
 	
 	int uses = pack.ReadCell();
 	int killed = pack.ReadCell();
+	int about = pack.ReadCell();
 	char ability[64];
 	pack.ReadString(ability, sizeof(ability));
 	
@@ -1327,8 +1333,30 @@ Action Timer_Delay(Handle timer, DataPack pack)
 		return Plugin_Continue;
 	
 	AbilityData cfg = boss.GetAbility(ability);
-	if(cfg && (!cfg.GetBool("restart", true) || cfg.GetInt("uses") == uses))
+	if(!cfg || (cfg.GetBool("restart", true) && cfg.GetInt("uses") != uses))
+		return Plugin_Continue;
+	
+	if(!about)
+	{
 		DoSlotsForKill(client, killed, cfg, "low", "high");
+		return Plugin_Continue;
+	}
+	
+	// The slot that started the wait was about a player, such as the Spy of a backstab. They are the target again
+	int before = boss.GetInt("target userid");
+	int aboutBefore = boss.GetInt("slot userid");
+	boss.SetInt("target userid", about);
+	boss.SetInt("slot userid", about);
+	DoSlotsForKill(client, killed, cfg, "low", "high");
+	
+	// The slots can end the round, and with it the boss
+	boss = FF2R_GetBossData(client);
+	if(boss)
+	{
+		boss.SetInt("slot userid", aboutBefore);
+		if(boss.GetInt("target userid") == about)
+			boss.SetInt("target userid", before);
+	}
 	
 	return Plugin_Continue;
 }
@@ -1341,21 +1369,33 @@ void Rage_Repeat(int client, const char[] ability, ConfigData cfg)
 	
 	int target = GetTarget(client);
 	int count = cfg.GetInt("count", 3);
-	if(count > 1)
-	{
-		float interval = cfg.GetFloat("interval", 1.0);
-		DataPack pack;
-		CreateDataTimer(interval > 0.1 ? interval : 0.1, Timer_Repeat, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
-		pack.WriteCell(GetClientUserId(client));
-		pack.WriteCell(BossLife[client]);
-		pack.WriteCell(uses);
-		pack.WriteString(ability);
-		pack.WriteCell(target ? GetClientUserId(target) : 0);
-		pack.WriteCell(count - 1);
-	}
+	char buffer[4];
+	bool endless = !count && cfg.GetString("count", buffer, sizeof(buffer));	// A blank count does nothing
+	if(count > 1 || endless)
+		StartRepeat(client, ability, cfg, uses, target ? GetClientUserId(target) : 0, endless ? REPEAT_ENDLESS : count - 1);
 	
-	if(count > 0)
+	if(count > 0 || endless)
 		DoSlots(client, cfg, "low", "high");
+}
+
+void StartRepeat(int client, const char[] ability, ConfigData cfg, int uses, int target, int left)
+{
+	float interval = GetRepeatInterval(cfg);
+	DataPack pack;
+	CreateDataTimer(interval, Timer_Repeat, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(BossLife[client]);
+	pack.WriteCell(uses);
+	pack.WriteFloat(interval);
+	pack.WriteString(ability);
+	pack.WriteCell(target);
+	pack.WriteCell(left);
+}
+
+float GetRepeatInterval(ConfigData cfg)
+{
+	float interval = cfg.GetFloat("interval", 1.0);
+	return interval > 0.1 ? interval : 0.1;
 }
 
 Action Timer_Repeat(Handle timer, DataPack pack)
@@ -1366,13 +1406,18 @@ Action Timer_Repeat(Handle timer, DataPack pack)
 		return Plugin_Stop;
 	
 	int uses = pack.ReadCell();
+	float interval = pack.ReadFloat();
 	char ability[64];
 	pack.ReadString(ability, sizeof(ability));
 	int target = pack.ReadCell();
 	DataPackPos position = pack.Position;
-	int left = pack.ReadCell() - 1;
-	pack.Position = position;
-	pack.WriteCell(left);
+	int left = pack.ReadCell();
+	if(left != REPEAT_ENDLESS)
+	{
+		left--;
+		pack.Position = position;
+		pack.WriteCell(left);
+	}
 	
 	BossData boss = FF2R_GetBossData(client);
 	AbilityData cfg;
@@ -1392,7 +1437,65 @@ Action Timer_Repeat(Handle timer, DataPack pack)
 	if(boss && boss.GetInt("target userid") == target)
 		boss.SetInt("target userid", before);
 	
-	return left > 0 && boss ? Plugin_Continue : Plugin_Stop;
+	if(!boss || !left)
+		return Plugin_Stop;
+	
+	// "rage_change_setting" can change the interval in the meantime
+	cfg = boss.GetAbility(ability);
+	if(!cfg)
+		return Plugin_Stop;
+	
+	if(GetRepeatInterval(cfg) == interval)
+		return Plugin_Continue;
+	
+	StartRepeat(client, ability, cfg, uses, target, left);
+	return Plugin_Stop;
+}
+
+void Rage_ChangeSetting(int client, ConfigData cfg)
+{
+	char name[64], setting[64], value[256], change[16];
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss || !cfg.GetString("ability", name, sizeof(name)) || !cfg.GetString("setting", setting, sizeof(setting)) || !cfg.GetString("value", value, sizeof(value)))
+		return;
+	
+	AbilityData other = boss.GetAbility(name);
+	if(!other)
+		return;
+	
+	cfg.GetString("change", change, sizeof(change));
+	bool multiply = StrEqual(change, "multiply", false);
+	if(!multiply && !StrEqual(change, "add", false))
+	{
+		other.Set(setting, value);
+		return;
+	}
+	
+	// Only the other ability knows what it uses when the setting is left out
+	char buffer[256];
+	if(!other.GetString(setting, buffer, sizeof(buffer)))
+	{
+		LogError("[Boss] rage_change_setting needs a number for '%s' of '%s'", setting, name);
+		return;
+	}
+	
+	float number = StringToFloat(buffer);
+	if(multiply)
+	{
+		number *= StringToFloat(value);
+	}
+	else
+	{
+		number += StringToFloat(value);
+	}
+	
+	if(cfg.GetString("minimum", buffer, sizeof(buffer)) && number < StringToFloat(buffer))
+		number = StringToFloat(buffer);
+	
+	if(cfg.GetString("maximum", buffer, sizeof(buffer)) && number > StringToFloat(buffer))
+		number = StringToFloat(buffer);
+	
+	other.SetFloat(setting, number);
 }
 
 void Rage_ButtonUses(int client, ConfigData cfg)
@@ -2358,6 +2461,8 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if(!client || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 		return;
+	
+	EndRoll(client);
 
 	for(int boss = 1; boss <= MaxClients; boss++)
 	{
@@ -2730,6 +2835,7 @@ void ForgetBoss(int client)
 	HasSense[client] = false;
 	HasRerolls[client] = false;
 	DiceAbility[client][0] = 0;
+	EndRollsOf(GetClientUserId(client));
 	EndMarksOf(client);
 	ForgetNoticed(client);
 }
@@ -2767,6 +2873,7 @@ void Rage_Dice(int client, const char[] ability, ConfigData cfg)
 	int low = cfg.GetInt("low", cfg.GetInt("high", 10));
 	int high = cfg.GetInt("high", low);
 	bool everyone, rolled[MAXTF2PLAYERS];
+	bool single = cfg.GetBool("one at a time", false);
 	
 	for(int group = Group_Target; group < Group_MAX; group++)
 	{
@@ -2787,6 +2894,9 @@ void Rage_Dice(int client, const char[] ability, ConfigData cfg)
 		{
 			// A roll before this one can kill, and two groups can have the same player
 			if(rolled[players[i]] || !IsPlayerAlive(players[i]))
+				continue;
+			
+			if(single && RollUntil[players[i]] > GetGameTime())
 				continue;
 			
 			rolled[players[i]] = true;
@@ -2854,7 +2964,10 @@ bool RollFor(int client, int target, ConfigData cfg, int low, int high)
 		
 		float time = roll.GetFloat("time");
 		if(time > 0.0)
+		{
 			ShowRoll(target, name, time);
+			RollBoss[target] = GetClientUserId(client);
+		}
 		
 		roll.GetString("description", buffer, sizeof(buffer));
 	}
@@ -2987,6 +3100,22 @@ bool FitsRoll(int client, ConfigData roll)
 		return false;
 	}
 	return true;
+}
+
+// The effects of a roll end with the boss, so the countdown does too
+void EndRollsOf(int user)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(RollBoss[client] == user)
+			EndRoll(client);
+	}
+}
+
+void EndRoll(int client)
+{
+	RollBoss[client] = 0;
+	RollUntil[client] = 0.0;	// The timer stops by itself
 }
 
 // Counts down on the screen of the player, until it ends or they roll something else

@@ -26,6 +26,12 @@ This is a fork of its own. You may change code from the original when that makes
 2. When a player becomes the boss, they get their own copy of the config. `FF2R_GetBossData` returns that copy, so writing to it does not affect other players or later rounds.
 3. When an ability fires, the core calls `FF2R_OnAbility` only in the plugin named by `plugin_name`.
 4. Abilities on slot 0 are the rage. Slots 1 to 3 run repeatedly while the boss is alive, and any number can be fired by another plugin with `FF2R_DoBossSlot`.
+5. Slots 4 (a kill), 6 (a backstab) and 7 (a hit with the Market Gardener) are about one player. The core starts them with `Bosses_UseSlotOn`, which makes that player the target of the boss while the slot runs. Use it for every new slot that is about a player, or abilities for the target find nobody.
+
+Two traps with kills and hits:
+
+- During `player_death`, so in slot 4, `IsPlayerAlive` still says that the killed player is alive. Only their health is 0. What an ability gives them there is also cleaned up by the same death, unless the plugin keeps it on purpose.
+- Never hurt a player or start a slot inside `TF2_OnTakeDamage`. With the plugin `tf_ontakedamage` that crashes the server. Call `SDKHook_UseHitSlot`, which waits until it is safe.
 
 ## Rules
 
