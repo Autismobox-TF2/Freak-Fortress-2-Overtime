@@ -157,6 +157,8 @@ static void Parts_Endless()
 {
 	Check(IsEndlessEffect("utaunt_beams_yellow"), "an effect of a taunt");
 	Check(IsEndlessEffect("unusual_storm"), "an effect of a hat");
+	Check(IsEndlessEffect("spell_lightningball_parent_blue"), "the ball of the lightning spell");
+	Check(!IsEndlessEffect("spell_lightningball_hit_blue"), "the hit of the lightning spell");
 	Check(!IsEndlessEffect("yikes_fx"), "an effect that ends");
 	Check(!IsEndlessEffect(""), "no effect");
 }
