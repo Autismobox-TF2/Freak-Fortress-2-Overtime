@@ -12,8 +12,9 @@
 #define RANDOM_TRIES	10		// Combinations in each scene
 #define RANDOM_SHOWN	20		// Most differences to write down
 #define NOT_SET			-1.0
+#define WHOS			6
 
-static const char WhoNames[][] = { "enemies", "allies", "boss", "target", "other bosses", "minions" };
+static const char WhoNames[WHOS][] = { "enemies", "allies", "boss", "target", "other bosses", "minions" };
 static const char AroundNames[][] = { "boss", "look", "target", "enemies", "allies", "aimed enemy", "nearest enemy", "random enemy" };
 static const char OrderNames[][] = { "closest", "farthest", "crosshair", "random", "lowest health", "highest health", "most damage" };
 
@@ -31,7 +32,7 @@ enum
 
 enum struct Wish
 {
-	bool Who[sizeof(WhoNames)];
+	bool Who[WHOS];
 	int Around;
 	float AroundDistance;
 	float Move[3];	// Forward, right and up
@@ -122,7 +123,7 @@ static void MakeScene()
 static void MakeWish(Wish wish, char[] text, int length)
 {
 	text[0] = '\0';
-	for(int i; i < sizeof(WhoNames); i++)
+	for(int i; i < WHOS; i++)
 	{
 		wish.Who[i] = false;
 	}
@@ -135,8 +136,8 @@ static void MakeWish(Wish wish, char[] text, int length)
 	else
 	{
 		strcopy(text, length, "who=");
-		int first = GetURandomInt() % sizeof(WhoNames);
-		for(int i; i < sizeof(WhoNames); i++)
+		int first = GetURandomInt() % WHOS;
+		for(int i; i < WHOS; i++)
 		{
 			wish.Who[i] = i == first || Chance(25);
 			if(wish.Who[i])
@@ -687,10 +688,10 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 	return count;
 }
 
-static void Targets_Random()
+void Targets_Random()
 {
 	int different, tried, edges, somebody, moved, several;
-	int orders[sizeof(OrderNames)], arounds[sizeof(AroundNames)], whos[sizeof(WhoNames)];
+	int orders[sizeof(OrderNames)], arounds[sizeof(AroundNames)], whos[WHOS];
 	for(int half; half < 2; half++)
 	{
 		// The second boss is an enemy first, and then on the team of the boss
@@ -755,7 +756,7 @@ static void Targets_Random()
 						orders[wish.Order]++;
 						arounds[wish.Around]++;
 						moved += wish.Moved ? 1 : 0;
-						for(int a; a < sizeof(WhoNames); a++)
+						for(int a; a < WHOS; a++)
 						{
 							whos[a] += wish.Who[a] ? 1 : 0;
 						}
@@ -812,7 +813,7 @@ static void Targets_Random()
 	{
 		Check(arounds[i] > 100, "\"around\" \"%s\" only found somebody %d times", AroundNames[i], arounds[i]);
 	}
-	for(int i; i < sizeof(WhoNames); i++)
+	for(int i; i < WHOS; i++)
 	{
 		Check(whos[i] > 100, "\"who\" \"%s\" only found somebody %d times", WhoNames[i], whos[i]);
 	}
@@ -820,7 +821,7 @@ static void Targets_Random()
 }
 
 // The places of "spot" and "random spot"
-static void Targets_RandomPlaces()
+void Targets_RandomPlaces()
 {
 	int different, tried, edges;
 	for(int scene; scene < RANDOM_SCENES; scene++)
@@ -835,7 +836,7 @@ static void Targets_RandomPlaces()
 			
 			// Instead of the players
 			int start = StrContains(text, ";");
-			Format(text, sizeof(text), "who=%s%s", dice ? "random spot" : "spot", start == -1 ? "" : text[start]);
+			Format(text, sizeof(text), "who=%s%s", dice ? "random spot" : "spot", text[start == -1 ? strlen(text) : start]);
 			
 			ConfigData cfg = Section(text);
 			ArrayList places = GetPlaces(Person[0], cfg);

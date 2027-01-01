@@ -15,7 +15,9 @@
 
 #define PEOPLE	10
 
-static const char Names[] = "01234567ab";
+// What targets_random.sp uses too isn't static
+
+stock const char Names[] = "01234567ab";
 
 static const float Places[PEOPLE][3] =
 {
@@ -31,8 +33,8 @@ static const float Places[PEOPLE][3] =
 	{ 0.0, -260.0, 0.0 }
 };
 
-static int Person[PEOPLE];
-static float Middle[3];
+int Person[PEOPLE];
+float Middle[3];
 
 void Targets_Run(int client)
 {
@@ -158,7 +160,7 @@ static void Reset()
 }
 
 // "who=boss|count=2;order=random" are two parts
-static ConfigData Section(const char[] text)
+ConfigData Section(const char[] text)
 {
 	ConfigData cfg = view_as<ConfigData>(new StringMap());
 	ConfigData targets = cfg.SetSection("targets");
@@ -260,7 +262,7 @@ static void Targets_Area()
 }
 
 // Solid for everything, as the air of a map can have walls for players
-static void GetGround(float pos[3])
+void GetGround(float pos[3])
 {
 	Handle trace = TR_TraceRayFilterEx(Middle, view_as<float>({90.0, 0.0, 0.0}), MASK_SOLID_BRUSHONLY, RayType_Infinite, TraceRay_NoPlayers);
 	TR_GetEndPosition(pos, trace);
@@ -505,7 +507,7 @@ static void CheckPlace(Spot place, const float offset[3], const char[] text)
 }
 
 // Makes somebody a second boss, or a normal player again
-static void MakeBoss(int person, bool create = true)
+void MakeBoss(int person, bool create = true)
 {
 	if(!create)
 	{
