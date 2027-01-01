@@ -160,6 +160,7 @@ static void NextRound()
 		AddStep(Step_RageCharge);
 		AddStep(Step_RageUse);
 		AddStep(Step_Slots);
+		AddStep(Step_ProjectileModel);
 		AddStep(Step_Hits);
 		AddStep(Step_HitsOnce);
 		AddStep(Step_Passive);
@@ -752,6 +753,25 @@ static bool Step_Slots()
 	CheckInt(Uses("special_test_other"), 0, "uses of an ability of another plugin");
 	CheckInt(Uses("special_test_other", "test forwards"), 1, "times that every plugin heard of an ability of another plugin");
 	CheckInt(Uses("rage_test_all"), 2, "uses of slot 0 when another is used");
+	return true;
+}
+
+static void CheckProjectile(const char[] classname, const char[] expected)
+{
+	int entity = CreateEntityByName(classname);
+	SetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity", Boss);
+	DispatchSpawn(entity);
+	
+	char model[PLATFORM_MAX_PATH];
+	GetEntPropString(entity, Prop_Data, "m_ModelName", model, sizeof(model));
+	CheckString(model, expected, "model of %s", classname);
+	RemoveEntity(entity);
+}
+
+static bool Step_ProjectileModel()
+{
+	CheckProjectile("tf_projectile_pipe", "models/player/saxton_hale/w_easteregg.mdl");
+	CheckProjectile("tf_projectile_rocket", "models/props_halloween/eyeball_projectile.mdl");
 	return true;
 }
 
