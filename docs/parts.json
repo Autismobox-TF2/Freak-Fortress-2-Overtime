@@ -6193,7 +6193,7 @@
 				{
 					"name": "duration",
 					"example": "2.25",
-					"description": "Base stun duration",
+					"description": "Stun duration of a player with 150 health. \"scaling\" changes it for other players",
 					"type": "number"
 				},
 				{
@@ -6301,7 +6301,7 @@
 				{
 					"name": "max",
 					"example": "6.0",
-					"description": "Max stun duration",
+					"description": "Max stun duration, before \"scaling\"",
 					"type": "number"
 				},
 				{
@@ -6309,6 +6309,12 @@
 					"example": "2.5",
 					"description": "Stun duration on single hit",
 					"type": "number"
+				},
+				{
+					"name": "scaling",
+					"example": "true",
+					"description": "If health and damage resistance shorten the stun. 15% shorter at 300 health, up to 38% from 525, 10% longer at 50. Marked for death adds 35%. Always the same duration if false",
+					"type": "boolean"
 				}
 			]
 		},
@@ -6333,7 +6339,7 @@
 				{
 					"name": "duration",
 					"example": "5.0",
-					"description": "Base stun duration",
+					"description": "Stun duration of a level 1 building. \"scaling\" changes it for other buildings",
 					"type": "number"
 				},
 				{
@@ -6401,7 +6407,7 @@
 				{
 					"name": "max",
 					"example": "10.0",
-					"description": "Max stun duration",
+					"description": "Max stun duration, before \"scaling\"",
 					"type": "number"
 				},
 				{
@@ -6409,6 +6415,12 @@
 					"example": "5.75",
 					"description": "Stun duration on single hit",
 					"type": "number"
+				},
+				{
+					"name": "scaling",
+					"example": "true",
+					"description": "If the level changes the stun duration. 10% longer at level 2, 20% at level 3, 20% shorter for mini-sentries. Always the same duration if false",
+					"type": "boolean"
 				}
 			]
 		},
