@@ -154,7 +154,7 @@ This downgrades the two enemy sentry guns that are closest to where the boss loo
 
 - **Most abilities choose once**, when they start.
 - **`rage_damage`, `rage_heal` and `rage_taunt` with `"repeat"`**, `rage_bombs`, `rage_debris`, `rage_explosive_dance`, `rage_gaze`, `rage_swallow`, `special_hud_text` and `special_water` look again each time. Random choices are still made only once: the players of a `count` with `"order" "random"`, those of a `chance`, and the `random enemy` of `around`. With `keep`, all players of the part stay the same.
-- **`rage_gaze`, `rage_swallow`, `special_hud_text` and `special_water`** choose again when nobody of them is left. With a `cooldown`, they keep their players until then. With a `chance`, they try again right away when nobody was chosen.
+- **`rage_bombs`, `rage_debris`, `rage_explosive_dance`, `rage_gaze`, `rage_swallow`, `special_hud_text` and `special_water`** choose again when nobody of them is left. With a `cooldown`, they keep their players until then. With a `chance`, they try again right away when nobody was chosen.
 
 ## The same players for several abilities
 

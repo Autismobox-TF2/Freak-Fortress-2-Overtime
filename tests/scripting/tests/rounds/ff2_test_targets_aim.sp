@@ -8,7 +8,7 @@
 static float BeamFrom[3], BeamTo[3];
 static int Beams;
 static float AttackOff;
-static int AttackThinks, AttackHits;
+static int AttackThinks, AttackHits, AttackPresses;
 static char AttackView[64];
 
 public void Steps_ff2_test_targets_aim()
@@ -19,6 +19,8 @@ public void Steps_ff2_test_targets_aim()
 	AddStep(Step_BallBoss);
 	AddStep(Step_Attack);
 	AddStep(Step_Attacked);
+	AddStep(Step_AttackBoss);
+	AddStep(Step_AttackedBoss);
 }
 
 static void Use(int slot)
@@ -176,6 +178,8 @@ static void OnBossThink(int client)
 	GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
 	AttackOff = GetOff(eyes, dir, Listed[0]);
 	AttackThinks++;
+	if(GetClientButtons(client) & (IN_ATTACK|IN_ATTACK2))
+		AttackPresses++;
 	
 	char buffer[64];
 	FormatEx(buffer, sizeof(buffer), "%.0f %.0f, %d", ang[0], ang[1], GetClientButtons(client) & (IN_ATTACK|IN_ATTACK2));
@@ -215,5 +219,34 @@ static bool Step_Attacked()
 	Check(AttackHits > 0, "the boss didn't hit the player it attacks");
 	if(IsPlayerAlive(Listed[0]))
 		SetEntityMoveType(Listed[0], MOVETYPE_WALK);
+	return true;
+}
+
+// Once the attacks of the step before are over
+static bool Step_AttackBoss()
+{
+	Wait(0.5);
+	return true;
+}
+
+static bool Step_AttackedBoss()
+{
+	static bool started;
+	if(!started)
+	{
+		started = true;
+		TeleportEntity(Boss, NULL_VECTOR, {0.0, 180.0, 0.0}, NULL_VECTOR);
+		AttackPresses = 0;
+		SDKHook(Boss, SDKHook_PostThink, OnBossThink);
+		Use(37);
+		Wait(0.7);
+		return false;
+	}
+	
+	SDKUnhook(Boss, SDKHook_PostThink, OnBossThink);
+	float ang[3];
+	GetClientEyeAngles(Boss, ang);
+	Check(AttackPresses > 0, "the boss doesn't attack without \"targets\"");
+	Check(FloatAbs(FloatAbs(ang[1]) - 180.0) < 1.0, "the boss turned to %.1f during attacks without \"targets\"", ang[1]);
 	return true;
 }
