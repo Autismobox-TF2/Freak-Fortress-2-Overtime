@@ -160,6 +160,7 @@ static void NextRound()
 		AddStep(Step_RageCharge);
 		AddStep(Step_RageUse);
 		AddStep(Step_Slots);
+		AddStep(Step_ProjectileModel);
 		AddStep(Step_DelayOn);
 		AddStep(Step_DelayOnOther);
 		AddStep(Step_DelayedOnOther);
@@ -798,6 +799,33 @@ static bool Step_Slots()
 	CheckInt(Uses("special_test_other"), 0, "uses of an ability of another plugin");
 	CheckInt(Uses("special_test_other", "test forwards"), 1, "times that every plugin heard of an ability of another plugin");
 	CheckInt(Uses("rage_test_all"), 2, "uses of slot 0 when another is used");
+	return true;
+}
+
+static void CheckProjectile(const char[] classname, const char[] expected, float scale, int spawns = 1)
+{
+	int entity = CreateEntityByName(classname);
+	SetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity", Boss);
+	for(int i; i < spawns; i++)
+	{
+		DispatchSpawn(entity);
+	}
+	
+	char model[PLATFORM_MAX_PATH];
+	GetEntPropString(entity, Prop_Data, "m_ModelName", model, sizeof(model));
+	CheckString(model, expected, "model of %s", classname);
+	CheckFloat(GetEntPropFloat(entity, Prop_Send, "m_flModelScale"), scale, "size of %s that spawned %d times", classname, spawns);
+	RemoveEntity(entity);
+}
+
+static bool Step_ProjectileModel()
+{
+	CheckProjectile("tf_projectile_pipe", "models/player/saxton_hale/w_easteregg.mdl", 1.0);
+	CheckProjectile("tf_projectile_rocket", "models/props_halloween/eyeball_projectile.mdl", 1.5);
+	
+	// The game spawns a rocket of a weapon twice
+	CheckProjectile("tf_projectile_rocket", "models/props_halloween/eyeball_projectile.mdl", 1.5, 2);
+	CheckProjectile("tf_projectile_rocket", "models/props_halloween/eyeball_projectile.mdl", 1.5, 2);
 	return true;
 }
 
