@@ -435,19 +435,13 @@ static void Crosshair(float eyes[3], float dir[3], int person = 0)
 }
 
 // How far along the crosshair a player is hit, when their box is this much bigger on every side. -1.0 is a miss
-// "chest" is only the middle of their body, which no shot goes past
-static float AimedAt(int person, float more, bool chest = false)
+static float AimedAt(int person, float more)
 {
 	float eyes[3], dir[3], pos[3], mins[3], maxs[3];
 	Crosshair(eyes, dir);
 	GetClientAbsOrigin(Person[person], pos);
 	GetClientMins(Person[person], mins);
 	GetClientMaxs(Person[person], maxs);
-	if(chest)
-	{
-		mins = {-5.0, -5.0, 40.0};
-		maxs = {5.0, 5.0, 55.0};
-	}
 	
 	float near = 0.0, far = 100000.0;
 	for(int i; i < 3; i++)
@@ -477,6 +471,35 @@ static float AimedAt(int person, float more, bool chest = false)
 			far = two;
 	}
 	return near <= far ? near : -1.0;
+}
+
+static bool OnlyEnemies(int entity, int mask)
+{
+	for(int i = 1; i < PEOPLE; i++)
+	{
+		if(Person[i] == entity)
+			return !IsFriend(i);
+	}
+	return !entity;
+}
+
+// The enemy that a shot hits, and how far away. 0 for nobody
+static int GetShot(float &at)
+{
+	float eyes[3], dir[3];
+	Crosshair(eyes, dir);
+	ScaleVector(dir, 10000.0);
+	AddVectors(eyes, dir, dir);
+	TR_TraceRayFilter(eyes, dir, MASK_SHOT, RayType_EndPoint, OnlyEnemies);
+	int entity = TR_GetEntityIndex();
+	TR_GetEndPosition(dir);
+	at = GetVectorDistance(eyes, dir);
+	for(int i = 1; i < PEOPLE; i++)
+	{
+		if(Person[i] == entity)
+			return i;
+	}
+	return 0;
 }
 
 // If the map is in the way of the crosshair, this far or closer
@@ -946,22 +969,26 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 	
 	if(wish.Around == Around_Aimed)
 	{
-		// The crosshair is 20 units wide, but somebody right under it goes first. So a shot past the arm of the closest one
-		// can find the next one, and both answers are fine
-		float first = 99999.0;
+		// Somebody right under the crosshair goes first. A shot can go past a player within their box, as they lean in some
+		// poses, so the game says who it hits. That player has to be there too, and not only where they were before
+		float at;
+		int shot = GetShot(at);
+		if(shot && AimedAt(shot, 12.0) >= 0.0 && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
+		{
+			picks[count++] = shot;
+			return count;
+		}
+		
+		// The crosshair is 20 units wide for the others
 		bool any;
 		for(int i = 1; i < PEOPLE; i++)
 		{
 			if(IsFriend(i))
 				continue;
 			
-			float at = AimedAt(i, -3.0);
+			at = AimedAt(i, -3.0);
 			if(at >= 0.0 && !WallBefore(at, 11.0) && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
 				any = true;
-			
-			at = AimedAt(i, 0.0, true);
-			if(at >= 0.0 && at < first && !WallBefore(at) && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
-				first = at;
 		}
 		
 		for(int i = 1; i < PEOPLE; i++)
@@ -969,8 +996,8 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 			if(IsFriend(i))
 				continue;
 			
-			float at = AimedAt(i, 12.0);
-			if(at >= 0.0 && at <= first && !WallBefore(at) && (wish.AroundDistance == NOT_SET || at <= wish.AroundDistance + 20.0))
+			at = AimedAt(i, 12.0);
+			if(at >= 0.0 && !WallBefore(at) && (wish.AroundDistance == NOT_SET || at <= wish.AroundDistance + 20.0))
 				picks[count++] = i;
 		}
 		
