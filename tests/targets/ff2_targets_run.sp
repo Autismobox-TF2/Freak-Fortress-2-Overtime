@@ -90,6 +90,7 @@ public void OnGameFrame()
 			if(GameRules_GetRoundState() != RoundState_Stalemate) { Phase = 1; return; }
 			if(++Case >= Cases.Length)
 			{
+				OtherBosses();
 				Phase = 9; Say("DONE core"); Say("DONE abilities"); ServerCommand("quit"); return;
 			}
 			ClearUp();
@@ -313,3 +314,20 @@ void Equal()
 	SetURandomSeedSimple(GetSysTickCount());
 }
 #endif
+
+void OtherBosses()
+{
+	int other = Who[PEOPLE - 1];
+	FF2R_CreateBoss(other, FF2R_GetSpecialData(0), GetClientTeam(other));
+	static const char Choices[][] = { "other bosses", "minions", "other bosses, minions", "boss, other bosses" };
+	for(int i; i < sizeof(Choices); i++)
+	{
+		ConfigData cfg = view_as<ConfigData>(new StringMap());
+		cfg.SetSection("targets").SetSection("1").SetString("who", Choices[i]);
+		int players[MAXTF2PLAYERS]; Targets found; char text[128];
+		int count = GetTargets(Who[0], cfg, players, found);
+		for(int a; a < count; a++) for(int b; b < PEOPLE; b++) if(Who[b] == players[a]) Format(text, sizeof(text), "%s %s", text, Names[b]);
+		Say("WHO %s:%s", Choices[i], text);
+		DeleteCfg(cfg);
+	}
+}

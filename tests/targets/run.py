@@ -66,3 +66,12 @@ print("exit", run.run(server, sm))
 for log in sorted((sm / "logs").glob("errors_*.log")):
     lines = [re.sub(r"^L [\d/]+ - [\d:]+: ", "", l) for l in log.read_text(errors="replace").splitlines()]
     print("ERRORS", *list(dict.fromkeys(lines))[:80], sep="\n")
+
+case, ids, seen = "", {}, {}
+for line in (server / "console.log").read_text(errors="replace").splitlines():
+    if line.startswith("[CASE] "): case = line[7:]; seen[case] = []
+    elif line.startswith("[WHO]"): ids = {b: a for a, b in (x.split("=") for x in line[5:].split())}
+    elif line.startswith("[PICK]") and case: seen[case].append("-".join(ids.get(x, "?" + x) for x in line[6:].split()) or "nobody")
+    elif line.startswith("[PLACE]") and case: x = line[7:].split(); seen[case].append("at " + (ids.get(x[0]) or ",".join(x[1:])))
+for case, picks in seen.items():
+    if picks: print("PICKS", case, "|", "; ".join(list(dict.fromkeys(picks))[:12]), f"({len(picks)})")
