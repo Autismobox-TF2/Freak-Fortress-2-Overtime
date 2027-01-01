@@ -232,6 +232,8 @@ static void Parts_Slots()
 	CheckInt(GetSlot(cfg, "low", 5), 0, "slot 0");
 	cfg.SetString("low", "-1");
 	CheckInt(GetSlot(cfg, "low", 5), -1, "slot -1");
+	cfg.SetString("low", "0x0A");
+	CheckInt(GetSlot(cfg, "low", 5), 10, "slot 0x0A");
 	cfg.SetInt("low", 12);
 	CheckInt(GetSlot(cfg, "low"), 12, "a slot that was changed during the round");
 	DeleteCfg(cfg);

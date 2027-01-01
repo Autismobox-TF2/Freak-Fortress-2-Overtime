@@ -11,5 +11,5 @@
 stock int GetSlot(ConfigData cfg, const char[] key, int usual = NO_SLOT)
 {
 	char buffer[16];
-	return cfg.GetString(key, buffer, sizeof(buffer)) ? StringToInt(buffer) : usual;
+	return cfg.GetString(key, buffer, sizeof(buffer)) ? cfg.GetInt(key, usual) : usual;
 }
