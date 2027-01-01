@@ -24,18 +24,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: With recommended plugins
-            options: ''
-          - name: Without other plugins
-            options: --minimal
+        name: [film, new-short, original-short]
 
     steps:
       - name: Install Checkout
         uses: actions/checkout@v4
 
       - name: Run Tests
-        run: python3 tests/run.py "$RUNNER_TEMP/server" ${{ matrix.options }}
+        run: if [ ${{ matrix.name }} = film ]; then python3 -u tests/clipkit/ci.py "$RUNNER_TEMP/server"; else python3 tests/targets/run.py "$RUNNER_TEMP/server" ${{ matrix.name }}; fi
 
       - name: Keep Logs
         if: always()

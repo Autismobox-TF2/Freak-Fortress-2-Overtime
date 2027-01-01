@@ -1,0 +1,5445 @@
+{
+ "rage_haywire": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "buildings",
+  "title": "Sentry guns go haywire",
+  "popup": "Sentry guns start spinning around and firing rockets",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "3.0",
+   "aim": "0",
+   "turn interval": "1.0",
+   "rocket interval": "0.5",
+   "rocket damage": "100.0",
+   "traitor": "false"
+  }
+ },
+ "rage_attack": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Attack automatically",
+  "popup": "The boss attacks automatically",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "8.0",
+   "alternate": "true"
+  }
+ },
+ "rage_chain": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Chain lightning",
+  "popup": "Lightning that chains between enemies near each other",
+  "slot": true,
+  "links": [
+   [
+    "miss_low",
+    "miss_high",
+    "range"
+   ]
+  ],
+  "set": {
+   "damage": "100.0",
+   "multiply": "0.66",
+   "distance": "1000.0",
+   "players": "0",
+   "sight": "false",
+   "target": "false",
+   "type": "1024",
+   "color": "255 ; 100 ; 255 ; 255"
+  }
+ },
+ "rage_damage": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Damage players",
+  "popup": "Damages players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "enemies": "25.0",
+   "max health": "0.0",
+   "distance": "500.0",
+   "share": "1.0",
+   "angle": "0.0",
+   "combo": "0.0",
+   "combo time": "2.0",
+   "falloff": "0.0",
+   "minimum": "0.0",
+   "type": "0",
+   "heal": "0.0",
+   "repeat": "0",
+   "interval": "0.5"
+  }
+ },
+ "rage_strike": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Beam from the sky",
+  "popup": "A delayed beam from the sky that damages an area",
+  "slot": true,
+  "links": [],
+  "set": {
+   "aim": "true",
+   "target": "false",
+   "enemies": "false",
+   "share": "1.0",
+   "count": "1",
+   "interval": "0.5",
+   "delay": "6.0",
+   "damage": "800.0",
+   "radius": "500.0",
+   "falloff": "1.0",
+   "push": "1000.0",
+   "color": "0 ; 255 ; 255 ; 255",
+   "beams": "true",
+   "particle": "asplode_hoodoo",
+   "curve": "1.0",
+   "buildings": "0.0",
+   "airborne": "true",
+   "shake": "false",
+   "hammer": "false"
+  }
+ },
+ "rage_touch": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Hurt players on touch",
+  "popup": "Hurts players the boss walks into",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "damage": "500.0",
+   "type": "1",
+   "interval": "0.5",
+   "push": "0.0",
+   "reach": "4.0",
+   "buildings": "0.0",
+   "front": "true",
+   "through": "true"
+  }
+ },
+ "rage_bombs": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Throw bombs",
+  "popup": "The boss throws bombs in all directions",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "8.0",
+   "interval": "0.32",
+   "minimum": "3",
+   "maximum": "5",
+   "damage": "55.0",
+   "fuse": "0.0",
+   "speed": "500.0"
+  }
+ },
+ "rage_projectiles:eyes": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Shoot projectiles",
+  "popup": "Shoots projectiles where the boss looks",
+  "slot": true,
+  "links": [
+   [
+    "blast low",
+    "blast high",
+    "range"
+   ]
+  ],
+  "set": {
+   "classname": "tf_projectile_rocket",
+   "count": "1",
+   "interval": "0.0",
+   "turn": "0.0",
+   "pitch": "0.0",
+   "auto aim": "0.0",
+   "from": "eyes",
+   "radius": "450.0",
+   "height": "800.0",
+   "spread": "0.0",
+   "speed": "1100.0",
+   "damage": "60.0",
+   "fuse": "0.0",
+   "cannonball": "false",
+   "crit": "false",
+   "stun": "0.0",
+   "blast": "0.0",
+   "blast radius": "150.0",
+   "blast buildings": "0.0",
+   "freeze": "false"
+  }
+ },
+ "rage_projectiles:sky": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Drop projectiles from the sky",
+  "popup": "Projectiles fall down around the boss",
+  "slot": true,
+  "links": [
+   [
+    "blast low",
+    "blast high",
+    "range"
+   ]
+  ],
+  "set": {
+   "classname": "tf_projectile_rocket",
+   "count": "20",
+   "interval": "0.1",
+   "turn": "0.0",
+   "pitch": "0.0",
+   "auto aim": "0.0",
+   "from": "sky",
+   "radius": "450.0",
+   "height": "800.0",
+   "spread": "0.0",
+   "speed": "1100.0",
+   "damage": "60.0",
+   "fuse": "0.0",
+   "cannonball": "false",
+   "crit": "false",
+   "stun": "0.0",
+   "blast": "0.0",
+   "blast radius": "150.0",
+   "blast buildings": "0.0",
+   "freeze": "false"
+  }
+ },
+ "rage_projectiles:ground": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Projectiles from the ground",
+  "popup": "Projectiles shoot up out of the ground around the boss",
+  "slot": true,
+  "links": [
+   [
+    "blast low",
+    "blast high",
+    "range"
+   ]
+  ],
+  "set": {
+   "classname": "tf_projectile_rocket",
+   "count": "20",
+   "interval": "0.1",
+   "turn": "0.0",
+   "pitch": "0.0",
+   "auto aim": "0.0",
+   "from": "ground",
+   "radius": "450.0",
+   "height": "800.0",
+   "spread": "0.0",
+   "speed": "1100.0",
+   "damage": "60.0",
+   "fuse": "0.0",
+   "cannonball": "false",
+   "crit": "false",
+   "stun": "0.0",
+   "blast": "0.0",
+   "blast radius": "150.0",
+   "blast buildings": "0.0",
+   "freeze": "false"
+  }
+ },
+ "special_projectile_effect": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "passive",
+  "cat": "looks",
+  "title": "Particle effect on projectiles",
+  "popup": "Adds a particle effect to the boss's projectiles",
+  "slot": false,
+  "links": [],
+  "set": {
+   "particle": "superrare_burning1",
+   "count": "1"
+  }
+ },
+ "special_projectile_blast": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "passive",
+  "cat": "damage",
+  "title": "Projectiles explode near enemies",
+  "popup": "The boss's projectiles explode near enemies",
+  "slot": false,
+  "links": [],
+  "set": {
+   "projectile": "tf_projectile_stun_ball",
+   "distance": "80.0",
+   "radius": "80.0",
+   "damage": "40.0",
+   "particle": "ExplosionCore_MidAir",
+   "sound": "weapons/explode3.wav"
+  }
+ },
+ "special_black_hole": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "passive",
+  "cat": "damage",
+  "title": "Rockets leave a black hole",
+  "popup": "The boss's rockets leave a black hole that pulls enemies in",
+  "slot": false,
+  "links": [],
+  "set": {
+   "classname": "tf_projectile_rocket",
+   "duration": "4.0",
+   "radius": "300.0",
+   "force": "200.0",
+   "damage": "5.0",
+   "limit": "5"
+  }
+ },
+ "rage_beam": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Eye beam",
+  "popup": "A piercing beam from the boss's eyes",
+  "slot": true,
+  "links": [],
+  "set": {
+   "delay": "1.0",
+   "duration": "0.0",
+   "interval": "0.1",
+   "damage": "20.0",
+   "buildings": "20.0",
+   "distance": "2000.0",
+   "width": "20.0",
+   "height": "0.0",
+   "freeze": "false",
+   "turn": "true",
+   "uber": "false",
+   "color": "255 ; 125 ; 80 ; 255"
+  }
+ },
+ "rage_trap:place": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Place a trap",
+  "popup": "A trap that hurts enemies who touch it, such as a saw blade",
+  "slot": true,
+  "links": [],
+  "set": {
+   "model": "models/props_forest/sawblade_moving.mdl",
+   "scale": "1.0",
+   "animation": "idle",
+   "height": "90.0",
+   "throw": "0",
+   "minimum speed": "200.0",
+   "delay": "2.0",
+   "duration": "30.0",
+   "health": "0",
+   "damage": "100.0",
+   "interval": "0.5",
+   "bleed": "0.0",
+   "reach": "15.0"
+  }
+ },
+ "rage_trap:throw": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Throw a trap",
+  "popup": "A trap that hurts enemies who touch it, such as a saw blade",
+  "slot": true,
+  "links": [],
+  "set": {
+   "model": "models/props_forest/sawblade_moving.mdl",
+   "scale": "1.0",
+   "animation": "idle",
+   "height": "90.0",
+   "throw": "1000",
+   "minimum speed": "200.0",
+   "delay": "2.0",
+   "duration": "30.0",
+   "health": "0",
+   "damage": "100.0",
+   "interval": "0.5",
+   "bleed": "0.0",
+   "reach": "15.0"
+  }
+ },
+ "special_drain_beam": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "passive",
+  "cat": "damage",
+  "title": "Drain beam while attacking",
+  "popup": "Hold attack to damage the enemy in front of the boss with a beam. Meant for a Medi Gun",
+  "slot": false,
+  "links": [],
+  "set": {
+   "weapon": "tf_weapon_medigun",
+   "interval": "0.15",
+   "damage": "6.0",
+   "heal": "0.0",
+   "stun": "0.0",
+   "distance": "450.0",
+   "width": "40.0",
+   "color": "255 ; 60 ; 60 ; 255"
+  }
+ },
+ "rage_rocket_ring": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Ring of rockets",
+  "popup": "A ring of rockets that spirals away from the boss",
+  "slot": true,
+  "links": [
+   [
+    "hit_low",
+    "hit_high",
+    "range"
+   ]
+  ],
+  "set": {
+   "count": "20",
+   "spin": "70.0",
+   "damage": "120.0",
+   "duration": "20.0",
+   "speed": "200.0",
+   "end speed": "3800.0",
+   "growth": "1.0",
+   "tilt": "false"
+  }
+ },
+ "special_rockets": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "passive",
+  "cat": "damage",
+  "title": "Homing, split or exploding rockets",
+  "popup": "Changes the rockets of the boss's weapon",
+  "slot": false,
+  "links": [],
+  "set": {
+   "index": "-1",
+   "turn": "90",
+   "aim angle": "60.0",
+   "lose angle": "75.0",
+   "retarget": "true",
+   "drift": "0.0",
+   "extra": "0",
+   "spread": "22.5",
+   "split": "false",
+   "explosions": "0",
+   "explosion interval": "0.2",
+   "explosion distance": "100.0",
+   "explosion radius": "150.0",
+   "explosion damage": "1.0"
+  }
+ },
+ "rage_parasite": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Parasite that spreads between players",
+  "popup": "A parasite that hurts enemies and spreads when they touch each other",
+  "slot": true,
+  "links": [],
+  "set": {
+   "place": "1",
+   "delay": "1.0",
+   "duration": "60.0",
+   "stay": "10.0",
+   "immunity": "3.0",
+   "jump": "true",
+   "reach": "49.0",
+   "damage": "10.0",
+   "interval": "0.5",
+   "radius": "0.0",
+   "through uber": "true",
+   "blast off": "true",
+   "height": "70.0"
+  }
+ },
+ "rage_quake_machine": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Drop a quake machine",
+  "popup": "Drops a machine that shakes the ground and hurts nearby enemies",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "radius": "1000.0",
+   "height": "80.0",
+   "damage": "60.0",
+   "curve": "1.0",
+   "interval": "0.5",
+   "buildings": "1.0",
+   "water": "true",
+   "knock": "450.0",
+   "knock up": "300.0",
+   "knock chance": "3.0",
+   "knock interval": "1.5",
+   "gravity": "3.0",
+   "hit damage": "100.0",
+   "hit push": "1000.0",
+   "width": "80.0",
+   "one": "true",
+   "shake": "false"
+  }
+ },
+ "rage_lightning_orb": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Shoot a ball of lightning",
+  "popup": "A ball of lightning in front of or on the boss",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "3.0",
+   "speed": "0.0",
+   "harmless": "false",
+   "follow": "false",
+   "pull": "0.0",
+   "radius": "600.0"
+  }
+ },
+ "rage_light_cross": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Cross of light",
+  "popup": "Beams of light to the left, right and top of the boss",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "3.0",
+   "side": "700.0",
+   "up": "1250.0",
+   "width": "100.0",
+   "color": "255 ; 186 ; 1 ; 255"
+  }
+ },
+ "rage_debris": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Throw debris",
+  "popup": "The boss throws up a stream of debris that hurts players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "end": "false",
+   "duration": "5.0",
+   "interval": "0.1",
+   "damage": "40.0",
+   "reach": "30.0",
+   "lifetime": "3.5",
+   "minimum speed": "400.0",
+   "maximum speed": "1500.0",
+   "minimum pitch": "-75.0",
+   "maximum pitch": "-15.0",
+   "spread": "65.0",
+   "height": "30.0",
+   "hold": "false",
+   "colors": "false",
+   "model": "models/gibs/hgibs.mdl"
+  }
+ },
+ "rage_blink_ball": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Shoot a ball to teleport to",
+  "popup": "A slow piercing ball the boss can teleport to",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "button": "25",
+   "damage": "130.0",
+   "speed": "850.0",
+   "radius": "30.0",
+   "model": "models/props_halloween/halloween_gift.mdl",
+   "color": "255 ; 255 ; 255 ; 255",
+   "particle": "ghost_smoke",
+   "text": "SPECIAL ATTACK: teleport to the ball"
+  }
+ },
+ "rage_pierce": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Hits remove protection",
+  "popup": "The boss's hits remove protective conditions, such as an \u00dcberCharge",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "8.0",
+   "conditions": "5 ; 8 ; 14 ; 26 ; 42 ; 51 ; 52 ; 57 ; 58 ; 59 ; 60 ; 67 ; 68 ; 69 ; 70"
+  }
+ },
+ "special_damage_limit": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "passive",
+  "cat": "damage",
+  "title": "Limit damage per hit",
+  "popup": "Caps the boss's damage per hit before crits. Prevents a Half-Zatoichi from one-shotting another Half-Zatoichi",
+  "slot": false,
+  "links": [],
+  "set": {
+   "damage": "65.0"
+  }
+ },
+ "rage_class_damage": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Change the damage the boss does to each class",
+  "popup": "Such as more damage against Heavies. Lasts until used again",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "0.0",
+   "scout": "1.0",
+   "sniper": "1.0",
+   "soldier": "1.0",
+   "demoman": "1.0",
+   "medic": "1.0",
+   "heavy": "1.0",
+   "pyro": "1.0",
+   "spy": "1.0",
+   "engineer": "1.0"
+  }
+ },
+ "special_burning_damage": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "passive",
+  "cat": "damage",
+  "title": "More damage to burning players",
+  "popup": "The boss deals more damage to burning players",
+  "slot": false,
+  "links": [],
+  "set": {
+   "multiply": "1.5",
+   "melee": "true"
+  }
+ },
+ "rage_spell": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Cast a spell",
+  "popup": "Casts a Halloween spell",
+  "slot": true,
+  "links": [],
+  "set": {
+   "spell": "fireball",
+   "speed": "1100.0",
+   "crit": "0.05",
+   "count": "1",
+   "interval": "0.2",
+   "spread": "0.0"
+  }
+ },
+ "special_damage_multi:players": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "passive",
+  "cat": "damage",
+  "title": "Multiply damage against players",
+  "popup": "Changes the damage the boss deals to players",
+  "slot": false,
+  "links": [],
+  "set": {
+   "players": "2.0",
+   "buildings": "1"
+  }
+ },
+ "special_damage_multi:buildings": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "passive",
+  "cat": "damage",
+  "title": "Multiply damage against buildings",
+  "popup": "Changes the damage the boss deals to buildings",
+  "slot": false,
+  "links": [],
+  "set": {
+   "players": "1",
+   "buildings": "2.0"
+  }
+ },
+ "rage_sentry_buster": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Explode like a Sentry Buster",
+  "popup": "Explodes like a Sentry Buster",
+  "slot": true,
+  "links": [],
+  "set": {
+   "death": "false",
+   "thirdperson": "false",
+   "magnitude": "750",
+   "radius": "300",
+   "force": "200.0"
+  }
+ },
+ "rage_sentry:place": {
+  "plugin": "ff2r_building_abilities",
+  "kind": "action",
+  "cat": "buildings",
+  "title": "Place a Sentry gun",
+  "popup": "Places a Sentry gun in front of the boss",
+  "slot": true,
+  "links": [],
+  "set": {
+   "level": "1",
+   "max": "0",
+   "speed": "0",
+   "distance": "80.0",
+   "health": "0"
+  }
+ },
+ "rage_sentry:throw": {
+  "plugin": "ff2r_building_abilities",
+  "kind": "action",
+  "cat": "buildings",
+  "title": "Throw a Sentry gun",
+  "popup": "The Sentry gun gets built where it lands",
+  "slot": true,
+  "links": [],
+  "set": {
+   "level": "1",
+   "max": "0",
+   "speed": "800",
+   "distance": "80.0",
+   "health": "0"
+  }
+ },
+ "rage_sentry_boost:ammo": {
+  "plugin": "ff2r_building_abilities",
+  "kind": "action",
+  "cat": "buildings",
+  "title": "Refill the boss's Sentry guns",
+  "popup": "The boss's Sentry guns get all their ammo back",
+  "slot": true,
+  "links": [],
+  "set": {
+   "ammo": "true",
+   "level": "0",
+   "duration": "10.0"
+  }
+ },
+ "rage_sentry_boost:level": {
+  "plugin": "ff2r_building_abilities",
+  "kind": "action",
+  "cat": "buildings",
+  "title": "Upgrade the boss's Sentry guns",
+  "popup": "The boss's Sentry guns get a higher level",
+  "slot": true,
+  "links": [],
+  "set": {
+   "ammo": "false",
+   "level": "3",
+   "duration": "10.0"
+  }
+ },
+ "rage_sentry_level": {
+  "plugin": "ff2r_building_abilities",
+  "kind": "action",
+  "cat": "buildings",
+  "title": "Downgrade Sentry guns",
+  "popup": "Downgrades sentry guns",
+  "slot": true,
+  "links": [],
+  "set": {
+   "level": "1"
+  }
+ },
+ "special_sentry": {
+  "plugin": "ff2r_building_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When the boss builds or shoots a Sentry gun",
+  "popup": "For a boss with the card Place a Sentry gun",
+  "slot": false,
+  "links": [
+   [
+    "build low",
+    "build high",
+    "range"
+   ],
+   [
+    "shoot low",
+    "shoot high",
+    "range"
+   ]
+  ],
+  "set": {
+   "build low": "-1",
+   "build high": "-1",
+   "shoot low": "-1",
+   "shoot high": "-1"
+  }
+ },
+ "rage_sentry_hijack": {
+  "plugin": "ff2r_building_abilities",
+  "kind": "action",
+  "cat": "buildings",
+  "title": "Hijack Sentry guns",
+  "popup": "Takes control of enemy sentry guns",
+  "slot": true,
+  "links": [],
+  "set": {
+   "distance": "740.0",
+   "delay": "4.0",
+   "duration": "15.0"
+  }
+ },
+ "rage_bad_dispensers": {
+  "plugin": "ff2r_building_abilities",
+  "kind": "action",
+  "cat": "buildings",
+  "title": "Dispensers hurt",
+  "popup": "Dispensers hurt enemies instead of healing them",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "8.0",
+   "damage": "6.0",
+   "interval": "0.1",
+   "color": "0 ; 0 ; 0 ; 255"
+  }
+ },
+ "rage_totem": {
+  "plugin": "ff2r_building_abilities",
+  "kind": "action",
+  "cat": "buildings",
+  "title": "Dispenser that gives conditions",
+  "popup": "Places a Dispenser that gives conditions to nearby players until destroyed",
+  "slot": true,
+  "links": [],
+  "set": {
+   "health": "450",
+   "duration": "0.0",
+   "distance": "1000.0",
+   "interval": "0.5",
+   "enemy distance": "800.0",
+   "allies": "16 ; 1.0",
+   "ally distance": "1200.0"
+  }
+ },
+ "rage_hold": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Hold players in place",
+  "popup": "Stops players from moving, aiming and attacking",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "2.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "attack": "false"
+  }
+ },
+ "rage_dizzy": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Make players dizzy",
+  "popup": "Makes the view of players sway",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "sway": "42.0",
+   "tilt": "0.0",
+   "aim": "true",
+   "fov": "160",
+   "flash": "true",
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false"
+  }
+ },
+ "rage_pull": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Pull players to the boss",
+  "popup": "Pulls players to the boss. Use \"For the enemy under the crosshair\" first to pull the player the boss looks at",
+  "slot": true,
+  "links": [],
+  "set": {
+   "multiply": "1.5",
+   "speed": "0.0",
+   "upward": "300.0",
+   "weightless": "0.25",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "angle": "0.0"
+  }
+ },
+ "rage_abduct": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Lift and stun players with beams",
+  "popup": "Beams around the boss that stun and lift players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "count": "15",
+   "interval": "0.25",
+   "distance": "600.0",
+   "duration": "8.0",
+   "width": "100.0",
+   "height": "1000.0",
+   "speed": "30.0",
+   "stun": "2.0",
+   "damage": "12.0",
+   "kill": "0.95",
+   "particle": "teleported_mvm_bot"
+  }
+ },
+ "rage_scramble": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Scramble the controls of players",
+  "popup": "Randomly interrupts the controls of players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "8.0",
+   "chance": "0.5",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false",
+   "distance": "800.0"
+  }
+ },
+ "rage_charm": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Charm players",
+  "popup": "Forces players to look at and walk to the boss",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "5.0",
+   "walk": "true",
+   "free": "false",
+   "target": "false",
+   "enemies": "true",
+   "distance": "800.0"
+  }
+ },
+ "rage_grab": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Grab and throw players",
+  "popup": "The boss can grab and throw players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "holds": "4",
+   "throws": "4",
+   "hold button": "25",
+   "throw button": "13",
+   "distance": "300.0",
+   "range": "2000.0",
+   "width": "40.0",
+   "speed": "3000.0",
+   "damage": "125.0",
+   "text": "Hold: SPECIAL ATTACK (%d)\\nThrow: RELOAD (%d)"
+  }
+ },
+ "rage_taunt": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Force players to taunt",
+  "popup": "Makes players taunt",
+  "slot": true,
+  "links": [],
+  "set": {
+   "through uber": "false",
+   "thriller": "false",
+   "repeat": "0",
+   "interval": "3.0",
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false"
+  }
+ },
+ "rage_freeze": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Freeze players in ice",
+  "popup": "Freezes players in a block of ice. Players in midair freeze after landing",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "7.5",
+   "alpha": "90",
+   "health": "350",
+   "presses": "0",
+   "breaks": "0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false"
+  }
+ },
+ "rage_reverse": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Reverse the movement keys of players",
+  "popup": "Forward becomes back, and left becomes right",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "5.0",
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false"
+  }
+ },
+ "rage_swallow": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Swallow enemies",
+  "popup": "The boss inhales enemies, swallows them, and spits them out",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "5.0",
+   "end": "false",
+   "radius": "1000.0",
+   "pull": "750.0",
+   "speed": "1500.0",
+   "reach": "48.0",
+   "damage": "7.0",
+   "max damage": "120.0",
+   "throw": "900.0",
+   "safe": "5.0",
+   "sound interval": "5.0"
+  }
+ },
+ "rage_lock_up": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Homing projectile that traps a player",
+  "popup": "Flies after enemies. The first one it touches is stuck inside and gets hurt",
+  "slot": true,
+  "links": [],
+  "set": {
+   "speed": "600.0",
+   "turn": "150.0",
+   "duration": "20.0",
+   "reach": "40.0",
+   "damage": "3.0",
+   "interval": "0.5",
+   "heal": "false",
+   "hurt": "false",
+   "uber": "true",
+   "hide": "true",
+   "model": "models/props_halloween/halloween_gift.mdl",
+   "sound interval": "1.0"
+  }
+ },
+ "special_late_kill": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "passive",
+  "cat": "control",
+  "title": "Killed enemies freeze before dying",
+  "popup": "Enemies the boss kills freeze for a moment before dying",
+  "slot": false,
+  "links": [],
+  "set": {
+   "delay": "3.0",
+   "hit duration": "0.0",
+   "gib": "true",
+   "minimum": "1.0",
+   "maximum": "1.0",
+   "crit chance": "0.0"
+  }
+ },
+ "rage_bad_pickups": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Turn pickups into traps",
+  "popup": "Turns random health and ammo packs into traps that hurt the next enemy",
+  "slot": true,
+  "links": [],
+  "set": {
+   "count": "8",
+   "duration": "8.0",
+   "health": "1.0",
+   "ammo": "1.0",
+   "color": "0 ; 0 ; 0 ; 255"
+  }
+ },
+ "rage_sky_dive": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "move",
+  "title": "Drop from the sky as a bomb",
+  "popup": "The boss drops from the sky as a steerable bomb, then returns",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ],
+   [
+    "end_low",
+    "end_high",
+    "range"
+   ]
+  ],
+  "set": {
+   "height": "5000.0",
+   "duration": "10.0",
+   "speed": "600.0",
+   "end speed": "950.0",
+   "angle": "60.0",
+   "button": "11",
+   "arm": "1.0",
+   "airblast": "true",
+   "safe": "1.0",
+   "outline": "true",
+   "decoy push": "100.0",
+   "decoy radius": "100.0",
+   "text": "Look to steer, ALT-FIRE to hit",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "rage_time_stop": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Stop time",
+  "popup": "Freezes enemies, projectiles and buildings in time. Use \"Show a picture to enemies\" for a visual effect",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "duration": "4.0",
+   "distance": "0.0",
+   "enemies": "true",
+   "allies": "false",
+   "projectiles": "true",
+   "buildings": "true",
+   "damage": "later",
+   "max damage": "0.0",
+   "turn": "false",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "rage_drown": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Drown players",
+  "popup": "Enemies drown as if they are underwater",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "15.0",
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false",
+   "distance": "1000.0"
+  }
+ },
+ "rage_friendly_fire": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Friendly fire",
+  "popup": "Enables friendly fire",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0"
+  }
+ },
+ "rage_prop": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "looks",
+  "title": "Put a model on players",
+  "popup": "Puts a prop on players. Use \"Hold players in place\" and \"The players are invisible during this\" to turn them into it",
+  "slot": true,
+  "links": [],
+  "set": {
+   "model": "models/props_gameplay/resupply_locker.mdl",
+   "duration": "5.0",
+   "scale": "1.0",
+   "skin": "0",
+   "height": "0.0",
+   "color": "255 ; 255 ; 255 ; 255",
+   "follow": "false",
+   "hide": "false",
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false",
+   "distance": "800.0"
+  }
+ },
+ "special_water_arena": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "passive",
+  "cat": "control",
+  "title": "Flood the whole map",
+  "popup": "The whole map is underwater",
+  "slot": false,
+  "links": [],
+  "set": {
+   "overlay": "effects/water_warp",
+   "sound interval": "4.75",
+   "pyro secondary": "1.75",
+   "pyro melee": "1.5",
+   "minicrits": "true",
+   "no minicrits": "237 ; 441",
+   "replace": "true",
+   "sandvich": "300",
+   "chocolate": "100"
+  }
+ },
+ "rage_daze": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Stun players",
+  "popup": "Stuns players for an exact duration",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "3.0",
+   "slowdown": "0.34",
+   "flags": "98",
+   "uber": "false",
+   "particle": "yikes_fx",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false",
+   "distance": "800"
+  }
+ },
+ "rage_explosive_dance": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Explosions around the boss",
+  "popup": "Explosions around the boss",
+  "slot": true,
+  "links": [],
+  "set": {
+   "initial": "0.15",
+   "delay": "0.12",
+   "count": "35",
+   "taunt": "true",
+   "amount": "5",
+   "damage": "180.0",
+   "distance": "350.0",
+   "magnitude": "280",
+   "radius": "200"
+  }
+ },
+ "rage_instant_teleport": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "action",
+  "cat": "move",
+  "title": "Teleport to a random player",
+  "popup": "Teleports to a random player",
+  "slot": true,
+  "links": [],
+  "set": {
+   "friendly": "false",
+   "stun": "2.0",
+   "slowdown": "0.0",
+   "flags": "97",
+   "sound": "false"
+  }
+ },
+ "rage_tradespam": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "action",
+  "cat": "looks",
+  "title": "Show pictures to enemies, faster and faster",
+  "popup": "Pictures cover their screens one after another, each time sooner than the last",
+  "slot": true,
+  "links": [],
+  "set": {
+   "path": "freak_fortress_2/demopan/trade_",
+   "duration": "6.0",
+   "blind": "0",
+   "muffle": "1",
+   "distance": "600.0",
+   "count": "12",
+   "delay": "1.0 / n"
+  }
+ },
+ "rage_matrix_attack:dash": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "action",
+  "cat": "move",
+  "title": "Attacks dash to enemies",
+  "popup": "For a while, every attack jumps to an enemy and hits them",
+  "slot": true,
+  "links": [],
+  "set": {
+   "timescale": "1",
+   "duration": "6.0",
+   "initial": "0.5",
+   "delay": "2.0",
+   "speed": "2012.0",
+   "distance": "1500.0",
+   "damage": "850.0",
+   "particle": "scout_dodge_blue"
+  }
+ },
+ "rage_stunsg:disable": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "action",
+  "cat": "buildings",
+  "title": "Disable buildings",
+  "popup": "Buildings stop working for a while",
+  "slot": true,
+  "links": [],
+  "set": {
+   "delay": "0.1",
+   "duration": "5.0",
+   "distance": "800.0",
+   "health": "1",
+   "ammo": "1",
+   "rocket": "1",
+   "particle": "yikes_fx",
+   "building": "1",
+   "add": "1.0",
+   "max": "10.0",
+   "solo": "5.75"
+  }
+ },
+ "rage_stunsg:damage": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "action",
+  "cat": "buildings",
+  "title": "Damage buildings",
+  "popup": "Buildings lose a part of their health",
+  "slot": true,
+  "links": [],
+  "set": {
+   "delay": "0.1",
+   "duration": "0",
+   "distance": "800.0",
+   "health": "0.6",
+   "ammo": "1",
+   "rocket": "1",
+   "particle": "yikes_fx",
+   "building": "1",
+   "add": "0",
+   "max": "10.0",
+   "solo": "0"
+  }
+ },
+ "rage_stunsg:drain": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "action",
+  "cat": "buildings",
+  "title": "Take ammo from buildings",
+  "popup": "Buildings lose a part of their ammo and metal",
+  "slot": true,
+  "links": [],
+  "set": {
+   "delay": "0.1",
+   "duration": "0",
+   "distance": "800.0",
+   "health": "1",
+   "ammo": "0.5",
+   "rocket": "0.4",
+   "particle": "yikes_fx",
+   "building": "1",
+   "add": "0",
+   "max": "10.0",
+   "solo": "0"
+  }
+ },
+ "rage_uber": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Make the boss invulnerable",
+  "popup": "Makes the boss invulnerable",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0"
+  }
+ },
+ "spawn_many_objects_on_death": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "passive",
+  "cat": "looks",
+  "title": "Drop pickups when the boss dies",
+  "popup": "Drops pickups when the boss dies",
+  "slot": false,
+  "links": [],
+  "set": {
+   "model": "models/player/saxton_hale/w_easteregg.mdl",
+   "skin": "1",
+   "amount": "4",
+   "distance": "30.0"
+  }
+ },
+ "spawn_many_objects_on_kill": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "passive",
+  "cat": "looks",
+  "title": "Drop pickups from killed players",
+  "popup": "Drops pickups from players the boss kills",
+  "slot": false,
+  "links": [],
+  "set": {
+   "model": "models/player/saxton_hale/w_easteregg.mdl",
+   "skin": "1",
+   "amount": "n / 3",
+   "distance": "30.0"
+  }
+ },
+ "special_anchor": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Crouch to be hard to push",
+  "popup": "Crouching makes the boss harder to push",
+  "slot": false,
+  "links": [],
+  "set": {
+   "basic": "0.5",
+   "full": "3.5",
+   "speed": "175.0"
+  }
+ },
+ "special_cbs_multimelee": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "passive",
+  "cat": "weapons",
+  "title": "Switch to a random melee weapon on a kill",
+  "popup": "Switches to a random melee weapon on kill",
+  "slot": false,
+  "links": [],
+  "set": {
+   "1": "171",
+   "2": "193",
+   "3": "232",
+   "4": "401"
+  }
+ },
+ "special_democharge": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Shield charge",
+  "popup": "The boss needs a Demoman's shield",
+  "slot": true,
+  "links": [],
+  "set": {
+   "button": "13",
+   "minimum": "10.0",
+   "maximum": "90.0",
+   "rage": "1.0"
+  }
+ },
+ "special_dissolve": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "passive",
+  "cat": "looks",
+  "title": "Bodies of killed players dissolve",
+  "popup": "They float up and fade away",
+  "slot": false,
+  "links": [],
+  "set": {}
+ },
+ "special_dropprop": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "passive",
+  "cat": "looks",
+  "title": "Killed players drop a model",
+  "popup": "Killed players drop a prop",
+  "slot": false,
+  "links": [],
+  "set": {
+   "model": "models/freak_fortress_2/demopan/giant_shako.mdl",
+   "remove ragdolls": "true",
+   "duration": "120.0"
+  }
+ },
+ "special_projectile_model": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "passive",
+  "cat": "looks",
+  "title": "Change the model of projectiles",
+  "popup": "Changes the model of the boss's projectiles",
+  "slot": false,
+  "links": [],
+  "set": {
+   "tf_projectile_pipe": {
+    "model": "models/player/saxton_hale/w_easteregg.mdl",
+    "hitbox": "true",
+    "scale": "1.0"
+   },
+   "all": {
+    "model": "models/props_halloween/eyeball_projectile.mdl"
+   }
+  }
+ },
+ "special_mobility:1": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Super Jump",
+  "popup": "Hold the button, look up and let go",
+  "slot": true,
+  "links": [],
+  "set": {
+   "options": "1",
+   "button": "11",
+   "charge": "1.5",
+   "cooldown": "5.0",
+   "delay": "5.0",
+   "upward": "750 + (n * 3.25)",
+   "forward": "1.0 + (n * 0.00275)",
+   "emergency": "2000.0",
+   "stun": "2.0",
+   "flags": "97",
+   "slowdown": "1.0",
+   "sound": "false",
+   "reset on attack": "false",
+   "targets": "3"
+  }
+ },
+ "special_mobility:2": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Hold a button to teleport to a player",
+  "popup": "To the player closest to the crosshair. Hold the button and let go",
+  "slot": true,
+  "links": [],
+  "set": {
+   "options": "2",
+   "button": "11",
+   "charge": "1.5",
+   "cooldown": "5.0",
+   "delay": "5.0",
+   "upward": "750 + (n * 3.25)",
+   "forward": "1.0 + (n * 0.00275)",
+   "emergency": "2000.0",
+   "stun": "2.0",
+   "flags": "97",
+   "slowdown": "1.0",
+   "sound": "false",
+   "reset on attack": "false",
+   "targets": "3"
+  }
+ },
+ "special_noanims": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "passive",
+  "cat": "looks",
+  "title": "How a custom model is animated",
+  "popup": "Changes how a custom model is animated",
+  "slot": false,
+  "links": [],
+  "set": {
+   "custom model animation": "false",
+   "custom model rotates": "true"
+  }
+ },
+ "special_weighdown": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Fall fast by looking down and crouching",
+  "popup": "Works in midair. Also called weigh-down",
+  "slot": true,
+  "links": [],
+  "set": {
+   "delay": "3.0",
+   "gravity": "6.0",
+   "velocity": "1000.0"
+  }
+ },
+ "rage_model": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "looks",
+  "title": "Change the model of players",
+  "popup": "Gives players another model",
+  "slot": true,
+  "links": [],
+  "set": {
+   "model": "models/player/saxton_hale/w_easteregg.mdl",
+   "animations": "true",
+   "duration": "10.0",
+   "boss": "true",
+   "target": "false",
+   "enemies": "false",
+   "allies": "false"
+  }
+ },
+ "rage_skin": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "looks",
+  "title": "Change the boss's skin",
+  "popup": "Another texture on the same model. Models can have several",
+  "slot": true,
+  "links": [],
+  "set": {
+   "skin": "1",
+   "count": "2",
+   "duration": "0.0"
+  }
+ },
+ "rage_scale": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Change size",
+  "popup": "Makes players bigger or smaller. Players can get stuck when they grow in a tight space",
+  "slot": true,
+  "links": [],
+  "set": {
+   "boss": "1.5",
+   "distance": "500.0",
+   "duration": "10.0"
+  }
+ },
+ "rage_outline": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "looks",
+  "title": "Outline players",
+  "popup": "Shows players through walls to everyone",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "8.0",
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false"
+  }
+ },
+ "rage_particle": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "looks",
+  "title": "Show a particle effect on players",
+  "popup": "Shows a particle effect on players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "particle": "ghost_appearation",
+   "duration": "3.0",
+   "height": "40.0",
+   "boss": "true",
+   "target": "false",
+   "enemies": "false",
+   "allies": "false"
+  }
+ },
+ "rage_color": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "looks",
+  "title": "Color players",
+  "popup": "Colors players or makes them transparent, including weapons and cosmetics",
+  "slot": true,
+  "links": [],
+  "set": {
+   "color": "255 ; 255 ; 255 ; 128",
+   "duration": "10.0",
+   "boss": "true",
+   "target": "false",
+   "enemies": "false",
+   "allies": "false"
+  }
+ },
+ "rage_fog": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "looks",
+  "title": "Fog",
+  "popup": "Covers the map in fog",
+  "slot": true,
+  "links": [],
+  "set": {
+   "color": "255 ; 255 ; 255",
+   "start": "64.0",
+   "end": "384.0",
+   "density": "1.0",
+   "duration": "8.0",
+   "boss": "true",
+   "enemies": "true",
+   "allies": "true"
+  }
+ },
+ "rage_music": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "sounds",
+  "title": "Change the music",
+  "popup": "Changes the music for everyone",
+  "slot": true,
+  "links": [],
+  "set": {
+   "path": "ui/gamestartup1.mp3",
+   "time": "60.0",
+   "duration": "0.0"
+  }
+ },
+ "rage_text": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "looks",
+  "title": "Show a text",
+  "popup": "Shows a text",
+  "slot": true,
+  "links": [],
+  "set": {
+   "text": "HELLO",
+   "type": "hud",
+   "duration": "5.0",
+   "x": "-1.0",
+   "y": "0.3",
+   "color": "255 ; 255 ; 255 ; 255",
+   "boss": "true",
+   "target": "false",
+   "enemies": "true",
+   "allies": "true",
+   "dead": "true"
+  }
+ },
+ "special_hud_text": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "passive",
+  "cat": "looks",
+  "title": "Always show a text",
+  "popup": "Always shows a text to the boss",
+  "slot": false,
+  "links": [],
+  "set": {
+   "text": "HELLO",
+   "x": "-1.0",
+   "y": "0.78",
+   "red": "255",
+   "green": "255",
+   "blue": "255"
+  }
+ },
+ "special_kill_icon": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "passive",
+  "cat": "looks",
+  "title": "Change the kill feed icons of the boss's kills",
+  "popup": "Shows another weapon or picture between the names when the boss kills someone",
+  "slot": false,
+  "links": [],
+  "set": {}
+ },
+ "special_ragdoll": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "passive",
+  "cat": "looks",
+  "title": "Change the bodies of killed players",
+  "popup": "Players the boss kills turn into ice, gold, ash or something else",
+  "slot": false,
+  "links": [],
+  "set": {
+   "type": "ice"
+  }
+ },
+ "rage_disguise": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Disguise as an enemy",
+  "popup": "Disguises the boss as an enemy",
+  "slot": true,
+  "links": [],
+  "set": {
+   "delay": "0.0",
+   "duration": "10.0",
+   "class": "random"
+  }
+ },
+ "special_action_sounds": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "passive",
+  "cat": "sounds",
+  "title": "Sounds for jumps, attacks and kills",
+  "popup": "Plays the sounds below when the boss jumps, attacks and kills",
+  "slot": false,
+  "links": [],
+  "set": {
+   "start": "true"
+  }
+ },
+ "rage_action_sounds": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "sounds",
+  "title": "Turn on jump, attack and kill sounds",
+  "popup": "Turns the sounds on for a while",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "8.0"
+  }
+ },
+ "rage_target_sound": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "sounds",
+  "title": "Play a sound from a player",
+  "popup": "The sound comes from where that player is",
+  "slot": true,
+  "links": [],
+  "set": {
+   "count": "1"
+  }
+ },
+ "special_footsteps": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "passive",
+  "cat": "looks",
+  "title": "Footsteps shake the ground",
+  "popup": "The boss's footsteps shake the ground. Custom footstep sounds go in \"sound_footstep\"",
+  "slot": false,
+  "links": [],
+  "set": {
+   "distance": "500.0",
+   "strength": "15.0",
+   "level": "75"
+  }
+ },
+ "rage_picture:show": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "looks",
+  "title": "Show a picture to players",
+  "popup": "Shows a picture on the screen of players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "path": "freak_fortress_2/demopan/trade_12",
+   "duration": "6.0",
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false",
+   "blind": "false",
+   "muffle": "false",
+   "killed": "false"
+  }
+ },
+ "rage_picture:killed": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "looks",
+  "title": "Show a picture to killed players",
+  "popup": "Shows a picture on the screen of every player the boss kills",
+  "slot": true,
+  "links": [],
+  "set": {
+   "path": "freak_fortress_2/demopan/trade_12",
+   "duration": "6.0",
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false",
+   "blind": "false",
+   "muffle": "false",
+   "killed": "true"
+  }
+ },
+ "rage_slow_time": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Slow down the game",
+  "popup": "Slows down the whole game",
+  "slot": true,
+  "links": [],
+  "set": {
+   "timescale": "0.5",
+   "duration": "1.5"
+  }
+ },
+ "rage_dodge_hitscan:dodge": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Dodge bullets",
+  "popup": "Bullets miss the boss for a while",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "7.5",
+   "timescale": "1",
+   "speed": "520.0",
+   "particle": "scout_dodge_blue"
+  }
+ },
+ "rage_target_boss": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "action",
+  "cat": "minions",
+  "title": "Turn a player into another boss",
+  "popup": "They fight on the same team as this boss",
+  "slot": true,
+  "links": [],
+  "set": {
+   "minion": "false",
+   "allow bosses": "false",
+   "character": {}
+  }
+ },
+ "special_respawn": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "passive",
+  "cat": "revive",
+  "title": "Give enemies extra lives",
+  "popup": "They come back after a while when they die. The round still ends when all enemies are dead",
+  "slot": false,
+  "links": [],
+  "set": {
+   "lives": "2",
+   "delay": "10.0",
+   "place": "2",
+   "uber": "5.0",
+   "text": "You will be back in %d seconds. Lives left: %d"
+  }
+ },
+ "special_revive_markers": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "passive",
+  "cat": "revive",
+  "title": "Dead players leave a revive marker",
+  "popup": "Dead enemies leave a revive marker that Medics can heal",
+  "slot": false,
+  "links": [],
+  "set": {
+   "duration": "30.0",
+   "enemies": "true",
+   "allies": "false",
+   "limit": "0"
+  }
+ },
+ "rage_revive_boss": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "action",
+  "cat": "revive",
+  "title": "Revive teammate bosses",
+  "popup": "Revives dead teammate bosses",
+  "slot": true,
+  "links": [],
+  "set": {
+   "amount": "1",
+   "health": "0.2"
+  }
+ },
+ "rage_switch_team": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "action",
+  "cat": "minions",
+  "title": "Make players fight for the boss",
+  "popup": "Makes players fight for the boss for a while. Ends on death. The last enemy never switches",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "8.0",
+   "uber": "1.0",
+   "target": "false",
+   "enemies": "true",
+   "distance": "800.0",
+   "back": "false"
+  }
+ },
+ "special_rolling": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Roll forward all the time",
+  "popup": "Constantly rolls forward and hurts enemies on contact, such as a boulder minion. Steered with A and D or the mouse",
+  "slot": false,
+  "links": [],
+  "set": {
+   "minimum speed": "440.0",
+   "maximum speed": "600.0",
+   "turn": "120.0",
+   "damage": "40.0",
+   "push": "3.0",
+   "interval": "12.0",
+   "reach": "70.0",
+   "height": "103.0",
+   "buildings": "true",
+   "max damage": "50.0"
+  }
+ },
+ "rage_minions:dead": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "action",
+  "cat": "minions",
+  "title": "Bring back players as minions",
+  "popup": "Dead players come back and fight for the boss",
+  "slot": true,
+  "links": [],
+  "set": {
+   "amount": "n/3 + 1",
+   "limit": "0",
+   "killed": "false",
+   "killed within": "0.0",
+   "sentry": "false",
+   "die on boss death": "true",
+   "allow bosses": "false",
+   "rival": "false",
+   "move to spawn": "false",
+   "low prio": "false",
+   "high prio": "false",
+   "weapons only": "false",
+   "character": {}
+  }
+ },
+ "rage_minions:sentry": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "action",
+  "cat": "minions",
+  "title": "Turn Sentry guns into minions",
+  "popup": "A dead player comes back as a minion at each of the boss's upgraded Sentry guns",
+  "slot": true,
+  "links": [],
+  "set": {
+   "amount": "n/3 + 1",
+   "limit": "0",
+   "killed": "false",
+   "killed within": "0.0",
+   "sentry": "true",
+   "die on boss death": "true",
+   "allow bosses": "false",
+   "rival": "false",
+   "move to spawn": "false",
+   "low prio": "false",
+   "high prio": "false",
+   "weapons only": "false",
+   "character": {}
+  }
+ },
+ "special_robot": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "passive",
+  "cat": "sounds",
+  "title": "Sound like a robot",
+  "popup": "Gives the boss robot sounds",
+  "slot": false,
+  "links": [],
+  "set": {
+   "giant": "0",
+   "vip": "0"
+  }
+ },
+ "special_announcer": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "passive",
+  "cat": "sounds",
+  "title": "The Mann vs. Machine announcer comments on the round",
+  "popup": "Speaks when robots arrive or die, about the bomb and Sentry Busters, and when the round ends. Use Play a sound for one line of your choice",
+  "slot": false,
+  "links": [],
+  "set": {}
+ },
+ "special_bomb_point": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "passive",
+  "cat": "minions",
+  "title": "Bomb for the control point",
+  "popup": "A bomb that can be carried to the control point",
+  "slot": false,
+  "links": [],
+  "set": {
+   "minions": "true"
+  }
+ },
+ "special_minion_master": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "passive",
+  "cat": "minions",
+  "title": "Stun minions when the boss dies",
+  "popup": "Stuns minions when the boss dies",
+  "slot": false,
+  "links": [],
+  "set": {
+   "stun on death": "20.0",
+   "boss refund": "40.0"
+  }
+ },
+ "special_mvm_teleporter": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "passive",
+  "cat": "minions",
+  "title": "Minions spawn at an Engineer minion's teleporter",
+  "popup": "Minions spawn at the Engineer minion's teleporter",
+  "slot": false,
+  "links": [],
+  "set": {}
+ },
+ "special_danmaku_waves": {
+  "plugin": "ff2r_minion_abilities",
+  "kind": "passive",
+  "cat": "revive",
+  "title": "Players survive waves",
+  "popup": "Players have to survive timed waves",
+  "slot": false,
+  "links": [],
+  "set": {
+   "time": "(15*w)+60",
+   "maxwaves": "5",
+   "resupply": "true",
+   "revivewave": "true",
+   "revivemarkers": "true",
+   "reviveshared": "n",
+   "revivepersonal": "1"
+  }
+ },
+ "rage_lunge": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "action",
+  "cat": "move",
+  "title": "Dash where the boss looks",
+  "popup": "Dashes in the direction the boss looks",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "speed": "1100.0",
+   "duration": "1.0",
+   "up": "45.0",
+   "down": "45.0",
+   "steer": "false",
+   "land": "true",
+   "conditions": "28 ; 83"
+  }
+ },
+ "rage_slam": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "action",
+  "cat": "move",
+  "title": "Jump up and slam down",
+  "popup": "The boss goes up by itself, and then slams down on the spot",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "freeze": "0.1",
+   "upward": "800.0",
+   "delay": "1.1",
+   "gravity": "10.0",
+   "conditions": "28",
+   "thirdperson": "true",
+   "low": "11",
+   "high": "11"
+  }
+ },
+ "special_flap": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Fly up by holding jump",
+  "popup": "Hold jump in midair to go up",
+  "slot": false,
+  "links": [],
+  "set": {
+   "upward": "750.0",
+   "forward": "50.0",
+   "interval": "0.5",
+   "cost": "5.0"
+  }
+ },
+ "rage_speed": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "action",
+  "cat": "move",
+  "title": "Change speed",
+  "popup": "Sets the movement speed. Scouts have 400, most classes 300. \"* 0.5\" halves the current speed, \"+ 100\" adds to it",
+  "slot": true,
+  "links": [],
+  "set": {
+   "boss": "520.0",
+   "distance": "500.0",
+   "duration": "10.0"
+  }
+ },
+ "special_speed:health": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Speed changes with health",
+  "popup": "The boss gets faster or slower while losing health",
+  "slot": false,
+  "links": [],
+  "set": {
+   "full health": "340.0",
+   "no health": "410.0",
+   "watchers": "1",
+   "watch angle": "90.0"
+  }
+ },
+ "special_speed:watched": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Speed changes while enemies look at the boss",
+  "popup": "The boss gets slower or faster while someone looks",
+  "slot": false,
+  "links": [],
+  "set": {
+   "full health": "340.0",
+   "no health": "410.0",
+   "watched": "150",
+   "watchers": "1",
+   "watch angle": "90.0"
+  }
+ },
+ "rage_gravity": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "action",
+  "cat": "move",
+  "title": "Change gravity",
+  "popup": "Changes the gravity for a while",
+  "slot": true,
+  "links": [],
+  "set": {
+   "boss": "0.5",
+   "distance": "500.0",
+   "duration": "10.0"
+  }
+ },
+ "special_climb": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Climb walls by holding a button",
+  "popup": "The boss sticks to a wall in midair, and climbs by looking up or down",
+  "slot": false,
+  "links": [],
+  "set": {
+   "button": "11",
+   "distance": "45.0",
+   "speed": "400.0",
+   "look": "25.0",
+   "turn": "45.0",
+   "jump": "550.0",
+   "jump angle": "25.0",
+   "airblast": "0.75",
+   "attack": "true"
+  }
+ },
+ "special_glide": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Glide by jumping in midair",
+  "popup": "Jump in midair to glide",
+  "slot": false,
+  "links": [],
+  "set": {
+   "speed": "50.0",
+   "decay": "0.0",
+   "duration": "5.0",
+   "cooldown": "2.0",
+   "hold": "false"
+  }
+ },
+ "special_bhop": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Bunny hop",
+  "popup": "Hold jump to bunny hop without losing speed",
+  "slot": false,
+  "links": [],
+  "set": {
+   "keep": "1.0",
+   "add": "0.0",
+   "maximum": "0.0"
+  }
+ },
+ "rage_noclip": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "action",
+  "cat": "move",
+  "title": "Fly through walls",
+  "popup": "Lets the boss fly through walls. Returns to the last free spot if stuck",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "speed": "2.0",
+   "acceleration": "10.0"
+  }
+ },
+ "special_wall_hit": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Climb walls by hitting them",
+  "popup": "Each hit with a melee weapon goes a bit higher",
+  "slot": false,
+  "links": [],
+  "set": {
+   "upward": "600.0",
+   "distance": "100.0",
+   "limit": "0",
+   "cooldown": "0.0"
+  }
+ },
+ "special_steady": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "No knockback from damage",
+  "popup": "Removes knockback on the boss",
+  "slot": false,
+  "links": [],
+  "set": {
+   "sentries": "true",
+   "players": "false"
+  }
+ },
+ "special_rope": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Grappling rope",
+  "popup": "A grappling rope thrown in midair. Forward and back to swing, crouch to go down, jump to let go",
+  "slot": false,
+  "links": [],
+  "set": {
+   "button": "11",
+   "cost": "0.0",
+   "cooldown": "1.5",
+   "duration": "10.0",
+   "steepest": "-45.0",
+   "up": "400.0",
+   "down": "400.0",
+   "swing": "600.0",
+   "sway": "0.7",
+   "pull": "1.0",
+   "fall": "0.65",
+   "model": "models/weapons/c_models/c_grapple_proj/c_grapple_proj.mdl",
+   "material": "materials/cable/rope.vmt",
+   "width": "1.0",
+   "text": "Rope: ALT-FIRE in midair",
+   "rope text": "ALT-FIRE: up   CROUCH: down   JUMP: let go",
+   "y": "0.7"
+  }
+ },
+ "special_flight": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Hold a button to fly",
+  "popup": "Hold a button to fly up. Uses fuel",
+  "slot": false,
+  "links": [],
+  "set": {
+   "button": "1",
+   "lift": "1000.0",
+   "duration": "3.0",
+   "refill": "10.0",
+   "delay": "3.0",
+   "start": "1.0",
+   "text": "Fuel: %d%% (JUMP)",
+   "y": "0.7",
+   "sound": "weapons/flame_thrower_dg_loop.wav",
+   "end sound": "weapons/flame_thrower_end.wav"
+  }
+ },
+ "rage_place": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "action",
+  "cat": "move",
+  "title": "Save a place or go back to it",
+  "popup": "Saves positions and teleports the boss back to them. All positions start at the boss's spawn",
+  "slot": true,
+  "links": [],
+  "set": {
+   "action": "go",
+   "places": "1",
+   "keep speed": "false"
+  }
+ },
+ "rage_target_swap": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "action",
+  "cat": "move",
+  "title": "Trade places with a player",
+  "popup": "The boss and the player swap positions",
+  "slot": true,
+  "links": [],
+  "set": {}
+ },
+ "rage_shuffle": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Shuffle the positions of players",
+  "popup": "Shuffles the positions of players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "keep speed": "true",
+   "boss": "false",
+   "enemies": "true",
+   "allies": "false"
+  }
+ },
+ "rage_teleport_aim": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "action",
+  "cat": "move",
+  "title": "Teleport to where the boss looks",
+  "popup": "Teleports the boss to where it looks",
+  "slot": true,
+  "links": [],
+  "set": {
+   "distance": "9999.9",
+   "preserve": "false",
+   "emptyclip": "false",
+   "delay": "0.0"
+  }
+ },
+ "special_wall_jump:wall": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "passive",
+  "cat": "move",
+  "title": "Jump off walls",
+  "popup": "Jump against a wall to jump off it",
+  "slot": false,
+  "links": [],
+  "set": {
+   "walljumps": "true",
+   "stale": "false",
+   "wall_jump": "2.0",
+   "wall_speed": "1.3",
+   "wall_air": "10.0",
+   "double": "false",
+   "double_jump": "1.0",
+   "double_speed": "1.3",
+   "double_air": "5.0"
+  }
+ },
+ "special_spell_menu": {
+  "plugin": "ff2r_spellmenu_abilities",
+  "kind": "passive",
+  "cat": "mana",
+  "title": "Spells that cost mana",
+  "popup": "A menu of spells for one or more types of mana",
+  "slot": true,
+  "links": [],
+  "set": {
+   "tickrate": "0.1",
+   "weapon": "-1",
+   "limit": "-1",
+   "refresh": "0",
+   "jarate": "0.0",
+   "hud": "false",
+   "x": "-1.0",
+   "y": "0.72",
+   "color": "255 ; 255 ; 255",
+   "manas": {
+    "0": {
+     "name": "MP",
+     "start": "0.0",
+     "maximum": "100.0",
+     "display": "0.0",
+     "rolling": "0.0",
+     "hidden": "false",
+     "mode": "-1",
+     "ontick": "0.0",
+     "onkill": "0.0",
+     "ondeath": "0.0",
+     "onallydeath": "0.0",
+     "onbossdeath": "0.0",
+     "onhurt": "0.0",
+     "ondamage": "0.0",
+     "onhit": "0.0",
+     "onairblast": "0.0"
+    }
+   },
+   "spells": {
+    "0": {
+     "name": "RAGE",
+     "delay": "10.0",
+     "cooldown": "30.0",
+     "global cooldown": "30.0",
+     "low": "8",
+     "high": "8",
+     "flags": "1",
+     "mode": "-1",
+     "cost": {
+      "0": {
+       "cost": "100.0",
+       "consume": "1"
+      }
+     }
+    }
+   }
+  }
+ },
+ "rage_menu_mode": {
+  "plugin": "ff2r_spellmenu_abilities",
+  "kind": "action",
+  "cat": "mana",
+  "title": "Switch to other spells in the menu",
+  "popup": "The menu shows another list of spells. For bosses with the card Spells that cost mana",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    null,
+    "row"
+   ]
+  ],
+  "set": {
+   "mode": "-1",
+   "modes": "2",
+   "low": "8"
+  }
+ },
+ "rage_mana": {
+  "plugin": "ff2r_spellmenu_abilities",
+  "kind": "action",
+  "cat": "mana",
+  "title": "Add or remove mana",
+  "popup": "Changes how much mana the boss has. For bosses with the card Spells that cost mana",
+  "slot": true,
+  "links": [],
+  "set": {
+   "mana": "0",
+   "multiply": "1.0",
+   "add": "0.0"
+  }
+ },
+ "rage_ability_management": {
+  "plugin": "ff2r_spellmenu_abilities",
+  "kind": "action",
+  "cat": "mana",
+  "title": "Spells that cost rage",
+  "popup": "A list of spells. Each one costs rage and starts its own cards",
+  "slot": true,
+  "links": [],
+  "set": {
+   "altfire": "false",
+   "reload": "true",
+   "special": "true",
+   "cycler": "false",
+   "spells": {
+    "0": {
+     "name": "RAGE",
+     "desc": "Use your magic",
+     "delay": "10.0",
+     "cooldown": "30.0",
+     "cost": "100.0",
+     "consume": "true",
+     "flags": "3",
+     "cast_low": "8",
+     "cast_high": "8",
+     "nocast_low": "9",
+     "nocast_high": "9"
+    }
+   }
+  }
+ },
+ "rage_condition:give": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Give conditions",
+  "popup": "Gives players an effect of the game for a while, such as fire, crits or speed",
+  "slot": true,
+  "links": [],
+  "set": {
+   "boss": "33 ; 5.0",
+   "distance": "800.0",
+   "chance": "100.0",
+   "remove": "false"
+  }
+ },
+ "rage_condition:remove": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Remove conditions",
+  "popup": "Takes effects of the game away from players, such as an \u00dcberCharge",
+  "slot": true,
+  "links": [],
+  "set": {
+   "boss": "33 ; 5.0",
+   "distance": "800.0",
+   "chance": "100.0",
+   "remove": "true"
+  }
+ },
+ "special_condition:always": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "passive",
+  "cat": "status",
+  "title": "Conditions for the whole round",
+  "popup": "An effect of the game that the boss always has, such as crits",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ],
+   [
+    "end_low",
+    "end_high",
+    "range"
+   ]
+  ],
+  "set": {
+   "button": "0",
+   "hold": "true",
+   "minimum": "20.0",
+   "cost": "0.0",
+   "drain": "2.5",
+   "drain from": "0.0",
+   "drain to": "0.0",
+   "cooldown": "0.0"
+  }
+ },
+ "special_condition:button": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "passive",
+  "cat": "status",
+  "title": "Conditions with a button",
+  "popup": "An effect of the game that a button turns on, for rage",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ],
+   [
+    "end_low",
+    "end_high",
+    "range"
+   ]
+  ],
+  "set": {
+   "button": "11",
+   "hold": "true",
+   "minimum": "20.0",
+   "cost": "0.0",
+   "drain": "2.5",
+   "drain from": "0.0",
+   "drain to": "0.0",
+   "cooldown": "0.0"
+  }
+ },
+ "special_immune": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "passive",
+  "cat": "status",
+  "title": "Immune to conditions",
+  "popup": "Makes the boss immune to conditions",
+  "slot": false,
+  "links": [],
+  "set": {
+   "conditions": "22 ; 25",
+   "outline": "true"
+  }
+ },
+ "rage_heal": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Heal players",
+  "popup": "Heals players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "amount": "0.1",
+   "overheal": "1.0",
+   "boss": "true",
+   "target": "false",
+   "enemies": "false",
+   "allies": "false",
+   "repeat": "0",
+   "interval": "1.0"
+  }
+ },
+ "rage_shield": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Shield players",
+  "popup": "A shield that reduces or blocks damage",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "duration": "10.0",
+   "damage": "0.0",
+   "types": "bullet ; blast ; fire ; melee",
+   "backstab": "false",
+   "angle": "180.0",
+   "health": "0.0",
+   "heal": "0.0",
+   "reflect": "0.0",
+   "chance": "1.0",
+   "layer": "0",
+   "boss": "true",
+   "target": "false",
+   "allies": "false"
+  }
+ },
+ "rage_attributes": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Give players attributes",
+  "popup": "Changes how players and their weapons work for a while, such as more damage",
+  "slot": true,
+  "links": [],
+  "set": {
+   "attributes": "2 ; 1.5",
+   "duration": "10.0",
+   "boss": "true",
+   "target": "false",
+   "enemies": "false",
+   "allies": "false"
+  }
+ },
+ "rage_charge": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Change rage",
+  "popup": "Gives the boss rage, or takes it away with a number below 0",
+  "slot": true,
+  "links": [],
+  "set": {
+   "amount": "10.0",
+   "block": "0.0"
+  }
+ },
+ "rage_lives": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "action",
+  "cat": "revive",
+  "title": "Give the boss extra lives",
+  "popup": "Gives the boss more lives",
+  "slot": true,
+  "links": [],
+  "set": {
+   "amount": "1",
+   "limit": "true",
+   "maximum": "0",
+   "delay": "0.0",
+   "increase": "0.0"
+  }
+ },
+ "special_rage_regen": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "passive",
+  "cat": "status",
+  "title": "Regenerate rage",
+  "popup": "Regenerates rage when the boss hasn't used any for a while",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "delay": "3.0",
+   "amount": "20.0",
+   "ground": "false",
+   "health": "0.0",
+   "faster": "2.0"
+  }
+ },
+ "special_rage_gain": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "passive",
+  "cat": "status",
+  "title": "Passive rage when few enemies are left",
+  "popup": "The boss slowly gains rage all the time. The fewer enemies are left, the faster",
+  "slot": false,
+  "links": [],
+  "set": {
+   "amount": "2.0",
+   "players": "5"
+  }
+ },
+ "special_class_damage": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "passive",
+  "cat": "status",
+  "title": "Change the damage each class does to the boss",
+  "popup": "Changes how much damage each class deals to the boss",
+  "slot": false,
+  "links": [],
+  "set": {
+   "engineer": "1.0 ; 1.0 ; 1.0 ; 0.5"
+  }
+ },
+ "special_water_weakness": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "passive",
+  "cat": "status",
+  "title": "Water hurts the boss",
+  "popup": "The boss loses health while in water",
+  "slot": false,
+  "links": [],
+  "set": {
+   "damage": "50.0",
+   "interval": "0.5",
+   "sound interval": "15.0"
+  }
+ },
+ "rage_feign": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Fake death",
+  "popup": "The next hit fakes the boss's death and turns the boss invisible",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "5.0",
+   "damage": "0.1",
+   "delay": "1.5"
+  }
+ },
+ "rage_meters": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Randomize the meters of players",
+  "popup": "Randomizes player meters, such as cloak and \u00dcberCharge",
+  "slot": true,
+  "links": [],
+  "set": {
+   "uber": "0.0 ; 100.0",
+   "cloak": "0.0 ; 100.0",
+   "charge": "0.0 ; 100.0",
+   "hype": "0.0 ; 100.0",
+   "rage": "0.0 ; 100.0",
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false"
+  }
+ },
+ "rage_steal_conditions": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "action",
+  "cat": "status",
+  "title": "Steal powerups and conditions",
+  "popup": "The boss takes them from a player, such as the powerups of Mannpower",
+  "slot": true,
+  "links": [],
+  "set": {
+   "conditions": "90 ; 91 ; 92 ; 93 ; 94 ; 95 ; 96 ; 97 ; 103 ; 109 ; 110 ; 111",
+   "extra": "65",
+   "duration": "20.0"
+  }
+ },
+ "rage_danmaku_condition": {
+  "plugin": "ff2r_status_abilities",
+  "kind": "action",
+  "cat": "damage",
+  "title": "Multiply damage for a while",
+  "popup": "The boss deals more damage for a while",
+  "slot": true,
+  "links": [],
+  "set": {
+   "damage": "1.5",
+   "duration": "15.0",
+   "scare": "400.0",
+   "conditions": {
+    "28": "15.0"
+   }
+  }
+ },
+ "special_start": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When the round starts",
+  "popup": "Can wait a while first",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "delay": "0.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "special_button": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When the boss presses a button",
+  "popup": "Can have a cooldown and cost rage",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "button": "13",
+   "cost": "20.0",
+   "cooldown": "10.0",
+   "charges": "0",
+   "recharge": "5.0",
+   "hold": "0.0",
+   "repeat": "false",
+   "look": "0.0",
+   "ground": "true",
+   "air": "true",
+   "water": "false",
+   "low": "10",
+   "high": "10",
+   "y": "0.62",
+   "limited": "false"
+  }
+ },
+ "rage_button_uses": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "Add uses to a button",
+  "popup": "Some buttons only work a number of times. This adds more",
+  "slot": true,
+  "links": [],
+  "set": {
+   "ability": "special_button_chain",
+   "uses": "3",
+   "add": "false"
+  }
+ },
+ "special_hit": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When the boss hurts an enemy",
+  "popup": "Cards inside can target the hurt enemy",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "low": "10",
+   "high": "10",
+   "melee": "true",
+   "ranged": "false",
+   "cooldown": "0.0",
+   "chance": "1.0",
+   "every": "1",
+   "within": "0.0"
+  }
+ },
+ "special_swing": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When the boss attacks",
+  "popup": "Starts at every attack, also when it misses. Can cost rage",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "weapon slot": "2",
+   "cost": "0.0",
+   "cooldown": "0.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "special_jar": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When a thrown jar hits players",
+  "popup": "Cards inside can target the player who gets hit. The boss needs a jar, such as Jarate",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ],
+   [
+    "ally_low",
+    "ally_high",
+    "range"
+   ]
+  ],
+  "set": {
+   "low": "10",
+   "high": "10",
+   "radius": "200.0",
+   "usual": "false"
+  }
+ },
+ "special_airblast": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When the boss airblasts an enemy",
+  "popup": "Cards inside can target the enemy. The boss needs a flamethrower",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "special_stabbed": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When a Spy backstabs the boss",
+  "popup": "Cards inside can target the Spy",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "special_kill_streak": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When the boss kills several enemies",
+  "popup": "Counts kills that are close together",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "kills": "3",
+   "time": "8.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "special_round_end": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When the round ends",
+  "popup": "Works even if the boss is dead",
+  "slot": false,
+  "links": [
+   [
+    "win_low",
+    "win_high",
+    "range"
+   ],
+   [
+    "lose_low",
+    "lose_high",
+    "range"
+   ]
+  ],
+  "set": {}
+ },
+ "special_countdown": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When a clock runs out",
+  "popup": "Everyone sees the clock",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "time": "180",
+   "text": "%s",
+   "y": "0.25"
+  }
+ },
+ "special_players_left": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When few enemies are left",
+  "popup": "Starts when enough enemies are dead",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "players": "3",
+   "repeat": "false",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "special_hazard": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When the map hurts the boss",
+  "popup": "Such as falling in a pit",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "damage": "50.0",
+   "cooldown": "1.0",
+   "block": "false",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "special_sense:decloak": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When a Spy decloaks nearby",
+  "popup": "Cards inside can target the Spy",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "decloak": "800.0",
+   "sentry": "0",
+   "uber": "0",
+   "banner": "0",
+   "aim": "0",
+   "cooldown": "10.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "special_sense:sentry": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When an Engineer builds a Sentry gun nearby",
+  "popup": "Cards inside can target the Engineer",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "decloak": "0",
+   "sentry": "800.0",
+   "uber": "0",
+   "banner": "0",
+   "aim": "0",
+   "cooldown": "10.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "special_sense:uber": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When an enemy gets invulnerable nearby",
+  "popup": "Cards inside can target that enemy",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "decloak": "0",
+   "sentry": "0",
+   "uber": "800.0",
+   "banner": "0",
+   "aim": "0",
+   "cooldown": "10.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "special_sense:banner": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When an enemy uses a banner or shield charge",
+  "popup": "Cards inside can target that enemy",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "decloak": "0",
+   "sentry": "0",
+   "uber": "0",
+   "banner": "800.0",
+   "aim": "0",
+   "cooldown": "10.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "special_sense:aim": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "When a Sniper aims at the boss",
+  "popup": "Cards inside can target the Sniper",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "decloak": "0",
+   "sentry": "0",
+   "uber": "0",
+   "banner": "0",
+   "aim": "2000.0",
+   "cooldown": "10.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "rage_next_hit": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "when",
+  "title": "On the boss's next hits",
+  "popup": "Cards inside can target the hurt enemy",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "hits": "1",
+   "add": "false",
+   "duration": "10.0",
+   "melee": "true",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "rage_target_class": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "Depending on a player's class",
+  "popup": "Every class can start other cards",
+  "slot": true,
+  "links": [
+   [
+    "scout",
+    null,
+    "one"
+   ],
+   [
+    "soldier",
+    null,
+    "one"
+   ],
+   [
+    "pyro",
+    null,
+    "one"
+   ],
+   [
+    "demoman",
+    null,
+    "one"
+   ],
+   [
+    "heavy",
+    null,
+    "one"
+   ],
+   [
+    "engineer",
+    null,
+    "one"
+   ],
+   [
+    "medic",
+    null,
+    "one"
+   ],
+   [
+    "sniper",
+    null,
+    "one"
+   ],
+   [
+    "spy",
+    null,
+    "one"
+   ]
+  ],
+  "set": {
+   "closest": "false",
+   "scout": "11",
+   "soldier": "12",
+   "pyro": "13",
+   "demoman": "14",
+   "heavy": "15",
+   "engineer": "16",
+   "medic": "17",
+   "sniper": "18",
+   "spy": "19",
+   "cooldown": "0.0"
+  }
+ },
+ "rage_check": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "Only if a condition is met",
+  "popup": "The next cards only start if the boss and the player from the trigger meet the requirements",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ],
+   [
+    "else low",
+    "else high",
+    "range"
+   ]
+  ],
+  "set": {
+   "lives": "0",
+   "ground": "false",
+   "low": "11",
+   "high": "11"
+  }
+ },
+ "rage_sequence": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "Go through a list in order",
+  "popup": "The first use starts the first cards, the second use the next ones, and so on",
+  "slot": true,
+  "links": [
+   [
+    "slots",
+    null,
+    "list"
+   ]
+  ],
+  "set": {
+   "slots": "10 ; 11 ; 12",
+   "repeat": "true"
+  }
+ },
+ "rage_delay": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "Wait",
+  "popup": "The next cards start after a while",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "delay": "2.0",
+   "restart": "true",
+   "add": "0.0",
+   "low": "11",
+   "high": "11",
+   "everyone": "false"
+  }
+ },
+ "rage_choice": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "Do what the boss chose",
+  "popup": "A button goes through the list, and the rage starts what is chosen",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    null,
+    "row"
+   ]
+  ],
+  "set": {
+   "button": "13",
+   "names": "First ; Second",
+   "low": "10",
+   "text": "RELOAD: %s",
+   "y": "0.68"
+  }
+ },
+ "rage_hold_button": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "Depending on how long a button is held",
+  "popup": "Holding the button longer starts other cards",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    null,
+    "one"
+   ],
+   [
+    "half low",
+    null,
+    "one"
+   ],
+   [
+    "full low",
+    null,
+    "one"
+   ]
+  ],
+  "set": {
+   "button": "0",
+   "low": "10",
+   "half": "0.75",
+   "full": "2.0",
+   "maximum": "0.0",
+   "sound delay": "1.0",
+   "loop delay": "3.9",
+   "loop interval": "1.35"
+  }
+ },
+ "special_power": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "Power that grows with dead enemies",
+  "popup": "Dead enemies raise the boss's power from 0.0 to 1.0",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    null,
+    "row"
+   ]
+  ],
+  "set": {
+   "half": "0.5",
+   "full": "0.85",
+   "levels": "0.0 ; 0.5 ; 1.0",
+   "low": "10",
+   "text": "Power: %d%",
+   "y": "0.02"
+  }
+ },
+ "rage_power": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "Depending on the boss's power",
+  "popup": "More power starts other cards. Uses the boss's power",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    null,
+    "row"
+   ]
+  ],
+  "set": {
+   "levels": "0.0 ; 0.5 ; 1.0",
+   "low": "20",
+   "use": "0.0"
+  }
+ },
+ "rage_dice": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "Roll dice",
+  "popup": "A random one of the numbers starts its cards",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "row"
+   ]
+  ],
+  "set": {
+   "low": "10",
+   "high": "15",
+   "names": "Snake eyes ; Nothing ; Full house",
+   "enemies": "false",
+   "allies": "false"
+  }
+ },
+ "special_rerolls": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "flow",
+  "title": "Let the boss reroll dice",
+  "popup": "Shows \"Roll dice\" rolls to the boss and allows rerolls",
+  "slot": false,
+  "links": [],
+  "set": {
+   "start": "2",
+   "maximum": "5",
+   "damage": "1000.0",
+   "button": "13",
+   "time": "4.0",
+   "cooldown": "10.0",
+   "text": "{result}. Press RELOAD to roll again ({left} left)"
+  }
+ },
+ "rage_gaze": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "when",
+  "title": "When an enemy looks at the boss",
+  "popup": "Cards inside can target that enemy",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "duration": "15.0",
+   "angle": "45.0",
+   "distance": "0.0",
+   "reverse": "false",
+   "cooldown": "6.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "rage_mark": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "Put marks on enemies",
+  "popup": "Gives enemies random marks with different effects, such as card suits",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    null,
+    "row"
+   ],
+   [
+    "alive",
+    null,
+    "row"
+   ]
+  ],
+  "set": {
+   "duration": "20.0",
+   "marks": "2",
+   "particles": "superrare_burning1 ; superrare_burning2",
+   "texts": "You're worth a lot ; You take more damage",
+   "damage": "1.0 ; 2.0",
+   "blasts": "100.0 ; 0.0",
+   "blast radius": "300.0",
+   "low": "10"
+  }
+ },
+ "rage_change_setting": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "Change a setting of another ability",
+  "popup": "Changes a setting of another ability for the rest of the round",
+  "slot": true,
+  "links": [],
+  "set": {
+   "ability": "special_mobility",
+   "setting": "options",
+   "value": "2"
+  }
+ },
+ "special_timer": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "Every few seconds",
+  "popup": "Starts again and again during the round",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "interval": "10.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "special_water": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "when",
+  "title": "While the boss is in water",
+  "popup": "Starts again and again until the boss gets out",
+  "slot": false,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ]
+  ],
+  "set": {
+   "interval": "1.0",
+   "depth": "1",
+   "damage": "0.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "rage_target_aim": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "For the enemy under the crosshair",
+  "popup": "All cards inside work on that same enemy",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ],
+   [
+    "miss_low",
+    "miss_high",
+    "range"
+   ]
+  ],
+  "set": {
+   "distance": "10000.0",
+   "width": "20.0",
+   "friendly": "false",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "rage_target_near": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "For the nearest enemy",
+  "popup": "All cards inside work on that same enemy",
+  "slot": true,
+  "links": [
+   [
+    "low",
+    "high",
+    "range"
+   ],
+   [
+    "miss_low",
+    "miss_high",
+    "range"
+   ]
+  ],
+  "set": {
+   "distance": "800.0",
+   "random": "false",
+   "count": "1",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "rage_target_copy_weapons": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "action",
+  "cat": "weapons",
+  "title": "Copy a player's weapons",
+  "popup": "The boss gets the same weapons and class",
+  "slot": true,
+  "links": [],
+  "set": {
+   "melee": "false",
+   "tools": "false",
+   "class": "true",
+   "delay": "1.0"
+  }
+ },
+ "rage_disarm": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "action",
+  "cat": "weapons",
+  "title": "Take weapons from players",
+  "popup": "They lose their weapons, for a while or for good",
+  "slot": true,
+  "links": [],
+  "set": {
+   "slots": "0 ; 1",
+   "random": "0",
+   "duration": "0.0",
+   "target": "false",
+   "enemies": "true",
+   "distance": "500.0"
+  }
+ },
+ "rage_ammo": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "action",
+  "cat": "weapons",
+  "title": "Change the ammo of players",
+  "popup": "Sets the ammo and metal of players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "metal": "200",
+   "add": "false",
+   "boss": "true",
+   "target": "false",
+   "enemies": "false",
+   "allies": "false"
+  }
+ },
+ "rage_class": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "action",
+  "cat": "control",
+  "title": "Change the class of players",
+  "popup": "Changes the class of players. Keeps their health. Bosses and minions keep their weapons",
+  "slot": true,
+  "links": [],
+  "set": {
+   "class": "heavy",
+   "duration": "0.0",
+   "boss": "true",
+   "target": "false",
+   "enemies": "false",
+   "allies": "false"
+  }
+ },
+ "rage_restore_loadout": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "action",
+  "cat": "weapons",
+  "title": "Reset the boss's class, model and weapons",
+  "popup": "For after a card that changed them. Keeps health and lives",
+  "slot": true,
+  "links": [],
+  "set": {}
+ },
+ "special_arms": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "passive",
+  "cat": "looks",
+  "title": "Change the first person arms",
+  "popup": "Changes the boss's viewmodel arms",
+  "slot": false,
+  "links": [],
+  "set": {
+   "model": "models/weapons/c_models/c_scout_arms.mdl"
+  }
+ },
+ "rage_give_weapon": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "action",
+  "cat": "weapons",
+  "title": "Give players a weapon",
+  "popup": "Gives players a weapon",
+  "slot": true,
+  "links": [],
+  "set": {
+   "classname": "tf_weapon_compound_bow",
+   "attributes": "2 ; 3.0 ; 6 ; 0.5 ; 37 ; 0.0",
+   "weapon slot": "0",
+   "index": "1005",
+   "level": "101",
+   "quality": "5",
+   "preserve": "true",
+   "rank": "19",
+   "clip": "1",
+   "ammo": "n",
+   "max": "5",
+   "show": "true",
+   "alpha": "255",
+   "red": "255",
+   "green": "255",
+   "blue": "255",
+   "force switch": "false",
+   "boss": "true",
+   "target": "false",
+   "enemies": "false",
+   "allies": "false"
+  }
+ },
+ "rage_weapon_steal": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "action",
+  "cat": "weapons",
+  "title": "The boss can pick up dropped weapons",
+  "popup": "Lets the boss pick up and use dropped weapons",
+  "slot": true,
+  "links": [],
+  "set": {
+   "pickups": "true",
+   "classswap": "true",
+   "animswap": "true",
+   "hands": "models/weapons/c_models/c_scout_arms.mdl"
+  }
+ },
+ "special_razorback_shield": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "passive",
+  "cat": "status",
+  "title": "Razorback that absorbs damage",
+  "popup": "The boss wears a Razorback that takes the damage until it breaks",
+  "slot": false,
+  "links": [],
+  "set": {
+   "secondary": "false",
+   "durability": "2250"
+  }
+ },
+ "special_danmaku_soul": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "passive",
+  "cat": "weapons",
+  "title": "Lists of classes and weapons for the boss",
+  "popup": "The boss starts with a random class and weapons from these lists. For the card \"Give the boss random weapons from a list\"",
+  "slot": false,
+  "links": [],
+  "set": {
+   "projectiles": "true",
+   "killmelee": "sawblade",
+   "killrange": "firedeath",
+   "rageonkill": "5.0",
+   "critmulti": "0.5",
+   "classes": {},
+   "weapons": {
+    "0": {
+     "1": {
+      "name": "tf_weapon_rocketlauncher",
+      "index": "205"
+     }
+    },
+    "2": {
+     "medic": {
+      "name": "tf_weapon_knife",
+      "index": "1003"
+     }
+    }
+   },
+   "difficulty": {
+    "1": {
+     "name": "Normal",
+     "name_en": "Normal",
+     "health": "1.0",
+     "tf_weapon_rocketlauncher": {
+      "attributes": {
+       "fire rate bonus": "0.9"
+      }
+     }
+    },
+    "2": {
+     "name": "Hard",
+     "name_en": "Hard",
+     "tf_weapon_rocketlauncher": {
+      "attributes": {
+       "fire rate bonus": "0.8"
+      }
+     }
+    },
+    "basediff": "1",
+    "tracker": "1"
+   }
+  }
+ },
+ "rage_danmaku_resupply": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "action",
+  "cat": "weapons",
+  "title": "Give the boss random weapons from a list",
+  "popup": "Picks new weapons from the card \"Lists of classes and weapons for the boss\"",
+  "slot": true,
+  "links": [],
+  "set": {
+   "difficulty": "0",
+   "section": "weapons",
+   "reequip": "15.0"
+  }
+ },
+ "special_danmaku_changes": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "passive",
+  "cat": "weapons",
+  "title": "Change the stats of players' weapons",
+  "popup": "Gives attributes to the weapons that players bring, such as less damage. Does not swap the weapons",
+  "slot": false,
+  "links": [],
+  "set": {
+   "CWX": {},
+   "Indexes": {},
+   "Classnames": {}
+  }
+ },
+ "special_danmaku_killtrack": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "passive",
+  "cat": "weapons",
+  "title": "Count kills between rounds",
+  "popup": "Tracks the boss's kills between rounds",
+  "slot": false,
+  "links": [],
+  "set": {}
+ },
+ "rage_nothing": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "action",
+  "cat": "flow",
+  "title": "Do nothing",
+  "popup": "For a choice or roll where nothing should happen",
+  "slot": false,
+  "links": [],
+  "set": {}
+ },
+ "rage_hammer": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "A giant Helltower hammer hits where players stand. It hurts everyone there, except for bosses",
+  "popup": "A giant Helltower hammer hits where players stand. It hurts everyone there, except for bosses",
+  "slot": true,
+  "links": [],
+  "set": {
+   "damage": "999999.0",
+   "radius": "60.0",
+   "push": "500.0",
+   "push distance": "500.0",
+   "wait": "false",
+   "icon": "necro_smasher",
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_rockets": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "The boss fires a series of rockets without a weapon",
+  "popup": "The boss fires a series of rockets without a weapon",
+  "slot": true,
+  "links": [],
+  "set": {
+   "type": "0",
+   "count": "8",
+   "interval": "0.5",
+   "damage": "80.0",
+   "speed": "1100.0"
+  }
+ },
+ "rage_meteors": {
+  "plugin": "ff2r_attack_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Rockets rain down around the boss",
+  "popup": "Rockets rain down around the boss",
+  "slot": true,
+  "links": [],
+  "set": {
+   "where": "boss",
+   "duration": "10.0",
+   "rate": "13.0",
+   "distance": "800.0",
+   "height": "1500.0",
+   "damage": "50.0",
+   "speed": "550.0",
+   "angle": "45.0"
+  }
+ },
+ "rage_sentry_remove": {
+  "plugin": "ff2r_building_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Removes the boss's sentry guns",
+  "popup": "Removes the boss's sentry guns",
+  "slot": true,
+  "links": [],
+  "set": {
+   "break": "false"
+  }
+ },
+ "rage_dispenser": {
+  "plugin": "ff2r_building_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Places a Dispenser",
+  "popup": "Places a Dispenser",
+  "slot": true,
+  "links": [],
+  "set": {
+   "level": "1",
+   "distance": "80.0",
+   "duration": "0.0",
+   "max": "0",
+   "by target": "false"
+  }
+ },
+ "rage_slap": {
+  "plugin": "ff2r_control_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Slaps players in a random direction",
+  "popup": "Slaps players in a random direction",
+  "slot": true,
+  "links": [],
+  "set": {
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_cloneattack": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Brings dead players back as minions",
+  "popup": "Brings dead players back as minions",
+  "slot": true,
+  "links": [],
+  "set": {
+   "amount": "n/3 + 1",
+   "die on boss death": "true",
+   "allow bosses": "false",
+   "rival": "false",
+   "move to spawn": "false",
+   "low prio": "false",
+   "high prio": "false",
+   "weapons only": "false"
+  }
+ },
+ "rage_new_weapon": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Gives a weapon",
+  "popup": "Gives a weapon",
+  "slot": true,
+  "links": [],
+  "set": {
+   "classname": "tf_weapon_compound_bow",
+   "attributes": "2 ; 3.0 ; 6 ; 0.5 ; 37 ; 0.0",
+   "weapon slot": "0",
+   "index": "1005",
+   "level": "101",
+   "quality": "5",
+   "preserve": "true",
+   "rank": "19",
+   "clip": "1",
+   "ammo": "n",
+   "max": "5",
+   "show": "true",
+   "alpha": "255",
+   "red": "255",
+   "green": "255",
+   "blue": "255",
+   "force switch": "false"
+  }
+ },
+ "rage_overlay": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Shows an overlay to enemies",
+  "popup": "Shows an overlay to enemies",
+  "slot": true,
+  "links": [],
+  "set": {
+   "path": "freak_fortress_2/demopan/trade_12",
+   "duration": "6.0",
+   "blind": "false",
+   "muffle": "true",
+   "distance": "600.0"
+  }
+ },
+ "rage_stun": {
+  "plugin": "ff2r_default_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Stuns nearby enemies",
+  "popup": "Stuns nearby enemies",
+  "slot": true,
+  "links": [],
+  "set": {
+   "delay": "0.1",
+   "duration": "2.25",
+   "distance": "800.0",
+   "flags": "97",
+   "slowdown": "0.34",
+   "sound": "false",
+   "particle": "yikes_fx",
+   "uber": "0",
+   "basejumper": "false",
+   "add": "0.75",
+   "max": "6.0",
+   "solo": "2.5"
+  }
+ },
+ "special_scale": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "passive",
+  "cat": "",
+  "title": "Default size of the boss. Overridden by \"rage_scale\"",
+  "popup": "Default size of the boss. Overridden by \"rage_scale\"",
+  "slot": false,
+  "links": [],
+  "set": {
+   "scale": "0.7"
+  }
+ },
+ "special_color": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "passive",
+  "cat": "",
+  "title": "Default color of the boss. Overridden by \"rage_color\"",
+  "popup": "Default color of the boss. Overridden by \"rage_color\"",
+  "slot": false,
+  "links": [],
+  "set": {
+   "color": "255 ; 0 ; 0 ; 255"
+  }
+ },
+ "rage_countdown": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Shows players the seconds left",
+  "popup": "Shows players the seconds left",
+  "slot": true,
+  "links": [],
+  "set": {
+   "text": "You will be unfrozen in %d seconds.",
+   "duration": "5.0",
+   "type": "hint",
+   "x": "-1.0",
+   "y": "0.3",
+   "color": "255 ; 255 ; 255 ; 255",
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_flash": {
+  "plugin": "ff2r_effect_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "A sprite flashes at players every second",
+  "popup": "A sprite flashes at players every second",
+  "slot": true,
+  "links": [],
+  "set": {
+   "sprite": "materials/sprites/blueglow2.vmt",
+   "duration": "5.0",
+   "size": "1.5",
+   "brightness": "50",
+   "boss": "false",
+   "target": "false",
+   "enemies": "true",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "special_menu_manager": {
+  "plugin": "ff2r_menu_abilities",
+  "kind": "passive",
+  "cat": "",
+  "title": "Gives a spell menu with multiple types of mana",
+  "popup": "Gives a spell menu with multiple types of mana",
+  "slot": true,
+  "links": [],
+  "set": {
+   "tickrate": "0.1",
+   "weapon": "-1",
+   "limit": "-1",
+   "refresh": "0"
+  }
+ },
+ "rage_launch": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Launches players into the air. \"boss\" with \"forward\" is a Super Jump",
+  "popup": "Launches players into the air. \"boss\" with \"forward\" is a Super Jump",
+  "slot": true,
+  "links": [],
+  "set": {
+   "boss": "1000.0",
+   "forward": "1.0",
+   "push": "0.0"
+  }
+ },
+ "rage_drop": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players in midair fall fast until they land",
+  "popup": "Players in midair fall fast until they land",
+  "slot": true,
+  "links": [],
+  "set": {
+   "boss": "true",
+   "target": "false",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false",
+   "speed": "1000.0",
+   "gravity": "6.0",
+   "fall damage": "false"
+  }
+ },
+ "special_gravity": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "passive",
+  "cat": "",
+  "title": "Sets the boss's gravity permanently",
+  "popup": "Sets the boss's gravity permanently",
+  "slot": false,
+  "links": [],
+  "set": {
+   "gravity": "0.5"
+  }
+ },
+ "rage_danmaku_teleport": {
+  "plugin": "ff2r_movement_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Gives the boss teleport charges",
+  "popup": "Gives the boss teleport charges",
+  "slot": true,
+  "links": [],
+  "set": {
+   "charges": "2",
+   "add": "true",
+   "button": "11",
+   "distance": "9999.9",
+   "oldparticle": "ghost_smoke",
+   "newparticle": "ghost_smoke",
+   "preserve": "true",
+   "emptyclip": "false",
+   "delay": "1.0"
+  }
+ },
+ "rage_toxic": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players hurt their enemies nearby",
+  "popup": "Players hurt their enemies nearby",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "damage": "20.0",
+   "interval": "0.2",
+   "radius": "192.0",
+   "particle": "god_rays_fog",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_aura_conditions": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players give conditions to themselves and their teammates nearby",
+  "popup": "Players give conditions to themselves and their teammates nearby",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "conditions": "11",
+   "radius": "270.0",
+   "mark": "false",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_aura_heal": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players heal themselves and their teammates nearby",
+  "popup": "Players heal themselves and their teammates nearby",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "amount": "2",
+   "interval": "0.1",
+   "radius": "270.0",
+   "overheal": "1.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_hits": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Hits of players activate slots. The hurt player becomes the target",
+  "popup": "Hits of players activate slots. The hurt player becomes the target",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "minimum": "5.0",
+   "cooldown": "0.0",
+   "melee": "true",
+   "low": "10",
+   "high": "10",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_voice": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Voice commands of players activate slots. The player becomes the target",
+  "popup": "Voice commands of players activate slots. The player becomes the target",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "cooldown": "2.0",
+   "uses": "0",
+   "low": "10",
+   "high": "10",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_mirror": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players take the damage they deal",
+  "popup": "Players take the damage they deal",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "multiplier": "1.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_heartbeat": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players lose health with every heartbeat until they hurt someone",
+  "popup": "Players lose health with every heartbeat until they hurt someone",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "minimum": "1",
+   "maximum": "3",
+   "interval": "0.5",
+   "pause": "3.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_set_health": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Sets the health of players",
+  "popup": "Sets the health of players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "health": "7",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_view_kick": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Kicks the view of players when they fire",
+  "popup": "Kicks the view of players when they fire",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "interval": "0.0",
+   "up": "20.0 ; 80.0",
+   "sideways": "25.0",
+   "flash": "false",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_shake": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Shakes the screen of players. Gets weaker over time",
+  "popup": "Shakes the screen of players. Gets weaker over time",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "amplitude": "25.0",
+   "frequency": "25.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_blind": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Turns the screen of players dark",
+  "popup": "Turns the screen of players dark",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "alpha": "254",
+   "marks": "true",
+   "clear": "0.2",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_beacon": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "A sound and a ring show where players are",
+  "popup": "A sound and a ring show where players are",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "interval": "0.5",
+   "radius": "375.0",
+   "sound": "buttons/blip1.wav",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_lag": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Teleports players back to where they just were",
+  "popup": "Teleports players back to where they just were",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "interval": "0.6 ; 1.4",
+   "back": "0.3 ; 0.8",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_no_stairs": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players can't walk up stairs without jumping",
+  "popup": "Players can't walk up stairs without jumping",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_hop": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players can't stop jumping",
+  "popup": "Players can't stop jumping",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "up": "300.0",
+   "forward": "0.0",
+   "interval": "0.25",
+   "sounds": "misc/halloween/duck_pickup_neg_01.wav",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_drunk_walk": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Every step of players has a random speed and turns their view",
+  "popup": "Every step of players has a random speed and turns their view",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "turn": "15.0",
+   "minimum": "0.35",
+   "maximum": "1.8",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_slow_blast": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players slow down until they get hurt by a blast, over and over",
+  "popup": "Players slow down until they get hurt by a blast, over and over",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "damage": "20.0 ; 35.0",
+   "speed": "2.0",
+   "slowdown": "0.8",
+   "stop": "0.6",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_cough": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players cough, which hurts them and infects their enemies nearby",
+  "popup": "Players cough, which hurts them and infects their enemies nearby",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "damage": "5.0 ; 10.0",
+   "interval": "2.0 ; 4.0",
+   "radius": "100.0",
+   "infected coughs": "3",
+   "infected damage": "0.8",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_smite": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Lightning strikes players and keeps shocking them",
+  "popup": "Lightning strikes players and keeps shocking them",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "damage": "0.2",
+   "shock damage": "0.04",
+   "ticks": "3",
+   "interval": "2.3 ; 3.3",
+   "slowdown": "0.2",
+   "crits": "true",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_paranoia": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players hear and see Spies that aren't there",
+  "popup": "Players hear and see Spies that aren't there",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "interval": "2.5 ; 4.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_weapon_mixup": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players switch to their next weapon after every shot",
+  "popup": "Players switch to their next weapon after every shot",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "interval": "1.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_weapon_cases": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Packs the primary and secondary weapons of players into cases. Breaking a case gives the weapon back",
+  "popup": "Packs the primary and secondary weapons of players into cases. Breaking a case gives the weapon back",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "health": "100",
+   "speed": "2000.0",
+   "heal": "true",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_tether_bomb": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Ties players to a bomb that kills them at the end, unless it is destroyed",
+  "popup": "Ties players to a bomb that kills them at the end, unless it is destroyed",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "health": "780",
+   "range": "128.0",
+   "pull": "300.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_head_bomb": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Turns the head of players into a bomb that explodes at the end",
+  "popup": "Turns the head of players into a bomb that explodes at the end",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "damage": "270.0",
+   "radius": "512.0",
+   "ignite": "false",
+   "kill": "true",
+   "resistance": "0.75",
+   "headshot": "0.1",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_firework": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Launches players into the air, where they explode",
+  "popup": "Launches players into the air, where they explode",
+  "slot": true,
+  "links": [],
+  "set": {
+   "speed": "4096.0",
+   "delay": "0.5",
+   "damage": "0.0",
+   "ignite": "true",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_fly": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players can fly. They can't go through walls",
+  "popup": "Players can fly. They can't go through walls",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_invisible": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Makes players invisible",
+  "popup": "Makes players invisible",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "blink": "0.5",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_second_life": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players only fake their death. A voice command brings them back",
+  "popup": "Players only fake their death. A voice command brings them back",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "health": "0.8",
+   "less": "0.75",
+   "delay": "3.0",
+   "uber": "2.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_next_crit": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "The next attack of players crits",
+  "popup": "The next attack of players crits",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "0.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_endless_ammo": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players don't use ammo",
+  "popup": "Players don't use ammo",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "reload": "false",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_full_meters": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Keeps the meters of players full",
+  "popup": "Keeps the meters of players full",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "uber": "true",
+   "cloak": "true",
+   "charge": "true",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_multiply_ammo": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Multiplies the ammo of players",
+  "popup": "Multiplies the ammo of players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "clip": "5.0",
+   "reserve": "5.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_throwables": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Sets how many throwables players have, such as baseballs, Jarate and Sandviches",
+  "popup": "Sets how many throwables players have, such as baseballs, Jarate and Sandviches",
+  "slot": true,
+  "links": [],
+  "set": {
+   "amount": "20",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_homing_shots": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Projectiles of players turn towards their enemies",
+  "popup": "Projectiles of players turn towards their enemies",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "turn": "720.0",
+   "speed": "0.5",
+   "delay": "0.2",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_traitor_shots": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Projectiles of players that miss come back as fireballs",
+  "popup": "Projectiles of players that miss come back as fireballs",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "delay": "1.0",
+   "speed": "600.0",
+   "turn": "360.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_heavy_shots": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Rockets of players fall down",
+  "popup": "Rockets of players fall down",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "gravity": "533.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_explosive_shots": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Arrows and crossbow bolts of players explode",
+  "popup": "Arrows and crossbow bolts of players explode",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "damage": "100.0",
+   "radius": "80.0",
+   "force": "100.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_ambush": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "A crocodile snaps at everyone where players stand",
+  "popup": "A crocodile snaps at everyone where players stand",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "delay": "1.0",
+   "radius": "100.0",
+   "damage": "150.0",
+   "self damage": "150.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_bat_swarm": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Voice commands turn players into a slow, invulnerable swarm of bats, and back",
+  "popup": "Voice commands turn players into a slow, invulnerable swarm of bats, and back",
+  "slot": true,
+  "links": [],
+  "set": {
+   "duration": "10.0",
+   "windup": "0.5 ; 2.5",
+   "interval": "0.35",
+   "count": "2",
+   "bat duration": "1.0",
+   "speed": "0.25",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_pumpkins": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Places a line of pumpkin bombs in front of players",
+  "popup": "Places a line of pumpkin bombs in front of players",
+  "slot": true,
+  "links": [],
+  "set": {
+   "count": "5",
+   "interval": "0.25",
+   "space": "100.0",
+   "fuse": "1.0",
+   "damage": "80.0",
+   "radius": "150.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_light_spear": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players throw a spear of lightning. It slows down enemies and speeds up teammates",
+  "popup": "Players throw a spear of lightning. It slows down enemies and speeds up teammates",
+  "slot": true,
+  "links": [],
+  "set": {
+   "speed": "1600.0",
+   "damage": "10.0",
+   "ticks": "5",
+   "slowdown": "0.2",
+   "boost": "2.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_star_orb": {
+  "plugin": "ff2r_power_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Players cast a slow orb that shoots stars at their enemies. A new one replaces the last one",
+  "popup": "Players cast a slow orb that shoots stars at their enemies. A new one replaces the last one",
+  "slot": true,
+  "links": [],
+  "set": {
+   "speed": "200.0",
+   "lifetime": "3.5",
+   "delay": "1.0",
+   "interval": "0.25",
+   "damage": "15.0",
+   "star speed": "800.0",
+   "turn": "360.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "special_land": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "",
+  "title": "Activates slots when the boss lands on the ground after a jump or fall",
+  "popup": "Activates slots when the boss lands on the ground after a jump or fall",
+  "slot": false,
+  "links": [],
+  "set": {
+   "height": "100.0",
+   "cooldown": "0.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "rage_next_voice": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "The boss's next voice commands, such as calling for a Medic, activate slots",
+  "popup": "The boss's next voice commands, such as calling for a Medic, activate slots",
+  "slot": true,
+  "links": [],
+  "set": {
+   "calls": "1",
+   "duration": "10.0",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "rage_repeat": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Activates slots several times",
+  "popup": "Activates slots several times",
+  "slot": true,
+  "links": [],
+  "set": {
+   "count": "3",
+   "interval": "1.0",
+   "restart": "false",
+   "low": "10",
+   "high": "10"
+  }
+ },
+ "rage_command": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Runs a console command, for effects from other plugins. Use a normal ability instead if there is one",
+  "popup": "Runs a console command, for effects from other plugins. Use a normal ability instead if there is one",
+  "slot": true,
+  "links": [],
+  "set": {
+   "command": "sm_freeze {player} 5",
+   "duration": "0.0",
+   "as player": "false",
+   "boss": "false",
+   "target": "false",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ },
+ "rage_random_slot": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Activates random slots",
+  "popup": "Activates random slots",
+  "slot": true,
+  "links": [],
+  "set": {
+   "low": "10",
+   "high": "14",
+   "count": "1",
+   "repeat": "false"
+  }
+ },
+ "special_interval": {
+  "plugin": "ff2r_trigger_abilities",
+  "kind": "passive",
+  "cat": "",
+  "title": "Repeatedly activates slots",
+  "popup": "Repeatedly activates slots",
+  "slot": false,
+  "links": [],
+  "set": {
+   "mintime": "20.0",
+   "maxtime": "20.0",
+   "low": "6",
+   "high": "6",
+   "rand": "false"
+  }
+ },
+ "rage_block_weapon": {
+  "plugin": "ff2r_weapon_abilities",
+  "kind": "active",
+  "cat": "",
+  "title": "Blocks a weapon slot for a while",
+  "popup": "Blocks a weapon slot for a while",
+  "slot": true,
+  "links": [],
+  "set": {
+   "weapon": "0",
+   "duration": "10.0",
+   "boss": "false",
+   "target": "true",
+   "enemies": "false",
+   "allies": "false",
+   "aimed enemy": "false",
+   "nearest enemy": "false",
+   "random enemy": "false"
+  }
+ }
+}
