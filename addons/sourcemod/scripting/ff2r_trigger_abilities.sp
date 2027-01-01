@@ -1253,13 +1253,19 @@ void Rage_Delay(int client, const char[] ability, ConfigData cfg)
 	if(cfg.GetString("text", text, sizeof(text)))
 		ShowDelay(client, uses, GetGameTime() + delay, ability);
 	
+	// Not when an ability in the same slot chose another target, or none
+	BossData boss = FF2R_GetBossData(client);
+	int about = boss.GetInt("slot userid");
+	if(boss.GetInt("target userid") != about)
+		about = 0;
+	
 	DataPack pack;
 	CreateDataTimer(delay, Timer_Delay, pack, TIMER_FLAG_NO_MAPCHANGE);
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(BossLife[client]);
 	pack.WriteCell(uses);
 	pack.WriteCell(GetKilledUserId(client));
-	pack.WriteCell(FF2R_GetBossData(client).GetInt("slot userid"));
+	pack.WriteCell(about);
 	pack.WriteString(ability);
 }
 

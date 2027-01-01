@@ -1965,7 +1965,9 @@ void Rage_Prop(int client, const char[] ability, ConfigData cfg)
 				SetEntityRenderColor(prop, color[0], color[1], color[2], color[3]);
 			}
 			
-			if(cfg.GetBool("follow", false))
+			// Someone who died moves along with who they watch
+			PropForDeath[target] = GetClientHealth(target) < 1;
+			if(!PropForDeath[target] && cfg.GetBool("follow", false))
 				FollowPlayer(prop, target, cfg.GetFloat("height"));
 			
 			if(hide)
@@ -1977,7 +1979,6 @@ void Rage_Prop(int client, const char[] ability, ConfigData cfg)
 			}
 			
 			PropRef[target] = EntIndexToEntRef(prop);
-			PropForDeath[target] = GetClientHealth(target) < 1;
 			PropTimer[target] = CreateTimer(duration, Timer_RemoveProp, target);
 			FF2R_EmitBossSoundToAll("sound_prop", client, _, target, _, SNDLEVEL_TRAFFIC);
 		}
