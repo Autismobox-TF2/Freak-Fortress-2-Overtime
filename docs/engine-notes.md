@@ -19,8 +19,8 @@ What earlier changes taught us about TF2, SourceMod and our own code, and how to
 - **Never hurt players or start slots inside `TF2_OnTakeDamage`**, the forward of the optional plugin tf_ontakedamage. The server crashes as soon as the first hit goes on. `SDKHook_OnTakeDamage` and `SDKHook_OnTakeDamageAlive` are safe.
 - **An ability that starts slots on a hit needs a flag while it does that.** Otherwise its own damage counts as new hits, without end.
 - **During `player_death` the victim still counts as alive.** `IsPlayerAlive` says yes, and only their health is 0.
-- **`SDKHooks_TakeDamage` skips all hooks** unless its last argument is `false`.
-- **Bosses can't hurt themselves.**
+- **`SDKHooks_TakeDamage` skips the hooks on `SDKHook_OnTakeDamage`** unless its last argument is `false`. Hooks on `SDKHook_OnTakeDamageAlive` always run.
+- **A boss only hurts themselves with `"knockback" "2"`** in their config. With 0, the default, and 1 they take no damage of their own.
 
 ## Projectiles
 
@@ -54,7 +54,7 @@ What earlier changes taught us about TF2, SourceMod and our own code, and how to
 
 ## SourceMod
 
-- **Compile with 1.12 and 1.13 before you push.** 1.13 is stricter: it refuses `ArrayList x = a ? null : b` and `view_as<BossData>(null)`.
+- **Compile with 1.12 and 1.13 before you push.** 1.13 is stricter: it refuses `ArrayList x = a ? null : b` and `view_as<BossData>(null)`. Version 1.13.0.7531 also refuses `break` inside a `switch` (error 255).
 - **Rebuild the ability plugins after a change in shared files** such as `parts.sp`. They have that code compiled in.
 - **A swapped plugin is only loaded again by itself when its file is newer.** Reload it by hand, and check which version runs.
 - **SourceMod keeps the value and limits of a setting until the server restarts**, so a new limit doesn't count after a reload.
@@ -79,6 +79,7 @@ What earlier changes taught us about TF2, SourceMod and our own code, and how to
 - **An arrow of `rage_projectiles` falls** and reaches the ground after about 0.37 seconds, at any speed. Put the target close enough.
 - **A busy machine makes times wrong.** With more than two or three games at once, commands arrive one or two seconds late. Repeat a failed time check alone.
 - **Look at a failed check before you change the plugin.** Most of the first failures were faults in the test. Look at a passed one too, and compare the number that was measured with the config.
+- **All branches share the boss of the automated tests.** Before you give it an ability, check which slots other open pull requests use in `tests/configs/ff2_test_boss.cfg`.
 - **Show that a new automated test works** with a branch that has only the test. `tests.yml` can be started by hand on any branch.
 
 ## Builds and releases
