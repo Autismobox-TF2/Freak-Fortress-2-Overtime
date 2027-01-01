@@ -38,6 +38,16 @@ public void OnAllPluginsLoaded()
 	Test_Run("parts: colors", Parts_Colors);
 	Test_Run("parts: endless effects", Parts_Endless);
 	Test_Run("parts: end of a round", Parts_RoundOver);
+}
+
+// The walls and spawn points of the map aren't there before this
+public void OnMapStart()
+{
+	static bool done;
+	if(done)
+		return;
+	
+	done = true;
 	Test_Run("free spot: next to a wall", FreeSpot_Wall);
 	Test_Write("DONE abilities");
 }
