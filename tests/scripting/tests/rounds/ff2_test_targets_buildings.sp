@@ -9,6 +9,8 @@
 static int Guns[4];	// The first one is the boss's
 static int Dispensers[2];
 static int Packs[2];
+static int Patients[2];	// At each Dispenser
+static bool Hurts[2];
 
 public void Steps_ff2_test_targets_buildings()
 {
@@ -138,13 +140,58 @@ static bool Step_RemovedOwn()
 	RemoveEntity(Packs[0]);
 	RemoveEntity(Packs[1]);
 	
+	AddPatients();
 	Wait(1.3);
 	return true;
 }
 
+static Action OnPatientHurt(int victim, int &attacker, int &inflictor, float &damage, int &type)
+{
+	if(attacker == Boss)
+		Hurts[victim == Patients[0] ? 0 : 1] = true;
+	
+	return Plugin_Continue;
+}
+
+// Somebody at each Dispenser, who is being healed
+static void AddPatients()
+{
+	int count;
+	for(int client = 1; client <= MaxClients && count < 2; client++)
+	{
+		if(!IsLivingEnemy(client))
+			continue;
+		
+		float pos[3];
+		GetEntPropVector(Dispensers[count], Prop_Data, "m_vecAbsOrigin", pos);
+		TeleportEntity(client, pos, NULL_VECTOR, {0.0, 0.0, 0.0});
+		SetEntityMoveType(client, MOVETYPE_NONE);
+		SetEntityHealth(client, 2000);
+		SetEntProp(client, Prop_Send, "m_nNumHealers", 1);
+		SDKHook(client, SDKHook_OnTakeDamage, OnPatientHurt);
+		Patients[count++] = client;
+	}
+	Hurts[0] = false;
+	Hurts[1] = false;
+}
+
+static void RemovePatients()
+{
+	for(int i; i < 2; i++)
+	{
+		SDKUnhook(Patients[i], SDKHook_OnTakeDamage, OnPatientHurt);
+		SetEntProp(Patients[i], Prop_Send, "m_nNumHealers", 0);
+		if(IsPlayerAlive(Patients[i]))
+			SetEntityMoveType(Patients[i], MOVETYPE_WALK);
+	}
+}
+
 static bool Step_DispensersEnd()
 {
+	Check(Hurts[0] && !Hurts[1], "\"rage_bad_dispensers\" with \"targets\" hurts the player at the chosen one %d, at the other %d", Hurts[0], Hurts[1]);
+	RemovePatients();
 	Check(!IsBlack(Dispensers[0]), "the Dispenser keeps its color after \"rage_bad_dispensers\"");
+	AddPatients();
 	Use(39);
 	Check(IsBlack(Dispensers[0]) && IsBlack(Dispensers[1]), "\"rage_bad_dispensers\" without \"targets\" has the color on %d and %d", IsBlack(Dispensers[0]), IsBlack(Dispensers[1]));
 	Wait(0.8);
@@ -153,6 +200,8 @@ static bool Step_DispensersEnd()
 
 static bool Step_DispensersAll()
 {
+	Check(Hurts[0] && Hurts[1], "\"rage_bad_dispensers\" without \"targets\" hurts the players %d and %d", Hurts[0], Hurts[1]);
+	RemovePatients();
 	Check(!IsBlack(Dispensers[0]) && !IsBlack(Dispensers[1]), "the Dispensers keep their color");
 	RemoveEntity(Dispensers[0]);
 	RemoveEntity(Dispensers[1]);
