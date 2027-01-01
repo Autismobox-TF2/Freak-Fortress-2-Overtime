@@ -42,6 +42,11 @@ static void Airblast(int client)
 	event.Fire();
 }
 
+static bool OnlyMap(int entity, int mask)
+{
+	return !entity || entity > MaxClients;
+}
+
 // A bot doesn't press buttons by itself
 static void OnSpyThink(int client)
 {
@@ -163,11 +168,22 @@ static bool Step_Spy()
 // Once with too little health, and once with enough
 static bool Step_Stab()
 {
-	float pos[3];
+	// Both look away from the place behind the boss, which has to be free
+	float pos[3], behind[3], ang[3];
 	GetClientAbsOrigin(Boss, pos);
-	TeleportEntity(Boss, NULL_VECTOR, {0.0, 0.0, 0.0}, {0.0, 0.0, 0.0});
-	pos[0] -= 55.0;
-	TeleportEntity(Other, pos, {0.0, 0.0, 0.0}, {0.0, 0.0, 0.0});
+	bool free;
+	for(int turn; turn < 8 && !free; turn++)
+	{
+		ang[1] = turn * 45.0;
+		behind = pos;
+		behind[0] -= Cosine(DegToRad(ang[1])) * 55.0;
+		behind[1] -= Sine(DegToRad(ang[1])) * 55.0;
+		TR_TraceHullFilter(pos, behind, {-24.0, -24.0, 1.0}, {24.0, 24.0, 82.0}, MASK_PLAYERSOLID, OnlyMap);
+		free = !TR_DidHit();
+	}
+	Check(free, "no room for a Spy behind the boss");
+	TeleportEntity(Boss, NULL_VECTOR, ang, {0.0, 0.0, 0.0});
+	TeleportEntity(Other, behind, ang, {0.0, 0.0, 0.0});
 	SetEntityHealth(Other, Stabs ? 1000 : 100);
 	SDKHook(Other, SDKHook_PreThink, OnSpyThink);
 	HealthBefore = Client(Boss).Health;
@@ -182,11 +198,14 @@ static bool Step_Stabbed()
 	float pos1[3], pos2[3];
 	GetClientAbsOrigin(Boss, pos1);
 	GetClientAbsOrigin(Other, pos2);
+	float ang1[3], ang2[3];
+	GetClientEyeAngles(Boss, ang1);
+	GetClientEyeAngles(Other, ang2);
 	char weapon[36] = "nothing";
 	int active = GetEntPropEnt(Other, Prop_Send, "m_hActiveWeapon");
 	if(active != -1)
 		GetEntityClassname(active, weapon, sizeof(weapon));
-	Check(HealthBefore - Client(Boss).Health > 200, "the Spy with %s, %.0f units away, didn't backstab the boss, who lost %d health", weapon, GetVectorDistance(pos1, pos2), HealthBefore - Client(Boss).Health);
+	Check(HealthBefore - Client(Boss).Health > 200, "the Spy with %s, %.0f units away, looking at %.0f and the boss at %.0f, didn't backstab the boss, who lost %d health", weapon, GetVectorDistance(pos1, pos2), ang2[1], ang1[1], HealthBefore - Client(Boss).Health);
 	ExpectUses("special_test_stab", Stabs, Stabs ? "\"special_stabbed\" with a Spy who fits" : "\"special_stabbed\" with a Spy who doesn't fit");
 	if(!Stabs++)
 	{
