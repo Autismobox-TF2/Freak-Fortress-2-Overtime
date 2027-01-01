@@ -279,7 +279,24 @@ stock bool IsInArea(int client, int target, ConfigData part, const float spots[M
 	if(width > 0.0 && !IsInLine(client, target, width))
 		return false;
 	
-	return !part.GetBool("visible", false) || HasClearView(client, target);
+	return !part.GetBool("visible", false) || !IsBehindWall(client, target);
+}
+
+// Only the map counts. HasClearView stops at the first door or object, and then misses a wall behind it
+stock bool IsBehindWall(int client, int target)
+{
+	float pos1[3], pos2[3];
+	GetClientEyePosition(client, pos1);
+	GetClientEyePosition(target, pos2);
+	Handle trace = TR_TraceRayFilterEx(pos1, pos2, MASK_SOLID_BRUSHONLY, RayType_EndPoint, TraceRay_OnlyMap);
+	bool blocked = TR_DidHit(trace);
+	delete trace;
+	return blocked;
+}
+
+stock bool TraceRay_OnlyMap(int entity, int mask)
+{
+	return !entity;
 }
 
 // How many degrees a player is off from where the boss looks

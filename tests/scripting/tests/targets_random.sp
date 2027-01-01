@@ -8,6 +8,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+// #define RANDOM_SEED	1		// Starts with this scene, see MakeScene
 #define RANDOM_SCENES	500		// Each with new places for everyone
 #define RANDOM_TRIES	10		// Combinations in each scene
 #define RANDOM_SHOWN	20		// Most differences to write down
@@ -75,8 +76,25 @@ static float Dice(float low, float high)
 	return float(RoundFloat(GetRandomFloat(low, high) * 10.0)) / 10.0;
 }
 
+static int Seed;
+
 static void MakeScene()
 {
+	// Every scene has its own seed, which a failure shows. Define RANDOM_SEED as that number to start with the same scene
+	static int next;
+	if(!next)
+	{
+#if defined RANDOM_SEED
+		next = RANDOM_SEED;
+#else
+		next = 1 + GetURandomInt() % 1000000000;
+#endif
+	}
+	
+	Seed = next++;
+	SetRandomSeed(Seed);
+	SetURandomSeedSimple(Seed);
+	
 	Goal = Chance(80) ? 1 + GetURandomInt() % (PEOPLE - 1) : 0;
 	Below = Chance(30);
 	
@@ -243,6 +261,18 @@ static bool Wall(const float from[3], const float to[3])
 	return TR_DidHit();
 }
 
+// A spot also stops at doors and objects
+static bool Obstacle(const float from[3], const float to[3])
+{
+	TR_TraceRayFilter(from, to, MASK_SOLID_BRUSHONLY, RayType_EndPoint, NoPlayers);
+	return TR_DidHit();
+}
+
+static bool NoPlayers(int entity, int mask)
+{
+	return !entity || entity > MaxClients;
+}
+
 static bool OnlyWorld(int entity, int mask)
 {
 	return !entity;
@@ -373,7 +403,7 @@ static bool LooksAtEdge()
 		if(turn)
 			end[(turn - 1) / 2] += turn % 2 ? 10.0 : -10.0;
 		
-		TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, OnlyWorld);
+		TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, NoPlayers);
 		TR_GetPlaneNormal(null, turn ? other : normal);
 		if(turn && GetVectorDotProduct(normal, other) < 0.99)
 			return true;
@@ -403,7 +433,7 @@ static int DocsSpots(Wish wish, int pick, float spots[PEOPLE][3])
 				end[i] = eyes[i] + dir[i] * 20000.0;
 			}
 			
-			TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, OnlyWorld);
+			TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, NoPlayers);
 			TR_GetEndPosition(end);
 			TR_GetPlaneNormal(null, normal);
 			if(wish.AroundDistance != NOT_SET && GetVectorDistance(eyes, end) > wish.AroundDistance)
@@ -479,7 +509,7 @@ static int DocsSpots(Wish wish, int pick, float spots[PEOPLE][3])
 			from[2] += 20.0;
 			spots[left] = to;
 			to[2] += 20.0;
-			if(Wall(from, to))
+			if(Obstacle(from, to))
 				return -1;
 		}
 		left++;
@@ -884,7 +914,7 @@ void Targets_Random()
 						}
 					}
 					answer[length] = '\0';
-					Check(false, "not what the docs say: found '%s' for %s", answer, text);
+					Check(false, "not what the docs say: seed %d found '%s' for %s", Seed, answer, text);
 				}
 			}
 		}
@@ -928,7 +958,7 @@ static bool WallAround(const float spot[3], float distance)
 		to = from;
 		to[0] += Cosine(DegToRad(turn)) * distance;
 		to[1] += Sine(DegToRad(turn)) * distance;
-		if(Wall(from, to))
+		if(Obstacle(from, to))
 			return true;
 	}
 	return false;
@@ -1013,10 +1043,10 @@ void Targets_RandomPlaces()
 			tried++;
 			if(wall)
 				walls++;
-			else if(!fine && wish.Around == Around_Look && LooksAtEdge())
+			else if(!fine && ((wish.Around == Around_Look && LooksAtEdge()) || (wish.Around == Around_Aimed && OldPose())))
 				edges++;
 			else if(!fine && ++different <= RANDOM_SHOWN)
-				Check(false, "not what the docs say: %d places for %s", places.Length, text);
+				Check(false, "not what the docs say: seed %d found %d places for %s", Seed, places.Length, text);
 			
 			delete places;
 		}
