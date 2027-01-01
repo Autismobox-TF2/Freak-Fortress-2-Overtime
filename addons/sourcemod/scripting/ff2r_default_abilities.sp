@@ -461,6 +461,7 @@ ConVar CvarTimeScale;
 #include "freak_fortress_2/econdata.sp"
 #include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/formula_parser.sp"
+#include "freak_fortress_2/free_spot.sp"
 #include "freak_fortress_2/item_tools.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
@@ -736,9 +737,13 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 											block = false;
 										}
 										
-										SetEntProp(client, Prop_Send, "m_bDucked", true);
-										SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
-										TeleportEntity(client, pos);
+										float spot[3];
+										if(FindFreeSpot(client, pos, spot))
+										{
+											SetEntProp(client, Prop_Send, "m_bDucked", true);
+											SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
+											TeleportEntity(client, spot);
+										}
 									}
 								}
 							}
@@ -1010,7 +1015,7 @@ void RunMobility(int client, AbilityData ability, int index, int buttons, const 
 				}
 				
 				float distance;
-				float pos2[3];
+				float pos2[3], pos3[3], spot[3];
 				bool arena = FF2R_GetGamemodeType() == 2;
 				int team1 = GetClientTeam(client);
 				
@@ -1040,18 +1045,22 @@ void RunMobility(int client, AbilityData ability, int index, int buttons, const 
 					if(team1 > TFTeam_Spectator && !SpecTeam && team2 <= TFTeam_Spectator)
 						continue;
 					
+					GetEntPropVector(i, Prop_Send, "m_vecOrigin", pos2);
 					if(emergency)
 					{
+						if(!FindFreeSpot(client, pos2, spot))
+							continue;
+						
 						target = i;
 						break;
 					}
 
-					GetEntPropVector(i, Prop_Send, "m_vecOrigin", pos2);
 					float dist = GetVectorDistance(pos1, pos2, true);
-					if(target == -1 || dist < distance)
+					if((target == -1 || dist < distance) && FindFreeSpot(client, pos2, pos3))
 					{
 						distance = dist;
 						target = i;
+						spot = pos3;
 					}
 				}
 				
@@ -1062,7 +1071,7 @@ void RunMobility(int client, AbilityData ability, int index, int buttons, const 
 				
 				if(target != -1)
 				{
-					Rage_TeleportToTarget(client, target, ability);
+					Rage_TeleportToTarget(client, target, spot, ability);
 					
 					char buffer[8];
 					if(ability.GetString("slot", buffer, sizeof(buffer)))
@@ -1545,8 +1554,6 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		bool arena = FF2R_GetGamemodeType() == 2;
 		int team1 = GetClientTeam(client);
 		
-		float scale = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
-		
 		int victims;
 		int[] victim = new int[MaxClients - 1];
 		for(int target = 1; target <= MaxClients; target++)
@@ -1572,14 +1579,12 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 					continue;
 			}
 			
-			if(GetEntPropFloat(target, Prop_Send, "m_flModelScale") < scale)
-				continue;
-			
 			victim[victims++] = target;
 		}
 		
-		if(!victims)
+		if(!TeleportToOneOf(client, victim, victims, cfg))
 		{
+			victims = 0;
 			for(int target = 1; target <= MaxClients; target++)
 			{
 				if(target == client || !IsClientInGame(target) || !IsPlayerAlive(target))
@@ -1592,16 +1597,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 				if(team1 != team2 && !arena && TF2U_IsInRespawnRoom(target))
 					continue;
 				
-				if(GetEntPropFloat(target, Prop_Send, "m_flModelScale") < scale)
-					continue;
-				
 				victim[victims++] = target;
 			}
-		}
-		
-		if(victims)
-		{
-			Rage_TeleportToTarget(client, victim[GetRandomInt(0, victims-1)], cfg);
+			
+			TeleportToOneOf(client, victim, victims, cfg);
 		}
 	}
 	else if(!StrContains(ability, "rage_tradespam", false))
@@ -2672,7 +2671,11 @@ void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int 
 		SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
 
 		if(!teleToSpawn)
-			TeleportEntity(client, pos, _, vel);
+		{
+			float spot[3];
+			FindFreeSpotOrSame(client, pos, spot);
+			TeleportEntity(client, spot, _, vel);
+		}
 		
 		// Lessen the strength cap between active and AFK players
 		if(TF2Tools_Loaded())
@@ -2701,9 +2704,10 @@ Action CloneTakeDamage(int victim, int &attacker, int &inflictor, float &damage,
 			{
 				static const float vel[] = {90.0, 0.0, 0.0};
 				
-				float pos[3];
+				float pos[3], spot[3];
 				GetEntPropVector(CloneOwner[victim], Prop_Send, "m_vecOrigin", pos);
-				TeleportEntity(victim, pos, _, vel);
+				FindFreeSpotOrSame(victim, pos, spot);
+				TeleportEntity(victim, spot, _, vel);
 				return Plugin_Handled;
 			}
 		}
@@ -2951,7 +2955,26 @@ Action Hook_PickupDelay(int entity, int client)
 	return Plugin_Handled;
 }
 
-void Rage_TeleportToTarget(int client, int target, ConfigData cfg)
+// To a random one of them who has enough room around them. Returns false if nobody has
+bool TeleportToOneOf(int client, int[] targets, int count, ConfigData cfg)
+{
+	SortIntegers(targets, count, Sort_Random);
+	
+	float pos[3], spot[3];
+	for(int i; i < count; i++)
+	{
+		GetEntPropVector(targets[i], Prop_Send, "m_vecOrigin", pos);
+		if(FindFreeSpot(client, pos, spot))
+		{
+			Rage_TeleportToTarget(client, targets[i], spot, cfg);
+			return true;
+		}
+	}
+	
+	return false;
+}
+
+void Rage_TeleportToTarget(int client, int target, const float spot[3], ConfigData cfg)
 {
 	int alive = TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : GetClientTeam(client));
 	float stun = GetFormula(cfg, "stun", alive, 2.0);
@@ -2983,12 +3006,9 @@ void Rage_TeleportToTarget(int client, int target, ConfigData cfg)
 		SetEntityCollisionGroup(client, 2);
 	}
 	
-	float pos[3];
-	GetEntPropVector(target, Prop_Send, "m_vecOrigin", pos);
-	
 	SetEntProp(client, Prop_Send, "m_bDucked", true);
 	SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
-	TeleportEntity(client, pos, _, view_as<float>({0.0, 0.0, 0.0}));
+	TeleportEntity(client, spot, _, view_as<float>({0.0, 0.0, 0.0}));
 }
 
 Action Timer_EnableBuilding(Handle timer, int ref)
