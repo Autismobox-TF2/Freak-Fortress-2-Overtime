@@ -2049,6 +2049,9 @@ public void Hook_ProjectileSpawned(int entity)
 				char buffer[255];
 				GetEntityClassname(entity, buffer, sizeof(buffer));
 				ConfigData cfg = ability.GetSection(buffer);
+				if(!cfg)
+					cfg = ability.GetSection("all");
+				
 				if(cfg)
 				{
 					if(cfg.GetString("model", buffer, sizeof(buffer)))
