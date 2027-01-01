@@ -160,6 +160,9 @@ static void NextRound()
 		AddStep(Step_RageCharge);
 		AddStep(Step_RageUse);
 		AddStep(Step_Slots);
+		AddStep(Step_DelayOn);
+		AddStep(Step_DelayOnOther);
+		AddStep(Step_DelayedOnOther);
 		AddStep(Step_Hits);
 		AddStep(Step_HitsOnce);
 		AddStep(Step_Passive);
@@ -421,6 +424,11 @@ static bool Step_KilledEnemy()
 		CheckInt(EnemiesBefore - PlayersAlive[TFTeam_Red], 2, "enemies killed by a hit and the ability for kills");
 		CheckInt(Uses("special_test_kill"), 2, "uses of the ability for kills");
 		CheckInt(Uses("special_test_kill_chain"), 2, "uses of an ability for kills that kills");
+		CheckInt(Uses("special_test_kill", "test targets killed"), 2, "times that the killed enemy was the target of the ability for kills");
+		
+		int target;
+		Client(Boss).Cfg.GetInt("target userid", target);
+		CheckInt(target, 0, "target of the boss after the abilities for kills");
 	}
 	
 	return true;
@@ -748,6 +756,32 @@ static bool Step_RageUse()
 	// There is 10% left
 	CheckInt(view_as<int>(Bosses_UseRage(Boss)), view_as<int>(Plugin_Continue), "result of a rage without enough charge");
 	CheckInt(Uses("rage_test_all"), 2, "uses after a rage without enough charge");
+	return true;
+}
+
+// A slot about a player, which starts another one later
+static bool Step_DelayOn()
+{
+	Bosses_UseSlotOn(Boss, 32, FindEnemy());
+	Wait(0.5);
+	return true;
+}
+
+// The same, but an ability in between chose another target, here nobody
+static bool Step_DelayOnOther()
+{
+	CheckInt(Uses("special_test_delayed"), 1, "uses of a delayed ability");
+	CheckInt(Uses("special_test_delayed", "test targets"), 1, "times that the player of the slot was the target after the delay");
+	
+	Bosses_UseSlotOn(Boss, 31, FindEnemy());
+	Wait(0.5);
+	return true;
+}
+
+static bool Step_DelayedOnOther()
+{
+	CheckInt(Uses("special_test_delayed"), 2, "uses of a delayed ability after the second time");
+	CheckInt(Uses("special_test_delayed", "test targets"), 1, "times that there was a target after another ability chose nobody");
 	return true;
 }
 

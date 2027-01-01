@@ -547,6 +547,7 @@ float GravityBefore[MAXTF2PLAYERS];	// Before "rage_pull" or "rage_abduct" took 
 
 int PropRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 Handle PropTimer[MAXTF2PLAYERS];
+bool PropForDeath[MAXTF2PLAYERS];	// Put there because they died, so it stays after that
 
 enum struct AbductBeam
 {
@@ -1097,7 +1098,9 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 		ReleaseHold(client);
 		UndoChanges(client);
 		NormalGravity(client);
-		RemoveProp(client);
+		if(!PropForDeath[client])
+			RemoveProp(client);
+		
 		CharmUntil[client] = 0.0;
 	}
 }
@@ -1973,7 +1976,9 @@ void Rage_Prop(int client, const char[] ability, ConfigData cfg)
 				SetEntityRenderColor(prop, color[0], color[1], color[2], color[3]);
 			}
 			
-			if(cfg.GetBool("follow", false))
+			// Someone who died moves along with who they watch
+			PropForDeath[target] = GetClientHealth(target) < 1;
+			if(!PropForDeath[target] && cfg.GetBool("follow", false))
 				FollowPlayer(prop, target, cfg.GetFloat("height"));
 			
 			if(hide)
