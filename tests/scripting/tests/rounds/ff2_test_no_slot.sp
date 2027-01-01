@@ -37,7 +37,7 @@ static bool Step_NoSlotUsed()
 	CheckInt(Uses("special_test_rage"), 0, "uses of slot 0, which nothing should start");
 	CheckInt(Uses("special_test_ten"), 0, "uses of slot 10, which nothing should start");
 	CheckInt(Uses("special_test_twenty"), 0, "uses of slot 20, which nothing should start");
-	CheckInt(Uses("special_test_random"), 1, "uses of slot 45, from a \"rage_random_slot\" with only \"low\"");
+	CheckInt(Uses("special_test_random"), 1, "uses of slot 55, from a \"rage_random_slot\" with only \"low\"");
 	return true;
 }
 
