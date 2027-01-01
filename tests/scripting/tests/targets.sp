@@ -695,7 +695,7 @@ static void Targets_Each()
 	ExpectEach("low=42", "count=2", "", "14");
 	ExpectEach("", "count=2", "");
 	bool different;
-	char before[32];
+	char before[32], all[32];
 	for(int i; i < 20; i++)
 	{
 		UseEach("low=41;high=42", "count=1;order=random");
@@ -703,8 +703,9 @@ static void Targets_Each()
 		CheckInt(strlen(EachFound[1]), 1, "a player at random for the second slot");
 		different = different || (i && !StrEqual(EachFound[0], before));
 		strcopy(before, sizeof(before), EachFound[0]);
+		StrCat(all, sizeof(all), before);
 	}
-	Check(different, "a player at random is always the same one");
+	Check(different, "a player at random is always the same one: %s", all);
 	
 	// Nobody found. The target stays
 	ExpectEach("low=41", "distance=10", "");
@@ -792,7 +793,11 @@ static Action Timer_Delays(Handle timer)
 static void Targets_Delays()
 {
 	CheckInt(strlen(DelayExpected), 3, "players to wait for");
-	CheckString(DelayFound[0], DelayExpected, "delays for three players");
+	CheckInt(strlen(DelayFound[0]), 3, "delays for three players, and not '%s'", DelayFound[0]);
+	for(int i; DelayExpected[i]; i++)	// Delays that end together have no fixed order
+	{
+		Check(FindCharInString(DelayFound[0], DelayExpected[i]) != -1, "delays for '%s' went to '%s'", DelayExpected, DelayFound[0]);
+	}
 	Check(DelayTarget == Person[5], "the target after those delays is %d, and not the one that their slots chose", DelayTarget);
 	CheckString(DelayFound[1], "b", "a delay by itself");
 }
