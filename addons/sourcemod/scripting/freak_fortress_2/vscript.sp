@@ -681,7 +681,7 @@ static void VScriptPushBossConfig(ScriptContext context)
 		{
 			if(Client(client).Cfg)
 			{
-				DeleteCfg(Client(client).Cfg);
+				Bosses_DeleteConfig(Client(client).Cfg);
 				Client(client).Cfg = cfg;
 			}
 			else
