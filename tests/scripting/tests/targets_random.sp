@@ -359,6 +359,28 @@ static bool OnlyEnemies(int entity, int mask)
 	return !entity;
 }
 
+// If the boss looks exactly at the edge between two sides of the map, where rounding decides which of them it is
+static bool LooksAtEdge()
+{
+	float eyes[3], dir[3], end[3], normal[3], other[3];
+	Crosshair(eyes, dir);
+	for(int turn; turn < 7; turn++)
+	{
+		for(int i; i < 3; i++)
+		{
+			end[i] = eyes[i] + dir[i] * 20000.0;
+		}
+		if(turn)
+			end[(turn - 1) / 2] += turn % 2 ? 10.0 : -10.0;
+		
+		TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, OnlyWorld);
+		TR_GetPlaneNormal(null, turn ? other : normal);
+		if(turn && GetVectorDotProduct(normal, other) < 0.99)
+			return true;
+	}
+	return false;
+}
+
 // The spots of a part. With a random or aimed enemy, "pick" says which one it is. Returns -1 when a wall would stop a spot that moves
 static int DocsSpots(Wish wish, int pick, float spots[PEOPLE][3])
 {
@@ -843,7 +865,7 @@ void Targets_Random()
 				if(fine && at == count)
 					continue;
 				
-				if(close || (StrContains(text, "around=aimed enemy") != -1 && OldPose()))
+				if(close || (StrContains(text, "around=aimed enemy") != -1 && OldPose()) || (StrContains(text, "around=look") != -1 && LooksAtEdge()))
 				{
 					edges++;
 					continue;
@@ -915,7 +937,7 @@ static bool WallAround(const float spot[3], float distance)
 // The places of "spot" and "random spot"
 void Targets_RandomPlaces()
 {
-	int different, tried, edges;
+	int different, tried, edges, walls;
 	for(int scene; scene < RANDOM_SCENES; scene++)
 	{
 		MakeScene();
@@ -936,14 +958,14 @@ void Targets_RandomPlaces()
 			
 			int picks[PEOPLE + 1];
 			int choices = OfAround(wish, picks);
-			bool fine, close;
-			for(int a; a < choices && !fine && !close; a++)
+			bool fine, wall;
+			for(int a; a < choices && !fine && !wall; a++)
 			{
 				float spots[PEOPLE][3];
 				int amount = DocsSpots(wish, picks[a], spots);
 				if(amount == -1)
 				{
-					close = true;
+					wall = true;
 					break;
 				}
 				
@@ -989,7 +1011,9 @@ void Targets_RandomPlaces()
 			}
 			
 			tried++;
-			if(close)
+			if(wall)
+				walls++;
+			else if(!fine && wish.Around == Around_Look && LooksAtEdge())
 				edges++;
 			else if(!fine && ++different <= RANDOM_SHOWN)
 				Check(false, "not what the docs say: %d places for %s", places.Length, text);
@@ -998,8 +1022,9 @@ void Targets_RandomPlaces()
 		}
 	}
 	CheckInt(different, 0, "places that differ from the docs");
-	Check(edges < tried / 20, "a wall was in the way of %d of %d places", edges, tried);
-	Test_Write("NOTE targets: %d random places, %d with a wall in the way, %d different", tried, edges, different);
+	Check(walls < tried / 20, "a wall was in the way of %d of %d places", walls, tried);
+	Check(edges < tried / 50, "%d of %d places were too close to an edge to compare", edges, tried);
+	Test_Write("NOTE targets: %d random places, %d with a wall in the way, %d at an edge, %d different", tried, walls, edges, different);
 	
 	for(int i; i < PEOPLE; i++)
 	{
