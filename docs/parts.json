@@ -13170,7 +13170,7 @@
 			"name": "rage_endless_ammo",
 			"plugin": "ff2r_power_abilities",
 			"kind": "action",
-			"description": "Players don't use ammo",
+			"description": "Players get full ammo, and don't use any",
 			"settings": [
 				{
 					"name": "slot",
