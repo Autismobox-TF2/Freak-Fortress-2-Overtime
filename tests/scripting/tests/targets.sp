@@ -42,7 +42,7 @@ enum struct Looks
 	int Class;
 	int Water;
 	int Flags;
-	int Weapon;
+	int Weapon;	// Reference
 	int Cond;
 	int CondEx;
 	
@@ -51,7 +51,8 @@ enum struct Looks
 		this.Class = GetEntProp(client, Prop_Send, "m_iClass");
 		this.Water = GetEntProp(client, Prop_Send, "m_nWaterLevel");
 		this.Flags = GetEntityFlags(client);
-		this.Weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+		int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+		this.Weapon = weapon == -1 ? INVALID_ENT_REFERENCE : EntIndexToEntRef(weapon);
 		this.Cond = GetEntProp(client, Prop_Send, "m_nPlayerCond");
 		this.CondEx = GetEntProp(client, Prop_Send, "m_nPlayerCondEx");
 	}
@@ -61,7 +62,8 @@ enum struct Looks
 		SetEntProp(client, Prop_Send, "m_iClass", this.Class);
 		SetEntProp(client, Prop_Send, "m_nWaterLevel", this.Water);
 		SetEntityFlags(client, this.Flags);
-		SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", this.Weapon);
+		if(IsValidEntity(this.Weapon))	// Somebody who became a boss has other weapons
+			SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", EntRefToEntIndex(this.Weapon));
 		SetEntProp(client, Prop_Send, "m_nPlayerCond", this.Cond);
 		SetEntProp(client, Prop_Send, "m_nPlayerCondEx", this.CondEx);
 	}
