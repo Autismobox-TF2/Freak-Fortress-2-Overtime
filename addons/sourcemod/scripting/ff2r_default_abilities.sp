@@ -130,9 +130,9 @@
 		"quality"		"5"								// Weapon quality
 		"preserve"		"true"							// Preserve weapon attributes
 		"rank"			"19"							// Weapon strange rank
-		"clip"			"1"								// Weapon clip
-		"ammo"			"n"								// Weapon ammo
-		"max"			"5"								// Max weapon ammo (For forumla purposes)
+		"clip"			"1"								// Weapon clip. A full one if left blank
+		"ammo"			"n"								// Weapon ammo. n is the number of living enemies
+		"maxammo"		"5"								// Max ammo, for formulas
 		"show"			"true"							// If others can see the weapon. Always visible in first person
 		"worldmodel"	""								// Weapon worldmodel
 		"alpha"			"255"							// Weapon alpha
