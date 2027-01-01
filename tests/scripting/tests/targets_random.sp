@@ -304,6 +304,61 @@ static float AimedAt(int person, float more, bool chest = false)
 	return near <= far ? near : -1.0;
 }
 
+// If the map is in the way of the crosshair, this far or closer
+static bool WallBefore(float at, float size = 0.0)
+{
+	float eyes[3], dir[3], mins[3], maxs[3];
+	Crosshair(eyes, dir);
+	for(int i; i < 3; i++)
+	{
+		dir[i] = eyes[i] + dir[i] * at;
+		maxs[i] = size;
+		mins[i] = -size;
+	}
+	TR_TraceHullFilter(eyes, dir, mins, maxs, MASK_SOLID_BRUSHONLY, OnlyWorld);
+	return TR_DidHit();
+}
+
+// TF2 remembers the pose of a player for a moment, so shots can go through somebody who was just moved here, and hit them
+// where they were. That only happens in this test, which moves everyone many times at once
+static bool OldPose()
+{
+	float eyes[3], dir[3], end[3];
+	Crosshair(eyes, dir);
+	for(int i; i < 3; i++)
+	{
+		end[i] = eyes[i] + dir[i] * 3000.0;
+	}
+	TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, OnlyEnemies);
+	int hit = TR_DidHit() ? TR_GetEntityIndex() : 0;
+	TR_GetEndPosition(end);
+	float away = GetVectorDistance(eyes, end);
+	for(int i = 1; i < PEOPLE; i++)
+	{
+		if(IsFriend(i))
+			continue;
+		
+		float at = AimedAt(i, 12.0);
+		if(Person[i] == hit && (at < 0.0 || FloatAbs(at - away) > 60.0))
+			return true;
+		
+		at = AimedAt(i, 0.0, true);
+		if(Person[i] != hit && at >= 0.0 && at < away - 60.0)
+			return true;
+	}
+	return false;
+}
+
+static bool OnlyEnemies(int entity, int mask)
+{
+	for(int i = 1; i < PEOPLE; i++)
+	{
+		if(Person[i] == entity)
+			return !IsFriend(i);
+	}
+	return !entity;
+}
+
 // The spots of a part. With a random or aimed enemy, "pick" says which one it is. Returns -1 when a wall would stop a spot that moves
 static int DocsSpots(Wish wish, int pick, float spots[PEOPLE][3])
 {
@@ -664,31 +719,27 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 		// can find the next one, and both answers are fine
 		float first = 99999.0;
 		bool any;
-		float eyes[3], pos[3];
-		GetClientEyePosition(Person[0], eyes);
 		for(int i = 1; i < PEOPLE; i++)
 		{
-			GetClientEyePosition(Person[i], pos);
-			if(IsFriend(i) || Wall(eyes, pos))
+			if(IsFriend(i))
 				continue;
 			
 			float at = AimedAt(i, -3.0);
-			if(at >= 0.0 && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
+			if(at >= 0.0 && !WallBefore(at, 11.0) && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
 				any = true;
 			
 			at = AimedAt(i, 0.0, true);
-			if(at >= 0.0 && at < first && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
+			if(at >= 0.0 && at < first && !WallBefore(at) && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
 				first = at;
 		}
 		
 		for(int i = 1; i < PEOPLE; i++)
 		{
-			GetClientEyePosition(Person[i], pos);
-			if(IsFriend(i) || Wall(eyes, pos))
+			if(IsFriend(i))
 				continue;
 			
 			float at = AimedAt(i, 12.0);
-			if(at >= 0.0 && at <= first && (wish.AroundDistance == NOT_SET || at <= wish.AroundDistance + 20.0))
+			if(at >= 0.0 && at <= first && !WallBefore(at) && (wish.AroundDistance == NOT_SET || at <= wish.AroundDistance + 20.0))
 				picks[count++] = i;
 		}
 		
@@ -783,7 +834,7 @@ void Targets_Random()
 				if(fine && at == count)
 					continue;
 				
-				if(close)
+				if(close || (StrContains(text, "around=aimed enemy") != -1 && OldPose()))
 				{
 					edges++;
 					continue;
