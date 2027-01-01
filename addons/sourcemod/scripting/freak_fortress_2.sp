@@ -414,6 +414,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
+	FirstPerson_PlayerRunCmdPost(client);
 	Weapons_PlayerRunCmdPost(client);
 }
 
@@ -432,9 +433,4 @@ public void TF2_OnConditionAdded(int client, TFCond cond)
 {
 	Bosses_OnConditonAdded(client, cond);
 	Gamemode_ConditionAdded(client, cond);
-}
-
-public void TF2_OnConditionRemoved(int client, TFCond cond)
-{
-	FirstPerson_ConditionRemoved(client, cond);
 }

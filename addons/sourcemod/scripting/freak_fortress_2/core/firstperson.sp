@@ -19,11 +19,19 @@ void FirstPerson_WeaponSwitch(int client)
 	RequestFrame(Frame_Update, GetClientUserId(client));	// After the boss got all of its weapons and cosmetics
 }
 
-void FirstPerson_ConditionRemoved(int client, TFCond cond)
+void FirstPerson_PlayerRunCmdPost(int client)
 {
+	if(ModelRef[client] == INVALID_ENT_REFERENCE)
+		return;
+	
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	int entity = EntRefToEntIndex(ModelRef[client]);
+	if(weapon == -1 || entity == INVALID_ENT_REFERENCE || GetEntPropEnt(weapon, Prop_Send, "m_hExtraWearableViewModel") != entity)
+		return;
+	
 	// The game shows all normal weapons again after a taunt
-	if(cond == TFCond_Taunting)
-		RequestFrame(Frame_Update, GetClientUserId(client));
+	if(!GetEntProp(weapon, Prop_Send, "m_bBeingRepurposedForTaunt"))
+		SetEntProp(weapon, Prop_Send, "m_bBeingRepurposedForTaunt", true);
 }
 
 void FirstPerson_PluginEnd()
