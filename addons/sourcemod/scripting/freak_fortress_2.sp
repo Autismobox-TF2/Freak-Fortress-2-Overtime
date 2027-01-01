@@ -17,6 +17,7 @@
 
 #pragma semicolon 1
 #pragma newdecls required
+#pragma dynamic 65536	// Kills by an ability for kills happen inside each other, up to once for every player
 
 #define PLUGIN_VERSION		"1.3"
 #define PLUGIN_VERSION_REVISION	"custom"
