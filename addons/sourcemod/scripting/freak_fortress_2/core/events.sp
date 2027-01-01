@@ -526,6 +526,10 @@ static Action Events_PlayerHurt(Event event, const char[] name, bool dontBroadca
 					
 					Bosses_UseSlot(victim, -1, -1);
 					
+					// An ability removed the boss, so this player has no lives to lose anymore
+					if(!Client(victim).IsBoss)
+						break;
+					
 					lives--;
 					if(Client(attacker).IsBoss)	// In Boss vs Boss, don't penerate lives
 					{
