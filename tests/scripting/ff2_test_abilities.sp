@@ -11,6 +11,7 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <cfgmap>
+#undef REQUIRE_PLUGIN	// For the last test, without the core
 #include <ff2r>
 
 #pragma semicolon 1
