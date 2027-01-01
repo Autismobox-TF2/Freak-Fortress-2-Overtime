@@ -10,6 +10,13 @@
 
 enum
 {
+	State_Ground = (1 << 0),
+	State_Air = (1 << 1),
+	State_Water = (1 << 2)
+}
+
+enum
+{
 	Who_Enemies = (1 << 0),
 	Who_Allies = (1 << 1),
 	Who_Boss = (1 << 2),
@@ -113,7 +120,7 @@ stock int GetPartTargets(int client, ConfigData part, int players[MAXTF2PLAYERS]
 		if(!IsClientInGame(target) || !IsPlayerAlive(target) || !IsWho(client, target, who, team, marked))
 			continue;
 		
-		if(!IsInArea(client, target, part, spots, amount))
+		if(!IsInArea(client, target, part, spots, amount) || !FitsConditions(client, target, part) || IsCoolingDown(target, part))
 			continue;
 		
 		away[target] = GetAway(target, spots, amount);
@@ -149,32 +156,209 @@ stock int GetPartTargets(int client, ConfigData part, int players[MAXTF2PLAYERS]
 		}
 		part.SetString("kept", kept);
 	}
+	
+	StartCooldown(part, players, left);
 	return left;
+}
+
+// What "only if" a player can be chosen: everything about the player, and not about the place. The chance is the last one
+stock bool FitsConditions(int client, int target, ConfigData cfg)
+{
+	char buffer[128];
+	if(cfg.GetString("class", buffer, sizeof(buffer)) && !IsOfClass(target, buffer))
+		return false;
+	
+	if(cfg.GetString("min health", buffer, sizeof(buffer)) && float(GetClientHealth(target)) < GetHealthLimit(target, buffer))
+		return false;
+	
+	if(cfg.GetString("max health", buffer, sizeof(buffer)) && float(GetClientHealth(target)) > GetHealthLimit(target, buffer))
+		return false;
+	
+	if(cfg.GetString("state", buffer, sizeof(buffer)) && !IsInState(target, buffer))
+		return false;
+	
+	if(cfg.GetString("condition", buffer, sizeof(buffer)) && !HasAnyCondition(target, buffer))
+		return false;
+	
+	if(cfg.GetString("without", buffer, sizeof(buffer)) && HasAnyCondition(target, buffer))
+		return false;
+	
+	if(cfg.GetString("holding", buffer, sizeof(buffer)) && !IsHolding(target, buffer))
+		return false;
+	
+	if(target != client && cfg.GetString("looks at boss", buffer, sizeof(buffer)))
+	{
+		bool looks = GetLookAngle(target, client) <= cfg.GetFloat("look angle", 45.0);
+		if(looks != cfg.GetBool("looks at boss", false))
+			return false;
+	}
+	
+	if(cfg.GetString("chance", buffer, sizeof(buffer)))
+	{
+		float chance = StringToFloat(buffer);
+		if(StrContains(buffer, "%") != -1)
+			chance /= 100.0;
+		
+		if(GetURandomFloat() >= chance)
+			return false;
+	}
+	return true;
+}
+
+// The next of several values with a comma in between. "at" starts at 0. False after the last one
+stock bool NextValue(const char[] list, int &at, char[] value, int length)
+{
+	while(list[at])
+	{
+		int size = SplitString(list[at], ",", value, length);
+		if(size == -1)
+		{
+			strcopy(value, length, list[at]);
+			at += strlen(list[at]);
+		}
+		else
+		{
+			at += size;
+		}
+		
+		TrimString(value);
+		if(value[0])
+			return true;
+	}
+	return false;
+}
+
+stock bool IsOfClass(int target, const char[] list)
+{
+	char value[16];
+	int at;
+	while(NextValue(list, at, value, sizeof(value)))
+	{
+		for(int i; value[i]; i++)
+		{
+			value[i] = CharToLower(value[i]);
+		}
+		
+		TFClassType class = TF2_GetClass(value);
+		if(class == TFClass_Unknown)
+			LogError("[Boss] '%s' is not a choice for \"class\"", value);
+		else if(class == TF2_GetPlayerClass(target))
+			return true;
+	}
+	return false;
+}
+
+// "50%" is half of what the player can have without overheal
+stock float GetHealthLimit(int target, const char[] value)
+{
+	float limit = StringToFloat(value);
+	if(StrContains(value, "%") == -1)
+		return limit;
+	
+	BossData boss = FF2R_GetBossData(target);
+	int most = boss ? boss.MaxHealth : GetEntProp(GetPlayerResourceEntity(), Prop_Send, "m_iMaxHealth", _, target);
+	return float(most) * limit / 100.0;
+}
+
+stock bool IsInState(int target, const char[] list)
+{
+	static const char Names[][] = { "ground", "air", "water" };
+	
+	int state = State_Air;
+	if(GetEntProp(target, Prop_Send, "m_nWaterLevel") > 1)
+		state = State_Water;
+	else if(GetEntityFlags(target) & FL_ONGROUND)
+		state = State_Ground;
+	
+	return (GetChoices(list, Names, sizeof(Names), "state") & state) != 0;
+}
+
+stock bool HasAnyCondition(int target, const char[] list)
+{
+	char value[16];
+	int at;
+	while(NextValue(list, at, value, sizeof(value)))
+	{
+		int condition;
+		if(!StringToIntEx(value, condition) || condition < 0)
+			LogError("[Boss] '%s' is not the number of a condition", value);
+		else if(TF2_IsPlayerInCondition(target, view_as<TFCond>(condition)))
+			return true;
+	}
+	return false;
+}
+
+stock bool IsHolding(int target, const char[] list)
+{
+	static const char Names[][] = { "primary", "secondary", "melee", "other" };
+	
+	int choices = GetChoices(list, Names, sizeof(Names), "holding");
+	int weapon = GetEntPropEnt(target, Prop_Send, "m_hActiveWeapon");
+	if(weapon == -1)
+		return false;
+	
+	int slot;
+	while(slot < 3 && GetPlayerWeaponSlot(target, slot) != weapon)
+	{
+		slot++;
+	}
+	return (choices & (1 << slot)) != 0;
+}
+
+// Values with a comma in between as bits, in the order of their names
+stock int GetChoices(const char[] list, const char[][] names, int amount, const char[] setting)
+{
+	char value[16];
+	int at, choices;
+	while(NextValue(list, at, value, sizeof(value)))
+	{
+		int name;
+		while(name < amount && !StrEqual(value, names[name], false))
+		{
+			name++;
+		}
+		
+		if(name < amount)
+			choices |= 1 << name;
+		else
+			LogError("[Boss] '%s' is not a choice for \"%s\"", value, setting);
+	}
+	return choices;
+}
+
+// If "cooldown" of a part still goes on for a player. Not within the same tick, as abilities can ask more than once who is chosen
+stock bool IsCoolingDown(int target, ConfigData part)
+{
+	float cooldown = part.GetFloat("cooldown");
+	if(cooldown <= 0.0)
+		return false;
+	
+	char key[24];
+	FormatEx(key, sizeof(key), "chosen %d", GetClientUserId(target));
+	int ticks = GetGameTickCount() - part.GetInt(key, -RoundToCeil(cooldown / GetTickInterval()));
+	return ticks > 0 && float(ticks) * GetTickInterval() < cooldown;
+}
+
+stock void StartCooldown(ConfigData part, const int[] players, int count)
+{
+	if(part.GetFloat("cooldown") <= 0.0)
+		return;
+	
+	char key[24];
+	for(int i; i < count; i++)
+	{
+		FormatEx(key, sizeof(key), "chosen %d", GetClientUserId(players[i]));
+		part.SetInt(key, GetGameTickCount());
+	}
 }
 
 stock int GetWho(ConfigData part)
 {
 	static const char Names[][] = { "enemies", "allies", "boss", "target", "other bosses", "minions", "spot", "random spot" };
 	
-	char buffer[96], list[8][16];
+	char buffer[96];
 	part.GetString("who", buffer, sizeof(buffer), "enemies");
-	int count = ExplodeString(buffer, ",", list, sizeof(list), sizeof(list[]));
-	int who;
-	for(int i; i < count; i++)
-	{
-		TrimString(list[i]);
-		int name;
-		while(name < sizeof(Names) && !StrEqual(list[i], Names[name], false))
-		{
-			name++;
-		}
-		
-		if(name < sizeof(Names))
-			who |= 1 << name;
-		else
-			LogError("[Boss] '%s' is not a choice for \"who\"", list[i]);
-	}
-	return who;
+	return GetChoices(buffer, Names, sizeof(Names), "who");
 }
 
 stock bool IsWho(int client, int target, int who, int team, int marked)
@@ -587,9 +771,9 @@ stock void LookAgain(int client, ConfigData cfg, Spot place)
 
 stock bool KeepsPlayers(ConfigData part)
 {
-	char order[16], count[16];
+	char order[16], count[16], chance[16];
 	part.GetString("order", order, sizeof(order));
-	return part.GetBool("keep", false) || (StrEqual(order, "random", false) && part.GetString("count", count, sizeof(count)));
+	return part.GetBool("keep", false) || part.GetString("chance", chance, sizeof(chance)) || (StrEqual(order, "random", false) && part.GetString("count", count, sizeof(count)));
 }
 
 // For abilities that look for players again and again: choices at random are made once, and with "keep" all of them.
@@ -605,7 +789,8 @@ stock void StartTargets(ConfigData cfg)
 	}
 }
 
-// The same for abilities that always run. They choose again once nobody is left
+// The same for abilities that always run. They choose again once nobody is left. Their players stay with a cooldown,
+// or it would take them away right after they were chosen
 stock void ContinueTargets(ConfigData cfg)
 {
 	ConfigData part;
@@ -618,7 +803,7 @@ stock void ContinueTargets(ConfigData cfg)
 			part.SetString("kept around", KEPT_LATER);
 		
 		part.GetString("kept", kept, sizeof(kept));
-		if(KeepsPlayers(part) && !ReadKept(kept, players))
+		if((KeepsPlayers(part) || part.GetFloat("cooldown") > 0.0) && !ReadKept(kept, players))
 			part.SetString("kept", KEPT_LATER);
 	}
 }

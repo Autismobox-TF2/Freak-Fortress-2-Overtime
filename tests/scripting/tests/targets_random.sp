@@ -15,9 +15,16 @@
 #define NOT_SET			-1.0
 #define WHOS			6
 
+static const int Conditions[] = { 1, 22, 27, 33 };
 static const char WhoNames[WHOS][] = { "enemies", "allies", "boss", "target", "other bosses", "minions" };
 static const char AroundNames[][] = { "boss", "look", "target", "enemies", "allies", "aimed enemy", "nearest enemy", "random enemy" };
 static const char OrderNames[][] = { "closest", "farthest", "crosshair", "random", "lowest health", "highest health", "most damage" };
+
+static const char ClassNames[][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
+static const char StateNames[][] = { "ground", "air", "water" };
+static const char HoldingNames[][] = { "primary", "secondary", "melee", "other" };
+static int States[PEOPLE];
+static int Held[PEOPLE];	// Number in HoldingNames, -1 for nothing
 
 enum
 {
@@ -48,6 +55,18 @@ enum struct Wish
 	bool Percent;
 	int Order;
 	int Skip;
+	bool Classes[10];
+	int MinHealth;
+	int MaxHealth;
+	bool MinPercent;
+	bool MaxPercent;
+	bool States[3];
+	bool Needs[sizeof(Conditions)];
+	bool Without[sizeof(Conditions)];
+	int Looks;	// 1 to the boss, 2 away from it
+	float LookAngle;
+	bool Holding[4];
+	bool Conditioned;
 }
 
 static int Goal;	// Person who is the target, 0 if there is none
@@ -117,6 +136,20 @@ static void MakeScene()
 		Small[i] = i && i != Second && Chance(20);
 		FF2R_SetClientMinion(Person[i], Small[i]);
 		SetEntityHealth(Person[i], 50 + ((i * 3 + GetURandomInt() % 3) * 11));
+		SetEntProp(Person[i], Prop_Send, "m_iClass", 1 + GetURandomInt() % 9);
+		States[i] = GetURandomInt() % 3;
+		SetState(Person[i], States[i]);
+		for(int a; a < sizeof(Conditions); a++)
+		{
+			SetCondition(Person[i], Conditions[a], Chance(40));
+		}
+		
+		Held[i] = GetURandomInt() % 3;
+		int weapon = GetPlayerWeaponSlot(Person[i], Held[i]);
+		if(weapon == -1)
+			Held[i] = -1;
+		
+		SetEntPropEnt(Person[i], Prop_Send, "m_hActiveWeapon", weapon);
 	}
 	
 	// Often somebody under the crosshair
@@ -244,6 +277,101 @@ static void MakeWish(Wish wish, char[] text, int length)
 	wish.Skip = Chance(20) ? GetURandomInt() % 4 : 0;
 	if(wish.Skip)
 		Format(text, length, "%s;skip=%d", text, wish.Skip);
+	
+	MakeConditions(wish, text, length);
+}
+
+// Several names with a comma in between, never none of them
+static void Names(bool[] chosen, const char[][] names, int first, int amount, int percent, const char[] key, char[] text, int length)
+{
+	int always = first + GetURandomInt() % (amount - first);
+	bool any;
+	for(int i = first; i < amount; i++)
+	{
+		chosen[i] = i == always || Chance(percent);
+		if(!chosen[i])
+			continue;
+		
+		if(any)
+			Format(text, length, "%s, %s", text, names[i]);
+		else
+			Format(text, length, "%s;%s=%s", text, key, names[i]);
+		
+		any = true;
+	}
+}
+
+// Most combinations have none or one of these, or nobody would be left
+static void MakeConditions(Wish wish, char[] text, int length)
+{
+	static const char Numbers[][] = { "1", "22", "27", "33" };
+	
+	for(int i; i < sizeof(ClassNames); i++)
+	{
+		wish.Classes[i] = false;
+	}
+	for(int i; i < sizeof(StateNames); i++)
+	{
+		wish.States[i] = false;
+	}
+	for(int i; i < sizeof(Conditions); i++)
+	{
+		wish.Needs[i] = false;
+		wish.Without[i] = false;
+	}
+	for(int i; i < sizeof(HoldingNames); i++)
+	{
+		wish.Holding[i] = false;
+	}
+	wish.MinHealth = -1;
+	wish.MaxHealth = -1;
+	wish.MinPercent = false;
+	wish.MaxPercent = false;
+	wish.Looks = 0;
+	wish.LookAngle = 45.0;
+	wish.Conditioned = Chance(60);
+	if(!wish.Conditioned)
+		return;
+	
+	if(Chance(20))
+		Names(wish.Classes, ClassNames, 1, sizeof(ClassNames), 50, "class", text, length);
+	
+	if(Chance(20))
+	{
+		wish.MinPercent = Chance(50);
+		wish.MinHealth = wish.MinPercent ? GetURandomInt() % 120 : GetURandomInt() % 250;
+		Format(text, length, "%s;min health=%d%s", text, wish.MinHealth, wish.MinPercent ? "%" : "");
+	}
+	
+	if(Chance(20))
+	{
+		wish.MaxPercent = Chance(50);
+		wish.MaxHealth = wish.MaxPercent ? 50 + GetURandomInt() % 150 : 100 + GetURandomInt() % 300;
+		Format(text, length, "%s;max health=%d%s", text, wish.MaxHealth, wish.MaxPercent ? "%" : "");
+	}
+	
+	if(Chance(20))
+		Names(wish.States, StateNames, 0, sizeof(StateNames), 40, "state", text, length);
+	
+	if(Chance(20))
+		Names(wish.Needs, Numbers, 0, sizeof(Numbers), 30, "condition", text, length);
+	
+	if(Chance(20))
+		Names(wish.Without, Numbers, 0, sizeof(Numbers), 10, "without", text, length);
+	
+	if(Chance(20))
+	{
+		wish.Looks = Chance(50) ? 1 : 2;
+		Format(text, length, "%s;looks at boss=%s", text, wish.Looks == 1 ? "true" : "false");
+		if(Chance(60))
+		{
+			wish.LookAngle = Dice(10.0, 170.0);
+			Setting(text, length, "look angle", wish.LookAngle);
+		}
+	}
+	
+	if(Chance(20))
+		Names(wish.Holding, HoldingNames, 0, sizeof(HoldingNames), 40, "holding", text, length);
 }
 
 // ---- What the docs say
@@ -278,11 +406,11 @@ static bool OnlyWorld(int entity, int mask)
 	return !entity;
 }
 
-static void Crosshair(float eyes[3], float dir[3])
+static void Crosshair(float eyes[3], float dir[3], int person = 0)
 {
 	float ang[3];
-	GetClientEyePosition(Person[0], eyes);
-	GetClientEyeAngles(Person[0], ang);
+	GetClientEyePosition(Person[person], eyes);
+	GetClientEyeAngles(Person[person], ang);
 	float pitch = DegToRad(ang[0]), yaw = DegToRad(ang[1]);
 	dir[0] = Cosine(pitch) * Cosine(yaw);
 	dir[1] = Cosine(pitch) * Sine(yaw);
@@ -526,10 +654,69 @@ static bool DocsWho(Wish wish, int person)
 	return wish.Who[IsFriend(person) ? 1 : 0] || (wish.Who[3] && person == Goal) || (wish.Who[4] && person == Second) || (wish.Who[5] && Small[person]);
 }
 
-static float DocsAngle(int person)
+static bool AnyOf(const bool[] chosen, int amount)
+{
+	for(int i; i < amount; i++)
+	{
+		if(chosen[i])
+			return true;
+	}
+	return false;
+}
+
+static bool DocsConditions(Wish wish, int person, bool &close)
+{
+	if(!wish.Conditioned)
+		return true;
+	
+	int client = Person[person];
+	if(AnyOf(wish.Classes, sizeof(ClassNames)) && !wish.Classes[GetEntProp(client, Prop_Send, "m_iClass")])
+		return false;
+	
+	int health = GetClientHealth(client), most = GetMostHealth(client);
+	if(wish.MinHealth != -1 && (wish.MinPercent ? health * 100 < wish.MinHealth * most : health < wish.MinHealth))
+		return false;
+	
+	if(wish.MaxHealth != -1 && (wish.MaxPercent ? health * 100 > wish.MaxHealth * most : health > wish.MaxHealth))
+		return false;
+	
+	if(AnyOf(wish.States, sizeof(StateNames)) && !wish.States[States[person]])
+		return false;
+	
+	bool fits = !AnyOf(wish.Needs, sizeof(Conditions));
+	for(int i; i < sizeof(Conditions); i++)
+	{
+		int bits = GetEntProp(client, Prop_Send, Conditions[i] < 32 ? "m_nPlayerCond" : "m_nPlayerCondEx");
+		if(!(bits & (1 << (Conditions[i] % 32))))
+			continue;
+		
+		if(wish.Without[i])
+			return false;
+		
+		fits = fits || wish.Needs[i];
+	}
+	
+	if(!fits)
+		return false;
+	
+	if(AnyOf(wish.Holding, sizeof(HoldingNames)) && (Held[person] == -1 || !wish.Holding[Held[person]]))
+		return false;
+	
+	if(wish.Looks && person)
+	{
+		float angle = DocsAngle(0, person);
+		if(FloatAbs(angle - wish.LookAngle) < 0.05)
+			close = true;
+		
+		return (angle <= wish.LookAngle) == (wish.Looks == 1);
+	}
+	return true;
+}
+
+static float DocsAngle(int person, int from = 0)
 {
 	float eyes[3], dir[3], pos[3];
-	Crosshair(eyes, dir);
+	Crosshair(eyes, dir, from);
 	GetClientEyePosition(Person[person], pos);
 	SubtractVectors(pos, eyes, pos);
 	return RadToDeg(ArcCosine(GetVectorDotProduct(pos, dir) / GetVectorLength(pos)));
@@ -690,7 +877,7 @@ static bool DocsAllow(Wish wish, int pick, const bool had[PEOPLE], const int[] f
 	float keys[PEOPLE];
 	for(int i; i < PEOPLE; i++)
 	{
-		if(!amount || !DocsWho(wish, i) || !DocsArea(wish, i, spots, amount, close))
+		if(!amount || !DocsWho(wish, i) || !DocsArea(wish, i, spots, amount, close) || !DocsConditions(wish, i, close))
 			continue;
 		
 		keys[i] = DocsKey(wish, i, spots, amount);
@@ -823,7 +1010,7 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 
 void Targets_Random()
 {
-	int different, tried, edges, walls, somebody, moved, several;
+	int different, tried, edges, walls, somebody, moved, several, conditioned;
 	int orders[sizeof(OrderNames)], arounds[sizeof(AroundNames)], whos[WHOS];
 	for(int half; half < 2; half++)
 	{
@@ -837,7 +1024,7 @@ void Targets_Random()
 			{
 				Blocked = false;
 				Wish wishes[3];
-				char text[1400], one[440];
+				char text[2400], one[800];
 				int parts = Chance(60) ? 1 : 2 + GetURandomInt() % 2;
 				text[0] = '\0';
 				for(int i; i < parts; i++)
@@ -890,6 +1077,7 @@ void Targets_Random()
 						orders[wish.Order]++;
 						arounds[wish.Around]++;
 						moved += wish.Moved ? 1 : 0;
+						conditioned += wish.Conditioned ? 1 : 0;
 						for(int a; a < WHOS; a++)
 						{
 							whos[a] += wish.Who[a] ? 1 : 0;
@@ -944,8 +1132,9 @@ void Targets_Random()
 	CheckInt(different, 0, "combinations that differ from the docs");
 	Check(walls < tried / 20, "a wall was in the way of a spot in %d of %d combinations", walls, tried);
 	Check(edges < tried / 50, "%d of %d combinations were too close to an edge to compare", edges, tried);
-	Check(somebody > tried / 2, "only %d of %d combinations found somebody", somebody, tried);
+	Check(somebody > tried / 3, "only %d of %d combinations found somebody", somebody, tried);
 	Check(moved > 100 && several > 100, "%d spots that moved, %d combinations with several parts", moved, several);
+	Check(conditioned > tried / 10, "only %d parts with a condition found somebody", conditioned);
 	for(int i; i < sizeof(OrderNames); i++)
 	{
 		Check(orders[i] > 100, "\"order\" \"%s\" only found somebody %d times", OrderNames[i], orders[i]);
@@ -988,7 +1177,7 @@ void Targets_RandomPlaces()
 		for(int turn; turn < 4; turn++)
 		{
 			Wish wish;
-			char text[440];
+			char text[800];
 			MakeWish(wish, text, sizeof(text));
 			bool dice = Chance(40) && !Below;
 			
