@@ -178,10 +178,17 @@ static bool Step_Stab()
 		behind = pos;
 		behind[0] -= Cosine(DegToRad(ang[1])) * 55.0;
 		behind[1] -= Sine(DegToRad(ang[1])) * 55.0;
-		TR_TraceHullFilter(pos, behind, {-24.0, -24.0, 1.0}, {24.0, 24.0, 82.0}, MASK_PLAYERSOLID, OnlyMap);
+		TR_TraceHullFilter(pos, behind, {-24.0, -24.0, 20.0}, {24.0, 24.0, 82.0}, MASK_PLAYERSOLID, OnlyMap);
 		free = !TR_DidHit();
 	}
-	Check(free, "no room for a Spy behind the boss");
+	if(!free)
+	{
+		char solid[64];
+		int entity = TR_GetEntityIndex();
+		if(entity > 0)
+			GetEntityClassname(entity, solid, sizeof(solid));
+		Check(false, "no room for a Spy behind the boss at %.0f %.0f %.0f, entity %d %s, started in it %d", pos[0], pos[1], pos[2], entity, solid, TR_StartSolid());
+	}
 	TeleportEntity(Boss, NULL_VECTOR, ang, {0.0, 0.0, 0.0});
 	TeleportEntity(Other, behind, ang, {0.0, 0.0, 0.0});
 	SetEntityHealth(Other, Stabs ? 1000 : 100);
@@ -201,10 +208,13 @@ static bool Step_Stabbed()
 	float ang1[3], ang2[3];
 	GetClientEyeAngles(Boss, ang1);
 	GetClientEyeAngles(Other, ang2);
-	char weapon[36] = "nothing";
+	char weapon[64] = "nothing";
 	int active = GetEntPropEnt(Other, Prop_Send, "m_hActiveWeapon");
 	if(active != -1)
+	{
 		GetEntityClassname(active, weapon, sizeof(weapon));
+		Format(weapon, sizeof(weapon), "%s (ready in %.2f)", weapon, GetEntPropFloat(active, Prop_Send, "m_flNextPrimaryAttack") - GetGameTime());
+	}
 	Check(HealthBefore - Client(Boss).Health > 200, "the Spy with %s, %.0f units away, looking at %.0f and the boss at %.0f, didn't backstab the boss, who lost %d health", weapon, GetVectorDistance(pos1, pos2), ang2[1], ang1[1], HealthBefore - Client(Boss).Health);
 	ExpectUses("special_test_stab", Stabs, Stabs ? "\"special_stabbed\" with a Spy who fits" : "\"special_stabbed\" with a Spy who doesn't fit");
 	if(!Stabs++)
