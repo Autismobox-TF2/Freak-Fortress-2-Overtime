@@ -52,15 +52,13 @@ OPTIONAL = {
 # What FF2 says without the optional plugins, which is right
 EXPECTED_MINIMAL = re.compile(r"\[\w+\.smx\] ('(tf2attributes|tf_econ_data)' is not loaded|\[!!!\] Could not set attribute using definition index \d+, use named attributes or add missing dependencies)$")
 
+# Only for these tests. What every server with bots needs is in tests/bots.cfg
 SETTINGS = """\
+exec bots.cfg
 hostname "FF2 Overtime tests"
 sv_lan 1
 rcon_password ""
 sv_cheats 1
-tf_allow_server_hibernation 0
-mp_autoteambalance 0
-mp_timelimit 0
-mp_idledealmethod 0
 tf_bot_quota 0
 host_timescale 3
 tf_arena_preround_time 3
@@ -148,6 +146,18 @@ def download_includes(work):
     return None
 
 
+def include_rounds(folder):
+    """Every boss in tests/configs/bosses has its steps in tests/scripting/tests/rounds, so a new test changes no other file"""
+    steps = {path.stem for path in (folder / "rounds").glob("*.sp")}
+    bosses = {path.stem for path in (REPO / "tests/configs/bosses").glob("*.cfg")}
+    if steps != bosses:
+        sys.exit("These need both a config in configs/bosses and a file in scripting/tests/rounds: " + ", ".join(sorted(steps ^ bosses)))
+    for name in steps:
+        if f"public void Steps_{name}()" not in (folder / f"rounds/{name}.sp").read_text():
+            sys.exit(f"{name}.sp needs the function Steps_{name}")
+    (folder / "rounds_all.sp").write_text("".join(f'#include "rounds/{name}.sp"\n' for name in sorted(steps)))
+
+
 def compile_plugins(work, compiler):
     """The plugins of this checkout, with the tests inside the core. Works in a copy, because setup.sh edits the source"""
     for attempt in range(1, 5):
@@ -164,6 +174,7 @@ def compile_plugins(work, compiler):
 
     scripting = work / "addons/sourcemod/scripting"
     tests = work / "tests/scripting"
+    include_rounds(tests / "tests")
     out = work / "plugins"
     out.mkdir()
     sources = {"freak_fortress_2": tests / "freak_fortress_2_tests.sp", "ff2_test_abilities": tests / "ff2_test_abilities.sp"}
@@ -198,11 +209,12 @@ def install(server, sm, plugins):
     for path in (bosses / "non-default").iterdir():
         path.rename(bosses / path.name)
     (bosses / "non-default").rmdir()
-    shutil.copy(REPO / "tests/configs/ff2_test_boss.cfg", bosses)
+    shutil.copytree(REPO / "tests/configs/bosses", bosses, dirs_exist_ok=True)
     shutil.copy(REPO / "tests/configs/ff2_test_values.cfg", sm / "configs")
 
     names = "".join(f'\t\t"{path.stem}"\t""\n' for path in sorted(bosses.glob("*.cfg")))
     (sm / "data/freak_fortress_2/characters.cfg").write_text('"1"\n{\n\t"name"\t"Tests"\n\t"bosses"\n\t{\n' + names + "\t}\n}\n")
+    shutil.copy(REPO / "tests/bots.cfg", tf / "cfg")
     (tf / "cfg/server.cfg").write_text(SETTINGS)
     # Two things of SourceMod that would only fill the error log here: looking for updates, and maps that weren't downloaded
     core = sm / "configs/core.cfg"
@@ -217,9 +229,8 @@ def install(server, sm, plugins):
 def run(server, sm):
     """On a network without a way out: the server can't be joined, and can't send anything"""
     print("Running the tests", flush=True)
-    start = f"exec ./srcds_linux -game tf -console -insecure -nomaster -norestart -port 27015 +ip 0.0.0.0 +sv_lan 1 +tf_allow_server_hibernation 0 +tv_enable 1 +tv_maxclients 0 +tv_autorecord 0 +maxplayers 24 +map {MAP}"
-    # SourceTV is on because SourceMod only hears of conditions, such as the end of an ubercharge, when there is something
-    # to send them to, and bots don't count. TF2 doesn't start without any network
+    start = f"exec ./srcds_linux -game tf -console -insecure -nomaster -norestart -port 27015 +ip 0.0.0.0 +sv_lan 1 +exec bots.cfg +maxplayers 24 +map {MAP}"
+    # TF2 doesn't start without any network
     subprocess.run(["docker", "network", "create", "--internal", "ff2-tests"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     # The console only works in a terminal, which script pretends to be
     command = ["docker", "run", "--rm", "--name", "ff2-tests", "--network", "ff2-tests", "--security-opt", "seccomp=unconfined", "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/server", "-e", "LD_LIBRARY_PATH=/server:/server/bin",
