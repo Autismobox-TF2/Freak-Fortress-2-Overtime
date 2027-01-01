@@ -4,6 +4,7 @@
 
 #pragma semicolon 1
 #pragma newdecls required
+#pragma dynamic 32768	// An ability for kills that kills runs inside itself, up to once for every player
 
 #include "aim.sp"
 
