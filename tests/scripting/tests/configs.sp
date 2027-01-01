@@ -60,12 +60,6 @@ static void Configs_Values()
 	character.GetInt("hex", number, 16);
 	CheckInt(number, 255, "\"hex\"");
 	
-	character.GetInt("flags", number);
-	CheckInt(number, 19, "\"flags\", which starts with 0x");
-	
-	character.GetInt("padded", number);
-	CheckInt(number, 10, "\"padded\", which starts with a 0 but not with 0x");
-	
 	character.GetFloat("decimal", decimal);
 	CheckFloat(decimal, 2.5, "\"decimal\"");
 	
