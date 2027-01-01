@@ -31,6 +31,11 @@ cp -r addons/sourcemod/scripting/plugins Update-Existing-Server-Files/addons/sou
 cp -r addons/sourcemod/translations Update-Existing-Server-Files/addons/sourcemod
 cp -r addons/sourcemod/gamedata Update-Existing-Server-Files/addons/sourcemod
 cp -r scripts Update-Existing-Server-Files
+# The data files hold the owner's own settings, so they get _new in their name instead of replacing those
+mkdir -p Update-Existing-Server-Files/addons/sourcemod/data/freak_fortress_2
+for file in addons/sourcemod/data/freak_fortress_2/*.cfg; do
+	cp "$file" "Update-Existing-Server-Files/${file%.cfg}_new.cfg"
+done
 
 # Ability Plugins Package, for servers with Batfoxkid's version. It leaves out the plugins that come with that version
 mkdir -p Ability-Plugins/addons/sourcemod/plugins
