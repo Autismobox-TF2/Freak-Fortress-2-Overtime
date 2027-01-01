@@ -2772,7 +2772,8 @@ void ShortParticle(const float pos[3], const char[] effect)
 	DispatchSpawn(entity);
 	ActivateEntity(entity);
 	AcceptEntityInput(entity, "Start");
-	CreateTimer(0.1, Timer_KillParticle, EntIndexToEntRef(entity), TIMER_FLAG_NO_MAPCHANGE);
+	if(!EndEndlessAfter(entity, effect, 1.0))
+		CreateTimer(0.1, Timer_KillParticle, EntIndexToEntRef(entity), TIMER_FLAG_NO_MAPCHANGE);
 }
 
 // Hits the world, buildings and enemies
