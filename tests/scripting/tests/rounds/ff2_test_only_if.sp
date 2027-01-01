@@ -9,6 +9,8 @@ static int Other, Fit;
 static int Jar;
 static int Stabs;
 static int HealthBefore;
+static float AimUntil;
+static int AimUses;
 static float LastDamage;
 static float Starts[2][3];	// Where the two players were at first
 
@@ -21,6 +23,9 @@ public void Steps_ff2_test_only_if()
 	AddStep(Step_NextHitFit);
 	AddStep(Step_JarFlies);
 	AddStep(Step_JarLands);
+	AddStep(Step_JarUbered);
+	AddStep(Step_JarFlies);
+	AddStep(Step_JarLands);
 	AddStep(Step_JarLanded);
 	AddStep(Step_Spy);
 	AddStep(Step_Stab);
@@ -29,6 +34,11 @@ public void Steps_ff2_test_only_if()
 	AddStep(Step_Stab);
 	AddStep(Step_Press);
 	AddStep(Step_Stabbed);
+	AddStep(Step_Aim);
+	AddStep(Step_Aiming);
+	AddStep(Step_Aimed);
+	AddStep(Step_Aiming);
+	AddStep(Step_AimedUnlucky);
 	AddStep(Step_Kills);
 }
 
@@ -130,7 +140,23 @@ static bool Step_NextHitFit()
 	ExpectUses("special_test_next", 1, "\"rage_next_hit\" with somebody who fits");
 	ExpectUses("special_test_hit", 1, "\"special_hit\" within the cooldown of the player");
 	
-	// It lands on the boss and both of them
+	// Without any slots, so its cooldown doesn't start either
+	TF2_AddCondition(Fit, TFCond_Ubercharged, 5.0);
+	ThrowJar();
+	return true;
+}
+
+static bool Step_JarUbered()
+{
+	ExpectUses("special_test_jar", 0, "\"special_jar\" with an invulnerable enemy");
+	TF2_RemoveCondition(Fit, TFCond_Ubercharged);
+	ThrowJar();
+	return true;
+}
+
+// It lands on the boss and both of them
+static void ThrowJar()
+{
 	float pos[3];
 	GetClientAbsOrigin(Boss, pos);
 	TeleportEntity(Other, pos, NULL_VECTOR, {0.0, 0.0, 0.0});
@@ -142,7 +168,6 @@ static bool Step_NextHitFit()
 	TeleportEntity(Jar, pos, NULL_VECTOR, NULL_VECTOR);
 	Jar = EntIndexToEntRef(Jar);
 	Wait(0.1);
-	return true;
 }
 
 static bool Step_JarFlies()
@@ -242,6 +267,53 @@ static bool Step_Stabbed()
 	{
 		Wait(2.5);
 	}
+	return true;
+}
+
+// The player behind the boss aims like a Sniper, and the boss may notice it again at once
+static bool Step_Aim()
+{
+	float eyes[3], pos[3], ang[3];
+	GetClientEyePosition(Other, eyes);
+	GetClientAbsOrigin(Boss, pos);
+	pos[2] += 50.0;
+	SubtractVectors(pos, eyes, pos);
+	GetVectorAngles(pos, ang);
+	TeleportEntity(Other, NULL_VECTOR, ang, {0.0, 0.0, 0.0});
+	SetEntProp(Other, Prop_Send, "m_iClass", TFClass_Medic);
+	StartAim(2.0);
+	return true;
+}
+
+static void StartAim(float time)
+{
+	AimUses = Uses("special_test_sense");
+	AimUntil = GetGameTime() + time;
+}
+
+static bool Step_Aiming()
+{
+	TF2_AddCondition(Other, TFCond_Zoomed, 1.0);
+	return GetGameTime() >= AimUntil;
+}
+
+static bool Step_Aimed()
+{
+	int uses = Uses("special_test_sense") - AimUses;
+	Check(uses >= 6, "\"special_sense\" with somebody who aims for 2 seconds: %d times", uses);
+	
+	Client(Boss).Cfg.Set("special_sense.only if.chance", "25%");
+	StartAim(5.0);
+	return true;
+}
+
+// Each time it works it is tried again, until it fails once. Trying all the time would be about 6 times
+static bool Step_AimedUnlucky()
+{
+	int uses = Uses("special_test_sense") - AimUses;
+	Check(uses < 6, "\"special_sense\" tries its chance again while somebody aims: %d times in 5 seconds", uses);
+	TF2_RemoveCondition(Other, TFCond_Zoomed);
+	SetEntProp(Other, Prop_Send, "m_iClass", TFClass_Spy);
 	return true;
 }
 

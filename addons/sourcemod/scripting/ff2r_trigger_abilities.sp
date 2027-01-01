@@ -718,6 +718,7 @@ float WaterAt[MAXTF2PLAYERS];
 bool HasSense[MAXTF2PLAYERS];
 float SenseAt[MAXTF2PLAYERS];
 float SensedUntil[MAXTF2PLAYERS][MAXTF2PLAYERS];	// Boss, then the enemy
+bool SenseUnlucky[MAXTF2PLAYERS][MAXTF2PLAYERS];	// The "chance" failed, until the enemy stops aiming
 
 float GazeUntil[MAXTF2PLAYERS];
 float GazeAt[MAXTF2PLAYERS];
@@ -2550,10 +2551,10 @@ void SplashJar(int client, ConfigData cfg, const float pos[3])
 		if(!IsClientInGame(target) || !IsPlayerAlive(target) || !FitsOnlyIf(client, target, cfg))
 			continue;
 		
-		StartOnlyIf(target, cfg);
 		SetTarget(client, target);
 		if(GetClientTeam(target) == team)
 		{
+			StartOnlyIf(target, cfg);
 			DoSlots(client, cfg, "ally_low", "ally_high");
 			continue;
 		}
@@ -2566,6 +2567,7 @@ void SplashJar(int client, ConfigData cfg, const float pos[3])
 			TF2_RemoveCondition(target, TFCond_Jarated);
 			TF2_RemoveCondition(target, TFCond_Milked);
 		}
+		StartOnlyIf(target, cfg);
 		DoSlots(client, cfg, "low", "high");
 	}
 }
@@ -2973,6 +2975,7 @@ void ForgetNoticed(int client)
 	{
 		GazedUntil[client][target] = 0.0;
 		SensedUntil[client][target] = 0.0;
+		SenseUnlucky[client][target] = false;
 	}
 }
 
@@ -3750,8 +3753,17 @@ void Sense(int target, const char[] what, int only = 0)
 		float pos1[3], pos2[3];
 		GetClientAbsOrigin(client, pos1);
 		GetClientAbsOrigin(target, pos2);
-		if(GetVectorDistance(pos1, pos2) > cfg.GetFloat(what) || !FitsOnlyIf(client, target, cfg))
+		if(GetVectorDistance(pos1, pos2) > cfg.GetFloat(what))
 			continue;
+		
+		bool unlucky;
+		if(!FitsOnlyIf(client, target, cfg, unlucky))
+		{
+			if(only)
+				SenseUnlucky[client][target] = unlucky;
+			
+			continue;
+		}
 		
 		SensedUntil[client][target] = GetGameTime() + cfg.GetFloat("cooldown", 10.0);
 		StartOnlyIf(target, cfg);
@@ -3769,7 +3781,9 @@ void CheckAim(int client)
 	
 	for(int target = 1; target <= MaxClients; target++)
 	{
-		if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && TF2_IsPlayerInCondition(target, TFCond_Zoomed) && GetClientAimTarget(target, true) == client)
+		if(target == client || !IsClientInGame(target) || !IsPlayerAlive(target) || !TF2_IsPlayerInCondition(target, TFCond_Zoomed) || GetClientAimTarget(target, true) != client)
+			SenseUnlucky[client][target] = false;
+		else if(!SenseUnlucky[client][target])
 			Sense(target, "aim", client);
 	}
 }

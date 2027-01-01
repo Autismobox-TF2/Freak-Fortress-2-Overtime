@@ -225,6 +225,7 @@ It is one part without a number, and has the same settings as a part of `"target
 
 - **`special_hit`** looks at the player before the hit, and `rage_next_hit` after it. A hit that doesn't fit isn't used up by `hits` and `every`.
 - **`special_kill_streak`** looks at the player who just died, so only settings such as `class` and `distance` are useful there. A kill that doesn't fit doesn't count, and doesn't end the streak.
+- **`special_sense`** tries a `chance` once for each time a Sniper aims at the boss, and again when its own `cooldown` is over while they still aim.
 - **`special_jar`** also looks at allies and the boss before it activates their slots. A player who doesn't fit gets no slots, and keeps the usual effect of the jar.
 
 For other abilities, `rage_check` with `"who" "target"` in `"targets"` activates slots only when the target fits.

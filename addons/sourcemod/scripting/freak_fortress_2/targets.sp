@@ -189,6 +189,11 @@ stock int GetPartTargets(int client, ConfigData part, int players[MAXTF2PLAYERS]
 // What "only if" a player can be chosen: everything about the player, and not about the place. The chance is the last one
 stock bool FitsConditions(int client, int target, ConfigData cfg)
 {
+	return FitsAllButChance(client, target, cfg) && HasLuck(cfg);
+}
+
+stock bool FitsAllButChance(int client, int target, ConfigData cfg)
+{
 	char buffer[128];
 	if(cfg.GetString("class", buffer, sizeof(buffer)) && !IsOfClass(target, buffer))
 		return false;
@@ -215,7 +220,7 @@ stock bool FitsConditions(int client, int target, ConfigData cfg)
 			return false;
 	}
 	
-	return HasLuck(cfg);
+	return true;
 }
 
 stock bool FitsHealth(int health, int most, ConfigData cfg)
@@ -720,9 +725,11 @@ stock void DropSpot(float pos[3])
 }
 
 // For abilities that a player sets off: if that player fits "only if", a section with the same settings as a part of "targets".
-// True without it. Settings about several players don't count, such as "count" and "order"
-stock bool FitsOnlyIf(int client, int target, ConfigData cfg)
+// True without it. Settings about several players don't count, such as "count" and "order".
+// "unlucky" says if only "chance" is why the player doesn't fit, for an ability that asks again and again
+stock bool FitsOnlyIf(int client, int target, ConfigData cfg, bool &unlucky = false)
 {
+	unlucky = false;
 	ConfigData part = cfg.GetSection("only if");
 	if(!part)
 		return true;
@@ -734,7 +741,11 @@ stock bool FitsOnlyIf(int client, int target, ConfigData cfg)
 	float spots[MAXTF2PLAYERS][3];
 	int users[MAXTF2PLAYERS];
 	int amount = GetSpots(client, part, spots, users);
-	return amount && IsInArea(client, target, part, spots, amount) && !IsCoolingDown(GetClientUserId(target), part) && FitsConditions(client, target, part);
+	if(!amount || !IsInArea(client, target, part, spots, amount) || IsCoolingDown(GetClientUserId(target), part) || !FitsAllButChance(client, target, part))
+		return false;
+	
+	unlucky = !HasLuck(part);
+	return !unlucky;
 }
 
 // Call it when the ability activates, for "cooldown" in that section
