@@ -7,7 +7,7 @@
 
 static int BonusTime;
 
-public void Steps_ff2_test_buster_death()
+public void Steps_ff2_test_sentry_buster_death()
 {
 	AddStep(Step_BusterDies);
 	AddStep(Step_BusterRespawns);

@@ -5,7 +5,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-public void Steps_ff2_test_buster_remove()
+public void Steps_ff2_test_sentry_buster_remove()
 {
 	AddStep(Step_BusterStarts);
 	AddStep(Step_BusterRemoved);
