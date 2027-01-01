@@ -422,6 +422,7 @@
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
 #include "freak_fortress_2/boss_config.sp"
+#include "freak_fortress_2/free_spot.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
@@ -897,31 +898,34 @@ void Rage_Shuffle(int client, ConfigData cfg)
 	if(total < 2)
 		return;
 	
-	SortIntegers(all, total, Sort_Random);
 	bool keep = cfg.GetBool("keep speed", true);
 	
 	char effect[64];
 	cfg.GetString("particle", effect, sizeof(effect));
 	
-	// Everyone goes to the place of the next one
-	float first[3], firstAng[3], firstVel[3];
-	GetPlace(all[0], first, firstAng, firstVel);
+	// Everyone goes to the place of the next one. Someone big can need another order
+	float spot[MAXTF2PLAYERS][3], ang[MAXTF2PLAYERS][3], vel[MAXTF2PLAYERS][3];
+	bool fits;
+	for(int tries; tries < MAX_ROOM_TRIES && !fits; tries++)
+	{
+		SortIntegers(all, total, Sort_Random);
+		
+		fits = true;
+		for(int i; i < total && fits; i++)
+		{
+			float pos[3];
+			GetPlace(all[(i + 1) % total], pos, ang[i], vel[i]);
+			fits = FindFreeSpot(all[i], pos, spot[i]);
+		}
+	}
+	
+	if(!fits)
+		return;
+	
 	for(int i; i < total; i++)
 	{
-		float pos[3], ang[3], vel[3];
-		if(i == total - 1)
-		{
-			pos = first;
-			ang = firstAng;
-			vel = firstVel;
-		}
-		else
-		{
-			GetPlace(all[i + 1], pos, ang, vel);
-		}
-		
-		MoveDucked(all[i], pos);
-		TeleportEntity(all[i], NULL_VECTOR, ang, keep ? vel : {0.0, 0.0, 0.0});
+		MoveDucked(all[i], spot[i]);
+		TeleportEntity(all[i], NULL_VECTOR, ang[i], keep ? vel[i] : {0.0, 0.0, 0.0});
 		if(effect[0])
 			AttachParticle(all[i], effect, 1.0, 75.0);
 	}
@@ -940,8 +944,13 @@ void SwapPlaces(int client, int target)
 	GetEntPropVector(client, Prop_Data, "m_vecOrigin", pos1);
 	GetEntPropVector(target, Prop_Data, "m_vecOrigin", pos2);
 	
-	MoveDucked(client, pos2);
-	MoveDucked(target, pos1);
+	// Nobody moves if one of them has no room at the other place
+	float spot1[3], spot2[3];
+	if(!FindFreeSpot(client, pos2, spot2) || !FindFreeSpot(target, pos1, spot1))
+		return;
+	
+	MoveDucked(client, spot2);
+	MoveDucked(target, spot1);
 }
 
 // Crouching first avoids getting stuck where the other player was crouching
@@ -2606,16 +2615,22 @@ void Rage_TeleportAim(int client, ConfigData cfg)
 {
 	if(HasTargets(cfg))
 	{
-		Spot place;
-		if(!GetOnePlace(client, cfg, place))
-			return;
-		
-		int target = GetClientOfUserId(place.User);
-		if(target)
-			TeleportToPlayer(client, target, cfg);
-		else
-			TeleportToPlace(client, place.Pos, cfg);
-		
+		// The next one if there is no room at the first. The boss is no place to go to
+		ArrayList places = GetTargetPlaces(client, cfg);
+		int tries;
+		bool done;
+		for(int i; i < places.Length && tries < MAX_ROOM_TRIES && !done; i++)
+		{
+			Spot place;
+			places.GetArray(i, place);
+			int target = GetClientOfUserId(place.User);
+			if(target == client)
+				continue;
+			
+			tries++;
+			done = target ? TeleportToPlayer(client, target, cfg) : TeleportToPlace(client, place.Pos, cfg);
+		}
+		delete places;
 		return;
 	}
 	
@@ -2623,9 +2638,11 @@ void Rage_TeleportAim(int client, ConfigData cfg)
 	if(where != -1 && where != WHERE_LOOK)
 	{
 		int players[MAXTF2PLAYERS];
-		int count = where == Group_Boss ? 0 : GetGroupWithin(client, where, GetWhereDistance(cfg), 0.0, players);
-		if(count)
-			TeleportToPlayer(client, players[GetURandomInt() % count], cfg);
+		
+		// Another random enemy if there is no room at the first one
+		int count = where == Group_Boss ? 0 : GetGroupWithin(client, where == Group_Random ? Group_Enemies : where, GetWhereDistance(cfg), 0.0, players);
+		SortIntegers(players, count, Sort_Random);
+		for(int i; i < count && i < MAX_ROOM_TRIES && !TeleportToPlayer(client, players[i], cfg); i++) { }
 		
 		return;
 	}
@@ -2673,17 +2690,25 @@ bool TeleportToLook(int client, ConfigData cfg, const char[] sound)
 	return true;
 }
 
-// Both would be stuck in each other, so for a moment the boss doesn't touch players
-void TeleportToPlayer(int client, int target, ConfigData cfg)
+// Both would be stuck in each other, so for a moment the boss doesn't touch players. Returns false if there is no room for the boss
+bool TeleportToPlayer(int client, int target, ConfigData cfg)
 {
-	float from[3], to[3], vel[3];
+	float pos[3], from[3], to[3], vel[3];
+	GetClientAbsOrigin(target, pos);
+	if(!FindFreeSpot(client, pos, to))
+		return false;
+	
 	GetClientEyePosition(client, from);
-	GetClientAbsOrigin(target, to);
 	GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
 	
 	// The boss can't leave an enemy who still touches players, so that goes for both
 	StartGhost(client, 2.0);
 	StartGhost(target, 0.2);
+	for(int other = 1; other <= MaxClients; other++)
+	{
+		if(other != client && other != target && IsClientInGame(other) && IsPlayerAlive(other) && TouchesPlayerAt(client, to, other))
+			StartGhost(other, 0.2);
+	}
 	
 	TF2Tools_AddCondition(target, TFCond_UberchargedHidden, 0.2, client);	// Landing on someone's head hurts them
 	MoveDucked(client, to);
@@ -2691,9 +2716,11 @@ void TeleportToPlayer(int client, int target, ConfigData cfg)
 		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	
 	AfterTeleport(client, cfg, from, to, "sound_teleport_aim");
+	return true;
 }
 
-void TeleportToPlace(int client, const float place[3], ConfigData cfg)
+// Returns false if there is no room for the boss
+bool TeleportToPlace(int client, const float place[3], ConfigData cfg)
 {
 	float eyes[3], point[3], spot[3];
 	GetClientEyePosition(client, eyes);
@@ -2706,10 +2733,11 @@ void TeleportToPlace(int client, const float place[3], ConfigData cfg)
 	ScaleVector(mins, size);
 	ScaleVector(maxs, size);
 	if(!FindRoom(client, eyes, point, mins, maxs, spot))
-		return;
+		return false;
 	
 	TeleportEntity(client, spot, _, cfg.GetBool("preserve") ? NULL_VECTOR : {0.0, 0.0, 0.0});
 	AfterTeleport(client, cfg, eyes, spot, "sound_teleport_aim");
+	return true;
 }
 
 void StartGhost(int client, float time)
@@ -2740,17 +2768,6 @@ void SetGhost(int client)
 {
 	if(GetEntProp(client, Prop_Send, "m_CollisionGroup") == COLLISION_PLAYER)
 		SetEntityCollisionGroup(client, COLLISION_GHOST);
-}
-
-bool IsInsideEnemy(int client)
-{
-	float pos[3], mins[3], maxs[3];
-	GetClientAbsOrigin(client, pos);
-	GetClientMins(client, mins);
-	GetClientMaxs(client, maxs);
-	TR_TraceHullFilter(pos, pos, mins, maxs, MASK_PLAYERSOLID, TraceRay_NoAllies, client);
-	int target = TR_GetEntityIndex();
-	return TR_DidHit() && target > 0 && target <= MaxClients;
 }
 
 void EndGhost(int client)

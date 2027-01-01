@@ -84,7 +84,7 @@ Abilities that happen at a place, such as `rage_strike` and `rage_sentry`, use e
 - **`random spot`** is a place at random within `distance` of it, on the ground. `count` is how many, one if left blank. A wall, door or object in the way stops it earlier. Without `distance`, it is the spot itself.
 - **The other choices** are the places of those players.
 
-Abilities that affect players find nobody with `spot`. Abilities that need one place or one player, such as `rage_lunge` and `rage_target_swap`, use the first one that isn't the boss.
+Abilities that affect players find nobody with `spot`. Abilities that need one place or one player, such as `rage_lunge` and `rage_target_swap`, use the first one that isn't the boss. `rage_teleport_aim` takes the next one when the boss doesn't fit there.
 
 ## Abilities that take a while
 

@@ -2,7 +2,7 @@
 	The other half of the tests, see tests/README.md. Never put this on a server where people play.
 
 	It is an ability plugin like any other. It counts how often each ability of a boss is used, in the config of that boss
-	as "test uses" and "test forwards", which the tests in rounds.sp look at. It also tests what ability plugins share in parts.sp and projectiles.sp.
+	as "test uses" and "test forwards", which the tests in rounds.sp look at. It also tests what ability plugins share in parts.sp, free_spot.sp and projectiles.sp.
 */
 
 #include <sourcemod>
@@ -20,6 +20,7 @@
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
 #include "tests/harness.sp"
+#include "freak_fortress_2/free_spot.sp"
 #include "freak_fortress_2/parts.sp"
 #include "tests/targets.sp"
 #include "freak_fortress_2/projectiles.sp"
@@ -50,6 +51,17 @@ void Tests_Done()
 	static int done;
 	if(++done == 3)
 		Test_Write("DONE abilities");
+}
+
+// The walls and spawn points of the map aren't there before this
+public void OnMapStart()
+{
+	static bool done;
+	if(done)
+		return;
+	
+	done = true;
+	Test_Run("free spot: next to a wall", FreeSpot_Wall);
 }
 
 // The core is done with its tests and goes first, like it can when a server stops
@@ -246,4 +258,53 @@ static void Parts_RoundOver()
 	Check(IsRoundOver(RoundState_Stalemate, RoundState_Preround), "when the next round is set up");
 	Check(IsRoundOver(RoundState_TeamWin, RoundState_Preround), "from the end of one round to the next");
 	Check(!IsRoundOver(RoundState_Preround, RoundState_Stalemate), "when a round starts after its setup");
+}
+
+static void FreeSpot_Wall()
+{
+	int spawn = FindEntityByClassname(-1, "info_player_teamspawn");
+	if(spawn == -1)
+	{
+		Check(false, "the map has no spawn point");
+		return;
+	}
+	
+	// As far as a normal player can walk to one side, so right against a wall
+	float pos[3], far[3], spot[3];
+	GetEntPropVector(spawn, Prop_Data, "m_vecOrigin", pos);
+	pos[2] += 20.0;
+	far = pos;
+	far[0] += 4096.0;
+	TR_TraceHullFilter(pos, far, {-24.0, -24.0, 0.0}, {24.0, 24.0, 82.0}, MASK_PLAYERSOLID, OnlyWorld);
+	Check(TR_DidHit(), "no wall next to the spawn point");
+	TR_GetEndPosition(pos);
+	
+	Check(!IsInWall(pos, 1.0), "a normal player is in the wall before the test");
+	Check(IsInWall(pos, 1.5), "a big player fits before the test");
+	
+	Check(FindFreeSpotForSize(0.5, pos, spot), "no spot for a small player");
+	CheckFloat(GetVectorDistance(pos, spot), 0.0, "how far a small player is moved");
+	Check(FindFreeSpotForSize(1.0, pos, spot), "no spot for a normal player");
+	CheckFloat(GetVectorDistance(pos, spot), 0.0, "how far a normal player is moved");
+	
+	Check(FindFreeSpotForSize(1.5, pos, spot), "no spot for a big player");
+	Check(!IsInWall(spot, 1.5), "a big player is put in the wall");
+	Check(GetVectorDistance(pos, spot) < 100.0, "a big player is moved %.0f units", GetVectorDistance(pos, spot));
+	
+	Check(!FindFreeSpotForSize(200.0, pos, spot), "a spot for a player who fits nowhere");
+}
+
+static bool IsInWall(const float pos[3], float size)
+{
+	float mins[3] = {-24.0, -24.0, 0.0};
+	float maxs[3] = {24.0, 24.0, 62.0};
+	ScaleVector(mins, size);
+	ScaleVector(maxs, size);
+	TR_TraceHullFilter(pos, pos, mins, maxs, MASK_PLAYERSOLID, OnlyWorld);
+	return TR_DidHit();
+}
+
+static bool OnlyWorld(int entity, int mask)
+{
+	return !entity;
 }

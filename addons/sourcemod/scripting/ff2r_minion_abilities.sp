@@ -259,6 +259,7 @@
 #include "freak_fortress_2/tf2tools.sp"
 #include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/formula_parser.sp"
+#include "freak_fortress_2/free_spot.sp"
 #include "freak_fortress_2/item_tools.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/player_count.sp"
@@ -1576,7 +1577,11 @@ void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int 
 		SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
 
 		if(!teleToSpawn)
-			TeleportEntity(client, pos, _, vel);
+		{
+			float spot[3];
+			FindFreeSpotOrSame(client, pos, spot);
+			TeleportEntity(client, spot, _, vel);
+		}
 		
 		// Lessen the strength cap between active and AFK players
 		if(TF2Tools_Loaded())
@@ -1605,9 +1610,10 @@ Action CloneTakeDamage(int victim, int &attacker, int &inflictor, float &damage,
 			{
 				static const float vel[] = {90.0, 0.0, 0.0};
 				
-				float pos[3];
+				float pos[3], spot[3];
 				GetEntPropVector(CloneOwner[victim], Prop_Send, "m_vecOrigin", pos);
-				TeleportEntity(victim, pos, _, vel);
+				FindFreeSpotOrSame(victim, pos, spot);
+				TeleportEntity(victim, spot, _, vel);
 				return Plugin_Handled;
 			}
 		}
