@@ -286,8 +286,8 @@
 		"start"			"1.0"		// Starting fuel (0.0 to 1.0)
 		"text"			"Fuel: %d%% (JUMP)"	// Text shown to the boss. Can use "text_en", etc.
 		"y"				"0.7"		// Vertical position of the text. Rage text is at 0.78, jump text at 0.88, button texts at 0.62. Overlaps the TF2 HUD above 0.9
-		"sound"			"weapons/flame_thrower_dg_loop.wav"	// Sound while flying
-		"end sound"		"weapons/flame_thrower_end.wav"		// Sound after flying
+		"sound"			"weapons/flame_thrower_dg_loop.wav"	// Sound while flying. No sound if left blank
+		"end sound"		"weapons/flame_thrower_end.wav"		// Sound after flying. No sound if left blank
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -412,6 +412,7 @@
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
@@ -2535,8 +2536,7 @@ void Fly(int client, int buttons)
 void PlayFlightSound(int client, ConfigData cfg, const char[] key, const char[] usual)
 {
 	char sound[PLATFORM_MAX_PATH];
-	cfg.GetString(key, sound, sizeof(sound), usual);
-	if(sound[0])
+	if(GetStringOrBlank(cfg, key, sound, sizeof(sound), usual))
 	{
 		PrecacheSound(sound);
 		EmitSoundToAll(sound, client, SNDCHAN_STATIC, SNDLEVEL_TRAFFIC);
@@ -2556,9 +2556,11 @@ void StopFlying(int client)
 	{
 		AbilityData cfg = boss.GetAbility("special_flight");
 		if(cfg)
-			cfg.GetString("sound", sound, sizeof(sound), sound);
+			GetStringOrBlank(cfg, "sound", sound, sizeof(sound), "weapons/flame_thrower_dg_loop.wav");
 	}
-	StopSound(client, SNDCHAN_STATIC, sound);
+	
+	if(sound[0])
+		StopSound(client, SNDCHAN_STATIC, sound);
 }
 
 void Rage_TeleportAim(int client, ConfigData cfg)
