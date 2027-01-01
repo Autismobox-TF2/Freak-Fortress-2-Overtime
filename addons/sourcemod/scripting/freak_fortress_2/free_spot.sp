@@ -76,7 +76,7 @@ static bool FreeSpot_Reaches(const float from[3], const float to[3])
 	end = to;
 	start[2] += FREE_SPOT_EYES;
 	end[2] += FREE_SPOT_EYES;
-	TR_TraceRayFilter(start, end, MASK_PLAYERSOLID|CONTENTS_REDTEAM|CONTENTS_BLUETEAM, RayType_EndPoint, FreeSpot_TraceLine);
+	TR_TraceRayFilter(start, end, MASK_PLAYERSOLID|CONTENTS_TEAM1|CONTENTS_TEAM2, RayType_EndPoint, FreeSpot_TraceLine);
 	return !TR_DidHit();
 }
 
