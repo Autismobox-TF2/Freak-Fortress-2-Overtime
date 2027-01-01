@@ -412,7 +412,6 @@
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
-#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
@@ -2536,7 +2535,8 @@ void Fly(int client, int buttons)
 void PlayFlightSound(int client, ConfigData cfg, const char[] key, const char[] usual)
 {
 	char sound[PLATFORM_MAX_PATH];
-	if(GetStringOrBlank(cfg, key, sound, sizeof(sound), usual))
+	cfg.GetString(key, sound, sizeof(sound), usual);
+	if(sound[0])
 	{
 		PrecacheSound(sound);
 		EmitSoundToAll(sound, client, SNDCHAN_STATIC, SNDLEVEL_TRAFFIC);
