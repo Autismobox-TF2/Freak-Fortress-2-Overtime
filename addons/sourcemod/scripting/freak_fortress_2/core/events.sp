@@ -18,6 +18,7 @@ void Events_PluginStart()
 	HookEvent("player_spawn", Events_PlayerSpawn, EventHookMode_Post);
 	HookEvent("player_healed", Events_PlayerHealed, EventHookMode_Post);
 	HookEvent("player_hurt", Events_PlayerHurt, EventHookMode_Pre);
+	HookEvent("player_death", Events_PlayerDeathPre, EventHookMode_Pre);
 	HookEvent("player_death", Events_PlayerDeath, EventHookMode_Post);
 	HookEvent("player_team", Events_PlayerTeam, EventHookMode_Post);
 	HookEvent("player_chargedeployed", Events_UberDeployed, EventHookMode_Post);
@@ -48,7 +49,8 @@ void Events_CheckAlivePlayers(int exclude = 0, bool alive = true, bool resetMax 
 		if(i != exclude && IsClientInGame(i) && Client(i).MinionType != 2)
 		{
 			int team = GetClientTeam(i);
-			if((spec || team > TFTeam_Spectator) && ((!alive && team > TFTeam_Spectator) || IsPlayerAlive(i)))
+			// A player who is dying still counts as alive for the game, but has no health left
+			if((spec || team > TFTeam_Spectator) && ((!alive && team > TFTeam_Spectator) || (IsPlayerAlive(i) && GetClientHealth(i) > 0)))
 			{
 				nonTeuton[team] = true;
 				if(Client(i).MinionType)
@@ -606,6 +608,29 @@ static Action Events_PlayerHurt(Event event, const char[] name, bool dontBroadca
 		}
 	}
 	return changed ? Plugin_Changed : Plugin_Continue;
+}
+
+/**
+ * The game still sees a player as alive during player_death, so an ability that hurts them there would kill them again.
+ * Nothing can hurt them until the next frame.
+ */
+static Action Events_PlayerDeathPre(Event event, const char[] name, bool dontBroadcast)
+{
+	int userid = event.GetInt("userid");
+	int victim = GetClientOfUserId(userid);
+	if(victim && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) && GetClientHealth(victim) < 1 && !(GetEntityFlags(victim) & FL_GODMODE))
+	{
+		SetEntityFlags(victim, GetEntityFlags(victim) | FL_GODMODE);
+		RequestFrame(Events_PlayerDeathFrame, userid);
+	}
+	return Plugin_Continue;
+}
+
+static void Events_PlayerDeathFrame(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if(client && IsClientInGame(client))
+		SetEntityFlags(client, GetEntityFlags(client) & ~FL_GODMODE);
 }
 
 static void Events_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
