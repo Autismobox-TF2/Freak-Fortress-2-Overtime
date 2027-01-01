@@ -1058,11 +1058,7 @@ public Action FF2R_OnMusicStart(int client, FF2RMusicInfo info)
 void Rage_Music(int client, const char[] ability, ConfigData cfg)
 {
 	FF2RMusicInfo info;
-	// With # in front, the song follows the player's music volume, as FF2 does for a boss's own music
-	if(cfg.GetString("path", info.path, sizeof(info.path)) && info.path[0] != '#')
-		Format(info.path, sizeof(info.path), "#%s", info.path);
-	
-	if(!info.path[0] || !PrecacheSound(info.path))
+	if(!cfg.GetString("path", info.path, sizeof(info.path)) || !PrecacheSound(info.path))
 	{
 		LogError("[Boss] '%s' is missing 'path', or the file can't be used: '%s'", ability, info.path);
 		return;
