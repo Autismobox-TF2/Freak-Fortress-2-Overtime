@@ -2535,8 +2535,7 @@ void Fly(int client, int buttons)
 void PlayFlightSound(int client, ConfigData cfg, const char[] key, const char[] usual)
 {
 	char sound[PLATFORM_MAX_PATH];
-	cfg.GetString(key, sound, sizeof(sound), usual);
-	if(sound[0])
+	if(GetStringOrBlank(cfg, key, sound, sizeof(sound), usual))
 	{
 		PrecacheSound(sound);
 		EmitSoundToAll(sound, client, SNDCHAN_STATIC, SNDLEVEL_TRAFFIC);

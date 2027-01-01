@@ -6312,8 +6312,14 @@
 				{
 					"name": "speed",
 					"example": "175.0",
-					"description": "Movement speed while crouching (Capped at 173 HU/s by default TF2)",
-					"type": "number"
+					"description": "Movement speed while crouching (Capped at 173 HU/s by default TF2, -1=Don't change)",
+					"options": [
+						{
+							"value": -1,
+							"text": "Don't change"
+						}
+					],
+					"type": "choice"
 				}
 			],
 			"single": true
@@ -12273,6 +12279,12 @@
 					"example": "0.2",
 					"description": "Damage of the lightning, as a fraction of max health. Never kills",
 					"type": "number"
+				},
+				{
+					"name": "shocks",
+					"example": "true",
+					"description": "If shocks follow the lightning",
+					"type": "boolean"
 				},
 				{
 					"name": "shock damage",
