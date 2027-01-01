@@ -657,6 +657,18 @@
 		"plugin_name"	"ff2r_attack_abilities"
 	}
 
+	"special_airblast_speed"	// Projectiles speed up each time they are airblasted
+	{
+		"multiplier"	"1.2"		// Speed multiplier per airblast. 1.2 is 20% faster
+		"maximum"		"3000.0"	// Max speed. A normal rocket has 1100
+		"boss"			"false"		// If it works for airblasts by the boss
+		"target"		"false"		// If it works for airblasts by the target
+		"enemies"		"true"		// If it works for airblasts by enemies
+		"allies"		"false"		// If it works for airblasts by allies
+		
+		"plugin_name"	"ff2r_attack_abilities"
+	}
+	
 	"special_damage_multi"	// Changes the damage the boss deals. Other names, such as "special_damage_multi_2", multiply on top of each other
 	{
 		"players"	"2.0"	// Damage against players
@@ -698,6 +710,7 @@
 #include "freak_fortress_2/aim.sp"
 #include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/projectiles.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/te_particle.sp"
 #include "freak_fortress_2/tf2tools.sp"
@@ -730,6 +743,8 @@ bool AttackSecond[MAXTF2PLAYERS];
 float AttackLast[MAXTF2PLAYERS];
 
 bool HasDamageLimit[MAXTF2PLAYERS];
+
+bool HasAirblastSpeed[MAXTF2PLAYERS];
 
 enum struct BlackHole
 {
@@ -1002,6 +1017,7 @@ public void OnPluginStart()
 	HookEvent("player_death", OnPlayerDeath);
 	HookEvent("player_death", OnHammerDeath, EventHookMode_Pre);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
+	HookEvent("object_deflected", OnAirblast);
 
 	TF2Tools_PluginStart();
 
@@ -1109,6 +1125,7 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	DamageMulti_BossCreated(client, cfg);
 	
 	HasDamageLimit[client] = cfg.GetAbility("special_damage_limit").IsMyPlugin();
+	HasAirblastSpeed[client] = cfg.GetAbility("special_airblast_speed").IsMyPlugin();
 	if(cfg.GetAbility("special_black_hole").IsMyPlugin())
 		AnyBlackHole = true;
 	
@@ -1142,6 +1159,7 @@ public void FF2R_OnBossRemoved(int client)
 	BossLife[client]++;
 	HasDrainBeam[client] = false;
 	HasDamageLimit[client] = false;
+	HasAirblastSpeed[client] = false;
 	ReleaseHold(client);
 	
 	BeamAt[client] = 0.0;
@@ -2445,21 +2463,6 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 	return Plugin_Continue;
 }
 
-// The property called "m_flDetonateTime" belongs to grenades of other games. TF2 keeps its own time without a name, behind this one
-// A game update can move it. When bombs and pipes ignore "fuse" after one, look here first
-// The damage of a direct hit in ShootProjectile is found the same way
-void SetFuse(int entity, float time)
-{
-	if(time <= 0.0)
-		return;
-	
-	static int offset;
-	if(!offset)
-		offset = FindSendPropInfo("CTFGrenadePipebombProjectile", "m_hDeflectOwner") + 20;
-	
-	SetEntDataFloat(entity, offset, GetGameTime() + time, true);
-}
-
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	DamageMulti_EntityCreated(entity, classname);
@@ -2478,6 +2481,127 @@ int GetProjectileOwner(int entity)
 		owner = GetEntPropEnt(owner, Prop_Send, "m_hBuilder");
 	
 	return (owner > 0 && owner <= MaxClients && IsClientInGame(owner)) ? owner : 0;
+}
+
+void OnAirblast(Event event, const char[] name, bool dontBroadcast)
+{
+	// 0 is a player, others are projectiles
+	int entity = event.GetInt("object_entindex");
+	int by = GetClientOfUserId(event.GetInt("userid"));
+	if(!event.GetInt("weaponid") || !by || entity <= MaxClients || !IsValidEntity(entity))
+		return;
+	
+	float multiplier, maximum;
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!HasAirblastSpeed[client] || !IsClientInGame(client) || !IsPlayerAlive(client))
+			continue;
+		
+		BossData boss = FF2R_GetBossData(client);
+		AbilityData cfg;
+		if(boss)
+			cfg = boss.GetAbility("special_airblast_speed");
+		
+		if(!cfg || !WorksForAirblast(client, by, cfg))
+			continue;
+		
+		// Two bosses with this don't add up
+		float value = cfg.GetFloat("multiplier", 1.2);
+		if(value > multiplier)
+		{
+			multiplier = value;
+			maximum = cfg.GetFloat("maximum", 3000.0);
+		}
+	}
+	
+	if(multiplier <= 0.0 || multiplier == 1.0)
+		return;
+	
+	DataPack pack = new DataPack();
+	pack.WriteCell(EntIndexToEntRef(entity));
+	pack.WriteFloat(multiplier);
+	pack.WriteFloat(maximum);
+	RequestFrame(Frame_Airblasted, pack);	// The game gives it its new direction first
+}
+
+bool WorksForAirblast(int client, int by, ConfigData cfg)
+{
+	if(by == client)
+		return IsChosen(cfg, Group_Boss, Group_Enemies);
+	
+	if(by == GetTarget(client) && IsChosen(cfg, Group_Target, Group_Enemies))
+		return true;
+	
+	return IsChosen(cfg, GetClientTeam(by) == GetClientTeam(client) ? Group_Allies : Group_Enemies, Group_Enemies);
+}
+
+void Frame_Airblasted(DataPack pack)
+{
+	pack.Reset();
+	int ref = pack.ReadCell();
+	int entity = EntRefToEntIndex(ref);
+	if(entity == INVALID_ENT_REFERENCE)
+	{
+		delete pack;
+		return;
+	}
+	
+	float multiplier = pack.ReadFloat();
+	float maximum = pack.ReadFloat();
+	if(GetEntityMoveType(entity) != MOVETYPE_VPHYSICS)
+	{
+		float vel[3];
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsVelocity", vel);
+		SpeedUp(entity, vel, multiplier, maximum);
+		delete pack;
+		return;
+	}
+	
+	// Only the physics engine knows the speed of pipes and jars, so see how far it goes in a frame
+	float pos[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+	pack.Reset(true);
+	pack.WriteCell(ref);
+	pack.WriteFloat(multiplier);
+	pack.WriteFloat(maximum);
+	pack.WriteFloatArray(pos, sizeof(pos));
+	pack.WriteFloat(GetGameTime());
+	RequestFrame(Frame_AirblastedPhysics, pack);
+}
+
+void Frame_AirblastedPhysics(DataPack pack)
+{
+	pack.Reset();
+	int entity = EntRefToEntIndex(pack.ReadCell());
+	float multiplier = pack.ReadFloat();
+	float maximum = pack.ReadFloat();
+	float before[3], vel[3];
+	pack.ReadFloatArray(before, sizeof(before));
+	float time = GetGameTime() - pack.ReadFloat();
+	delete pack;
+	
+	if(entity == INVALID_ENT_REFERENCE || time <= 0.0)
+		return;
+	
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", vel);
+	SubtractVectors(vel, before, vel);
+	ScaleVector(vel, 1.0 / time);
+	SpeedUp(entity, vel, multiplier, maximum);
+}
+
+void SpeedUp(int entity, float vel[3], float multiplier, float maximum)
+{
+	float speed = GetVectorLength(vel);
+	if(speed < 1.0)
+		return;
+	
+	// Never slows down one that was faster already
+	float wanted = speed * multiplier;
+	if(multiplier > 1.0 && wanted > maximum)
+		wanted = maximum > speed ? maximum : speed;
+	
+	ScaleVector(vel, wanted / speed);
+	TeleportEntity(entity, NULL_VECTOR, NULL_VECTOR, vel);
 }
 
 void ProjectileSpawnPost(int entity)
@@ -2829,13 +2953,8 @@ void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 		}
 		else
 		{
-			// The game has another damage for a direct hit, which has no name
-			// A game update can move it, like the time in SetFuse. When pipes deal the wrong damage on a direct hit after one, look here first
-			static int directOffset;
-			if(!directOffset)
-				directOffset = FindSendPropInfo("CTFGrenadePipebombProjectile", "m_hDeflectOwner") + 56;
-			
-			SetEntDataFloat(entity, directOffset, damage, true);
+			// The game has another damage for a direct hit
+			SetEntDataFloat(entity, GetDamageOffset(entity), damage, true);
 		}
 	}
 	
@@ -2845,21 +2964,13 @@ void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 	if(GetEntProp(entity, Prop_Send, "m_CollisionGroup") == 24)
 		SetEntProp(entity, Prop_Send, "m_CollisionGroup", 27);	// Rockets that start in the same place don't hit each other
 	
-	// Rockets and the likes keep their damage behind this one
-	static int offset, ballOffset;
-	if(!offset)
-	{
-		offset = FindSendPropInfo("CTFProjectile_Rocket", "m_iDeflected") + 4;
-		ballOffset = FindSendPropInfo("CTFProjectile_EnergyBall", "m_iDeflected") + 4;
-	}
-	
 	float hit;
 	if(pipe)
 		SetFuse(entity, cfg.GetFloat("fuse"));
 	else if(StrEqual(classname, "tf_projectile_rocket") || StrEqual(classname, "tf_projectile_sentryrocket"))
-		SetEntDataFloat(entity, offset, damage, true);
+		SetEntDataFloat(entity, GetDamageOffset(entity), damage, true);
 	else if(StrEqual(classname, "tf_projectile_energy_ball"))
-		SetEntDataFloat(entity, ballOffset, cfg.GetFloat("damage"), true);
+		SetEntDataFloat(entity, GetDamageOffset(entity), cfg.GetFloat("damage"), true);
 	else if(StrContains(classname, "tf_projectile_spell") != 0)
 		hit = cfg.GetFloat("damage");	// Other kinds always do their own damage, so it changes when they hit
 	
@@ -3963,7 +4074,6 @@ public void OnGameFrame()
 int CreateRocket(int client, int type, const float pos[3], const float ang[3], float speed, float damage, ConfigData cfg)
 {
 	static const char Classes[][] = { "tf_projectile_rocket", "tf_projectile_sentryrocket", "tf_projectile_energy_ball" };
-	static const char NetClasses[][] = { "CTFProjectile_Rocket", "CTFProjectile_SentryRocket", "CTFProjectile_EnergyBall" };
 	if(type < 0 || type >= sizeof(Classes))
 		type = Rocket_Normal;
 	
@@ -3984,8 +4094,7 @@ int CreateRocket(int client, int type, const float pos[3], const float ang[3], f
 	if(type == Rocket_Mangler)
 		SetEntProp(entity, Prop_Send, "m_bChargedShot", true);
 	
-	// The damage has no name, it is behind this one
-	SetEntDataFloat(entity, FindSendPropInfo(NetClasses[type], "m_iDeflected") + 4, damage, true);
+	SetEntDataFloat(entity, GetDamageOffset(entity), damage, true);
 	
 	TeleportEntity(entity, pos, ang, vel);
 	DispatchSpawn(entity);
@@ -4366,14 +4475,13 @@ void StyleRocket(int client, int entity, const char[] ability, ConfigData cfg)
 	char classname[36];
 	GetEntityClassname(entity, classname, sizeof(classname));
 	bool mangler = StrEqual(classname, "tf_projectile_energy_ball");
-	int offset = FindSendPropInfo(mangler ? "CTFProjectile_EnergyBall" : "CTFProjectile_Rocket", "m_iDeflected") + 4;
 	
 	float pos[3], ang[3], vel[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
 	GetEntPropVector(entity, Prop_Data, "m_angAbsRotation", ang);
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsVelocity", vel);
 	float speed = GetVectorLength(vel);
-	float damage = GetEntDataFloat(entity, offset);
+	float damage = GetEntDataFloat(entity, GetDamageOffset(entity));
 	
 	DressRocket(entity, cfg);
 	

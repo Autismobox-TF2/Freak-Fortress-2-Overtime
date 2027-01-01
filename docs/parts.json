@@ -2787,6 +2787,51 @@
 			]
 		},
 		{
+			"name": "special_airblast_speed",
+			"plugin": "ff2r_attack_abilities",
+			"kind": "passive",
+			"description": "Projectiles speed up each time they are airblasted",
+			"settings": [
+				{
+					"name": "multiplier",
+					"example": "1.2",
+					"description": "Speed multiplier per airblast. 1.2 is 20% faster",
+					"type": "number"
+				},
+				{
+					"name": "maximum",
+					"example": "3000.0",
+					"description": "Max speed. A normal rocket has 1100",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If it works for airblasts by the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If it works for airblasts by the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If it works for airblasts by enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If it works for airblasts by allies",
+					"type": "boolean"
+				}
+			],
+			"single": true
+		},
+		{
 			"name": "special_damage_multi",
 			"plugin": "ff2r_attack_abilities",
 			"kind": "passive",
@@ -4003,6 +4048,12 @@
 					"example": "false",
 					"description": "If to force the Thriller taunt",
 					"type": "boolean"
+				},
+				{
+					"name": "sounds",
+					"example": "",
+					"description": "Sounds from players who start taunting, such as \"a.wav ; b.wav\". Up to 8, picked at random. No sound if left blank",
+					"type": "text"
 				},
 				{
 					"name": "boss",
@@ -6312,7 +6363,7 @@
 				{
 					"name": "speed",
 					"example": "175.0",
-					"description": "Movement speed while crouching (Capped at 173 HU/s by default TF2)",
+					"description": "Movement speed while crouching (Capped at 173 HU/s by default TF2). Below 0 doesn't change it",
 					"type": "number"
 				}
 			],
@@ -7064,7 +7115,7 @@
 				{
 					"name": "particle",
 					"example": "ghost_appearation",
-					"description": "Particle effect",
+					"description": "Particle effect. {team} becomes \"red\" or \"blue\", the player's team",
 					"type": "text"
 				},
 				{
@@ -7084,6 +7135,18 @@
 					"example": "",
 					"description": "Attachment point of the model, such as \"head\". Overrides \"height\"",
 					"type": "text"
+				},
+				{
+					"name": "body",
+					"example": "false",
+					"description": "If the effect can spread over the whole body, such as fire. Overrides \"height\" and \"attachment\"",
+					"type": "boolean"
+				},
+				{
+					"name": "own view",
+					"example": "true",
+					"description": "If players see it on themselves. Only works with \"body\"",
+					"type": "boolean"
 				},
 				{
 					"name": "boss",
@@ -10292,13 +10355,13 @@
 				{
 					"name": "sound",
 					"example": "weapons/flame_thrower_dg_loop.wav",
-					"description": "Sound while flying",
+					"description": "Sound while flying. No sound if left blank",
 					"type": "text"
 				},
 				{
 					"name": "end sound",
 					"example": "weapons/flame_thrower_end.wav",
-					"description": "Sound after flying",
+					"description": "Sound after flying. No sound if left blank",
 					"type": "text"
 				}
 			],
@@ -10735,6 +10798,24 @@
 					"type": "text"
 				},
 				{
+					"name": "edge particle",
+					"example": "",
+					"description": "Particle effects for each hit, such as \"a ; b\". Up to 8, each at a random spot on the edge. Only for effects that end by themselves. {team} becomes \"red\" or \"blue\", the player's team",
+					"type": "text"
+				},
+				{
+					"name": "sound",
+					"example": "",
+					"description": "Sound during it",
+					"type": "text"
+				},
+				{
+					"name": "pitch",
+					"example": "100",
+					"description": "Pitch of the sound",
+					"type": "number"
+				},
+				{
 					"name": "boss",
 					"example": "false",
 					"description": "If the boss gets this",
@@ -10874,7 +10955,7 @@
 			"name": "rage_aura_heal",
 			"plugin": "ff2r_power_abilities",
 			"kind": "action",
-			"description": "Players heal themselves and their teammates nearby",
+			"description": "Players heal themselves and their teammates nearby, except cloaked and disguised Spies",
 			"settings": [
 				{
 					"name": "slot",
@@ -10911,6 +10992,24 @@
 					"example": "1.0",
 					"description": "Max health to heal up to, as a multiplier of max health",
 					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on who is healed. {team} becomes \"red\" or \"blue\", the player's team",
+					"type": "text"
+				},
+				{
+					"name": "sound",
+					"example": "",
+					"description": "Sound from who is healed, until their health is full",
+					"type": "text"
+				},
+				{
+					"name": "full sound",
+					"example": "",
+					"description": "Sound from who gets to full health",
+					"type": "text"
 				},
 				{
 					"name": "boss",
@@ -11011,6 +11110,18 @@
 					"description": "Highest slot to activate. Uses \"low\" if left blank",
 					"default": "\"low\"",
 					"type": "slot to activate"
+				},
+				{
+					"name": "cooldown low",
+					"example": "",
+					"description": "Lowest slot to activate for hits during the cooldown. No slot if both are left blank",
+					"type": "text"
+				},
+				{
+					"name": "cooldown high",
+					"example": "",
+					"description": "Highest slot to activate for hits during the cooldown",
+					"type": "text"
 				},
 				{
 					"name": "boss",
@@ -11921,7 +12032,7 @@
 				{
 					"name": "sounds",
 					"example": "misc/halloween/duck_pickup_neg_01.wav",
-					"description": "Sounds of the jumps, picked at random. No sound if left blank",
+					"description": "Sounds of the jumps, such as \"a.wav ; b.wav\". Up to 8, picked at random. No sound if left blank",
 					"type": "text"
 				},
 				{
@@ -12273,6 +12384,12 @@
 					"example": "0.2",
 					"description": "Damage of the lightning, as a fraction of max health. Never kills",
 					"type": "number"
+				},
+				{
+					"name": "shocks",
+					"example": "true",
+					"description": "If shocks follow the lightning",
+					"type": "boolean"
 				},
 				{
 					"name": "shock damage",
@@ -12957,6 +13074,24 @@
 					"type": "number"
 				},
 				{
+					"name": "bump",
+					"example": "false",
+					"description": "If bumping into an enemy counts too",
+					"type": "boolean"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect over their body at that moment. Only for effects that end by themselves. {team} becomes \"red\" or \"blue\", the player's team",
+					"type": "text"
+				},
+				{
+					"name": "sound",
+					"example": "",
+					"description": "Sound from them at that moment",
+					"type": "text"
+				},
+				{
 					"name": "boss",
 					"example": "false",
 					"description": "If the boss gets this",
@@ -13170,7 +13305,7 @@
 			"name": "rage_endless_ammo",
 			"plugin": "ff2r_power_abilities",
 			"kind": "action",
-			"description": "Players don't use ammo",
+			"description": "Players get full ammo, and don't use any",
 			"settings": [
 				{
 					"name": "slot",
@@ -15092,6 +15227,102 @@
 			"single": true
 		},
 		{
+			"name": "rage_immune",
+			"plugin": "ff2r_status_abilities",
+			"kind": "action",
+			"description": "Makes players immune to conditions for a while. Ends on death. Use \"special_immune\" for a boss who is always immune",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "conditions",
+					"example": "22 ; 25",
+					"description": "Up to 16 conditions, 15=Stun, 22=Fire, 24=Jarate, 25=Bleeding, 27=Mad Milk",
+					"options": [
+						{
+							"value": 15,
+							"text": "Stun"
+						},
+						{
+							"value": 22,
+							"text": "Fire"
+						},
+						{
+							"value": 24,
+							"text": "Jarate"
+						},
+						{
+							"value": 25,
+							"text": "Bleeding"
+						},
+						{
+							"value": 27,
+							"text": "Mad Milk"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration. 0 lasts the rest of the round",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If to affect the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to affect the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to affect enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to affect allies",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to affect the enemy under the crosshair",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to affect the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to affect a random enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies. No max range if left blank",
+					"type": "number"
+				}
+			]
+		},
+		{
 			"name": "rage_heal",
 			"plugin": "ff2r_status_abilities",
 			"kind": "action",
@@ -15462,7 +15693,7 @@
 			"name": "rage_charge",
 			"plugin": "ff2r_status_abilities",
 			"kind": "action",
-			"description": "Adds or removes rage",
+			"description": "Adds, removes or sets rage",
 			"settings": [
 				{
 					"name": "slot",
@@ -15473,8 +15704,14 @@
 				{
 					"name": "amount",
 					"example": "10.0",
-					"description": "Rage to add. Below 0 removes rage",
+					"description": "Rage to add. Below 0 removes rage. Formulas supported, \"n\" is the amount of living enemies",
 					"type": "number"
+				},
+				{
+					"name": "set",
+					"example": "false",
+					"description": "If the boss's rage becomes \"amount\" instead of adding it",
+					"type": "boolean"
 				},
 				{
 					"name": "block",
@@ -17070,7 +17307,7 @@
 				{
 					"name": "count",
 					"example": "3",
-					"description": "Amount of times",
+					"description": "Amount of times. 0 means no limit",
 					"type": "number"
 				},
 				{
@@ -17449,6 +17686,12 @@
 					"type": "number"
 				},
 				{
+					"name": "one at a time",
+					"example": "false",
+					"description": "If players can't roll again during the \"time\" of their last roll",
+					"type": "boolean"
+				},
+				{
 					"name": "rolls",
 					"description": "More about each slot, for players who get their own roll",
 					"settings": [
@@ -17748,8 +17991,26 @@
 				{
 					"name": "value",
 					"example": "2",
-					"description": "New value",
+					"description": "New value, or the number to add or multiply by",
 					"type": "number"
+				},
+				{
+					"name": "change",
+					"example": "set",
+					"description": "How to change it. \"set\", \"add\" or \"multiply\". The last two need the other ability to have a number for the setting",
+					"type": "text"
+				},
+				{
+					"name": "minimum",
+					"example": "",
+					"description": "Lowest number after adding or multiplying. No limit if left blank",
+					"type": "text"
+				},
+				{
+					"name": "maximum",
+					"example": "",
+					"description": "Highest number after adding or multiplying. No limit if left blank",
+					"type": "text"
 				}
 			]
 		},

@@ -286,8 +286,8 @@
 		"start"			"1.0"		// Starting fuel (0.0 to 1.0)
 		"text"			"Fuel: %d%% (JUMP)"	// Text shown to the boss. Can use "text_en", etc.
 		"y"				"0.7"		// Vertical position of the text. Rage text is at 0.78, jump text at 0.88, button texts at 0.62. Overlaps the TF2 HUD above 0.9
-		"sound"			"weapons/flame_thrower_dg_loop.wav"	// Sound while flying
-		"end sound"		"weapons/flame_thrower_end.wav"		// Sound after flying
+		"sound"			"weapons/flame_thrower_dg_loop.wav"	// Sound while flying. No sound if left blank
+		"end sound"		"weapons/flame_thrower_end.wav"		// Sound after flying. No sound if left blank
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -412,6 +412,7 @@
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
+#include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/free_spot.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
@@ -2544,8 +2545,7 @@ void Fly(int client, int buttons)
 void PlayFlightSound(int client, ConfigData cfg, const char[] key, const char[] usual)
 {
 	char sound[PLATFORM_MAX_PATH];
-	cfg.GetString(key, sound, sizeof(sound), usual);
-	if(sound[0])
+	if(GetStringOrBlank(cfg, key, sound, sizeof(sound), usual))
 	{
 		PrecacheSound(sound);
 		EmitSoundToAll(sound, client, SNDCHAN_STATIC, SNDLEVEL_TRAFFIC);
@@ -2565,9 +2565,11 @@ void StopFlying(int client)
 	{
 		AbilityData cfg = boss.GetAbility("special_flight");
 		if(cfg)
-			cfg.GetString("sound", sound, sizeof(sound), sound);
+			GetStringOrBlank(cfg, "sound", sound, sizeof(sound), "weapons/flame_thrower_dg_loop.wav");
 	}
-	StopSound(client, SNDCHAN_STATIC, sound);
+	
+	if(sound[0])
+		StopSound(client, SNDCHAN_STATIC, sound);
 }
 
 void Rage_TeleportAim(int client, ConfigData cfg)
@@ -2642,7 +2644,7 @@ bool TeleportToPlayer(int client, int target, ConfigData cfg)
 	StartGhost(target, 0.2);
 	for(int other = 1; other <= MaxClients; other++)
 	{
-		if(other != client && other != target && IsClientInGame(other) && IsPlayerAlive(other) && TouchesAt(client, to, other))
+		if(other != client && other != target && IsClientInGame(other) && IsPlayerAlive(other) && TouchesPlayerAt(client, to, other))
 			StartGhost(other, 0.2);
 	}
 	
@@ -2653,18 +2655,6 @@ bool TeleportToPlayer(int client, int target, ConfigData cfg)
 	
 	AfterTeleport(client, cfg, from, to, "sound_teleport_aim");
 	return true;
-}
-
-// If the boss would be in this player at a place
-bool TouchesAt(int client, const float pos[3], int other)
-{
-	float size = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
-	float size2 = GetEntPropFloat(other, Prop_Send, "m_flModelScale");
-	float reach = 24.0 * (size + size2) + 1.0;
-	
-	float pos2[3];
-	GetClientAbsOrigin(other, pos2);
-	return FloatAbs(pos[0] - pos2[0]) < reach && FloatAbs(pos[1] - pos2[1]) < reach && pos[2] < pos2[2] + 83.0 * size2 && pos2[2] < pos[2] + 83.0 * size;
 }
 
 void StartGhost(int client, float time)
@@ -2695,17 +2685,6 @@ void SetGhost(int client)
 {
 	if(GetEntProp(client, Prop_Send, "m_CollisionGroup") == COLLISION_PLAYER)
 		SetEntityCollisionGroup(client, COLLISION_GHOST);
-}
-
-bool IsInsideEnemy(int client)
-{
-	float pos[3], mins[3], maxs[3];
-	GetClientAbsOrigin(client, pos);
-	GetClientMins(client, mins);
-	GetClientMaxs(client, maxs);
-	TR_TraceHullFilter(pos, pos, mins, maxs, MASK_PLAYERSOLID, TraceRay_NoAllies, client);
-	int target = TR_GetEntityIndex();
-	return TR_DidHit() && target > 0 && target <= MaxClients;
 }
 
 void EndGhost(int client)

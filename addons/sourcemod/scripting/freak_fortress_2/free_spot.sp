@@ -4,6 +4,8 @@
 	bool FindFreeSpot(int client, const float pos[3], float spot[3])
 	bool FindFreeSpotForSize(float size, const float pos[3], float spot[3])
 	void FindFreeSpotOrSame(int client, const float pos[3], float spot[3])
+	bool TouchesPlayerAt(int client, const float pos[3], int other)
+	bool IsInsideEnemy(int client)
 
 	Players don't count as in the way, so abilities that land in one still have to let both walk out. The player has to crouch when they arrive
 */
@@ -33,6 +35,13 @@ bool FindFreeSpotForSize(float size, const float pos[3], float spot[3])
 	spot = pos;
 	if(FreeSpot_Fits(spot, mins, maxs))
 		return true;
+	
+	// Not right against a wall, where a rounded number can already be in it
+	mins[0] -= 0.5;
+	mins[1] -= 0.5;
+	maxs[0] += 0.5;
+	maxs[1] += 0.5;
+	maxs[2] += 0.5;
 	
 	static const float heights[] = {0.0, 18.0, -18.0, 36.0, -36.0, 54.0, -54.0};
 	float floor = FreeSpot_Floor(pos);
@@ -65,6 +74,31 @@ stock void FindFreeSpotOrSame(int client, const float pos[3], float spot[3])
 {
 	if(!FindFreeSpot(client, pos, spot))
 		spot = pos;
+}
+
+// If the player would be in this other one at a place. The game also makes their boxes as big as their models
+stock bool TouchesPlayerAt(int client, const float pos[3], int other)
+{
+	float size = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
+	float size2 = GetEntPropFloat(other, Prop_Send, "m_flModelScale");
+	float reach = 24.0 * (size + size2) + 1.0;
+	
+	float pos2[3];
+	GetClientAbsOrigin(other, pos2);
+	return FloatAbs(pos[0] - pos2[0]) < reach && FloatAbs(pos[1] - pos2[1]) < reach && pos[2] < pos2[2] + 83.0 * size2 && pos2[2] < pos[2] + 83.0 * size;
+}
+
+stock bool IsInsideEnemy(int client)
+{
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	int team = GetClientTeam(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team && TouchesPlayerAt(client, pos, target))
+			return true;
+	}
+	return false;
 }
 
 static bool FreeSpot_Fits(float pos[3], const float mins[3], const float maxs[3])

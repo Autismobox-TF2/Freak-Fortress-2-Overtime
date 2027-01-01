@@ -2,7 +2,7 @@
 	The other half of the tests, see tests/README.md. Never put this on a server where people play.
 
 	It is an ability plugin like any other. It counts how often each ability of a boss is used, in the config of that boss
-	as "test uses" and "test forwards", which the tests in rounds.sp look at. It also tests what ability plugins share in parts.sp and free_spot.sp.
+	as "test uses" and "test forwards", which the tests in rounds.sp look at. It also tests what ability plugins share in parts.sp, free_spot.sp and projectiles.sp.
 */
 
 #include <sourcemod>
@@ -21,6 +21,8 @@
 #include "tests/harness.sp"
 #include "freak_fortress_2/free_spot.sp"
 #include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/projectiles.sp"
+#include "tests/projectiles.sp"
 
 public Plugin myinfo =
 {
@@ -38,6 +40,7 @@ public void OnAllPluginsLoaded()
 	Test_Run("parts: colors", Parts_Colors);
 	Test_Run("parts: endless effects", Parts_Endless);
 	Test_Run("parts: end of a round", Parts_RoundOver);
+	Projectiles_Start();	// Writes that the tests of this plugin are done
 }
 
 // The walls and spawn points of the map aren't there before this
@@ -49,7 +52,6 @@ public void OnMapStart()
 	
 	done = true;
 	Test_Run("free spot: next to a wall", FreeSpot_Wall);
-	Test_Write("DONE abilities");
 }
 
 static void Count(ConfigData cfg, const char[] key)
@@ -71,6 +73,14 @@ public Action FF2R_OnAbilityPre(int client, const char[] ability, AbilityData cf
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
 	Count(cfg, "test uses");
+	
+	// Dying, so without health but still alive for the game
+	int target = GetTarget(client);
+	if(target)
+		Count(cfg, "test targets");
+	
+	if(target && GetClientHealth(target) < 1)
+		Count(cfg, "test targets killed");
 	
 	// Not again and again when something is wrong, as that stops FF2
 	if(StrEqual(ability, "special_test_kill_chain") && cfg.GetInt("test uses") < 5)

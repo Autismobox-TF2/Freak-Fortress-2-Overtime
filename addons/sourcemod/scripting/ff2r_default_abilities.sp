@@ -244,7 +244,7 @@
 	{
 		"basic"			"0.5"	// Crouch time before gaining knockback resistance
 		"full"			"3.5"	// Crouch time before gaining stun & airblast resistance
-		"speed"			"175.0"	// Movement speed while crouching (Capped at 173 HU/s by default TF2)
+		"speed"			"175.0"	// Movement speed while crouching (Capped at 173 HU/s by default TF2). Below 0 doesn't change it
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -398,6 +398,7 @@
 #define PLUGIN_VERSION	"Custom"
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
+#define MAX_ROOM_TRIES	6	// Players without room that a teleport looks at. Each takes up to 20 ms
 #define FAR_FUTURE		100000000.0
 
 #define TF_PLAYER_ENEMY_BLASTED_ME (1 << 2)
@@ -808,7 +809,7 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 						if(AnchorStartTime[client] < (gameTime - ability.GetFloat("full", 3.5)))
 						{
 							TF2Tools_AddCondition(client, TFCond_MegaHeal, 0.05, client);
-							if(SDKSetSpeed && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
+							if(SDKSetSpeed && ability.GetFloat("speed", 175.0) >= 0.0 && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
 								SetEntPropFloat(client, Prop_Send, "m_flMaxspeed", ability.GetFloat("speed", 175.0) * 3.0);
 						}
 						else if(AnchorStartTime[client] < (gameTime - ability.GetFloat("basic", 0.5)))
@@ -821,7 +822,7 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 							
 							Attrib_Set(client, "damage force reduction", 252, 0.0);
 							TF2Tools_AddCondition(client, TFCond_InHealRadius, 0.05, client);
-							if(SDKSetSpeed && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
+							if(SDKSetSpeed && ability.GetFloat("speed", 175.0) >= 0.0 && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
 								SetEntPropFloat(client, Prop_Send, "m_flMaxspeed", ability.GetFloat("speed", 175.0) * 3.0);
 						}
 					}
@@ -1016,10 +1017,11 @@ void RunMobility(int client, AbilityData ability, int index, int buttons, const 
 				
 				float distance;
 				float pos2[3], pos3[3], spot[3];
+				int full;
 				bool arena = FF2R_GetGamemodeType() == 2;
 				int team1 = GetClientTeam(client);
 				
-				for(int i = 1; i <= MaxClients; i++)
+				for(int i = 1; i <= MaxClients && full < MAX_ROOM_TRIES; i++)
 				{
 					if(i == client || !IsClientInGame(i) || !IsPlayerAlive(i))
 						continue;
@@ -1059,12 +1061,19 @@ void RunMobility(int client, AbilityData ability, int index, int buttons, const 
 						if(room)
 							break;
 						
+						full++;
 						continue;
 					}
 
 					float dist = GetVectorDistance(pos1, pos2, true);
-					if((target == -1 || dist < distance) && FindFreeSpot(client, pos2, pos3))
+					if(target == -1 || dist < distance)
 					{
+						if(!FindFreeSpot(client, pos2, pos3))
+						{
+							full++;
+							continue;
+						}
+						
 						distance = dist;
 						target = i;
 						spot = pos3;
@@ -1074,6 +1083,14 @@ void RunMobility(int client, AbilityData ability, int index, int buttons, const 
 				if(!emergency)
 				{
 					TF2U_FinishLagCompensation(client);
+					
+					// Where they are now, not where the boss still saw them
+					if(target != -1)
+					{
+						GetEntPropVector(target, Prop_Send, "m_vecOrigin", pos2);
+						if(FindFreeSpot(client, pos2, pos3))
+							spot = pos3;
+					}
 				}
 				
 				if(target != -1)
@@ -2968,7 +2985,7 @@ bool TeleportToOneOf(int client, int[] targets, int count, ConfigData cfg)
 	SortIntegers(targets, count, Sort_Random);
 	
 	float pos[3], spot[3];
-	for(int i; i < count; i++)
+	for(int i; i < count && i < MAX_ROOM_TRIES; i++)
 	{
 		GetEntPropVector(targets[i], Prop_Send, "m_vecOrigin", pos);
 		if(FindFreeSpot(client, pos, spot))
@@ -3104,7 +3121,20 @@ Action Timer_RestoreCollision(Handle timer, DataPack pack)
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
 	if(client && GetEntProp(client, Prop_Send, "m_CollisionGroup") == 2)
-		SetEntityCollisionGroup(client, pack.ReadCell());
+	{
+		int group = pack.ReadCell();
+		if(IsPlayerAlive(client) && IsInsideEnemy(client))	// Both would be stuck
+		{
+			DataPack again;
+			CreateDataTimer(0.2, Timer_RestoreCollision, again, TIMER_FLAG_NO_MAPCHANGE);
+			again.WriteCell(GetClientUserId(client));
+			again.WriteCell(group);
+		}
+		else
+		{
+			SetEntityCollisionGroup(client, group);
+		}
+	}
 	
 	return Plugin_Continue;
 }
