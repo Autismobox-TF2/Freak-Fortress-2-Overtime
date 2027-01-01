@@ -2619,7 +2619,7 @@ void Rage_TeleportAim(int client, ConfigData cfg)
 		ArrayList places = GetTargetPlaces(client, cfg);
 		int tries;
 		bool done;
-		for(int i; i < places.Length && tries < MAX_ROOM_TRIES && !done; i++)
+		for(int i; i < places.Length && tries < 1 && !done; i++)
 		{
 			Spot place;
 			places.GetArray(i, place);
