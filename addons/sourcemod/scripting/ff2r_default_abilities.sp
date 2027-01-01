@@ -245,7 +245,7 @@
 	{
 		"basic"			"0.5"	// Crouch time before gaining knockback resistance
 		"full"			"3.5"	// Crouch time before gaining stun & airblast resistance
-		"speed"			"175.0"	// Movement speed while crouching (Capped at 173 HU/s by default TF2)
+		"speed"			"175.0"	// Movement speed while crouching (Capped at 173 HU/s by default TF2). Below 0 doesn't change it
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -804,7 +804,7 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 						if(AnchorStartTime[client] < (gameTime - ability.GetFloat("full", 3.5)))
 						{
 							TF2Tools_AddCondition(client, TFCond_MegaHeal, 0.05, client);
-							if(SDKSetSpeed && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
+							if(SDKSetSpeed && ability.GetFloat("speed", 175.0) >= 0.0 && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
 								SetEntPropFloat(client, Prop_Send, "m_flMaxspeed", ability.GetFloat("speed", 175.0) * 3.0);
 						}
 						else if(AnchorStartTime[client] < (gameTime - ability.GetFloat("basic", 0.5)))
@@ -817,7 +817,7 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 							
 							Attrib_Set(client, "damage force reduction", 252, 0.0);
 							TF2Tools_AddCondition(client, TFCond_InHealRadius, 0.05, client);
-							if(SDKSetSpeed && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
+							if(SDKSetSpeed && ability.GetFloat("speed", 175.0) >= 0.0 && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
 								SetEntPropFloat(client, Prop_Send, "m_flMaxspeed", ability.GetFloat("speed", 175.0) * 3.0);
 						}
 					}
@@ -2050,6 +2050,18 @@ public void Hook_ProjectileSpawned(int entity)
 				char buffer[255];
 				GetEntityClassname(entity, buffer, sizeof(buffer));
 				ConfigData cfg = ability.GetSection(buffer);
+				bool scaled;
+				if(!cfg)
+				{
+					// The game spawns a rocket of a weapon twice, which would change its size twice
+					static int last = INVALID_ENT_REFERENCE;
+					int ref = EntIndexToEntRef(entity);
+					scaled = ref == last;
+					last = ref;
+					
+					cfg = ability.GetSection("all");
+				}
+				
 				if(cfg)
 				{
 					if(cfg.GetString("model", buffer, sizeof(buffer)))
@@ -2070,7 +2082,7 @@ public void Hook_ProjectileSpawned(int entity)
 					}
 					
 					float scale = cfg.GetFloat("scale", 1.0);
-					if(scale != 1.0 && scale > 0.0)
+					if(!scaled && scale != 1.0 && scale > 0.0)
 						SetEntPropFloat(entity, Prop_Send, "m_flModelScale", GetEntPropFloat(entity, Prop_Send, "m_flModelScale") * scale);
 				}
 			}

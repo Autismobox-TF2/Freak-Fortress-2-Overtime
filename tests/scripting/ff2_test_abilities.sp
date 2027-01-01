@@ -83,8 +83,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	if(StrEqual(ability, "special_test_kill_chain") && cfg.GetInt("test uses") < 5)
 		HurtEnemies(client);
 	
-	// The last one of its round that is used while every enemy is alive
-	if(StrEqual(ability, "rage_test_last_life"))
+	if(StrEqual(ability, "rage_test_targets"))
 	{
 		Targets_Run(client);
 		Tests_Done();
