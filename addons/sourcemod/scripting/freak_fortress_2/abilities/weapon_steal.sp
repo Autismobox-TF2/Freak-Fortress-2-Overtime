@@ -201,6 +201,8 @@ void WeaponSteal_BossEquipped(int client, bool weapons)
 			}
 			
 			int active = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+			ability.SetInt("held equips", ability.GetInt("held equips") + (weapon == active ? 1 : 0));
+			ability.SetInt("all equips", ability.GetInt("all equips") + 1);
 			if(weapon != active)
 			{
 				weapon = EquipRazorback(client);

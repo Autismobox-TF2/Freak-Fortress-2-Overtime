@@ -233,8 +233,20 @@ static bool Step_Begin()
 	return true;
 }
 
+static void NoteHeld(const char[] when)
+{
+	int held = -1, all = -1;
+	if(!Client(Boss).Cfg || !Client(Boss).Cfg.GetInt("special_razorback_shield.all equips", all))
+		return;
+	
+	Client(Boss).Cfg.GetInt("special_razorback_shield.held equips", held);
+	int weapon = GetEntPropEnt(Boss, Prop_Send, "m_hActiveWeapon");
+	Check(false, "NOTE %s: held at %d of %d equips, holds item %d now", when, held, all, weapon == -1 ? -1 : GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"));
+}
+
 static bool Step_Started()
 {
+	NoteHeld("start");
 	ConfigMap cfg = Client(Boss).Cfg;
 	
 	Check(IsPlayerAlive(Boss), "the boss is dead");
@@ -397,6 +409,8 @@ bool Step_KilledEnemy()
 
 static bool Step_KillBoss()
 {
+	if(IsPlayerAlive(Boss))
+		NoteHeld("end");
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(IsClientInGame(client) && Client(client).IsBoss && IsPlayerAlive(client))
