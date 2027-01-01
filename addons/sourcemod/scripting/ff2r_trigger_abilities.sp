@@ -275,7 +275,7 @@
 	"rage_repeat"	// Activates slots several times
 	{
 		"slot"			"0"		// Ability slot
-		"count"			"3"		// Amount of times
+		"count"			"3"		// Amount of times. 0 means no limit
 		"interval"		"1.0"	// Time between them
 		"restart"		"false"	// If using it again stops the earlier series. Both continue if false
 		"low"			"10"	// Lowest slot to activate. Uses "high" if left blank
@@ -702,6 +702,7 @@ bool RerollHeld[MAXTF2PLAYERS];
 Handle SyncDice;
 
 #define MAX_ROLLS	5	// With "again" for every roll
+#define REPEAT_ENDLESS	-1
 
 #define MAXMARKS	8
 int Mark[MAXTF2PLAYERS];	// 0 for none
@@ -1374,21 +1375,33 @@ void Rage_Repeat(int client, const char[] ability, ConfigData cfg)
 	
 	int target = GetTarget(client);
 	int count = cfg.GetInt("count", 3);
-	if(count > 1)
-	{
-		float interval = cfg.GetFloat("interval", 1.0);
-		DataPack pack;
-		CreateDataTimer(interval > 0.1 ? interval : 0.1, Timer_Repeat, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
-		pack.WriteCell(GetClientUserId(client));
-		pack.WriteCell(BossLife[client]);
-		pack.WriteCell(uses);
-		pack.WriteString(ability);
-		pack.WriteCell(target ? GetClientUserId(target) : 0);
-		pack.WriteCell(count - 1);
-	}
+	char buffer[4];
+	bool endless = !count && cfg.GetString("count", buffer, sizeof(buffer));	// A blank count does nothing
+	if(count > 1 || endless)
+		StartRepeat(client, ability, cfg, uses, target ? GetClientUserId(target) : 0, endless ? REPEAT_ENDLESS : count - 1);
 	
-	if(count > 0)
+	if(count > 0 || endless)
 		DoSlots(client, cfg, "low", "high");
+}
+
+void StartRepeat(int client, const char[] ability, ConfigData cfg, int uses, int target, int left)
+{
+	float interval = GetRepeatInterval(cfg);
+	DataPack pack;
+	CreateDataTimer(interval, Timer_Repeat, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(BossLife[client]);
+	pack.WriteCell(uses);
+	pack.WriteFloat(interval);
+	pack.WriteString(ability);
+	pack.WriteCell(target);
+	pack.WriteCell(left);
+}
+
+float GetRepeatInterval(ConfigData cfg)
+{
+	float interval = cfg.GetFloat("interval", 1.0);
+	return interval > 0.1 ? interval : 0.1;
 }
 
 Action Timer_Repeat(Handle timer, DataPack pack)
@@ -1399,13 +1412,18 @@ Action Timer_Repeat(Handle timer, DataPack pack)
 		return Plugin_Stop;
 	
 	int uses = pack.ReadCell();
+	float interval = pack.ReadFloat();
 	char ability[64];
 	pack.ReadString(ability, sizeof(ability));
 	int target = pack.ReadCell();
 	DataPackPos position = pack.Position;
-	int left = pack.ReadCell() - 1;
-	pack.Position = position;
-	pack.WriteCell(left);
+	int left = pack.ReadCell();
+	if(left != REPEAT_ENDLESS)
+	{
+		left--;
+		pack.Position = position;
+		pack.WriteCell(left);
+	}
 	
 	BossData boss = FF2R_GetBossData(client);
 	AbilityData cfg;
@@ -1425,7 +1443,19 @@ Action Timer_Repeat(Handle timer, DataPack pack)
 	if(boss && boss.GetInt("target userid") == target)
 		boss.SetInt("target userid", before);
 	
-	return left > 0 && boss ? Plugin_Continue : Plugin_Stop;
+	if(!boss || !left)
+		return Plugin_Stop;
+	
+	// "rage_change_setting" can change the interval in the meantime
+	cfg = boss.GetAbility(ability);
+	if(!cfg)
+		return Plugin_Stop;
+	
+	if(GetRepeatInterval(cfg) == interval)
+		return Plugin_Continue;
+	
+	StartRepeat(client, ability, cfg, uses, target, left);
+	return Plugin_Stop;
 }
 
 void Rage_ButtonUses(int client, ConfigData cfg)

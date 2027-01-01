@@ -17160,7 +17160,7 @@
 				{
 					"name": "count",
 					"example": "3",
-					"description": "Amount of times",
+					"description": "Amount of times. 0 means no limit",
 					"type": "number"
 				},
 				{
