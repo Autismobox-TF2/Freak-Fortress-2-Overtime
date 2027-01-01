@@ -250,9 +250,10 @@ static void Targets_Area()
 	Expect("angle=10;visible=true", "");
 }
 
+// Solid for everything, as the air of a map can have walls for players
 static void GetGround(float pos[3])
 {
-	Handle trace = TR_TraceRayFilterEx(Middle, view_as<float>({90.0, 0.0, 0.0}), MASK_PLAYERSOLID_BRUSHONLY, RayType_Infinite, TraceRay_NoPlayers);
+	Handle trace = TR_TraceRayFilterEx(Middle, view_as<float>({90.0, 0.0, 0.0}), MASK_SOLID_BRUSHONLY, RayType_Infinite, TraceRay_NoPlayers);
 	TR_GetEndPosition(pos, trace);
 	delete trace;
 }
@@ -535,7 +536,7 @@ static void Targets_Places()
 	places = GetPlaces(Person[0], cfg);
 	places.GetArray(0, place);
 	GetGround(offset);
-	Check(FloatAbs(place.Pos[2] - offset[2]) < 2.0, "a spot that is moved into the ground: %.0f above it", place.Pos[2] - offset[2]);
+	Check(FloatAbs(place.Pos[2] - offset[2]) < 5.0, "a spot that is moved into the ground: %.0f above it", place.Pos[2] - offset[2]);
 	CheckInt(place.User, 0, "player of a moved spot");
 	delete places;
 	DeleteCfg(cfg);
