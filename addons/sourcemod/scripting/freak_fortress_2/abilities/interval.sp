@@ -88,7 +88,7 @@ static Action Interval_Timer(Handle timer, int client)
 				if(ability.GetBool("rand"))
 					low = high = GetRandomInt(low, high);
 				
-				FF2R_DoBossSlot(client, low, high);
+				DoSlot(client, low, high);
 			}
 		}
 
