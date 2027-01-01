@@ -343,6 +343,7 @@
 		"health"		"1.0"		// Damage of health packs, as a fraction of their healing
 		"ammo"			"1.0"		// Fraction of ammo a small pack takes
 		"color"			"0 ; 0 ; 0 ; 255"	// Pack color
+		"targets"		""			// Section that chooses the packs instead of "count", see docs/targets.md
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -3467,6 +3468,13 @@ void Rage_BadPickups(int client, ConfigData cfg)
 		}
 	}
 	
+	int most = cfg.GetInt("count", 8);
+	if(HasTargets(cfg))
+	{
+		ChooseEntities(client, cfg, list);
+		most = list.Length;
+	}
+	
 	int color[4] = { 0, 0, 0, 255 };
 	GetColor(cfg, color);
 	
@@ -3476,7 +3484,7 @@ void Rage_BadPickups(int client, ConfigData cfg)
 	pickup.until = duration > 0.0 ? GetGameTime() + duration : 0.0;
 	pickup.health = cfg.GetFloat("health", 1.0);
 	pickup.ammo = cfg.GetFloat("ammo", 1.0);
-	for(int count = cfg.GetInt("count", 8); count > 0 && list.Length; count--)
+	for(int count = most; count > 0 && list.Length; count--)
 	{
 		int index = GetRandomInt(0, list.Length - 1);
 		int entity = list.Get(index);

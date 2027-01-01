@@ -142,7 +142,7 @@ stock int GetPartTargets(int client, ConfigData part, int players[MAXTF2PLAYERS]
 		if(!IsClientInGame(target) || !IsPlayerAlive(target) || !IsWho(client, target, who, team, marked))
 			continue;
 		
-		if(!IsInArea(client, target, part, spots, amount) || !FitsConditions(client, target, part) || IsCoolingDown(target, part))
+		if(!IsInArea(client, target, part, spots, amount) || !FitsConditions(client, target, part) || IsCoolingDown(GetClientUserId(target), part))
 			continue;
 		
 		away[target] = GetAway(target, spots, amount);
@@ -179,7 +179,10 @@ stock int GetPartTargets(int client, ConfigData part, int players[MAXTF2PLAYERS]
 		part.SetString("kept", kept);
 	}
 	
-	StartCooldown(part, players, left);
+	for(int i; i < left; i++)
+	{
+		StartCooldown(GetClientUserId(players[i]), part);
+	}
 	return left;
 }
 
@@ -190,10 +193,7 @@ stock bool FitsConditions(int client, int target, ConfigData cfg)
 	if(cfg.GetString("class", buffer, sizeof(buffer)) && !IsOfClass(target, buffer))
 		return false;
 	
-	if(cfg.GetString("min health", buffer, sizeof(buffer)) && float(GetClientHealth(target)) < GetHealthLimit(target, buffer))
-		return false;
-	
-	if(cfg.GetString("max health", buffer, sizeof(buffer)) && float(GetClientHealth(target)) > GetHealthLimit(target, buffer))
+	if(!FitsHealth(GetClientHealth(target), GetMostHealth(target), cfg))
 		return false;
 	
 	if(cfg.GetString("state", buffer, sizeof(buffer)) && !IsInState(target, buffer))
@@ -215,16 +215,29 @@ stock bool FitsConditions(int client, int target, ConfigData cfg)
 			return false;
 	}
 	
-	if(cfg.GetString("chance", buffer, sizeof(buffer)))
-	{
-		float chance = StringToFloat(buffer);
-		if(StrContains(buffer, "%") != -1)
-			chance /= 100.0;
-		
-		if(GetURandomFloat() >= chance)
-			return false;
-	}
-	return true;
+	return HasLuck(cfg);
+}
+
+stock bool FitsHealth(int health, int most, ConfigData cfg)
+{
+	char buffer[16];
+	if(cfg.GetString("min health", buffer, sizeof(buffer)) && float(health) < GetHealthLimit(most, buffer))
+		return false;
+	
+	return !cfg.GetString("max health", buffer, sizeof(buffer)) || float(health) <= GetHealthLimit(most, buffer);
+}
+
+stock bool HasLuck(ConfigData cfg)
+{
+	char buffer[16];
+	if(!cfg.GetString("chance", buffer, sizeof(buffer)))
+		return true;
+	
+	float chance = StringToFloat(buffer);
+	if(StrContains(buffer, "%") != -1)
+		chance /= 100.0;
+	
+	return GetURandomFloat() < chance;
 }
 
 // The next of several values with a comma in between. "at" starts at 0. False after the last one
@@ -270,16 +283,18 @@ stock bool IsOfClass(int target, const char[] list)
 	return false;
 }
 
-// "50%" is half of what the player can have without overheal
-stock float GetHealthLimit(int target, const char[] value)
+// "50%" is half of the most
+stock float GetHealthLimit(int most, const char[] value)
 {
 	float limit = StringToFloat(value);
-	if(StrContains(value, "%") == -1)
-		return limit;
-	
+	return StrContains(value, "%") == -1 ? limit : float(most) * limit / 100.0;
+}
+
+// Without overheal
+stock int GetMostHealth(int target)
+{
 	BossData boss = FF2R_GetBossData(target);
-	int most = boss ? boss.MaxHealth : GetEntProp(GetPlayerResourceEntity(), Prop_Send, "m_iMaxHealth", _, target);
-	return float(most) * limit / 100.0;
+	return boss ? boss.MaxHealth : GetEntProp(GetPlayerResourceEntity(), Prop_Send, "m_iMaxHealth", _, target);
 }
 
 stock bool IsInState(int target, const char[] list)
@@ -348,30 +363,27 @@ stock int GetChoices(const char[] list, const char[][] names, int amount, const 
 	return choices;
 }
 
-// If "cooldown" of a part still goes on for a player. Not within the same tick, as abilities can ask more than once who is chosen
-stock bool IsCoolingDown(int target, ConfigData part)
+// If "cooldown" of a part still goes on for a userid, or the reference of an entity. Not within the same tick, as abilities can ask more than once who is chosen
+stock bool IsCoolingDown(int id, ConfigData part)
 {
 	float cooldown = part.GetFloat("cooldown");
 	if(cooldown <= 0.0)
 		return false;
 	
 	char key[24];
-	FormatEx(key, sizeof(key), "chosen %d", GetClientUserId(target));
+	FormatEx(key, sizeof(key), "chosen %d", id);
 	int ticks = GetGameTickCount() - part.GetInt(key, -RoundToCeil(cooldown / GetTickInterval()));
 	return ticks > 0 && float(ticks) * GetTickInterval() < cooldown;
 }
 
-stock void StartCooldown(ConfigData part, const int[] players, int count)
+stock void StartCooldown(int id, ConfigData part)
 {
 	if(part.GetFloat("cooldown") <= 0.0)
 		return;
 	
 	char key[24];
-	for(int i; i < count; i++)
-	{
-		FormatEx(key, sizeof(key), "chosen %d", GetClientUserId(players[i]));
-		part.SetInt(key, GetGameTickCount());
-	}
+	FormatEx(key, sizeof(key), "chosen %d", id);
+	part.SetInt(key, GetGameTickCount());
 }
 
 stock int GetWho(ConfigData part)
@@ -446,6 +458,11 @@ stock float GetAway(int target, const float spots[MAXTF2PLAYERS][3], int amount)
 {
 	float pos[3];
 	GetClientAbsOrigin(target, pos);
+	return GetAwayFrom(pos, spots, amount);
+}
+
+stock float GetAwayFrom(const float pos[3], const float spots[MAXTF2PLAYERS][3], int amount)
+{
 	float closest = NO_LIMIT;
 	for(int i; i < amount; i++)
 	{
@@ -458,11 +475,17 @@ stock float GetAway(int target, const float spots[MAXTF2PLAYERS][3], int amount)
 
 stock bool IsInArea(int client, int target, ConfigData part, const float spots[MAXTF2PLAYERS][3], int amount)
 {
+	float feet[3], eyes[3];
+	GetClientAbsOrigin(target, feet);
+	GetClientEyePosition(target, eyes);
+	return IsNearSpot(feet, part, spots, amount) && (target == client || IsInView(client, feet, eyes, eyes, part));
+}
+
+stock bool IsNearSpot(const float pos[3], ConfigData part, const float spots[MAXTF2PLAYERS][3], int amount)
+{
 	float most = GetMaxDistance(part);
 	float least = part.GetFloat("min distance");
 	float height = part.GetFloat("height");
-	float pos[3];
-	GetClientAbsOrigin(target, pos);
 	
 	bool inside;
 	for(int i; i < amount && !inside; i++)
@@ -470,30 +493,28 @@ stock bool IsInArea(int client, int target, ConfigData part, const float spots[M
 		float distance = GetVectorDistance(pos, spots[i]);
 		inside = distance <= most && distance >= least && (height <= 0.0 || FloatAbs(pos[2] - spots[i][2]) <= height);
 	}
-	
-	if(!inside)
-		return false;
-	
-	if(target == client)
-		return true;
-	
+	return inside;
+}
+
+// For something that goes from "bottom" to "top", with "middle" as the point that the boss has to see
+stock bool IsInView(int client, const float bottom[3], const float top[3], const float middle[3], ConfigData part)
+{
 	float angle = part.GetFloat("angle");
-	if(angle > 0.0 && GetLookAngle(client, target) >= angle)
+	if(angle > 0.0 && GetLookAngleTo(client, middle) >= angle)
 		return false;
 	
 	float width = part.GetFloat("width");
-	if(width > 0.0 && !IsInLine(client, target, width))
+	if(width > 0.0 && !IsInLine(client, bottom, top, width))
 		return false;
 	
-	return !part.GetBool("visible", false) || !IsBehindWall(client, target);
+	return !part.GetBool("visible", false) || !IsBehindWall(client, middle);
 }
 
 // Only the map counts. HasClearView stops at the first door or object, and then misses a wall behind it
-stock bool IsBehindWall(int client, int target)
+stock bool IsBehindWall(int client, const float pos2[3])
 {
-	float pos1[3], pos2[3];
+	float pos1[3];
 	GetClientEyePosition(client, pos1);
-	GetClientEyePosition(target, pos2);
 	Handle trace = TR_TraceRayFilterEx(pos1, pos2, MASK_SOLID_BRUSHONLY, RayType_EndPoint, TraceRay_OnlyMap);
 	bool blocked = TR_DidHit(trace);
 	delete trace;
@@ -508,15 +529,21 @@ stock bool TraceRay_OnlyMap(int entity, int mask)
 // How many degrees a player is off from where the boss looks
 stock float GetLookAngle(int client, int target)
 {
-	float pos1[3], pos2[3], ang[3], dir[3];
-	GetClientEyePosition(client, pos1);
-	GetClientEyePosition(target, pos2);
+	float pos[3];
+	GetClientEyePosition(target, pos);
+	return GetLookAngleTo(client, pos);
+}
+
+stock float GetLookAngleTo(int client, const float pos[3])
+{
+	float eyes[3], ang[3], dir[3], to[3];
+	GetClientEyePosition(client, eyes);
 	GetClientEyeAngles(client, ang);
 	GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
-	SubtractVectors(pos2, pos1, pos2);
-	NormalizeVector(pos2, pos2);
+	SubtractVectors(pos, eyes, to);
+	NormalizeVector(to, to);
 	
-	float dot = GetVectorDotProduct(dir, pos2);
+	float dot = GetVectorDotProduct(dir, to);
 	if(dot > 1.0)
 		dot = 1.0;
 	else if(dot < -1.0)
@@ -525,17 +552,15 @@ stock float GetLookAngle(int client, int target)
 	return RadToDeg(ArcCosine(dot));
 }
 
-// In a line of this width in front of the boss. Any part of their body counts, from their feet to their eyes
-stock bool IsInLine(int client, int target, float width)
+// In a line of this width in front of the boss. Any part of a body counts, from the feet to the eyes
+stock bool IsInLine(int client, const float bottom[3], const float top[3], float width)
 {
 	float start[3], feet[3], body[3], ang[3], dir[3];
 	GetClientEyePosition(client, start);
 	GetClientEyeAngles(client, ang);
 	GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
-	GetClientAbsOrigin(target, feet);
-	GetClientEyePosition(target, body);
-	SubtractVectors(body, feet, body);
-	SubtractVectors(feet, start, feet);
+	SubtractVectors(top, bottom, body);
+	SubtractVectors(bottom, start, feet);
 	
 	// "part" goes from 0.0 at the feet to 1.0 at the eyes. Only the parts in front of the boss count
 	float along = GetVectorDotProduct(feet, dir);
@@ -692,6 +717,104 @@ stock void DropSpot(float pos[3])
 		TR_GetEndPosition(pos, trace);
 	
 	delete trace;
+}
+
+// For abilities that are about buildings or packs. Leaves only those of the list that the section chooses, in its order.
+// "who" is whose building it is. Settings about a player don't count, such as "class"
+stock void ChooseEntities(int client, ConfigData cfg, ArrayList list)
+{
+	ArrayList left = new ArrayList();
+	ConfigData part;
+	for(int number = 1; (part = GetTargetsPart(cfg, number)); number++)
+	{
+		ChoosePartEntities(client, part, list, left);
+	}
+	
+	list.Clear();
+	for(int i; i < left.Length; i++)
+	{
+		list.Push(left.Get(i));
+	}
+	delete left;
+}
+
+stock void ChoosePartEntities(int client, ConfigData part, ArrayList list, ArrayList left)
+{
+	float spots[MAXTF2PLAYERS][3];
+	int users[MAXTF2PLAYERS];
+	int amount = GetSpots(client, part, spots, users);
+	if(!amount)
+		return;
+	
+	char order[16];
+	part.GetString("order", order, sizeof(order), "closest");
+	
+	int who = GetWho(part);
+	ArrayList found = new ArrayList(2);	// What to sort them by, and the entity
+	for(int i; i < list.Length; i++)
+	{
+		int entity = list.Get(i);
+		if(!IsWhose(client, entity, who))
+			continue;
+		
+		float bottom[3], top[3], middle[3], maxs[3];
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", bottom);
+		GetEntPropVector(entity, Prop_Send, "m_vecMaxs", maxs);
+		top = bottom;
+		top[2] += maxs[2];
+		middle = bottom;
+		middle[2] += maxs[2] / 2.0;
+		if(!IsNearSpot(bottom, part, spots, amount) || !IsInView(client, bottom, top, middle, part))
+			continue;
+		
+		int health = GetEntProp(entity, Prop_Data, "m_iHealth");
+		if(!FitsHealth(health, GetEntProp(entity, Prop_Data, "m_iMaxHealth"), part) || !HasLuck(part) || IsCoolingDown(EntIndexToEntRef(entity), part))
+			continue;
+		
+		float key = GetAwayFrom(bottom, spots, amount);
+		if(StrEqual(order, "farthest", false))
+			key = -key;
+		else if(StrEqual(order, "random", false))
+			key = GetURandomFloat();
+		else if(StrEqual(order, "crosshair", false))
+			key = GetLookAngleTo(client, middle);
+		else if(StrEqual(order, "lowest health", false))
+			key = float(health);
+		else if(StrEqual(order, "highest health", false))
+			key = -float(health);
+		
+		int index = found.Push(key);
+		found.Set(index, entity, 1);
+	}
+	
+	found.Sort(Sort_Ascending, Sort_Float);
+	
+	int first = part.GetInt("skip");
+	if(first < 0)
+		first = 0;
+	
+	int most = GetPartCount(part, found.Length);
+	for(int i = first; i < found.Length && i - first < most; i++)
+	{
+		int entity = found.Get(i, 1);
+		StartCooldown(EntIndexToEntRef(entity), part);
+		if(left.FindValue(entity) == -1)
+			left.Push(entity);
+	}
+	delete found;
+}
+
+// Something without a builder goes by its team, and packs are nobody's
+stock bool IsWhose(int client, int entity, int who)
+{
+	if(!HasEntProp(entity, Prop_Send, "m_hBuilder"))
+		return true;
+	
+	int builder = GetEntPropEnt(entity, Prop_Send, "m_hBuilder");
+	if(builder > 0 && builder <= MaxClients)
+		return IsWho(client, builder, who, GetClientTeam(client), GetTarget(client));
+	
+	return (who & (GetEntProp(entity, Prop_Send, "m_iTeamNum") == GetClientTeam(client) ? Who_Allies : Who_Enemies)) != 0;
 }
 
 // Every place the section chooses: spots and players

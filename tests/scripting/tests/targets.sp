@@ -85,12 +85,6 @@ void SetCondition(int client, int condition, bool on)
 	SetEntProp(client, Prop_Send, prop, on ? bits|bit : bits & ~bit);
 }
 
-int GetMostHealth(int client)
-{
-	BossData boss = FF2R_GetBossData(client);
-	return boss ? boss.MaxHealth : GetEntProp(GetPlayerResourceEntity(), Prop_Send, "m_iMaxHealth", _, client);
-}
-
 static char EachFound[2][32];	// Targets during slots 41 and 42, "-" without one
 static int EachMove;	// Person who goes away as soon as the first slot is used
 static int EachKill;	// Person who dies then

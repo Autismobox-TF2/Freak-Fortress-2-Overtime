@@ -123,6 +123,33 @@ Abilities that happen at a place, such as `rage_strike` and `rage_sentry`, use e
 
 Abilities that affect players find nobody with `spot`. Abilities that need one place or one player, such as `rage_lunge` and `rage_target_swap`, use the first one that isn't the boss. `rage_teleport_aim` takes the next one when the boss doesn't fit there.
 
+## Buildings and packs
+
+`rage_stunsg`, `rage_sentry_level`, `rage_sentry_hijack`, `rage_sentry_boost`, `rage_sentry_remove` and `rage_bad_dispensers` choose buildings, and `rage_bad_pickups` chooses health and ammo packs. Everything about the area works the same, measured to the building instead of the player.
+
+- **`who`** is whose building it is. Without somebody who built it, it goes by the team. Packs are nobody's, so `who` doesn't count for them.
+- **`min health`, `max health`, `chance` and `cooldown`** are those of the building. The other conditions are about players and don't count.
+- **`order`** has no `most damage` here, which is the same as `closest`.
+
+This downgrades the two enemy sentry guns that are closest to where the boss looks:
+
+```
+"rage_sentry_level"
+{
+	"slot"		"0"
+	"level"		"1"
+	"targets"
+	{
+		"1"
+		{
+			"around"	"look"
+			"count"		"2"
+		}
+	}
+	"plugin_name"	"ff2r_building_abilities"
+}
+```
+
 ## Abilities that take a while
 
 - **Most abilities choose once**, when they start.

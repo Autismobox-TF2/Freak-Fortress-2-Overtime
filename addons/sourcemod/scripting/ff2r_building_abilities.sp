@@ -38,6 +38,7 @@
 		"level"			"0"			// Level to upgrade to. Never downgrades. 0 means no change
 		"particle"		""			// Particle effect on each sentry gun
 		"duration"		"10.0"		// Particle effect duration
+		"targets"		""			// Section that chooses the sentry guns instead of those of the boss, see docs/targets.md
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
@@ -46,6 +47,7 @@
 	{
 		"slot"			"0"			// Ability slot
 		"break"			"false"		// If they break apart. They vanish if false
+		"targets"		""			// Section that chooses the sentry guns instead of those of the boss, see docs/targets.md
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
@@ -56,6 +58,7 @@
 		"level"			"1"			// Level to downgrade to. Never upgrades
 		"distance"		""			// Max distance from the boss. No max range if left blank
 		"particle"		""			// Particle effect on each sentry gun
+		"targets"		""			// Section that chooses the sentry guns instead of "distance", see docs/targets.md
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
@@ -77,6 +80,7 @@
 		"distance"		"740.0"		// Max distance from the boss. No max range if left blank
 		"delay"			"4.0"		// Delay before they switch sides. Disabled and invulnerable during this
 		"duration"		"15.0"		// Duration. 0 lasts the rest of the round
+		"targets"		""			// Section that chooses the sentry guns instead of "distance", see docs/targets.md. Only those of enemies
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
@@ -88,6 +92,7 @@
 		"damage"		"6.0"		// Damage per hit for each Dispenser
 		"interval"		"0.1"		// Time between hits
 		"color"			"0 ; 0 ; 0 ; 255"	// Dispenser color
+		"targets"		""			// Section that chooses the Dispensers when it starts, instead of every one, see docs/targets.md
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
@@ -169,6 +174,7 @@ char SentryProjectile[MAXPLAYERS + 1][64];
 float DispensersUntil;	// 0.0 when Dispensers are normal
 float DispensersAt;
 int DispensersBoss;	// Userid
+ArrayList DispensersList;	// References of those that "targets" chose, null for all of them
 float DispensersDamage;
 float DispensersInterval;
 
@@ -313,17 +319,42 @@ public void OnEntityCreated(int entity, const char[] classname)
 void Rage_SentryRemove(int client, ConfigData cfg)
 {
 	bool broken = cfg.GetBool("break", false);
-	int entity = -1;
-	while((entity = FindEntityByClassname(entity, "obj_sentrygun")) != -1)
+	ArrayList list = GetOwnSentries(client, cfg);
+	for(int i; i < list.Length; i++)
 	{
-		if(!IsSentryOf(entity, client))
-			continue;
-		
+		int entity = list.Get(i);
 		if(broken)
 			SetVariantInt(9999);
 		
 		AcceptEntityInput(entity, broken ? "RemoveHealth" : "Kill");
 	}
+	delete list;
+}
+
+// The sentry guns of the boss, or those that "targets" chooses
+ArrayList GetOwnSentries(int client, ConfigData cfg)
+{
+	bool listed = HasTargets(cfg);
+	ArrayList list = new ArrayList();
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "obj_sentrygun")) != -1)
+	{
+		if(listed ? !IsPlaced(entity) : !IsSentryOf(entity, client))
+			continue;
+		
+		list.Push(entity);
+	}
+	
+	if(listed)
+		ChooseEntities(client, cfg, list);
+	
+	return list;
+}
+
+// Not in the hands of somebody
+bool IsPlaced(int entity)
+{
+	return !GetEntProp(entity, Prop_Send, "m_bCarried") && !GetEntProp(entity, Prop_Send, "m_bPlacing");
 }
 
 void Rage_SentryLevel(int client, ConfigData cfg)
@@ -343,20 +374,31 @@ void Rage_SentryLevel(int client, ConfigData cfg)
 	GetClientAbsOrigin(client, pos1);
 	float distance = GetMaxDistance(cfg);
 	int team = GetClientTeam(client);
+	bool listed = HasTargets(cfg);
+	ArrayList list = new ArrayList();
 	
 	int entity = -1;
 	while((entity = FindEntityByClassname(entity, "obj_sentrygun")) != -1)
 	{
-		if(GetEntProp(entity, Prop_Send, "m_iTeamNum") == team || GetEntProp(entity, Prop_Send, "m_bCarried") || GetEntProp(entity, Prop_Send, "m_bPlacing") || GetEntProp(entity, Prop_Send, "m_bMiniBuilding"))
+		if((!listed && GetEntProp(entity, Prop_Send, "m_iTeamNum") == team) || !IsPlaced(entity) || GetEntProp(entity, Prop_Send, "m_bMiniBuilding"))
 			continue;
 		
 		if(GetEntProp(entity, Prop_Send, "m_iUpgradeLevel") <= level)
 			continue;
 		
 		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos2);
-		if(GetVectorDistance(pos1, pos2) > distance)
+		if(!listed && GetVectorDistance(pos1, pos2) > distance)
 			continue;
 		
+		list.Push(entity);
+	}
+	
+	if(listed)
+		ChooseEntities(client, cfg, list);
+	
+	for(int i; i < list.Length; i++)
+	{
+		entity = list.Get(i);
 		int index = level - 1;
 		SetEntityModel(entity, Models[index]);
 		SetEntProp(entity, Prop_Send, "m_iUpgradeLevel", level);
@@ -373,11 +415,12 @@ void Rage_SentryLevel(int client, ConfigData cfg)
 		if(effect)
 			AttachParticle(entity, particle, 3.0, 40.0);
 	}
+	delete list;
 }
 
 bool IsSentryOf(int entity, int client)
 {
-	return GetEntPropEnt(entity, Prop_Send, "m_hBuilder") == client && !GetEntProp(entity, Prop_Send, "m_bCarried") && !GetEntProp(entity, Prop_Send, "m_bPlacing");
+	return GetEntPropEnt(entity, Prop_Send, "m_hBuilder") == client && IsPlaced(entity);
 }
 
 int CreateSentry(int client, int level)
@@ -628,12 +671,10 @@ void Rage_SentryBoost(int client, ConfigData cfg)
 	char particle[64];
 	bool effect = cfg.GetString("particle", particle, sizeof(particle)) > 0;
 	
-	int entity = -1;
-	while((entity = FindEntityByClassname(entity, "obj_sentrygun")) != -1)
+	ArrayList list = GetOwnSentries(client, cfg);
+	for(int i; i < list.Length; i++)
 	{
-		if(!IsSentryOf(entity, client))
-			continue;
-		
+		int entity = list.Get(i);
 		bool upgraded;
 		int current = GetEntProp(entity, Prop_Send, "m_iUpgradeLevel");
 		if(level > current && !GetEntProp(entity, Prop_Send, "m_bMiniBuilding"))
@@ -668,7 +709,8 @@ void Rage_SentryBoost(int client, ConfigData cfg)
 			Event event = CreateEvent("player_upgradedobject", true);
 			if(event)
 			{
-				event.SetInt("userid", GetClientUserId(client));
+				int builder = GetEntPropEnt(entity, Prop_Send, "m_hBuilder");
+				event.SetInt("userid", GetClientUserId(builder > 0 && builder <= MaxClients ? builder : client));
 				event.SetInt("object", 2);
 				event.SetInt("index", entity);
 				event.SetBool("isbuilder", true);
@@ -676,6 +718,7 @@ void Rage_SentryBoost(int client, ConfigData cfg)
 			}
 		}
 	}
+	delete list;
 }
 
 void DoSentrySlots(int client, const char[] lowKey, const char[] highKey)
@@ -757,17 +800,28 @@ void Rage_SentryHijack(int client, ConfigData cfg)
 	GetClientAbsOrigin(client, pos1);
 	float distance = GetMaxDistance(cfg);
 	int team = GetClientTeam(client);
+	bool listed = HasTargets(cfg);
+	ArrayList list = new ArrayList();
 	
 	int entity = -1;
 	while((entity = FindEntityByClassname(entity, "obj_sentrygun")) != -1)
 	{
-		if(GetEntProp(entity, Prop_Send, "m_iTeamNum") == team || GetEntProp(entity, Prop_Send, "m_bPlacing") || GetEntProp(entity, Prop_Send, "m_bCarried"))
+		if(GetEntProp(entity, Prop_Send, "m_iTeamNum") == team || !IsPlaced(entity))
 			continue;
 		
 		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos2);
-		if(GetVectorDistance(pos1, pos2) > distance || HijackList.FindValue(EntIndexToEntRef(entity), Hijack::ref) != -1)
+		if((!listed && GetVectorDistance(pos1, pos2) > distance) || HijackList.FindValue(EntIndexToEntRef(entity), Hijack::ref) != -1)
 			continue;
 		
+		list.Push(entity);
+	}
+	
+	if(listed)
+		ChooseEntities(client, cfg, list);
+	
+	for(int i; i < list.Length; i++)
+	{
+		entity = list.Get(i);
 		SetEntProp(entity, Prop_Data, "m_takedamage", 0);
 		SetEntProp(entity, Prop_Send, "m_bDisabled", true);
 		
@@ -779,6 +833,7 @@ void Rage_SentryHijack(int client, ConfigData cfg)
 		hijack.duration = cfg.GetFloat("duration", 15.0);
 		HijackList.PushArray(hijack);
 	}
+	delete list;
 }
 
 void RunHijacks()
@@ -855,9 +910,53 @@ void Rage_BadDispensers(int client, ConfigData cfg)
 	DispensersDamage = cfg.GetFloat("damage", 6.0);
 	DispensersInterval = cfg.GetFloat("interval", 0.1);
 	
+	if(DispensersList)
+	{
+		ColorDispensers({255, 255, 255, 255});	// The ones before this may not be chosen again
+		delete DispensersList;
+	}
+	
+	if(HasTargets(cfg))
+	{
+		ColorDispensers({255, 255, 255, 255});
+		DispensersList = new ArrayList();
+		int entity = -1;
+		while((entity = FindEntityByClassname(entity, "obj_dispenser")) != -1)
+		{
+			if(IsPlaced(entity))
+				DispensersList.Push(entity);
+		}
+		
+		ChooseEntities(client, cfg, DispensersList);
+		for(int i; i < DispensersList.Length; i++)
+		{
+			DispensersList.Set(i, EntIndexToEntRef(DispensersList.Get(i)));
+		}
+	}
+	
 	int color[4] = { 0, 0, 0, 255 };
 	GetColor(cfg, color);
 	ColorDispensers(color);
+}
+
+// The chosen Dispensers that are close enough to heal a player
+int CountBadDispensers(int client)
+{
+	float pos1[3], pos2[3];
+	GetClientAbsOrigin(client, pos1);
+	
+	int count;
+	for(int i; i < DispensersList.Length; i++)
+	{
+		int entity = EntRefToEntIndex(DispensersList.Get(i));
+		if(entity == INVALID_ENT_REFERENCE)
+			continue;
+		
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos2);
+		if(GetVectorDistance(pos1, pos2) < 130.0)
+			count++;
+	}
+	return count;
 }
 
 void ColorDispensers(const int color[4])
@@ -865,6 +964,9 @@ void ColorDispensers(const int color[4])
 	int entity = -1;
 	while((entity = FindEntityByClassname(entity, "obj_dispenser")) != -1)
 	{
+		if(DispensersList && DispensersList.FindValue(EntIndexToEntRef(entity)) == -1)
+			continue;
+		
 		SetEntityRenderMode(entity, RENDER_TRANSCOLOR);
 		SetEntityRenderColor(entity, color[0], color[1], color[2], color[3]);
 	}
@@ -874,6 +976,7 @@ void EndDispensers()
 {
 	DispensersUntil = 0.0;
 	ColorDispensers({255, 255, 255, 255});
+	delete DispensersList;
 }
 
 void RunDispensers(float time)
@@ -901,6 +1004,14 @@ void RunDispensers(float time)
 			if(patient > 0 && patient <= MaxClients)
 				healers[patient]--;
 		}
+	}
+	
+	// A player doesn't know which Dispensers heal them
+	for(int target = 1; DispensersList && target <= MaxClients; target++)
+	{
+		int near = healers[target] > 0 ? CountBadDispensers(target) : 0;
+		if(healers[target] > near)
+			healers[target] = near;
 	}
 	
 	for(int target = 1; target <= MaxClients; target++)

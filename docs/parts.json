@@ -3178,6 +3178,12 @@
 					"example": "10.0",
 					"description": "Particle effect duration",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the sentry guns instead of those of the boss, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -3198,6 +3204,12 @@
 					"example": "false",
 					"description": "If they break apart. They vanish if false",
 					"type": "boolean"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the sentry guns instead of those of the boss, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -3230,6 +3242,12 @@
 					"example": "",
 					"description": "Particle effect on each sentry gun",
 					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the sentry guns instead of \"distance\", see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -3301,6 +3319,12 @@
 					"example": "15.0",
 					"description": "Duration. 0 lasts the rest of the round",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the sentry guns instead of \"distance\", see docs/targets.md. Only those of enemies",
+					"type": "targets"
 				}
 			]
 		},
@@ -3339,6 +3363,12 @@
 					"example": "0 ; 0 ; 0 ; 255",
 					"description": "Dispenser color",
 					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the Dispensers when it starts, instead of every one, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -4905,6 +4935,12 @@
 					"example": "0 ; 0 ; 0 ; 255",
 					"description": "Pack color",
 					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the packs instead of \"count\", see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -6601,6 +6637,12 @@
 					"example": "true",
 					"description": "If the level changes the stun duration. 10% longer at level 2, 20% at level 3, 20% shorter for mini-sentries. Always the same duration if false",
 					"type": "boolean"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the buildings instead of \"distance\" and \"friendly\", see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
