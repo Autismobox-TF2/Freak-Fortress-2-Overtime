@@ -1866,7 +1866,8 @@ void ShowEffect(const char[] effect, const float pos[3], float duration = 2.0)
 	DispatchSpawn(entity);
 	ActivateEntity(entity);
 	AcceptEntityInput(entity, "Start");
-	RemoveLater(entity, duration);
+	if(!EndEndlessAfter(entity, effect, duration))
+		RemoveLater(entity, duration);
 }
 
 void RemoveLater(int entity, float duration)

@@ -1709,7 +1709,10 @@ Action Timer_AbductBeam(Handle timer, DataPack pack)
 			DispatchSpawn(entity);
 			ActivateEntity(entity);
 			AcceptEntityInput(entity, "Start");
-			KillAfter(entity, cfg.GetFloat("duration", 8.0));
+			float duration = cfg.GetFloat("duration", 8.0);
+			if(!EndEndlessAfter(entity, particle, duration))
+				KillAfter(entity, duration);
+			
 			FF2R_EmitBossSoundToAll("sound_abduct", client, _, entity, _, SNDLEVEL_TRAFFIC);
 		}
 	}
