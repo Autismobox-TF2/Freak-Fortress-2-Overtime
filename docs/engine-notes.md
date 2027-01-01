@@ -4,15 +4,12 @@ Behavior that isn't ours to fix and that nobody expects. Only add something here
 
 ## Damage and projectiles
 
-- **Damage inside `TF2_OnTakeDamage` crashes the server.** That is the forward of the optional plugin tf_ontakedamage. Starting slots there is just as dangerous, because their abilities can do damage. `SDKHook_OnTakeDamage` and `SDKHook_OnTakeDamageAlive` are safe.
 - **`SDKHooks_TakeDamage` skips the hooks on `SDKHook_OnTakeDamage`** unless its last argument is `false`. Hooks on `SDKHook_OnTakeDamageAlive` always run.
 - **`object_deflected` comes before the projectile gets its new direction.** Change its speed one frame later.
 - **`m_vecAbsVelocity` of pipes and jars isn't their real speed**, because the physics engine moves them.
-- **Enemy rockets fly through each other**, unless they start at the same place or have a custom model.
 
 ## Players
 
-- **Condition 74 (giant)** sets a boss's health to ten times that of the class, and to the class's own when it ends.
 - **Stuns are shorter for players with much health.** In a test, 3 seconds became 1.9.
 - **Collision groups 2 and 11** let rockets and flares through, and not only players. Group 17 lets players through and still stops shots.
 - **A model that is shown before a player has its files** stays an ERROR for that player until the map changes.
