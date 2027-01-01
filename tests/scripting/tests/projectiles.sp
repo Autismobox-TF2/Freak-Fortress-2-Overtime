@@ -8,7 +8,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define SHOT_DAMAGE		137.0	// Nothing in TF2 does this by itself
+#define SHOT_DAMAGE		1370.0	// Nothing in TF2 does this much by itself
 #define SHOT_WAIT		1.0
 #define FUSE_TIME		0.7
 #define FUSE_WAIT		2.0
@@ -148,7 +148,8 @@ static void Finish(bool fuse)
 		char name[64];
 		FormatEx(name, sizeof(name), "projectiles: damage of %s", Current < sizeof(Shots) ? Shots[Current] : "a grenade");
 		Test_Begin(name);
-		CheckFloat(Found, SHOT_DAMAGE, "a direct hit, where -1 is no hit");
+		// An explosion does up to half less to a building, depending on where it is hit
+		Check(Found >= SHOT_DAMAGE * 0.5 && Found <= SHOT_DAMAGE + 0.1, "a hit with %.0f damage: found %.2f, and -1 is no hit", SHOT_DAMAGE, Found);
 	}
 	Test_End();
 	
