@@ -41,15 +41,14 @@ def film(n):
     g.do('clip_boss 0 0 0','clip_cam '+' '.join(map(str,c['cam'])))
     for i,(k,f,s,t) in enumerate(c['enemies'],1): g.do(f'clip_enemy {i} {k} {f} {s} {t}')
     g.do(*c['more']); time.sleep(1.2+c.get('wait',0)); g.state()
-    if TRY: g.do('clip_parts')
     t0=time.time(); g.do('clip_curtain 0'); mark=len(g.out)
     for at,cmd in c['does']:
         until(t0,t0+at)
         if cmd[0]=='?':   # who should shine now, only looked at by "try": "? 1 2" is both of them, "? 1|2" one of them
             if TRY:
                 g.state(); got={int(k)-1 for k,v in re.findall(r'CLIP who \d+ cast (\d+) .* conds ([0-9a-f]+)',g.last) if int(v,16)>>5&1}; w=cmd[1:].split()
-                ok=len(got)==1 and got<={int(x) for x in w[0].split('|')} if len(w)==1 and '|' in w[0] else got=={int(x) for x in w}
-                say(re.findall(r"CLIP parts.*",g.out)[-5:]); say('CHECK',n,'ok' if ok else 'WRONG','wanted',cmd[1:],'got',sorted(got))
+                ok=len(got)==1 and got<={int(x) for x in w[0].split('|')} if len(w)==1 and '|' in w[0] else any(got=={int(x) for x in y.split()} for y in cmd[1:].split('/'))
+                say('CHECK',n,'ok' if ok else 'WRONG','wanted',cmd[1:],'got',sorted(got))
             continue
         g.do(cmd)
         if TRY: say(n,round(time.time()-t0,2),cmd)

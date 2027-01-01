@@ -1,4 +1,5 @@
-"""The film that shows who the "targets" section of abilities picks (engine PR 461). Whoever is picked shines and gets an icon over the head.
+"""FF2 parks the other bots of the red team out of view, and they are enemies too. So scenes that could pick them have a distance.
+The film that shows who the "targets" section of abilities picks (engine PR 461). Whoever is picked shines and gets an icon over the head.
 Record with clip_start targets. captions() gives the subtitles. "?" in "does" is what "film.py 20 try" compares"""
 CAP={}
 CAM=(190,600,190,190,0,55,44)
@@ -41,7 +42,7 @@ def add(scene,SC):
     T('around-allies','Around: an ally. The two enemies next to the blue Medic.',{**E,'around':'allies','distance':130},[('soldier',110,-60,180),('heavy',300,-80,180),('scout',390,20,180)],'2 3',more=['clip_ally 5 medic 310 20 180'])
     T('around-aimed','Around: the enemy under the crosshair, which is the Heavy. He and the Scout next to him.',{**E,'around':'aimed enemy','distance':130},[('soldier',160,90,180),('medic',260,110,180),('heavy',320,-60,180),('scout',390,10,180)],'3 4',look=(3,10.6))
     T('around-nearest','Around: the nearest enemy, which is the Soldier. He and the Medic next to him.',{**E,'around':'nearest enemy','distance':130},[('soldier',130,-50,180),('medic',190,40,180),('heavy',350,-60,180),('scout',410,60,180)],'1 2')
-    T('around-random','Around: a random enemy, up to 130 units. Twice, each time one of the two pairs.',{**E,'around':'random enemy','distance':130},[('soldier',110,-50,180),('medic',160,40,180),('heavy',350,-50,180),('scout',410,40,180)],None,at=(1,3.2),long=5.2,last=1.5)
+    T('around-random','Around: a random enemy, up to 130 units. Twice, each time one of the two pairs.',{**E,'around':'random enemy','around distance':700,'distance':130},[('soldier',110,-50,180),('medic',160,40,180),('heavy',350,-50,180),('scout',410,40,180)],'1 2/3 4',at=(1,3.2),long=5.2,last=1.5)
     T('behind','200 units behind the boss, up to 120 units from there. Only the two behind.',{**E,'forward':-200,'distance':120},[('soldier',40,-60,0),('medic',20,60,0),('heavy',400,-50,180),('scout',420,60,180)],'1 2',boss=(230,0,0))
     # ---- Area
     T('min-distance','From 180 to 350 units away. Not the closest, and not the farthest.',{**E,'min distance':180,'distance':350},[('soldier',120,-70,180),('medic',220,60,180),('heavy',310,-60,180),('scout',420,50,180)],'2 3')
@@ -49,14 +50,14 @@ def add(scene,SC):
     T('line','In a line of 60 units wide in front of the boss.',{**E,'width':60},[('soldier',130,0,180),('medic',210,90,180),('heavy',300,10,180),('scout',390,-90,180)],'1 3')
     # ---- Order
     T('closest','Order: closest, two players.',{**E,'count':2,'order':'closest'},ROW,'1 2')
-    T('farthest','Order: farthest, one player.',{**E,'count':1,'order':'farthest'},ROW,'4')
+    T('farthest','Order: farthest, one player, up to 700 units away.',{**E,'distance':700,'count':1,'order':'farthest'},ROW,'4')
     T('crosshair','Order: crosshair, one player. The boss looks past the Scout.',{**E,'count':1,'order':'crosshair'},[('soldier',140,70,180),('medic',230,110,180),('heavy',330,60,180),('scout',330,-90,180)],'4',look=(0,24))
-    T('random','Order: random, one player. Three times.',{**E,'count':1,'order':'random'},ROW,'1|2|3|4',at=(1,2.8,4.6),long=6.5,last=1.3)
+    T('random','Order: random, one player. Three times.',{**E,'distance':700,'count':1,'order':'random'},ROW,'1|2|3|4',at=(1,2.8,4.6),long=6.5,last=1.3)
     FULL=[f'clip_health {i} {h}' for i,h in enumerate((200,150,40,125),1)]
     T('lowest-health','Order: lowest health, one player. The Heavy has 40 left, the others are fine.',{**E,'count':1,'order':'lowest health'},ROW,'3',more=FULL)
     T('highest-health','Order: highest health, one player. The Heavy has 40 left, the Soldier has the most.',{**E,'count':1,'order':'highest health'},ROW,'1',more=FULL)
     T('most-damage','Order: most damage, one player. The Medic has done the most damage to the boss.',{**E,'count':1,'order':'most damage'},ROW,'2',more=['clip_hurt 0 2 900'])
-    T('half','Count: 50%. The closest half.',{**E,'count':'50%'},ROW,'1 2')
+    T('half','Count: 50%. The closest half.',{**E,'distance':700,'count':'50%'},ROW,'1 2')
     T('skip','Skip 1, one player. The second closest.',{**E,'count':1,'skip':1},ROW,'2')
     T('two-parts','Two parts: the closest enemy, and all allies.',[{**E,'count':1},{'who':'allies'}],TWO,'1 5 6',more=ALLIES)
     # ---- A wall. Two of the four are behind it for the boss, and the camera sees everybody. clip_corner found the places
