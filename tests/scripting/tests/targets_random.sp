@@ -608,13 +608,15 @@ static float DocsKey(Wish wish, int person, const float spots[PEOPLE][3], int am
 }
 
 // If the docs allow these players for a part, when "had" were already chosen by the parts before it
+static bool Blocked;	// A wall was in the way of a spot that moves, so this combination can't be compared
+
 static bool DocsAllow(Wish wish, int pick, const bool had[PEOPLE], const int[] found, int count, bool &close)
 {
 	float spots[PEOPLE][3];
 	int amount = DocsSpots(wish, pick, spots);
 	if(amount == -1)
 	{
-		close = true;
+		Blocked = true;
 		return true;
 	}
 	
@@ -755,7 +757,7 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 
 void Targets_Random()
 {
-	int different, tried, edges, somebody, moved, several;
+	int different, tried, edges, walls, somebody, moved, several;
 	int orders[sizeof(OrderNames)], arounds[sizeof(AroundNames)], whos[WHOS];
 	for(int half; half < 2; half++)
 	{
@@ -767,6 +769,7 @@ void Targets_Random()
 			MakeScene();
 			for(int turn; turn < RANDOM_TRIES; turn++)
 			{
+				Blocked = false;
 				Wish wishes[3];
 				char text[1400], one[440];
 				int parts = Chance(60) ? 1 : 2 + GetURandomInt() % 2;
@@ -831,6 +834,12 @@ void Targets_Random()
 				tried++;
 				somebody += count ? 1 : 0;
 				several += parts > 1 ? 1 : 0;
+				if(Blocked)
+				{
+					walls++;
+					continue;
+				}
+				
 				if(fine && at == count)
 					continue;
 				
@@ -867,6 +876,7 @@ void Targets_Random()
 	Second = 0;
 	
 	CheckInt(different, 0, "combinations that differ from the docs");
+	Check(walls < tried / 20, "a wall was in the way of a spot in %d of %d combinations", walls, tried);
 	Check(edges < tried / 50, "%d of %d combinations were too close to an edge to compare", edges, tried);
 	Check(somebody > tried / 2, "only %d of %d combinations found somebody", somebody, tried);
 	Check(moved > 100 && several > 100, "%d spots that moved, %d combinations with several parts", moved, several);
@@ -882,10 +892,9 @@ void Targets_Random()
 	{
 		Check(whos[i] > 100, "\"who\" \"%s\" only found somebody %d times", WhoNames[i], whos[i]);
 	}
-	Test_Write("NOTE targets: %d random combinations, %d with somebody, %d with several parts, %d at an edge, %d different", tried, somebody, several, edges, different);
+	Test_Write("NOTE targets: %d random combinations, %d with somebody, %d with several parts, %d with a wall in the way, %d at an edge, %d different", tried, somebody, several, walls, edges, different);
 }
 
-// The places of "spot" and "random spot"
 // A random spot stops in front of a wall, so then it can be closer than the min distance
 static bool WallAround(const float spot[3], float distance)
 {
@@ -903,6 +912,7 @@ static bool WallAround(const float spot[3], float distance)
 	return false;
 }
 
+// The places of "spot" and "random spot"
 void Targets_RandomPlaces()
 {
 	int different, tried, edges;
@@ -974,8 +984,7 @@ void Targets_RandomPlaces()
 							there = there || GetVectorDistance(place.Pos, spots[b]) < 0.5;
 					}
 					
-					// A wall can be in the way, and there it stops earlier
-					fine = there || wish.Distance > 200.0;
+					fine = there;
 				}
 			}
 			
