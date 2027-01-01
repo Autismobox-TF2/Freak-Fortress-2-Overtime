@@ -201,6 +201,54 @@ stock int TF2Items_CreateFromMultiCfg(int client, const char[] classname, ArrayL
 	return weapon;
 }
 
+/*
+	With the hands of some classes, parts of these weapons are right in front of the eyes and cover the screen,
+	because the animations of those classes don't move the bones that hold them.
+	The hands of the class that the weapon is from do, so the player gets those.
+*/
+stock void ClearFirstPersonView(int weapon, TFClassType class, const char[] classname, int index)
+{
+	// Hands from an ability, such as "special_arms"
+	if(GetEntProp(weapon, Prop_Send, "m_nCustomViewmodelModelIndex") > 0)
+		return;
+	
+	char model[PLATFORM_MAX_PATH];
+	switch(index)
+	{
+		// Grenade Launcher
+		case 19, 206, 1007, 15077, 15079, 15091, 15092, 15116, 15117, 15142, 15158:
+		{
+			if(StrEqual(classname, "tf_weapon_grenadelauncher") && (class == TFClass_Scout || class == TFClass_Soldier || class == TFClass_Pyro || class == TFClass_Heavy))
+				model = "models/weapons/c_models/c_demo_arms.mdl";
+		}
+		// Loose Cannon
+		case 996:
+		{
+			if(StrEqual(classname, "tf_weapon_cannon") && (class == TFClass_Soldier || class == TFClass_Pyro || class == TFClass_Heavy))
+				model = "models/weapons/c_models/c_demo_arms.mdl";
+		}
+		// Ambassador, Enforcer and Diamondback
+		case 61, 460, 525:
+		{
+			if(StrEqual(classname, "tf_weapon_revolver") && (class == TFClass_Soldier || class == TFClass_Pyro || class == TFClass_Heavy))
+				model = "models/weapons/c_models/c_spy_arms.mdl";
+		}
+		// Gloves for the Heavy
+		case 43, 239, 331, 587, 656, 1084, 1184:
+		{
+			if(StrEqual(classname, "tf_weapon_fists") && (class == TFClass_Engineer || class == TFClass_DemoMan))
+				model = "models/weapons/c_models/c_heavy_arms.mdl";
+		}
+	}
+	
+	if(model[0])
+	{
+		int hands = PrecacheModel(model);
+		SetEntProp(weapon, Prop_Send, "m_nCustomViewmodelModelIndex", hands);
+		SetEntProp(weapon, Prop_Send, "m_iViewModelIndex", hands);
+	}
+}
+
 stock int TF2Items_CreateFromStruct(int client, WeaponData data, ArrayList cfgs = null)
 {
 	static char buffer[64];
@@ -456,6 +504,8 @@ stock int TF2Items_CreateFromStruct(int client, WeaponData data, ArrayList cfgs 
 		
 		if(!wearable)
 		{
+			ClearFirstPersonView(entity, class, data.Classname, data.Index);
+			
 			if(data.Clip[0])
 			{
 				#if defined FORUMLA_PHRASER
