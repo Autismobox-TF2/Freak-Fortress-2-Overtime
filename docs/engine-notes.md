@@ -27,6 +27,8 @@ What earlier changes taught us about TF2, SourceMod and our own code, and how to
 
 - **To lift someone off the ground**, setting `m_hGroundEntity` to -1 isn't enough. Clear `FL_ONGROUND` too, or they count as standing until they land.
 - **Don't attach a model to a player with `SetParent`.** TF2 doesn't draw it, unless it is an item. `FollowPlayer` in `parts.sp` moves it along.
+- **Some particle effects spread over a model**, such as `burningplayer_red` and the `utaunt_` hazes. An `info_particle_system` shows them at one point only. They need an entity with the player's model, such as an unseen copy that follows the player's bones. Give it `FL_EDICT_ALWAYS` while it runs, or players who don't know the entity yet miss the effect. At the end, take that flag off and move the copy out of sight, or the effect stays on screens. `AttachBodyParticle` in `parts.sp` does this, once pull request 423 is merged.
+- **An effect that is sent without an entity can't be ended.** Only use ones that end by themselves.
 - **A weapon that is taken off but not deleted** still shows in the player's hands. `LookHolstered` in `ff2r_power_abilities.sp` prevents that. Bots can't show this, only a real player.
 - **A trace from the place of a new projectile** hits that projectile. Filter on the world only.
 - **Condition 74 (giant)** sets a boss's health to ten times that of the class, and to the class's own when it ends.
@@ -62,6 +64,7 @@ What earlier changes taught us about TF2, SourceMod and our own code, and how to
 - **A bot with a full Rage Meter calls for a Medic by itself.** Test other slots at 99% or less, or you see two things at once.
 - **Bots get no menus and no texts**, and have no rank or screen. Menus, pictures, models and sounds need a real player.
 - **Bots get their own weapons back when the round starts.** Wait about 12 seconds before you give them a test weapon.
+- **Give a bot full health before each try or film.** A test that keeps hurting the same bot can bring it down to the lowest health the test allows. Later hits then do nothing, which looks like a fault in the plugin.
 - **The first round after a map change lasts about 5 seconds**, and the next one picks a new boss. Set the boss after that, and check that it stayed.
 - **`ff2_makeboss PLAYER "NAME"`** takes the name from the config, and `name_en` too, so change both in a copy. A boss made in the middle of a round gets no music.
 - **FF2 reads the bosses and `characters.cfg` at a map change**, or after `ff2_reloadcharset`.
