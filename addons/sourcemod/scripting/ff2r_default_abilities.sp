@@ -1048,11 +1048,18 @@ void RunMobility(int client, AbilityData ability, int index, int buttons, const 
 					GetEntPropVector(i, Prop_Send, "m_vecOrigin", pos2);
 					if(emergency)
 					{
-						if(!FindFreeSpot(client, pos2, spot))
-							continue;
+						// Anything is better than the hazard, so the first one when nobody has room
+						bool room = FindFreeSpot(client, pos2, pos3);
+						if(room || target == -1)
+						{
+							target = i;
+							spot = room ? pos3 : pos2;
+						}
 						
-						target = i;
-						break;
+						if(room)
+							break;
+						
+						continue;
 					}
 
 					float dist = GetVectorDistance(pos1, pos2, true);

@@ -2,6 +2,7 @@
 	A place for a player who gets teleported, so that they don't get stuck in a wall, a ceiling or a building. Bigger bosses don't fit everywhere a normal player stands
 
 	bool FindFreeSpot(int client, const float pos[3], float spot[3])
+	bool FindFreeSpotForSize(float size, const float pos[3], float spot[3])
 	void FindFreeSpotOrSame(int client, const float pos[3], float spot[3])
 
 	Players don't count as in the way, so abilities that land in one still have to let both walk out. The player has to crouch when they arrive
@@ -16,12 +17,16 @@
 #define FREE_SPOT_DROP	72.0	// How much lower the floor may be
 
 // The place itself when the player fits there, or else the closest one around it. Returns false if there is none
-bool FindFreeSpot(int client, const float pos[3], float spot[3])
+stock bool FindFreeSpot(int client, const float pos[3], float spot[3])
+{
+	return FindFreeSpotForSize(GetEntPropFloat(client, Prop_Send, "m_flModelScale"), pos, spot);
+}
+
+bool FindFreeSpotForSize(float size, const float pos[3], float spot[3])
 {
 	// The box of a crouching player. The game makes it as big as the model
 	float mins[3] = {-24.0, -24.0, 0.0};
 	float maxs[3] = {24.0, 24.0, 62.0};
-	float size = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
 	ScaleVector(mins, size);
 	ScaleVector(maxs, size);
 	

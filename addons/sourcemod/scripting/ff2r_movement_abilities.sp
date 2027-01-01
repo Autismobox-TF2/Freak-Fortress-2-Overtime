@@ -2640,6 +2640,11 @@ bool TeleportToPlayer(int client, int target, ConfigData cfg)
 	// The boss can't leave an enemy who still touches players, so that goes for both
 	StartGhost(client, 2.0);
 	StartGhost(target, 0.2);
+	for(int other = 1; other <= MaxClients; other++)
+	{
+		if(other != client && other != target && IsClientInGame(other) && IsPlayerAlive(other) && TouchesAt(client, to, other))
+			StartGhost(other, 0.2);
+	}
 	
 	TF2Tools_AddCondition(target, TFCond_UberchargedHidden, 0.2, client);	// Landing on someone's head hurts them
 	MoveDucked(client, to);
@@ -2648,6 +2653,18 @@ bool TeleportToPlayer(int client, int target, ConfigData cfg)
 	
 	AfterTeleport(client, cfg, from, to, "sound_teleport_aim");
 	return true;
+}
+
+// If the boss would be in this player at a place
+bool TouchesAt(int client, const float pos[3], int other)
+{
+	float size = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
+	float size2 = GetEntPropFloat(other, Prop_Send, "m_flModelScale");
+	float reach = 24.0 * (size + size2) + 1.0;
+	
+	float pos2[3];
+	GetClientAbsOrigin(other, pos2);
+	return FloatAbs(pos[0] - pos2[0]) < reach && FloatAbs(pos[1] - pos2[1]) < reach && pos[2] < pos2[2] + 83.0 * size2 && pos2[2] < pos[2] + 83.0 * size;
 }
 
 void StartGhost(int client, float time)

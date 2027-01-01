@@ -14,7 +14,7 @@ They run twice: once with the plugins and extensions that the README recommends,
 | `helpers.sp` | Small functions that many parts of the core use |
 | `rounds.sp` | A whole round for every boss: health, class, model, weapons, damage, rage, kills and the end of the round |
 
-`scripting/ff2_test_abilities.sp` tests what ability plugins share in `parts.sp`. It also counts how often the abilities of a boss are used, for `rounds.sp`.
+`scripting/ff2_test_abilities.sp` tests what ability plugins share in `parts.sp` and `free_spot.sp`. It also counts how often the abilities of a boss are used, for `rounds.sp`.
 
 SourceMod's error log has to stay empty too. A test run fails when any plugin logs an error, even if every check passes.
 
