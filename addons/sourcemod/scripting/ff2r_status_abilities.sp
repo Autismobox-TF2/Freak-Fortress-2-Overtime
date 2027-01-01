@@ -72,6 +72,7 @@
 		"nearest enemy"	"false"		// If to affect the nearest enemy
 		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		""			// Max distance of enemies and allies. No max range if left blank
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}

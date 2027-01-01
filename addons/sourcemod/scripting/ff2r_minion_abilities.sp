@@ -45,6 +45,7 @@
 		"nearest enemy"	"false"	// If the nearest enemy turns into a player. Does nothing if that isn't a boss
 		"random enemy"	"false"	// If a random enemy turns into a player. Does nothing if that isn't a boss
 		"distance"		""		// Max distance of enemies and allies. No max range if left blank
+		"targets"		""		// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_minion_abilities"
 	}
