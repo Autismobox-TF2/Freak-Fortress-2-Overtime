@@ -15,6 +15,7 @@ public void Steps_ff2_test_targets_who()
 	AddStep(Step_GazeAll);
 	AddStep(Step_Swallow);
 	AddStep(Step_Swallowed);
+	AddStep(Step_SwallowedAll);
 	AddStep(Step_Mark);
 	AddStep(Step_MarkAll);
 	AddStep(Step_Marked);
@@ -90,6 +91,27 @@ static void ExpectCheck(int slot, bool right, const char[] text)
 	CheckInt(Uses("special_test_wrong") - no, right ? 0 : 1, "%s: slot if it is wrong", text);
 }
 
+static int FindClosest()
+{
+	float pos1[3], pos2[3], best;
+	GetClientAbsOrigin(Boss, pos1);
+	int closest;
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!IsLivingEnemy(client))
+			continue;
+		
+		GetClientAbsOrigin(client, pos2);
+		float distance = GetVectorDistance(pos1, pos2);
+		if(!closest || distance < best)
+		{
+			closest = client;
+			best = distance;
+		}
+	}
+	return closest;
+}
+
 static bool Step_Checks()
 {
 	ExpectCheck(50, true, "two players are two");
@@ -97,12 +119,21 @@ static bool Step_Checks()
 	ExpectCheck(52, true, "anybody is there");
 	ExpectCheck(53, false, "any ally is there");
 	
+	// The same abilities without "targets"
+	ExpectCheck(54, true, "nine enemies are nine");
+	ExpectCheck(55, false, "nine enemies are ten");
+	
 	FindListed();
 	Use(38);
 	CheckInt(Uses("special_test_class"), 1, "slot for a class");
 	int userid;
 	Client(Boss).Cfg.GetInt("target userid", userid);
 	CheckInt(GetClientOfUserId(userid), Listed[0], "the target of \"rage_target_class\"");
+	
+	Use(39);
+	CheckInt(Uses("special_test_class"), 2, "slots for a class with \"closest\"");
+	Client(Boss).Cfg.GetInt("target userid", userid);
+	CheckInt(GetClientOfUserId(userid), FindClosest(), "the target of \"rage_target_class\" with \"closest\"");
 	return true;
 }
 
@@ -146,6 +177,16 @@ static bool Step_Swallowed()
 	CheckWho("swallowed with \"targets\"", IsSwallowed, false, Enemies_Listed);
 	Use(37);
 	CheckWho("swallowed after the end", IsSwallowed, false, Enemies_None);
+	Gather();
+	Use(56);
+	Wait(0.3);
+	return true;
+}
+
+static bool Step_SwallowedAll()
+{
+	CheckWho("swallowed without \"targets\"", IsSwallowed, false, Enemies_All);
+	Use(37);
 	Scatter();
 	return true;
 }
