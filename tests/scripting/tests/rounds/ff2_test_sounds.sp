@@ -1,5 +1,5 @@
 /*
-	Sounds of abilities: the one of "special_weighdown", and the song of "rage_music"
+	Sounds of abilities: the one of "special_weighdown", and the song of "rage_music" for a boss without "sound_bgm"
 */
 
 #pragma semicolon 1
@@ -7,6 +7,7 @@
 
 static int WeighdownSounds;
 static char RageSong[PLATFORM_MAX_PATH];
+static char EndSong[PLATFORM_MAX_PATH];
 
 public void Steps_ff2_test_sounds()
 {
@@ -14,6 +15,7 @@ public void Steps_ff2_test_sounds()
 	AddStep(Step_SoundsWeighdown);
 	AddStep(Step_SoundsMusic);
 	AddStep(Step_SoundsMusicPlayed);
+	AddStep(Step_SoundsEnd);
 }
 
 static Action OnSound(int clients[MAXPLAYERS], int &numClients, char sample[PLATFORM_MAX_PATH], int &entity, int &channel, float &volume, int &level, int &pitch, int &flags, char soundEntry[PLATFORM_MAX_PATH], int &seed)
@@ -22,6 +24,8 @@ static Action OnSound(int clients[MAXPLAYERS], int &numClients, char sample[PLAT
 		WeighdownSounds++;
 	else if(StrContains(sample, "gamestartup2") != -1)
 		strcopy(RageSong, sizeof(RageSong), sample);
+	else if(StrContains(sample, "gamestartup3") != -1)
+		strcopy(EndSong, sizeof(EndSong), sample);
 	
 	return Plugin_Continue;
 }
@@ -70,7 +74,18 @@ static bool Step_SoundsMusic()
 // Without # in front, TF2 ignores the player's music volume
 static bool Step_SoundsMusicPlayed()
 {
-	RemoveNormalSoundHook(OnSound);
 	CheckString(RageSong, "#ui/gamestartup2.mp3", "song of rage_music");
+	
+	EndSong[0] = 0;
+	Hurt(Boss, FindEnemy(), 1000000.0);
+	Wait(0.5);
+	return true;
+}
+
+// FF2 has to know whose song was playing
+static bool Step_SoundsEnd()
+{
+	RemoveNormalSoundHook(OnSound);
+	CheckString(EndSong, "#ui/gamestartup3.mp3", "music at the end of the round");
 	return true;
 }
