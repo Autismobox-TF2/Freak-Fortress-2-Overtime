@@ -575,7 +575,7 @@ public void OnPluginEnd()
 			if(OverlayTimer[client])
 				TriggerTimer(OverlayTimer[client]);
 			
-			if(Subplugin_Enabled() && FF2R_GetBossData(client))
+			if(Subplugin_GetBossData(client))
 				FF2R_OnBossRemoved(client);
 		}
 	}
@@ -2076,6 +2076,18 @@ public void Hook_ProjectileSpawned(int entity)
 				char buffer[255];
 				GetEntityClassname(entity, buffer, sizeof(buffer));
 				ConfigData cfg = ability.GetSection(buffer);
+				bool scaled;
+				if(!cfg)
+				{
+					// The game spawns a rocket of a weapon twice, which would change its size twice
+					static int last = INVALID_ENT_REFERENCE;
+					int ref = EntIndexToEntRef(entity);
+					scaled = ref == last;
+					last = ref;
+					
+					cfg = ability.GetSection("all");
+				}
+				
 				if(cfg)
 				{
 					if(cfg.GetString("model", buffer, sizeof(buffer)))
@@ -2096,7 +2108,7 @@ public void Hook_ProjectileSpawned(int entity)
 					}
 					
 					float scale = cfg.GetFloat("scale", 1.0);
-					if(scale != 1.0 && scale > 0.0)
+					if(!scaled && scale != 1.0 && scale > 0.0)
 						SetEntPropFloat(entity, Prop_Send, "m_flModelScale", GetEntPropFloat(entity, Prop_Send, "m_flModelScale") * scale);
 				}
 			}

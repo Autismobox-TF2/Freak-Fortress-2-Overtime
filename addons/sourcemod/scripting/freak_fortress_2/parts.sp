@@ -314,6 +314,13 @@ stock float CurveDistance(float part, float curve)
 	return Pow(1.0 - Pow(1.0 - part, curve), 1.0 / curve);
 }
 
+// Before a push that should lift a player. The game keeps calling them on the ground until they land when only one of these is cleared
+stock void LiftOff(int client)
+{
+	SetEntPropEnt(client, Prop_Send, "m_hGroundEntity", -1);
+	SetEntityFlags(client, GetEntityFlags(client) & ~FL_ONGROUND);
+}
+
 // On the ground, or not far above it
 stock bool NearGround(int client)
 {
@@ -543,10 +550,26 @@ stock int AttachBodyParticle(int client, const char[] effect, float duration, bo
 	return entity;
 }
 
-// Effects of taunts and hats are made to last, and players keep seeing them when only the entity is removed
+// Some effects, such as those of taunts and hats, are made to last, and players keep seeing them when only the entity is removed
 stock bool IsEndlessEffect(const char[] effect)
 {
-	return !StrContains(effect, "utaunt_") || !StrContains(effect, "unusual_") || !StrContains(effect, "superrare_") || !StrContains(effect, "community_sparkle");
+	static const char starts[][] = { "utaunt_", "unusual_", "superrare_", "community_sparkle", "spell_lightningball_parent_", "dxhr_lightningball_parent_", "dxhr_arm_muzzleflash2", "tfc_sniper_charge_", "halloween_jack", "pyrotaunt_rainbow_balloonicorn_" };
+	for(int i; i < sizeof(starts); i++)
+	{
+		if(!StrContains(effect, starts[i], false))
+			return true;
+	}
+	return false;
+}
+
+// Ends an effect that stays at one place after some time. Returns false if it isn't endless, and then removing its entity is enough
+stock bool EndEndlessAfter(int entity, const char[] effect, float duration)
+{
+	if(!IsEndlessEffect(effect))
+		return false;
+	
+	WatchParticle(entity, entity, duration, 0.0, true);
+	return true;
 }
 
 enum struct EndlessEffect

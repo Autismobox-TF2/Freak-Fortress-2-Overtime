@@ -42,11 +42,14 @@ ArrayList Music_GetPlaylist()
 	return Playlist;
 }
 
-void Music_BossCreated(int boss)
+void Music_BossCreated(int boss, bool active)
 {
+	// The start of a round ends an intro without a length, but during a round nothing does. Then the theme comes right away
 	SoundEnum sound;
 	sound.Default();
 	Bosses_GetRandomSound(boss, "sound_intromusic", sound);
+	if(active && sound.Time <= 0.0 && Client(boss).Cfg.GetSection("sound_bgm"))
+		return;
 	
 	if(sound.Sound[0])
 	{

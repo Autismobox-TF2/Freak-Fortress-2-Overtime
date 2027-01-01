@@ -949,7 +949,7 @@ void StopCondition(int client, int index)
 	
 	ConditionsOn[client][index] = false;
 	
-	BossData boss = FF2R_GetBossData(client);
+	BossData boss = Subplugin_GetBossData(client);
 	if(boss)
 	{
 		AbilityData cfg = boss.GetAbility(ConditionsAbility[client][index]);

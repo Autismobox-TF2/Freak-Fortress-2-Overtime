@@ -915,7 +915,7 @@ void SwitchBack(int client)
 	
 	SwitchedBy[client] = 0;
 	delete SwitchTimer[client];
-	if(GetClientTeam(client) > TFTeam_Spectator && GetClientTeam(client) != SwitchedFrom[client] && !FF2R_GetBossData(client))
+	if(GetClientTeam(client) > TFTeam_Spectator && GetClientTeam(client) != SwitchedFrom[client] && !Subplugin_GetBossData(client))
 		SetTeamAlive(client, SwitchedFrom[client]);
 }
 

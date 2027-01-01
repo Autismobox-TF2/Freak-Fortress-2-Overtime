@@ -18,6 +18,7 @@ This is a fork of its own. You may change code from the original when that makes
 | `docs/compatibility-layer.md` | How old FF2 bosses and plugins are supported |
 | `docs/boss-selection.md` | Settings for who can opt out, and who gets a whitelist or a blacklist |
 | `docs/porting-todo.md` | Engine changes that ports need |
+| `docs/engine-notes.md` | Surprising behavior of TF2, SourceMod and bots that we can't fix |
 
 ## How a boss runs
 
@@ -30,7 +31,7 @@ This is a fork of its own. You may change code from the original when that makes
 Two traps with kills and hits:
 
 - During `player_death`, so in slot 4, `IsPlayerAlive` still says that the killed player is alive. Only their health is 0. What an ability gives them there is also cleaned up by the same death, unless the plugin keeps it on purpose.
-- Never hurt a player or start a slot inside `TF2_OnTakeDamage`. With the plugin `tf_ontakedamage` that crashes the server. Call `SDKHook_UseHitSlot`, which waits until it is safe.
+- Never hurt a player or start a slot inside `TF2_OnTakeDamage`. With the plugin `tf_ontakedamage` that crashes the server. Call `SDKHook_UseHitSlot`, which waits until it is safe. `tools/check_code.py` looks for this.
 
 ## Rules
 
@@ -46,7 +47,7 @@ Two traps with kills and hits:
 - Leave the plugins that Batfoxkid's version comes with (default, menu) as they are there, apart from bug fixes. When a boss needs another setting in one of them, make an ability in our own plugins.
 - When an ability moves to another plugin, add it to the table in `core/moved.sp`, so that bosses that name the old plugin keep working.
 - Our plugins must also work on Batfoxkid's version, so they can't need a native or forward that only this fork has.
-- Describe every new or changed ability and setting in the opening comment of its plugin, in the style of "Writing a description" in `CONTRIBUTING.md`. Then run `python3 tools/list_parts.py` and `python3 tools/check_parts.py`. Don't change a description only to get past the check: read the code and write what the setting does.
+- Describe every new or changed ability and setting in the opening comment of its plugin, in the style of "Writing a description" in `CONTRIBUTING.md`. Then run `python3 tools/list_parts.py`, `python3 tools/check_parts.py` and `python3 tools/check_code.py`. Don't change a description only to get past the check: read the code and write what the setting does.
 - When you fix a bug that the automated tests in `tests/` could have found, add a test for it. Never change or remove a test only to make it pass.
 - When a port needs an engine change, add it to `docs/porting-todo.md` with the boss's name. Do not work around it silently in the boss.
 - Do not extend the compatibility layer. Add the functionality to FF2OT itself.

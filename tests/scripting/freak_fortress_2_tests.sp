@@ -14,6 +14,7 @@
 #include "tests/helpers.sp"
 #include "tests/server.sp"
 #include "tests/rounds.sp"
+#include "tests/rounds_all.sp"	// tests/run.py makes this one, with every file in tests/rounds/
 
 static bool Started;
 static bool Done;
@@ -42,5 +43,7 @@ public void OnGameFrame()
 	
 	Done = true;
 	Test_Write("DONE core");
-	ServerCommand("quit");
+	
+	// The last test is in ff2_test_abilities.sp, which stops the server: the other plugins without this one
+	ServerCommand("sm plugins unload freak_fortress_2");
 }
