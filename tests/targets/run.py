@@ -4,6 +4,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import run
 HERE = pathlib.Path(__file__).resolve().parent
 server, kind = pathlib.Path(sys.argv[1]).resolve(), sys.argv[2]
+short = ["SHORT=1"] if kind.endswith("-short") else []
+kind = kind.removesuffix("-short")
 run.download_game(server)
 sm = run.download_sourcemod(server, False)
 compiler = sm / "scripting/spcomp64"
@@ -35,7 +37,7 @@ if kind != "main":
 plugins = server / "plugins"; shutil.rmtree(plugins, ignore_errors=True); plugins.mkdir()
 s = ours / "addons/sourcemod/scripting"
 build(ours, sorted(p.name for p in s.glob("ff2r_*_abilities.sp")), plugins)
-build(ours, [HERE / "ff2_targets_run.sp"], plugins, ["EQUIV=1"] if kind == "new" else [])
+build(ours, [HERE / "ff2_targets_run.sp"], plugins, short + (["EQUIV=1"] if kind == "new" and not short else ["OLD=1"] if kind == "main" else []))
 if kind == "original":
     bat = server / "bat"; subprocess.run(["git", "clone", "-q", "--depth", "1", "https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite", bat], check=True)
     source = bat; theirs = tree("theirs", bat)
@@ -52,8 +54,31 @@ for p in plugins.iterdir(): shutil.copy(p, sm / "plugins")
 bosses = sm / "configs/freak_fortress_2"
 shutil.rmtree(bosses, ignore_errors=True); bosses.mkdir(parents=True)
 subprocess.run([sys.executable, HERE / "gen.py", REPO / "docs/parts.json", bosses / "targets_all.cfg"], check=True)
+(bosses / "targets_special.cfg").write_text('''"character"
+{
+	"name" "Specials"
+	"class" "heavy"
+	"fversion" "2"
+	"health_formula" "3000"
+	"special_hud_text"
+	{
+		"text" "HELLO"
+		"targets" { "1" { "who" "enemies" "around" "look" "distance" "250" "order" "random" "count" "1" } }
+		"plugin_name" "ff2r_effect_abilities"
+	}
+	"special_water"
+	{
+		"interval" "0.5"
+		"damage" "100"
+		"low" "99"
+		"high" "99"
+		"targets" { "1" { "who" "enemies" "around" "look" "distance" "250" } }
+		"plugin_name" "ff2r_trigger_abilities"
+	}
+}
+''')
 (sm / "data/freak_fortress_2").mkdir(parents=True, exist_ok=True)
-(sm / "data/freak_fortress_2/characters.cfg").write_text('"1"\n{\n\t"name"\t"Tests"\n\t"bosses"\n\t{\n\t\t"targets_all"\t""\n\t}\n}\n')
+(sm / "data/freak_fortress_2/characters.cfg").write_text('"1"\n{\n\t"name"\t"Tests"\n\t"bosses"\n\t{\n\t\t"targets_all"\t""\n\t\t"targets_special"\t""\n\t}\n}\n')
 (tf / "cfg/server.cfg").write_text(run.SETTINGS)
 shutil.copy(HERE / "arena_bosstest.bsp", tf / "maps")
 core = sm / "configs/core.cfg"; core.write_text(re.sub(r'("DisableAutoUpdate"\s+)"no"', r'\1"yes"', core.read_text()))

@@ -79,6 +79,9 @@ public void OnGameFrame()
 				delete snap;
 				SortADTArray(Cases, Sort_Ascending, Sort_String);
 				Say("CASES %d", Cases.Length);
+			#if defined SHORT
+				Case = Cases.Length - 3;
+			#endif
 			}
 			Until = GetGameTime() + 1.0; Phase = 2;
 		#if defined EQUIV
@@ -91,6 +94,10 @@ public void OnGameFrame()
 			if(++Case >= Cases.Length)
 			{
 				OtherBosses();
+				Phase = 8; Specials(); Until = GetGameTime() + 4.0; return;
+			}
+			if(Case < 0)
+			{
 				Phase = 9; Say("DONE core"); Say("DONE abilities"); ServerCommand("quit"); return;
 			}
 			ClearUp();
@@ -123,6 +130,13 @@ public void OnGameFrame()
 			FF2R_DoBossSlot(Who[0], slot, slot);
 			for(int i; i < PEOPLE; i++) Compare(i, 0);
 			Until = GetGameTime() + 0.05; Phase = 5;
+		}
+		case 8:
+		{
+			char text[256];
+			for(int i; i < PEOPLE; i++) Format(text, sizeof(text), "%s %s=%d", text, Names[i], GetClientHealth(Who[i]));
+			Say("SPECIALS health, all had 3000:%s", text);
+			Phase = 9; Say("DONE core"); Say("DONE abilities"); ServerCommand("quit");
 		}
 		case 5, 6, 7:
 		{
@@ -181,6 +195,7 @@ void Place(int i)
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3])
 {
+	if(Phase == 8) for(int i; i < PEOPLE; i++) if(IsClientInGame(Who[i])) SetEntProp(Who[i], Prop_Send, "m_nWaterLevel", 3);
 	for(int i; i < PEOPLE; i++) if(Who[i] == client) { GetClientEyeAngles(client, angles); return Plugin_Changed; }
 	return Plugin_Continue;
 }
@@ -317,6 +332,7 @@ void Equal()
 
 void OtherBosses()
 {
+#if !defined OLD
 	int other = Who[PEOPLE - 1];
 	FF2R_CreateBoss(other, FF2R_GetSpecialData(0), GetClientTeam(other));
 	static const char Choices[][] = { "other bosses", "minions", "other bosses, minions", "boss, other bosses" };
@@ -330,4 +346,17 @@ void OtherBosses()
 		Say("WHO %s:%s", Choices[i], text);
 		DeleteCfg(cfg);
 	}
+#endif
 }
+
+// special_hud_text and special_water always run. There is no water here, so the boss makes everyone wet before its plugins look
+void Specials()
+{
+	for(int i; i < PEOPLE; i++) { Place(i); SetEntityHealth(Who[i], 3000); }
+	PrintToServer("[CASE] specials");
+	char ids[128]; for(int i; i < PEOPLE; i++) Format(ids, sizeof(ids), "%s %s=%d", ids, Names[i], Who[i]);
+	PrintToServer("[WHO]%s", ids);
+	FF2R_CreateBoss(Who[0], FF2R_GetSpecialData(1), GetClientTeam(Who[0]));
+	Place(0);
+}
+
