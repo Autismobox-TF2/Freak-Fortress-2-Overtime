@@ -10355,13 +10355,13 @@
 				{
 					"name": "sound",
 					"example": "weapons/flame_thrower_dg_loop.wav",
-					"description": "Sound while flying",
+					"description": "Sound while flying. No sound if left blank",
 					"type": "text"
 				},
 				{
 					"name": "end sound",
 					"example": "weapons/flame_thrower_end.wav",
-					"description": "Sound after flying",
+					"description": "Sound after flying. No sound if left blank",
 					"type": "text"
 				}
 			],
