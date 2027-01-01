@@ -1177,7 +1177,7 @@ void EndHold(int client)
 {
 	int boss = GetClientOfUserId(HoldBy[client]);
 	HoldBy[client] = 0;
-	if(boss && IsClientInGame(client) && FF2R_GetBossData(boss))
+	if(boss && IsClientInGame(client) && Subplugin_GetBossData(boss))
 		FF2R_EmitBossSoundToAll("sound_hold_end", boss, _, client, _, SNDLEVEL_TRAFFIC);
 	
 	if(IsClientInGame(client))
@@ -1359,7 +1359,7 @@ void UndoColor(int client, bool removed = false)
 		
 		int color[4] = { 255, 255, 255, 255 };
 		if(!removed && HasSpecialColor(client))
-			GetColor(FF2R_GetBossData(client).GetAbility("special_color"), color);
+			GetColor(Subplugin_GetBossData(client).GetAbility("special_color"), color);
 		
 		SetColor(client, color[0], color[1], color[2], color[3]);
 	}
@@ -3778,7 +3778,7 @@ void HidePlayer(int client, bool hide)
 
 AbilityData GetStopConfig()
 {
-	BossData boss = FF2R_GetBossData(StopBy);
+	BossData boss = Subplugin_GetBossData(StopBy);
 	AbilityData cfg;
 	if(boss)
 		cfg = boss.GetAbility(StopAbility);

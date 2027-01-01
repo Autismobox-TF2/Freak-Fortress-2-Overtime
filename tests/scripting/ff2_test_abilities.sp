@@ -11,6 +11,7 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <cfgmap>
+#undef REQUIRE_PLUGIN	// For the last test, without the core
 #include <ff2r>
 
 #pragma semicolon 1
@@ -40,6 +41,39 @@ public void OnAllPluginsLoaded()
 	Test_Run("parts: endless effects", Parts_Endless);
 	Test_Run("parts: end of a round", Parts_RoundOver);
 	Projectiles_Start();	// Writes that the tests of this plugin are done
+}
+
+// The core is done with its tests and goes first, like it can when a server stops
+public void OnLibraryRemoved(const char[] name)
+{
+	if(StrEqual(name, "ff2r"))
+		CreateTimer(0.1, Timer_EndPlugins);
+}
+
+// OnPluginEnd of an ability plugin has to work without the core. What goes wrong is in the error log
+static Action Timer_EndPlugins(Handle timer)
+{
+	char file[64];
+	ArrayList files = new ArrayList(ByteCountToCells(sizeof(file)));
+	Handle iter = GetPluginIterator();
+	while(MorePlugins(iter))
+	{
+		GetPluginFilename(ReadPlugin(iter), file, sizeof(file));
+		if(!StrContains(file, "ff2r_"))
+			files.PushString(file);
+	}
+	delete iter;
+	
+	int length = files.Length;
+	for(int i; i < length; i++)
+	{
+		files.GetString(i, file, sizeof(file));
+		ServerCommand("sm plugins unload %s", file);
+	}
+	delete files;
+	
+	ServerCommand("quit");
+	return Plugin_Continue;
 }
 
 static void Count(ConfigData cfg, const char[] key)

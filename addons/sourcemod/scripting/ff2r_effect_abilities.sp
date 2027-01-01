@@ -1362,7 +1362,7 @@ void UndoColor(int client, bool removed = false)
 		
 		int color[4] = { 255, 255, 255, 255 };
 		if(!removed && HasSpecialColor(client))
-			GetColor(FF2R_GetBossData(client).GetAbility("special_color"), color);
+			GetColor(Subplugin_GetBossData(client).GetAbility("special_color"), color);
 		
 		SetColor(client, color[0], color[1], color[2], color[3]);
 	}
