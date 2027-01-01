@@ -569,7 +569,7 @@
 		"plugin_name"	"ff2r_power_abilities"
 	}
 	
-	"rage_endless_ammo"	// Players don't use ammo
+	"rage_endless_ammo"	// Players get full ammo, and don't use any
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration. 0 lasts until the round ends
@@ -3456,6 +3456,14 @@ void RunEndlessAmmo(int client, ConfigData cfg)
 		if(EntRefToEntIndex(AmmoWeapon[client][slot]) != weapon)
 		{
 			AmmoWeapon[client][slot] = EntIndexToEntRef(weapon);
+			
+			// With too little left they could never fire, or never airblast
+			if(type >= 0)
+			{
+				GivePlayerAmmo(client, 999, type, true);
+				left = GetReserve(client, weapon, type);
+			}
+			
 			AmmoClip[client][slot] = clip;
 			AmmoLeft[client][slot] = left;
 			if(clip == 0)	// Nothing loaded would stay nothing

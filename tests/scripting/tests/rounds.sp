@@ -163,6 +163,8 @@ static void NextRound()
 		AddStep(Step_Hits);
 		AddStep(Step_HitsOnce);
 		AddStep(Step_Passive);
+		AddStep(Step_EndlessAmmo);
+		AddStep(Step_EndlessAmmoFilled);
 		AddStep(Step_LoseLife);
 		AddStep(Step_LastLifeRage);
 	}
@@ -786,6 +788,21 @@ static bool Step_HitsOnce()
 static bool Step_Passive()
 {
 	return Uses("special_test_passive") > 3;
+}
+
+// For someone who used up all ammo before
+static bool Step_EndlessAmmo()
+{
+	SetEntProp(FindEnemy(), Prop_Data, "m_iAmmo", 0, _, 1);
+	Bosses_UseSlot(Boss, 30, 30);
+	Wait(0.5);
+	return true;
+}
+
+static bool Step_EndlessAmmoFilled()
+{
+	Check(GetEntProp(FindEnemy(), Prop_Data, "m_iAmmo", _, 1) > 0, "a player with endless ammo has none");
+	return true;
 }
 
 static bool Step_LoseLife()
