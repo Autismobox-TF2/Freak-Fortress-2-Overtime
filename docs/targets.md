@@ -55,6 +55,43 @@ Every setting can be left out, and they all work together.
 | `keep` | `false` | If an ability that repeats keeps its first players. See "Abilities that take a while" |
 | `amount` | | What these players get, for abilities with a value for each group |
 
+### Conditions
+
+These are about the players themselves. All conditions that a part has must be true. They come before `count`, so `"count" "2"` with `"class" "medic"` takes two Medics.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `class` | | Classes that can be chosen, such as `medic, sniper` |
+| `min health` | | Min health. `50%` is half of their max health without overheal |
+| `max health` | | Max health, in the same way |
+| `state` | | `ground`, `air` or `water`, or more than one, such as `air, water`. Water starts at the waist |
+| `condition` | | Numbers of conditions, such as `22, 24`. They need at least one of them |
+| `without` | | Numbers of conditions. They can't have any of them |
+| `holding` | | What they hold: `primary`, `secondary`, `melee` or `other`, or more than one. `other` is anything else, such as a PDA. The Revolver is `primary` and the Sapper `secondary` |
+| `looks at boss` | | `true` for players who look at the boss, `false` for players who don't. Goes through walls unless `visible` is `true`. The boss itself always fits |
+| `look angle` | `45` | Max angle between a player's crosshair and the eyes of the boss to count as looking, in degrees |
+| `chance` | | Chance for each player, such as `50%` or `0.5` |
+| `cooldown` | `0` | Time before this part can choose the same player again, in seconds |
+
+This freezes up to two enemies in midair who are below half health, and nobody twice within 10 seconds:
+
+```
+"targets"
+{
+	"1"
+	{
+		"state"			"air"
+		"max health"	"50%"
+		"count"			"2"
+		"cooldown"		"10.0"
+	}
+}
+```
+
+A `spot` or `random spot` has no conditions.
+
+### Seen from the boss
+
 `angle`, `width` and `visible` are always seen from the boss, also when `around` is something else. The boss itself always fits them, and goes last with `"order" "crosshair"`. Unlike the older `"angle"`, this one goes through walls unless `visible` is `true`.
 
 ## Abilities with a value for each group
@@ -89,8 +126,8 @@ Abilities that affect players find nobody with `spot`. Abilities that need one p
 ## Abilities that take a while
 
 - **Most abilities choose once**, when they start.
-- **`rage_damage`, `rage_heal` and `rage_taunt` with `"repeat"`**, `rage_bombs`, `rage_debris`, `rage_explosive_dance`, `special_hud_text` and `special_water` look again each time. Random choices are still made only once: the players of a `count` with `"order" "random"`, and the `random enemy` of `around`. With `keep`, all players of the part stay the same.
-- **`special_hud_text` and `special_water`** choose again when nobody of them is left.
+- **`rage_damage`, `rage_heal` and `rage_taunt` with `"repeat"`**, `rage_bombs`, `rage_debris`, `rage_explosive_dance`, `special_hud_text` and `special_water` look again each time. Random choices are still made only once: the players of a `count` with `"order" "random"`, those of a `chance`, and the `random enemy` of `around`. With `keep`, all players of the part stay the same.
+- **`special_hud_text` and `special_water`** choose again when nobody of them is left. With a `cooldown`, they keep their players until then. With a `chance`, they try again right away when nobody was chosen.
 
 ## The same players for several abilities
 
@@ -144,6 +181,8 @@ The section is read by our ability plugins, so it also works there with our plug
 ## In the code
 
 `freak_fortress_2/targets.sp` reads the section. An ability that goes through the groups with `IsChosen` and `GetGroup` from `parts.sp`, or that uses `GetPlaces`, has it without any change: in that loop, `Group_Listed` is one more group, and the only one that counts. An ability with a value for each group uses `HasAmount`, `GetAmountGroup` and `GetAmount`. One that looks for players again and again calls `StartTargets` when it starts.
+
+`FitsConditions` checks the conditions of one player, except `cooldown`.
 
 List the setting in the opening comment of the plugin, as `"targets"` with an empty value.
 
