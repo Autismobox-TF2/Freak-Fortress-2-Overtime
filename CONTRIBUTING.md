@@ -287,7 +287,7 @@ For each change:
 - Play at least one full round with a boss that uses the change, and one with a default boss.
 - For compatibility layer changes, test with an unmodified old plugin.
 
-[docs/engine-notes.md](docs/engine-notes.md) has what to watch out for, especially with bots.
+[docs/engine-notes.md](docs/engine-notes.md) lists surprising behavior of TF2, SourceMod and bots.
 
 ## Style
 
