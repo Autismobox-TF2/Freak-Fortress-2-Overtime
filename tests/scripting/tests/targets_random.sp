@@ -1,0 +1,1077 @@
+/*
+	Random combinations of every setting of "targets", compared with a second calculation of what docs/targets.md says
+
+	That calculation is made from the docs and doesn't use anything of freak_fortress_2/targets.sp. Keep it that way:
+	when they disagree, find out which one does what the docs say, and don't copy one to the other.
+*/
+
+#pragma semicolon 1
+#pragma newdecls required
+
+// #define RANDOM_SEED	1		// Starts with this scene, see MakeScene
+#define RANDOM_SCENES	500		// Each with new places for everyone
+#define RANDOM_TRIES	10		// Combinations in each scene
+#define RANDOM_SHOWN	20		// Most differences to write down
+#define NOT_SET			-1.0
+#define WHOS			6
+
+static const char WhoNames[WHOS][] = { "enemies", "allies", "boss", "target", "other bosses", "minions" };
+static const char AroundNames[][] = { "boss", "look", "target", "enemies", "allies", "aimed enemy", "nearest enemy", "random enemy" };
+static const char OrderNames[][] = { "closest", "farthest", "crosshair", "random", "lowest health", "highest health", "most damage" };
+
+enum
+{
+	Around_Boss,
+	Around_Look,
+	Around_Target,
+	Around_Enemies,
+	Around_Allies,
+	Around_Aimed,
+	Around_Nearest,
+	Around_Random
+}
+
+enum struct Wish
+{
+	bool Who[WHOS];
+	int Around;
+	float AroundDistance;
+	float Move[3];	// Forward, right and up
+	bool Moved;
+	float Distance;
+	float MinDistance;
+	float Height;
+	float Angle;
+	float Width;
+	bool Visible;
+	int Count;
+	bool Percent;
+	int Order;
+	int Skip;
+}
+
+static int Goal;	// Person who is the target, 0 if there is none
+static bool Small[PEOPLE];	// Minions
+static int Second;	// Person who is a boss too
+static bool Below;	// If somebody is under the ground
+
+static bool Chance(int percent)
+{
+	return GetURandomInt() % 100 < percent;
+}
+
+static bool IsFriend(int person)
+{
+	return person >= 8;
+}
+
+static void Setting(char[] text, int length, const char[] key, float value)
+{
+	Format(text, length, "%s;%s=%.3f", text, key, value);
+}
+
+// In steps of 0.125, as those are exactly the same in the config
+static float Dice(float low, float high)
+{
+	return float(RoundFloat(GetRandomFloat(low, high) * 8.0)) / 8.0;
+}
+
+static int Seed;
+
+static void MakeScene()
+{
+	// Every scene has its own seed, which a failure shows. Define RANDOM_SEED as that number to start with the same scene
+	static int next;
+	if(!next)
+	{
+#if defined RANDOM_SEED
+		next = RANDOM_SEED;
+#else
+		next = 1 + GetURandomInt() % 1000000000;
+#endif
+	}
+	
+	Seed = next++;
+	SetRandomSeed(Seed);
+	SetURandomSeedSimple(Seed);
+	
+	Goal = Chance(80) ? 1 + GetURandomInt() % (PEOPLE - 1) : 0;
+	Below = Chance(30);
+	
+	float ground[3], ang[3], pos[3];
+	GetGround(ground);
+	for(int i; i < PEOPLE; i++)
+	{
+		float size = i ? 180.0 : 30.0;
+		pos = Middle;
+		pos[0] += GetRandomFloat(-size, size);
+		pos[1] += GetRandomFloat(-size, size);
+		pos[2] += GetRandomFloat(-size, size) * 0.5;
+		if(Below && i && Chance(30))
+			pos[2] = ground[2] - 250.0;
+		
+		ang[0] = GetRandomFloat(-40.0, 40.0);
+		ang[1] = GetRandomFloat(-180.0, 180.0);
+		TeleportEntity(Person[i], pos, ang);
+		
+		Small[i] = i && i != Second && Chance(20);
+		FF2R_SetClientMinion(Person[i], Small[i]);
+		SetEntityHealth(Person[i], 50 + ((i * 3 + GetURandomInt() % 3) * 11));
+	}
+	
+	// Often somebody under the crosshair
+	if(Chance(60))
+	{
+		float eyes[3];
+		GetClientEyePosition(Person[0], eyes);
+		GetClientEyePosition(Person[1 + GetURandomInt() % 7], pos);
+		pos[2] -= 20.0;
+		SubtractVectors(pos, eyes, pos);
+		GetVectorAngles(pos, ang);
+		if(ang[0] > 180.0)
+			ang[0] -= 360.0;
+		
+		TeleportEntity(Person[0], NULL_VECTOR, ang);
+	}
+	
+	FF2R_GetBossData(Person[0]).SetInt("target userid", Goal ? GetClientUserId(Person[Goal]) : 0);
+}
+
+// Every setting is left out now and then
+static void MakeWish(Wish wish, char[] text, int length)
+{
+	text[0] = '\0';
+	for(int i; i < WHOS; i++)
+	{
+		wish.Who[i] = false;
+	}
+	
+	if(Chance(15))
+	{
+		wish.Who[0] = true;
+		strcopy(text, length, "skip=0");
+	}
+	else
+	{
+		strcopy(text, length, "who=");
+		int first = GetURandomInt() % WHOS;
+		for(int i; i < WHOS; i++)
+		{
+			wish.Who[i] = i == first || Chance(25);
+			if(wish.Who[i])
+				Format(text, length, "%s%s%s", text, text[4] ? ", " : "", WhoNames[i]);
+		}
+	}
+	
+	wish.Around = Chance(15) ? Around_Boss : GetURandomInt() % sizeof(AroundNames);
+	if(wish.Around || Chance(50))
+		Format(text, length, "%s;around=%s", text, AroundNames[wish.Around]);
+	
+	// Farther than this, the boss could look at a wall. Without it, that is part of the test
+	wish.AroundDistance = NOT_SET;
+	if(Chance(50))
+	{
+		wish.AroundDistance = Dice(20.0, 280.0);
+		Setting(text, length, "around distance", wish.AroundDistance);
+	}
+	
+	static const char Moves[][] = { "forward", "right", "up" };
+	wish.Moved = false;
+	bool move = Chance(40) && !Below && (wish.Around != Around_Look || wish.AroundDistance != NOT_SET);
+	for(int i; i < 3; i++)
+	{
+		wish.Move[i] = 0.0;
+		if(move && Chance(60))
+		{
+			wish.Move[i] = Dice(-60.0, 60.0);
+			wish.Moved = wish.Moved || wish.Move[i] != 0.0;
+			Setting(text, length, Moves[i], wish.Move[i]);
+		}
+	}
+	
+	wish.Distance = NOT_SET;
+	if(Chance(60))
+	{
+		wish.Distance = Dice(50.0, 400.0);
+		Setting(text, length, "distance", wish.Distance);
+	}
+	
+	wish.MinDistance = 0.0;
+	if(Chance(25))
+	{
+		wish.MinDistance = Dice(0.0, 200.0);
+		Setting(text, length, "min distance", wish.MinDistance);
+	}
+	
+	wish.Height = 0.0;
+	if(Chance(25))
+	{
+		wish.Height = Dice(0.0, 150.0);
+		Setting(text, length, "height", wish.Height);
+	}
+	
+	wish.Angle = 0.0;
+	if(Chance(25))
+	{
+		wish.Angle = Dice(0.0, 180.0);
+		Setting(text, length, "angle", wish.Angle);
+	}
+	
+	wish.Width = 0.0;
+	if(Chance(20))
+	{
+		wish.Width = Dice(0.0, 200.0);
+		Setting(text, length, "width", wish.Width);
+	}
+	
+	wish.Visible = Chance(Below ? 50 : 20);
+	if(wish.Visible)
+		Format(text, length, "%s;visible=true", text);
+	
+	wish.Count = 0;
+	wish.Percent = false;
+	if(Chance(50))
+	{
+		wish.Percent = Chance(40);
+		wish.Count = wish.Percent ? 1 + GetURandomInt() % 100 : 1 + GetURandomInt() % 5;
+		Format(text, length, "%s;count=%d%s", text, wish.Count, wish.Percent ? "%" : "");
+	}
+	
+	wish.Order = Chance(20) ? 0 : GetURandomInt() % sizeof(OrderNames);
+	if(wish.Order || Chance(50))
+		Format(text, length, "%s;order=%s", text, OrderNames[wish.Order]);
+	
+	wish.Skip = Chance(20) ? GetURandomInt() % 4 : 0;
+	if(wish.Skip)
+		Format(text, length, "%s;skip=%d", text, wish.Skip);
+}
+
+// ---- What the docs say
+
+static float Between(int person, const float spot[3])
+{
+	float pos[3];
+	GetClientAbsOrigin(Person[person], pos);
+	return GetVectorDistance(pos, spot);
+}
+
+static bool Wall(const float from[3], const float to[3])
+{
+	TR_TraceRayFilter(from, to, MASK_SOLID_BRUSHONLY, RayType_EndPoint, OnlyWorld);
+	return TR_DidHit();
+}
+
+// A spot also stops at doors and objects
+static bool Obstacle(const float from[3], const float to[3])
+{
+	TR_TraceRayFilter(from, to, MASK_SOLID_BRUSHONLY, RayType_EndPoint, NoPlayers);
+	return TR_DidHit();
+}
+
+static bool NoPlayers(int entity, int mask)
+{
+	return !entity || entity > MaxClients;
+}
+
+static bool OnlyWorld(int entity, int mask)
+{
+	return !entity;
+}
+
+static void Crosshair(float eyes[3], float dir[3])
+{
+	float ang[3];
+	GetClientEyePosition(Person[0], eyes);
+	GetClientEyeAngles(Person[0], ang);
+	float pitch = DegToRad(ang[0]), yaw = DegToRad(ang[1]);
+	dir[0] = Cosine(pitch) * Cosine(yaw);
+	dir[1] = Cosine(pitch) * Sine(yaw);
+	dir[2] = -Sine(pitch);
+}
+
+// How far along the crosshair a player is hit, when their box is this much bigger on every side. -1.0 is a miss
+// "chest" is only the middle of their body, which no shot goes past
+static float AimedAt(int person, float more, bool chest = false)
+{
+	float eyes[3], dir[3], pos[3], mins[3], maxs[3];
+	Crosshair(eyes, dir);
+	GetClientAbsOrigin(Person[person], pos);
+	GetClientMins(Person[person], mins);
+	GetClientMaxs(Person[person], maxs);
+	if(chest)
+	{
+		mins = {-5.0, -5.0, 40.0};
+		maxs = {5.0, 5.0, 55.0};
+	}
+	
+	float near = 0.0, far = 100000.0;
+	for(int i; i < 3; i++)
+	{
+		float low = pos[i] + mins[i] - more - eyes[i];
+		float high = pos[i] + maxs[i] + more - eyes[i];
+		if(FloatAbs(dir[i]) < 0.00001)
+		{
+			if(low > 0.0 || high < 0.0)
+				return -1.0;
+			
+			continue;
+		}
+		
+		float one = low / dir[i], two = high / dir[i];
+		if(one > two)
+		{
+			float swap = one;
+			one = two;
+			two = swap;
+		}
+		
+		if(one > near)
+			near = one;
+		
+		if(two < far)
+			far = two;
+	}
+	return near <= far ? near : -1.0;
+}
+
+// If the map is in the way of the crosshair, this far or closer
+static bool WallBefore(float at, float size = 0.0)
+{
+	float eyes[3], dir[3], mins[3], maxs[3];
+	Crosshair(eyes, dir);
+	for(int i; i < 3; i++)
+	{
+		dir[i] = eyes[i] + dir[i] * at;
+		maxs[i] = size;
+		mins[i] = -size;
+	}
+	TR_TraceHullFilter(eyes, dir, mins, maxs, MASK_SOLID_BRUSHONLY, OnlyWorld);
+	return TR_DidHit();
+}
+
+// TF2 remembers the pose of a player for a moment, so shots can go through somebody who was just moved here, and hit them
+// where they were. That only happens in this test, which moves everyone many times at once: of 64 shots at the middle of
+// somebody's body, 26 missed right after the move, and none 0.15 seconds later
+static bool OldPose()
+{
+	float eyes[3], dir[3], end[3];
+	Crosshair(eyes, dir);
+	for(int i; i < 3; i++)
+	{
+		end[i] = eyes[i] + dir[i] * 3000.0;
+	}
+	TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, OnlyEnemies);
+	int hit = TR_DidHit() ? TR_GetEntityIndex() : 0;
+	TR_GetEndPosition(end);
+	float away = GetVectorDistance(eyes, end);
+	for(int i = 1; i < PEOPLE; i++)
+	{
+		if(IsFriend(i))
+			continue;
+		
+		float at = AimedAt(i, 12.0);
+		if(Person[i] == hit && (at < 0.0 || FloatAbs(at - away) > 45.0))
+			return true;
+		
+		at = AimedAt(i, 0.0, true);
+		if(Person[i] != hit && at >= 0.0 && at < away - 15.0)
+			return true;
+	}
+	return false;
+}
+
+static bool OnlyEnemies(int entity, int mask)
+{
+	for(int i = 1; i < PEOPLE; i++)
+	{
+		if(Person[i] == entity)
+			return !IsFriend(i);
+	}
+	return !entity;
+}
+
+// If the boss looks exactly at the edge between two sides of the map, where rounding decides which of them it is
+static bool LooksAtEdge()
+{
+	float eyes[3], dir[3], end[3], normal[3], other[3];
+	Crosshair(eyes, dir);
+	for(int turn; turn < 7; turn++)
+	{
+		for(int i; i < 3; i++)
+		{
+			end[i] = eyes[i] + dir[i] * 20000.0;
+		}
+		if(turn)
+			end[(turn - 1) / 2] += turn % 2 ? 10.0 : -10.0;
+		
+		TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, NoPlayers);
+		TR_GetPlaneNormal(null, turn ? other : normal);
+		if(turn && GetVectorDotProduct(normal, other) < 0.99)
+			return true;
+	}
+	return false;
+}
+
+// The spots of a part. With a random or aimed enemy, "pick" says which one it is. Returns -1 when a wall would stop a spot that moves
+static int DocsSpots(Wish wish, int pick, float spots[PEOPLE][3])
+{
+	int count, owners[PEOPLE];
+	float boss[3];
+	GetClientAbsOrigin(Person[0], boss);
+	switch(wish.Around)
+	{
+		case Around_Boss:
+		{
+			owners[count++] = 0;
+		}
+		case Around_Look:
+		{
+			float eyes[3], dir[3], normal[3];
+			Crosshair(eyes, dir);
+			float end[3];
+			for(int i; i < 3; i++)
+			{
+				end[i] = eyes[i] + dir[i] * 20000.0;
+			}
+			
+			TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, NoPlayers);
+			TR_GetEndPosition(end);
+			TR_GetPlaneNormal(null, normal);
+			if(wish.AroundDistance != NOT_SET && GetVectorDistance(eyes, end) > wish.AroundDistance)
+			{
+				for(int i; i < 3; i++)
+				{
+					end[i] = eyes[i] + dir[i] * wish.AroundDistance;
+				}
+			}
+			else if(normal[2] < 0.7)	// Not the ground
+			{
+				for(int i; i < 3; i++)
+				{
+					end[i] += normal[i] * 30.0;
+				}
+			}
+			spots[0] = end;
+			owners[count++] = 0;
+		}
+		case Around_Target:
+		{
+			if(Goal)
+				owners[count++] = Goal;
+		}
+		case Around_Aimed, Around_Random:
+		{
+			if(pick)
+				owners[count++] = pick;
+		}
+		case Around_Nearest:
+		{
+			int best;
+			for(int i = 1; i < PEOPLE; i++)
+			{
+				if(!IsFriend(i) && (!best || Between(i, boss) < Between(best, boss)))
+					best = i;
+			}
+			owners[count++] = best;
+		}
+		default:
+		{
+			for(int i = 1; i < PEOPLE; i++)
+			{
+				if(IsFriend(i) == (wish.Around == Around_Allies))
+					owners[count++] = i;
+			}
+		}
+	}
+	
+	int left;
+	for(int i; i < count; i++)
+	{
+		if(wish.Around != Around_Look)
+		{
+			// The crosshair measures from the eyes, which OfAimed looks at
+			if(wish.AroundDistance != NOT_SET && wish.Around != Around_Aimed && Between(owners[i], boss) > wish.AroundDistance)
+				continue;
+			
+			GetClientAbsOrigin(Person[owners[i]], spots[left]);
+		}
+		
+		if(wish.Moved)
+		{
+			float ang[3], from[3], to[3];
+			GetClientEyeAngles(Person[owners[i]], ang);
+			float yaw = DegToRad(ang[1]);
+			to = spots[left];
+			to[0] += Cosine(yaw) * wish.Move[0] + Sine(yaw) * wish.Move[1];
+			to[1] += Sine(yaw) * wish.Move[0] - Cosine(yaw) * wish.Move[1];
+			to[2] += wish.Move[2];
+			
+			from = spots[left];
+			from[2] += 20.0;
+			spots[left] = to;
+			to[2] += 20.0;
+			if(Obstacle(from, to))
+				return -1;
+		}
+		left++;
+	}
+	return left;
+}
+
+static bool DocsWho(Wish wish, int person)
+{
+	if(!person)
+		return wish.Who[2];
+	
+	return wish.Who[IsFriend(person) ? 1 : 0] || (wish.Who[3] && person == Goal) || (wish.Who[4] && person == Second) || (wish.Who[5] && Small[person]);
+}
+
+static float DocsAngle(int person)
+{
+	float eyes[3], dir[3], pos[3];
+	Crosshair(eyes, dir);
+	GetClientEyePosition(Person[person], pos);
+	SubtractVectors(pos, eyes, pos);
+	return RadToDeg(ArcCosine(GetVectorDotProduct(pos, dir) / GetVectorLength(pos)));
+}
+
+// Distance between a player's body and the line in front of the boss, in small steps
+static float DocsLine(int person)
+{
+	float eyes[3], dir[3], feet[3], head[3];
+	Crosshair(eyes, dir);
+	GetClientAbsOrigin(Person[person], feet);
+	GetClientEyePosition(Person[person], head);
+	
+	// First in big steps over the whole body, and then in small ones around the best
+	float best = 99999.0, middle = 0.5, reach = 0.5;
+	for(int round; round < 2; round++)
+	{
+		float low = middle - reach;
+		for(int step; step <= 200; step++)
+		{
+			float part = low + step / 100.0 * reach;
+			if(part < 0.0 || part > 1.0)
+				continue;
+			
+			float pos[3], cross[3];
+			for(int i; i < 3; i++)
+			{
+				pos[i] = feet[i] + (head[i] - feet[i]) * part - eyes[i];
+			}
+			
+			if(GetVectorDotProduct(pos, dir) <= 0.0)
+				continue;
+			
+			GetVectorCrossProduct(pos, dir, cross);
+			float away = GetVectorLength(cross);
+			if(away < best)
+			{
+				best = away;
+				middle = part;
+			}
+		}
+		reach = 0.01;
+	}
+	return best;
+}
+
+static float DocsAway(int person, const float spots[PEOPLE][3], int amount)
+{
+	float best = 99999.0;
+	for(int i; i < amount; i++)
+	{
+		float away = Between(person, spots[i]);
+		if(away < best)
+			best = away;
+	}
+	return best;
+}
+
+// Sets "close" when a player is right at the edge, where rounding can decide
+static bool DocsArea(Wish wish, int person, const float spots[PEOPLE][3], int amount, bool &close)
+{
+	float pos[3];
+	GetClientAbsOrigin(Person[person], pos);
+	
+	bool inside;
+	for(int i; i < amount; i++)
+	{
+		float away = Between(person, spots[i]);
+		float height = FloatAbs(pos[2] - spots[i][2]);
+		if((wish.Distance != NOT_SET && FloatAbs(away - wish.Distance) < 0.02) || (wish.MinDistance > 0.0 && FloatAbs(away - wish.MinDistance) < 0.02) || (wish.Height > 0.0 && FloatAbs(height - wish.Height) < 0.02))
+			close = true;
+		
+		if((wish.Distance == NOT_SET || away <= wish.Distance) && away >= wish.MinDistance && (wish.Height <= 0.0 || height <= wish.Height))
+			inside = true;
+	}
+	
+	if(!inside)
+		return false;
+	
+	// These are about where the boss looks, so the boss itself always fits
+	if(!person)
+		return true;
+	
+	if(wish.Angle > 0.0)
+	{
+		float angle = DocsAngle(person);
+		if(FloatAbs(angle - wish.Angle) < 0.05)
+			close = true;
+		
+		if(angle > wish.Angle)
+			return false;
+	}
+	
+	if(wish.Width > 0.0)
+	{
+		float away = DocsLine(person);
+		if(FloatAbs(away - wish.Width / 2.0) < 0.02)
+			close = true;
+		
+		if(away > wish.Width / 2.0)
+			return false;
+	}
+	
+	if(wish.Visible)
+	{
+		float eyes[3];
+		GetClientEyePosition(Person[0], eyes);
+		GetClientEyePosition(Person[person], pos);
+		if(Wall(eyes, pos))
+			return false;
+	}
+	return true;
+}
+
+static float DocsKey(Wish wish, int person, const float spots[PEOPLE][3], int amount)
+{
+	switch(wish.Order)
+	{
+		case 0:
+			return DocsAway(person, spots, amount);
+		
+		case 1:
+			return -DocsAway(person, spots, amount);
+		
+		case 2:
+			return person ? DocsAngle(person) : 1000.0;	// The boss is the last one
+		
+		case 4:
+			return float(GetClientHealth(Person[person]));
+		
+		case 5:
+			return -float(GetClientHealth(Person[person]));
+		
+		case 6:
+		{
+			int damage;
+			FF2R_GetClientScore(Person[person], damage);
+			return -float(damage);
+		}
+	}
+	return 0.0;	// Any order is fine
+}
+
+static bool Blocked;	// A wall was in the way of a spot that moves, so this combination can't be compared
+
+// If the docs allow these players for a part, when "had" were already chosen by the parts before it
+static bool DocsAllow(Wish wish, int pick, const bool had[PEOPLE], const int[] found, int count, bool &close)
+{
+	float spots[PEOPLE][3];
+	int amount = DocsSpots(wish, pick, spots);
+	if(amount == -1)
+	{
+		Blocked = true;
+		return true;
+	}
+	
+	int fit[PEOPLE], fits;
+	float keys[PEOPLE];
+	for(int i; i < PEOPLE; i++)
+	{
+		if(!amount || !DocsWho(wish, i) || !DocsArea(wish, i, spots, amount, close))
+			continue;
+		
+		keys[i] = DocsKey(wish, i, spots, amount);
+		fit[fits++] = i;
+	}
+	
+	for(int a; a < fits; a++)
+	{
+		for(int b = a + 1; b < fits; b++)
+		{
+			if(keys[fit[b]] < keys[fit[a]])
+			{
+				int swap = fit[a];
+				fit[a] = fit[b];
+				fit[b] = swap;
+			}
+			
+			if(wish.Order != 3 && FloatAbs(keys[fit[b]] - keys[fit[a]]) < 0.01)
+				close = true;
+		}
+	}
+	
+	int most = fits;
+	if(wish.Count)
+		most = wish.Percent ? RoundToCeil(fits * wish.Count / 100.0 - 0.0001) : wish.Count;
+	
+	int last = wish.Skip + most;
+	if(last > fits)
+		last = fits;
+	
+	if(wish.Order == 3)
+	{
+		// Anybody who fits, and the right number of them
+		int before;
+		for(int i; i < fits; i++)
+		{
+			if(had[fit[i]])
+				before++;
+		}
+		
+		int size = last > wish.Skip ? last - wish.Skip : 0;
+		if(count > size || count < size - before || count > fits - before)
+			return false;
+		
+		for(int i; i < count; i++)
+		{
+			bool fine;
+			for(int a; a < fits; a++)
+			{
+				fine = fine || fit[a] == found[i];
+			}
+			
+			if(!fine || had[found[i]])
+				return false;
+		}
+		return true;
+	}
+	
+	int at;
+	for(int i = wish.Skip; i < last; i++)
+	{
+		if(had[fit[i]])
+			continue;
+		
+		if(at >= count || found[at++] != fit[i])
+			return false;
+	}
+	return at == count;
+}
+
+// Every enemy that can be the one of "around", 0 for nobody
+static int OfAround(Wish wish, int picks[PEOPLE + 1])
+{
+	int count;
+	if(wish.Around == Around_Random)
+	{
+		float boss[3];
+		GetClientAbsOrigin(Person[0], boss);
+		for(int i = 1; i < PEOPLE; i++)
+		{
+			if(!IsFriend(i) && (wish.AroundDistance == NOT_SET || Between(i, boss) <= wish.AroundDistance))
+				picks[count++] = i;
+		}
+		
+		if(!count)
+			picks[count++] = 0;
+		
+		return count;
+	}
+	
+	if(wish.Around == Around_Aimed)
+	{
+		// The crosshair is 20 units wide, but somebody right under it goes first. So a shot past the arm of the closest one
+		// can find the next one, and both answers are fine
+		float first = 99999.0;
+		bool any;
+		for(int i = 1; i < PEOPLE; i++)
+		{
+			if(IsFriend(i))
+				continue;
+			
+			float at = AimedAt(i, -3.0);
+			if(at >= 0.0 && !WallBefore(at, 11.0) && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
+				any = true;
+			
+			at = AimedAt(i, 0.0, true);
+			if(at >= 0.0 && at < first && !WallBefore(at) && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
+				first = at;
+		}
+		
+		for(int i = 1; i < PEOPLE; i++)
+		{
+			if(IsFriend(i))
+				continue;
+			
+			float at = AimedAt(i, 12.0);
+			if(at >= 0.0 && at <= first && !WallBefore(at) && (wish.AroundDistance == NOT_SET || at <= wish.AroundDistance + 20.0))
+				picks[count++] = i;
+		}
+		
+		if(!any)
+			picks[count++] = 0;
+		
+		return count;
+	}
+	
+	picks[count++] = 0;
+	return count;
+}
+
+void Targets_Random()
+{
+	int different, tried, edges, walls, somebody, moved, several;
+	int orders[sizeof(OrderNames)], arounds[sizeof(AroundNames)], whos[WHOS];
+	for(int half; half < 2; half++)
+	{
+		// The second boss is an enemy first, and then on the team of the boss
+		Second = half ? 9 : 5;
+		MakeBoss(Second);
+		for(int scene; scene < RANDOM_SCENES; scene++)
+		{
+			MakeScene();
+			for(int turn; turn < RANDOM_TRIES; turn++)
+			{
+				Blocked = false;
+				Wish wishes[3];
+				char text[1400], one[440];
+				int parts = Chance(60) ? 1 : 2 + GetURandomInt() % 2;
+				text[0] = '\0';
+				for(int i; i < parts; i++)
+				{
+					Wish wish;
+					MakeWish(wish, one, sizeof(one));
+					wishes[i] = wish;
+					Format(text, sizeof(text), "%s%s%s", text, i ? "|" : "", one);
+				}
+				
+				ConfigData cfg = Section(text);
+				int players[MAXTF2PLAYERS];
+				Targets found;
+				int count = GetTargets(Person[0], cfg, players, found);
+				DeleteCfg(cfg);
+				
+				bool had[PEOPLE], close;
+				bool fine = true;
+				int at;
+				for(int i; i < parts && fine; i++)
+				{
+					int some[PEOPLE], size;
+					while(at < count && found.Part[players[at]] == i + 1)
+					{
+						for(int a; a < PEOPLE; a++)
+						{
+							if(Person[a] == players[at])
+								some[size++] = a;
+						}
+						at++;
+					}
+					
+					Wish wish;
+					wish = wishes[i];
+					int picks[PEOPLE + 1];
+					int choices = OfAround(wish, picks);
+					fine = false;
+					for(int a; a < choices && !fine; a++)
+					{
+						fine = DocsAllow(wish, picks[a], had, some, size, close);
+					}
+					
+					for(int a; a < size; a++)
+					{
+						had[some[a]] = true;
+					}
+					
+					if(size)
+					{
+						orders[wish.Order]++;
+						arounds[wish.Around]++;
+						moved += wish.Moved ? 1 : 0;
+						for(int a; a < WHOS; a++)
+						{
+							whos[a] += wish.Who[a] ? 1 : 0;
+						}
+					}
+				}
+				
+				tried++;
+				somebody += count ? 1 : 0;
+				several += parts > 1 ? 1 : 0;
+				if(Blocked)
+				{
+					walls++;
+					continue;
+				}
+				
+				if(fine && at == count)
+					continue;
+				
+				if(close || (StrContains(text, "around=aimed enemy") != -1 && OldPose()) || (StrContains(text, "around=look") != -1 && LooksAtEdge()))
+				{
+					edges++;
+					continue;
+				}
+				
+				if(++different <= RANDOM_SHOWN)
+				{
+					char answer[PEOPLE + 1];
+					int length;
+					for(int i; i < count && length < PEOPLE; i++)
+					{
+						for(int a; a < PEOPLE; a++)
+						{
+							if(Person[a] == players[i])
+								answer[length++] = Letters[a];
+						}
+					}
+					answer[length] = '\0';
+					Check(false, "not what the docs say: seed %d found '%s' for %s", Seed, answer, text);
+				}
+			}
+		}
+		MakeBoss(Second, false);
+	}
+	
+	for(int i; i < PEOPLE; i++)
+	{
+		FF2R_SetClientMinion(Person[i], false);
+	}
+	Second = 0;
+	
+	CheckInt(different, 0, "combinations that differ from the docs");
+	Check(walls < tried / 20, "a wall was in the way of a spot in %d of %d combinations", walls, tried);
+	Check(edges < tried / 50, "%d of %d combinations were too close to an edge to compare", edges, tried);
+	Check(somebody > tried / 2, "only %d of %d combinations found somebody", somebody, tried);
+	Check(moved > 100 && several > 100, "%d spots that moved, %d combinations with several parts", moved, several);
+	for(int i; i < sizeof(OrderNames); i++)
+	{
+		Check(orders[i] > 100, "\"order\" \"%s\" only found somebody %d times", OrderNames[i], orders[i]);
+	}
+	for(int i; i < sizeof(AroundNames); i++)
+	{
+		Check(arounds[i] > 100, "\"around\" \"%s\" only found somebody %d times", AroundNames[i], arounds[i]);
+	}
+	for(int i; i < WHOS; i++)
+	{
+		Check(whos[i] > 100, "\"who\" \"%s\" only found somebody %d times", WhoNames[i], whos[i]);
+	}
+	Test_Write("NOTE targets: %d random combinations, %d with somebody, %d with several parts, %d with a wall in the way, %d at an edge, %d different", tried, somebody, several, walls, edges, different);
+}
+
+// A random spot stops in front of a wall, so then it can be closer than the min distance
+static bool WallAround(const float spot[3], float distance)
+{
+	float from[3], to[3];
+	from = spot;
+	from[2] += 20.0;
+	for(float turn; turn < 360.0; turn += 5.0)
+	{
+		to = from;
+		to[0] += Cosine(DegToRad(turn)) * distance;
+		to[1] += Sine(DegToRad(turn)) * distance;
+		if(Obstacle(from, to))
+			return true;
+	}
+	return false;
+}
+
+// The places of "spot" and "random spot"
+void Targets_RandomPlaces()
+{
+	int different, tried, edges, walls;
+	for(int scene; scene < RANDOM_SCENES; scene++)
+	{
+		MakeScene();
+		for(int turn; turn < 4; turn++)
+		{
+			Wish wish;
+			char text[440];
+			MakeWish(wish, text, sizeof(text));
+			bool dice = Chance(40) && !Below;
+			
+			// Instead of the players
+			int start = StrContains(text, ";");
+			Format(text, sizeof(text), "who=%s%s", dice ? "random spot" : "spot", text[start == -1 ? strlen(text) : start]);
+			
+			ConfigData cfg = Section(text);
+			ArrayList places = GetPlaces(Person[0], cfg);
+			DeleteCfg(cfg);
+			
+			int picks[PEOPLE + 1];
+			int choices = OfAround(wish, picks);
+			bool fine, wall;
+			for(int a; a < choices && !fine && !wall; a++)
+			{
+				float spots[PEOPLE][3];
+				int amount = DocsSpots(wish, picks[a], spots);
+				if(amount == -1)
+				{
+					wall = true;
+					break;
+				}
+				
+				if(!dice)
+				{
+					fine = places.Length == amount;
+					for(int i; i < amount && fine; i++)
+					{
+						bool there;
+						for(int b; b < places.Length; b++)
+						{
+							Spot place;
+							places.GetArray(b, place);
+							there = there || GetVectorDistance(place.Pos, spots[i]) < 0.5;
+						}
+						fine = there;
+					}
+					continue;
+				}
+				
+				// A percentage is of one spot
+				int most = wish.Count ? (wish.Percent ? 1 : wish.Count) : 1;
+				fine = places.Length == (amount ? most : 0);
+				for(int i; i < places.Length && fine; i++)
+				{
+					Spot place;
+					places.GetArray(i, place);
+					bool there;
+					for(int b; b < amount; b++)
+					{
+						float move[3];
+						SubtractVectors(place.Pos, spots[b], move);
+						move[2] = 0.0;
+						float away = GetVectorLength(move);
+						if(wish.Distance > wish.MinDistance)
+							there = there || (away <= wish.Distance + 30.0 && (away >= wish.MinDistance - 1.0 || WallAround(spots[b], wish.Distance)));
+						else
+							there = there || GetVectorDistance(place.Pos, spots[b]) < 0.5;
+					}
+					
+					fine = there;
+				}
+			}
+			
+			tried++;
+			if(wall)
+				walls++;
+			else if(!fine && ((wish.Around == Around_Look && LooksAtEdge()) || (wish.Around == Around_Aimed && OldPose())))
+				edges++;
+			else if(!fine && ++different <= RANDOM_SHOWN)
+				Check(false, "not what the docs say: seed %d found %d places for %s", Seed, places.Length, text);
+			
+			delete places;
+		}
+	}
+	CheckInt(different, 0, "places that differ from the docs");
+	Check(walls < tried / 20, "a wall was in the way of %d of %d places", walls, tried);
+	Check(edges < tried / 50, "%d of %d places were too close to an edge to compare", edges, tried);
+	Test_Write("NOTE targets: %d random places, %d with a wall in the way, %d at an edge, %d different", tried, walls, edges, different);
+	
+	for(int i; i < PEOPLE; i++)
+	{
+		FF2R_SetClientMinion(Person[i], false);
+	}
+}

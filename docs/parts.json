@@ -277,6 +277,12 @@
 					"type": "number"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, with an \"amount\" in each part, see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "combo",
 					"example": "0.0",
 					"description": "Added to the damage multiplier each time this hits anyone",
@@ -369,6 +375,12 @@
 					"example": "",
 					"description": "Max distance of the players from \"where\". No max range if left blank",
 					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "share",
@@ -640,6 +652,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			],
 			"sounds": [
@@ -895,6 +913,12 @@
 					"example": "",
 					"description": "Max distance of the players from \"where\". No max range if left blank",
 					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "radius",
@@ -1352,6 +1376,12 @@
 					"type": "text"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "scale",
 					"example": "1.0",
 					"description": "Size",
@@ -1736,6 +1766,12 @@
 					"type": "text"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "duration",
 					"example": "10.0",
 					"description": "Duration",
@@ -1934,6 +1970,12 @@
 					"type": "text"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "delay",
 					"example": "1.0",
 					"description": "Delay before it can stick to someone",
@@ -2086,6 +2128,12 @@
 					"example": "",
 					"description": "Max distance of the players from \"where\". No max range if left blank",
 					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "duration",
@@ -2262,6 +2310,12 @@
 					"example": "",
 					"description": "Max distance of the players from \"where\". No max range if left blank",
 					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "duration",
@@ -2920,6 +2974,12 @@
 					"type": "text"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "level",
 					"example": "1",
 					"description": "Sentry level",
@@ -3249,6 +3309,12 @@
 					"type": "text"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "health",
 					"example": "450",
 					"description": "Dispenser health",
@@ -3371,6 +3437,12 @@
 					"type": "number"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "attack",
 					"example": "false",
 					"description": "If they can still aim and attack",
@@ -3467,6 +3539,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -3577,6 +3655,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -3669,6 +3753,12 @@
 					"example": "0.0",
 					"description": "Max angle from the boss's crosshair, in degrees. Needs line of sight. 0 pulls from all around the boss",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -3695,6 +3785,12 @@
 					"example": "",
 					"description": "Max distance of the players from \"where\". No max range if left blank",
 					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "count",
@@ -3842,6 +3938,12 @@
 					"example": "800.0",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -3910,6 +4012,12 @@
 					"example": "800.0",
 					"description": "Max distance of enemies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -4104,6 +4212,12 @@
 					"type": "number"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "repeat",
 					"example": "0",
 					"description": "Extra times to repeat the taunt. Affects everyone in range at that moment",
@@ -4249,6 +4363,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			],
 			"sounds": [
@@ -4330,6 +4450,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -4870,6 +4996,12 @@
 					"type": "boolean"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "projectiles",
 					"example": "true",
 					"description": "If to stop projectiles, including new ones",
@@ -5016,6 +5148,12 @@
 					"example": "1000.0",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -5165,6 +5303,12 @@
 					"example": "800.0",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			],
 			"sounds": [
@@ -5379,6 +5523,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -5705,6 +5855,12 @@
 					"example": "600.0",
 					"description": "Max distance. No max range if removed, but Batfoxkid's version reaches nobody then",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "count",
@@ -6037,7 +6193,7 @@
 				{
 					"name": "duration",
 					"example": "2.25",
-					"description": "Base stun duration",
+					"description": "Stun duration of a player with 150 health. \"scaling\" changes it for other players",
 					"type": "number"
 				},
 				{
@@ -6145,7 +6301,7 @@
 				{
 					"name": "max",
 					"example": "6.0",
-					"description": "Max stun duration",
+					"description": "Max stun duration, before \"scaling\"",
 					"type": "number"
 				},
 				{
@@ -6153,6 +6309,12 @@
 					"example": "2.5",
 					"description": "Stun duration on single hit",
 					"type": "number"
+				},
+				{
+					"name": "scaling",
+					"example": "true",
+					"description": "If health and damage resistance shorten the stun. 15% shorter at 300 health, up to 38% from 525, 10% longer at 50. Marked for death adds 35%. Always the same duration if false",
+					"type": "boolean"
 				}
 			]
 		},
@@ -6177,7 +6339,7 @@
 				{
 					"name": "duration",
 					"example": "5.0",
-					"description": "Base stun duration",
+					"description": "Stun duration of a level 1 building. \"scaling\" changes it for other buildings",
 					"type": "number"
 				},
 				{
@@ -6245,7 +6407,7 @@
 				{
 					"name": "max",
 					"example": "10.0",
-					"description": "Max stun duration",
+					"description": "Max stun duration, before \"scaling\"",
 					"type": "number"
 				},
 				{
@@ -6253,6 +6415,12 @@
 					"example": "5.75",
 					"description": "Stun duration on single hit",
 					"type": "number"
+				},
+				{
+					"name": "scaling",
+					"example": "true",
+					"description": "If the level changes the stun duration. 10% longer at level 2, 20% at level 3, 20% shorter for mini-sentries. Always the same duration if false",
+					"type": "boolean"
 				}
 			]
 		},
@@ -6866,6 +7034,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -6942,6 +7116,12 @@
 					"type": "number"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "duration",
 					"example": "0.0",
 					"description": "Duration. 0 lasts until changed again",
@@ -7008,6 +7188,12 @@
 					"example": "500.0",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, with an \"amount\" in each part, see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "duration",
@@ -7097,6 +7283,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -7195,6 +7387,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -7269,6 +7467,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -7512,6 +7716,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -7622,6 +7832,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -7708,6 +7924,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -7740,6 +7962,12 @@
 					"example": "false",
 					"description": "If allies see it",
 					"type": "boolean"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "x",
@@ -7882,6 +8110,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "delay",
@@ -8038,6 +8272,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			],
 			"sounds": [
@@ -8166,6 +8406,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "blind",
@@ -8638,6 +8884,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -8906,6 +9158,12 @@
 					"example": "800.0",
 					"description": "Max distance of enemies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "back",
@@ -9322,6 +9580,12 @@
 					"type": "text"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "speed",
 					"example": "1100.0",
 					"description": "Dash speed",
@@ -9536,6 +9800,12 @@
 					"type": "number"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, with an \"amount\" in each part, see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "forward",
 					"example": "1.0",
 					"description": "Multiplier of the speed they already have in other directions. 0 launches them straight up",
@@ -9621,6 +9891,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "speed",
@@ -9782,6 +10058,12 @@
 					"type": "number"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, with an \"amount\" in each part, see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "duration",
 					"example": "10.0",
 					"description": "Duration",
@@ -9899,6 +10181,12 @@
 					"example": "500.0",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, with an \"amount\" in each part, see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "duration",
@@ -10514,6 +10802,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -10582,6 +10876,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -10608,6 +10908,12 @@
 					"example": "",
 					"description": "Max distance of the players from \"where\". No max range if left blank",
 					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "distance",
@@ -10924,6 +11230,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -11010,6 +11322,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -11120,6 +11438,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -11232,6 +11556,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -11326,6 +11656,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -11400,6 +11736,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -11492,6 +11834,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -11560,6 +11908,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -11652,6 +12006,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -11732,6 +12092,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -11818,6 +12184,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -11904,6 +12276,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -11984,6 +12362,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -12052,6 +12436,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -12144,6 +12534,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -12230,6 +12626,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -12322,6 +12724,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -12420,6 +12828,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -12530,6 +12944,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -12604,6 +13024,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -12678,6 +13104,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -12764,6 +13196,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -12850,6 +13288,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -12954,6 +13398,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13040,6 +13490,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13108,6 +13564,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13200,6 +13662,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13292,6 +13760,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13360,6 +13834,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13434,6 +13914,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13520,6 +14006,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13594,6 +14086,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13662,6 +14160,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13748,6 +14252,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13834,6 +14344,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13908,6 +14424,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -13994,6 +14516,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -14086,6 +14614,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -14184,6 +14718,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -14282,6 +14822,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -14374,6 +14920,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -14478,6 +15030,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -15112,6 +15670,12 @@
 					"type": "number"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, with an \"amount\" in each part, see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "chance",
 					"example": "100.0",
 					"description": "Chance per condition and player, in percent",
@@ -15463,6 +16027,12 @@
 					"type": "number"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "repeat",
 					"example": "0",
 					"description": "Extra times to repeat the heal. Heals everyone in range at that moment. -1 stops active repeats",
@@ -15638,6 +16208,12 @@
 					"type": "number"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "low",
 					"example": "",
 					"description": "Lowest slot to activate when it ends. Uses \"high\" if left blank",
@@ -15748,6 +16324,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -16163,6 +16745,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -16237,6 +16825,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -17742,6 +18336,12 @@
 					"type": "number"
 				},
 				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
+				},
+				{
 					"name": "no repeats",
 					"example": "0",
 					"description": "Last rolls a player can't get again (0 to 4)",
@@ -18159,6 +18759,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies. No max range if left blank",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -18219,6 +18825,12 @@
 					"example": "false",
 					"description": "If it works for allies",
 					"type": "boolean"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				},
 				{
 					"name": "interval",
@@ -18389,6 +19001,102 @@
 			]
 		},
 		{
+			"name": "rage_target_each",
+			"plugin": "ff2r_trigger_abilities",
+			"kind": "action",
+			"description": "Activates slots for each chosen player, who is the target during them. Players are chosen once, so every ability gets the same ones",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to choose the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to choose the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to choose enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to choose allies",
+					"type": "boolean"
+				},
+				{
+					"name": "aimed enemy",
+					"example": "false",
+					"description": "If to choose the enemy under the crosshair",
+					"type": "boolean"
+				},
+				{
+					"name": "nearest enemy",
+					"example": "false",
+					"description": "If to choose the nearest enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "random enemy",
+					"example": "false",
+					"description": "If to choose a random enemy",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies. No max range if left blank",
+					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate for each player. Uses \"high\" if left blank",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate for each player. Uses \"low\" if left blank",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "miss_low",
+					"example": "",
+					"description": "Lowest slot to activate if nobody was found. Uses \"miss_high\" if left blank",
+					"default": "\"miss_high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "miss_high",
+					"example": "",
+					"description": "Highest slot to activate if nobody was found. Uses \"miss_low\" if left blank",
+					"default": "\"miss_low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
 			"name": "rage_random_slot",
 			"plugin": "ff2r_trigger_abilities",
 			"kind": "action",
@@ -18546,6 +19254,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -18626,6 +19340,12 @@
 					"example": "500.0",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -18714,6 +19434,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -18800,6 +19526,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -18880,6 +19612,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
@@ -19115,6 +19853,12 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses the players instead of these settings, see docs/targets.md",
+					"type": "targets"
 				}
 			]
 		},
