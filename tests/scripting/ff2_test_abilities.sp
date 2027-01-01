@@ -20,6 +20,7 @@
 
 #include "tests/harness.sp"
 #include "freak_fortress_2/parts.sp"
+#include "tests/targets.sp"
 
 public Plugin myinfo =
 {
@@ -37,7 +38,6 @@ public void OnAllPluginsLoaded()
 	Test_Run("parts: colors", Parts_Colors);
 	Test_Run("parts: endless effects", Parts_Endless);
 	Test_Run("parts: end of a round", Parts_RoundOver);
-	Test_Write("DONE abilities");
 }
 
 static void Count(ConfigData cfg, const char[] key)
@@ -63,6 +63,13 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	// Not again and again when something is wrong, as that stops FF2
 	if(StrEqual(ability, "special_test_kill_chain") && cfg.GetInt("test uses") < 5)
 		HurtEnemies(client);
+	
+	// The last one of its round that is used while every enemy is alive
+	if(StrEqual(ability, "rage_test_last_life"))
+	{
+		Targets_Run(client);
+		Test_Write("DONE abilities");
+	}
 }
 
 // Also hurts an enemy who is dying, as the game still sees them as alive

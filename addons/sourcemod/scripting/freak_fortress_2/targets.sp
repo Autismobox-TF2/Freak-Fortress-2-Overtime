@@ -380,6 +380,17 @@ stock int GetSpots(int client, ConfigData part, float spots[MAXTF2PLAYERS][3], i
 	else
 	{
 		count = GetGroupWithin(client, group, limit, 0.0, players);
+		
+		// Abilities find their target at any distance, but a spot has a limit
+		if(group == Group_Target && count)
+		{
+			float pos1[3], pos2[3];
+			GetClientAbsOrigin(client, pos1);
+			GetClientAbsOrigin(players[0], pos2);
+			if(GetVectorDistance(pos1, pos2) > limit)
+				count = 0;
+		}
+		
 		if(kept[0] && count)
 		{
 			IntToString(GetClientUserId(players[0]), kept, sizeof(kept));
