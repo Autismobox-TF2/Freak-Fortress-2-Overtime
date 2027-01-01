@@ -5,10 +5,14 @@
 	void SentryBuster_BossEquipped(int client, BossData boss)
 	void SentryBuster_ConditionRemoved(int client, TFCond condition)
 	void SentryBuster_Rage(int client)
+	void SentryBuster_BossRemoved(int client)
 */
 
 #pragma semicolon 1
 #pragma newdecls required
+
+static bool Spinning[MAXTF2PLAYERS];
+static int Removed[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 
 void SentryBuster_MapStart()
 {
@@ -43,9 +47,23 @@ void SentryBuster_ConditionRemoved(int client, TFCond condition)
 	}
 }
 
+// Otherwise the explosion would kill the player in the next round
+void SentryBuster_BossRemoved(int client)
+{
+	Removed[client]++;
+	SDKUnhook(client, SDKHook_PreThink, SentryBusterDelay);
+	
+	if(Spinning[client])
+	{
+		Spinning[client] = false;
+		if(IsPlayerAlive(client))
+			SetEntityMoveType(client, MOVETYPE_WALK);
+	}
+}
+
 void SentryBuster_Rage(int client)
 {
-	if(!IsInvuln(client))
+	if(IsPlayerAlive(client) && !IsInvuln(client))
 	{
 		TF2Tools_AddCondition(client, TFCond_UberchargedOnTakeDamage, 10.0);
 		TF2Tools_AddCondition(client, TFCond_HalloweenKartNoTurn, 15.0);
@@ -57,6 +75,12 @@ void SentryBuster_Rage(int client)
 
 static void SentryBusterDelay(int client)
 {
+	if(!IsPlayerAlive(client))
+	{
+		SDKUnhook(client, SDKHook_PreThink, SentryBusterDelay);
+		return;
+	}
+
 	if(GetEntPropEnt(client, Prop_Send, "m_hGroundEntity") == -1)
 		return;
 
@@ -65,14 +89,22 @@ static void SentryBusterDelay(int client)
 	EmitGameSoundToAll("MVM.SentryBusterSpin", client);
 	SetEntityMoveType(client, MOVETYPE_NONE);
 	FakeClientCommand(client, "taunt");
-	CreateTimer(2.1, SentryBusterExplode, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	Spinning[client] = true;
+
+	DataPack pack;
+	CreateDataTimer(2.1, SentryBusterExplode, pack, TIMER_FLAG_NO_MAPCHANGE);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(Removed[client]);
 }
 
-static Action SentryBusterExplode(Handle timer, int userid)
+static Action SentryBusterExplode(Handle timer, DataPack pack)
 {
+	pack.Reset();
+	int userid = pack.ReadCell();
 	int client = GetClientOfUserId(userid);
-	if(client)
+	if(client && pack.ReadCell() == Removed[client])
 	{
+		Spinning[client] = false;
 		SetEntityMoveType(client, MOVETYPE_WALK);
 
 		float pos[3];

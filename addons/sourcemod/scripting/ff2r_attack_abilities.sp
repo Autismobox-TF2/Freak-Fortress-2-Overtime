@@ -1167,6 +1167,7 @@ public void FF2R_OnBossRemoved(int client)
 	AttackUntil[client] = 0.0;
 	
 	BossLife[client]++;
+	SentryBuster_BossRemoved(client);
 	HasDrainBeam[client] = false;
 	HasDamageLimit[client] = false;
 	HasAirblastSpeed[client] = false;
