@@ -809,8 +809,8 @@ static void Targets_Each()
 	UseEach("", "");
 }
 
-// Shots still meet players in their old pose, at their old place, for a moment after a teleport. What that is depends on the rounds before.
-// So everyone hangs still at their place first, and the checks with the enemy under the crosshair come later
+// The checks with the enemy under the crosshair. Shots can still meet players in their old pose for a moment after a teleport,
+// so everyone hangs still at their place first
 static float AimedPos[PEOPLE][3];
 static float AimedAng[PEOPLE][3];
 static int AimedTarget;
@@ -846,12 +846,22 @@ static Action Timer_Aimed(Handle timer)
 	return Plugin_Stop;
 }
 
+// The classes of the bots differ, and a boss that looks straight ahead looks over the head of a small one. So it looks at the chest
+static void LookAtChest(int person, float yaw)
+{
+	float eyes[3], chest[3];
+	GetClientEyePosition(Person[0], eyes);
+	GetClientAbsOrigin(Person[person], chest);
+	chest[2] += 45.0;
+	Look(yaw, RadToDeg(ArcTangent((eyes[2] - chest[2]) / GetVectorDistance(Places[0], Places[person]))));
+}
+
 static void Targets_Aimed()
 {
-	Look(0.0);
+	LookAtChest(1, 0.0);
 	Expect("around=aimed enemy;distance=10", "1");
 	ExpectEach("low=41;aimed enemy=true", "", "1");
-	Look(90.0);
+	LookAtChest(4, 90.0);
 	Expect("around=aimed enemy;distance=10", "4");
 	ExpectEach("low=41;aimed enemy=true", "", "4");
 	UseEach("", "");
