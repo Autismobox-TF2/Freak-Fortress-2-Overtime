@@ -681,7 +681,7 @@ void DoSentrySlots(int client, const char[] lowKey, const char[] highKey)
 	
 	int low = cfg.GetInt(lowKey, -1);
 	if(low != -1)
-		FF2R_DoBossSlot(client, low, cfg.GetInt(highKey, low));
+		DoSlot(client, low, cfg.GetInt(highKey, low));
 }
 
 void OnSentryWeaponSwitch(int client, int weapon)

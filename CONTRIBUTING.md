@@ -29,6 +29,7 @@ The boss creator website shows every ability as a card, so an ability should do 
 - **Don't tie an ability to a button.** `special_button` activates any ability, and so do the other triggers.
 - **Use the shared `"where"` setting** to choose the place, such as where the boss looks, on the target or on every enemy.
 - **Don't add settings to repeat an ability.** `rage_repeat` repeats any ability.
+- **Don't count on places in the game's memory that have no name.** A TF2 update can move them. When there is no other way, find the value by what is in it, like `FindFuse` in `freak_fortress_2/projectiles.sp`. Only when nothing recognizes it, use a fixed place, and add a test that fails when it is wrong to `tests/scripting/tests/projectiles.sp`.
 - **Old settings keep working.** Move them below a line that says `// Old settings that still work` in the comment at the top of the plugin. The website then leaves them out of new cards.
 
 ## Making a change
@@ -226,6 +227,12 @@ This is about everything players see in the game: the phrases in `addons/sourcem
 - **When code moves**, take its texts along unchanged.
 
 Documentation, code comments, error logs and texts on GitHub are not part of this.
+
+## Checking the code
+
+`python3 tools/check_code.py` finds mistakes that compile fine and only show up on a server, such as hurting a player inside `TF2_OnTakeDamage`. Every pull request runs it too. The top of the file says what it looks for.
+
+When you find such a mistake, add it there if a script can see it, instead of writing it in a guide.
 
 ## Compiling
 

@@ -297,12 +297,20 @@ stock bool LooksAt(int client, int target, float angle)
 	return !blocked;
 }
 
+// Activates the slots from low to high, or only low. Nothing happens for a player who isn't a boss, such as when
+// the boss was removed in the meantime, or when a projectile has a new owner
+stock void DoSlot(int client, int low, int high = NO_SLOT)
+{
+	if(FF2R_GetBossData(client))
+		FF2R_DoBossSlot(client, low, high);
+}
+
 // Activates the slots between two keys, either of which can be left out
 stock void DoSlots(int client, ConfigData cfg, const char[] lowKey, const char[] highKey)
 {
 	int high = cfg.GetInt(highKey, cfg.GetInt(lowKey, NO_SLOT));
 	if(high != NO_SLOT)
-		FF2R_DoBossSlot(client, cfg.GetInt(lowKey, high), high);
+		DoSlot(client, cfg.GetInt(lowKey, high), high);
 }
 
 // Above 1.0, a curve that rises quickly at first. Starts at 0.0 and ends at 1.0 either way

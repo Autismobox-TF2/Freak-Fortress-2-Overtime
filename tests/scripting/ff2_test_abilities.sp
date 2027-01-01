@@ -2,7 +2,7 @@
 	The other half of the tests, see tests/README.md. Never put this on a server where people play.
 
 	It is an ability plugin like any other. It counts how often each ability of a boss is used, in the config of that boss
-	as "test uses" and "test forwards", which the tests in rounds.sp look at. It also tests what ability plugins share in parts.sp.
+	as "test uses" and "test forwards", which the tests in rounds.sp look at. It also tests what ability plugins share in parts.sp and projectiles.sp.
 */
 
 #include <sourcemod>
@@ -11,6 +11,7 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <cfgmap>
+#undef REQUIRE_PLUGIN	// For the last test, without the core
 #include <ff2r>
 
 #pragma semicolon 1
@@ -20,6 +21,8 @@
 
 #include "tests/harness.sp"
 #include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/projectiles.sp"
+#include "tests/projectiles.sp"
 
 public Plugin myinfo =
 {
@@ -37,7 +40,41 @@ public void OnAllPluginsLoaded()
 	Test_Run("parts: colors", Parts_Colors);
 	Test_Run("parts: endless effects", Parts_Endless);
 	Test_Run("parts: end of a round", Parts_RoundOver);
-	Test_Write("DONE abilities");
+	Test_Run("parts: slot of a player who is no boss", Parts_NoBoss);
+	Projectiles_Start();	// Writes that the tests of this plugin are done
+}
+
+// The core is done with its tests and goes first, like it can when a server stops
+public void OnLibraryRemoved(const char[] name)
+{
+	if(StrEqual(name, "ff2r"))
+		CreateTimer(0.1, Timer_EndPlugins);
+}
+
+// OnPluginEnd of an ability plugin has to work without the core. What goes wrong is in the error log
+static Action Timer_EndPlugins(Handle timer)
+{
+	char file[64];
+	ArrayList files = new ArrayList(ByteCountToCells(sizeof(file)));
+	Handle iter = GetPluginIterator();
+	while(MorePlugins(iter))
+	{
+		GetPluginFilename(ReadPlugin(iter), file, sizeof(file));
+		if(!StrContains(file, "ff2r_"))
+			files.PushString(file);
+	}
+	delete iter;
+	
+	int length = files.Length;
+	for(int i; i < length; i++)
+	{
+		files.GetString(i, file, sizeof(file));
+		ServerCommand("sm plugins unload %s", file);
+	}
+	delete files;
+	
+	ServerCommand("quit");
+	return Plugin_Continue;
 }
 
 static void Count(ConfigData cfg, const char[] key)
@@ -157,6 +194,14 @@ static void Parts_Endless()
 	Check(IsEndlessEffect("unusual_storm"), "an effect of a hat");
 	Check(!IsEndlessEffect("yikes_fx"), "an effect that ends");
 	Check(!IsEndlessEffect(""), "no effect");
+}
+
+// FF2R_DoBossSlot itself gives an error here
+static void Parts_NoBoss()
+{
+	Check(!FF2R_GetBossData(1), "the first player is a boss before any round");
+	DoSlot(1, 0);
+	DoSlot(1, 10, 12);
 }
 
 static void Parts_RoundOver()
