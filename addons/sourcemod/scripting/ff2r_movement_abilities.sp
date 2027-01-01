@@ -10,12 +10,14 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
+	"targets" chooses players and places in more detail, such as the 2 enemies closest to where the boss looks. See docs/targets.md.
 	
 	"rage_lunge"	// Dashes where the boss looks or to a player. Use "rage_touch" in the same slot to hurt players
 	{
 		"slot"			"0"			// Ability slot
 		"where"			"look"		// Where to dash. "look" is where the boss looks. Also "target", "allies", "enemies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""		// Max distance of the player from "where". No dash if nobody is that close. No max range if left blank
+		"targets"		""			// Section that chooses the place instead of "where", see docs/targets.md
 		"speed"			"1100.0"	// Dash speed
 		"duration"		"1.0"		// Max duration
 		"up"			"45.0"		// Max upward angle (0-90)
@@ -66,6 +68,7 @@
 		"nearest enemy"	""			// Upward speed of the nearest enemy
 		"random enemy"	""			// Upward speed of a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, with an "amount" in each part, see docs/targets.md
 		"forward"		"1.0"		// Multiplier of the speed they already have in other directions. 0 launches them straight up
 		"push"			"0.0"		// Speed added where they look
 		
@@ -88,6 +91,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy drops
 		"random enemy"	"false"		// If a random enemy drops
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		"speed"			"1000.0"	// Downward speed at the start
 		"gravity"		"6.0"		// Gravity until they land. 1.0 is normal
 		"fall damage"	"false"		// If the landing hurts players other than the boss
@@ -129,6 +133,7 @@
 		"random enemy"	""			// Speed of a random enemy
 		"no health"		""			// Speed near death. The speeds above are for full health then, and health decides what is in between. No change if left blank
 		"distance"		"500.0"		// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, with an "amount" in each part, see docs/targets.md
 		"duration"		"10.0"		// Duration
 		
 		"plugin_name"	"ff2r_movement_abilities"
@@ -157,6 +162,7 @@
 		"nearest enemy"	""			// Gravity of the nearest enemy
 		"random enemy"	""			// Gravity of a random enemy
 		"distance"		"500.0"		// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, with an "amount" in each part, see docs/targets.md
 		"duration"		"10.0"		// Duration
 		
 		"plugin_name"	"ff2r_movement_abilities"
@@ -312,6 +318,7 @@
 		"nearest enemy"	"false"	// If to swap with the nearest enemy
 		"random enemy"	"false"	// If to swap with a random enemy
 		"distance"		""		// Max distance of enemies and allies
+		"targets"		""		// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -328,6 +335,7 @@
 		"nearest enemy"	"false"		// If to shuffle the nearest enemy
 		"random enemy"	"false"		// If to shuffle a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -337,6 +345,7 @@
 		"slot"			"0"			// Ability slot
 		"where"			"look"		// Where to teleport. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the place instead of "where", see docs/targets.md
 		"distance"		"9999.9"	// Max distance
 		"preserve"		"false"		// If the boss keeps its speed
 		"oldparticle"	""			// Particle effect at the old position
@@ -458,7 +467,8 @@ int MoveState[MAXTF2PLAYERS];	// What "rage_lunge" and "rage_slam" are doing
 char MoveAbility[MAXTF2PLAYERS][64];
 float MoveSince[MAXTF2PLAYERS];
 float MoveAngles[MAXTF2PLAYERS][3];
-int MoveTarget[MAXTF2PLAYERS];	// User id of the player that "rage_lunge" goes to, 0 for where the boss looks
+int MoveTarget[MAXTF2PLAYERS];	// User id of the player that "rage_lunge" goes to, 0 for where the boss looks and -1 for a place
+float MovePlace[MAXTF2PLAYERS][3];	// That place
 bool MoveThirdPerson[MAXTF2PLAYERS];
 
 bool HasClimb[MAXTF2PLAYERS];
@@ -971,19 +981,22 @@ void Rage_Speed(int client, ConfigData cfg)
 	TrimString(noHealth);
 	
 	int players[MAXTF2PLAYERS];
+	Targets found;
 	for(int group; group < Group_MAX; group++)
 	{
-		char value[32];
-		cfg.GetString(GroupNames[group], value, sizeof(value));
-		TrimString(value);
-		
-		if(StringToFloat(value[IsRelative(value) ? 1 : 0]) <= 0.0)
+		if(!HasAmount(cfg, group))
 			continue;
 		
-		int count = GetGroup(client, group, cfg, players);
+		int count = GetAmountGroup(client, group, cfg, players, found);
 		for(int i; i < count; i++)
 		{
 			int target = players[i];
+			
+			char value[32];
+			GetAmount(cfg, group, target, found, value, sizeof(value));
+			TrimString(value);
+			if(StringToFloat(value[IsRelative(value) ? 1 : 0]) <= 0.0)
+				continue;
 			
 			// Another change that still runs doesn't add up
 			if(SpeedUntil[target] < GetGameTime() || (IsRelative(value) && SpeedBase[target] <= 0.0))
@@ -1234,12 +1247,17 @@ void EndMove(int client, bool land = false)
 
 void LungeAngles(int client, ConfigData cfg, float ang[3])
 {
-	int target = GetClientOfUserId(MoveTarget[client]);
-	if(target && IsClientInGame(target) && IsPlayerAlive(target))
+	bool spot = MoveTarget[client] == -1;
+	int target = spot ? 0 : GetClientOfUserId(MoveTarget[client]);
+	if(spot || (target && IsClientInGame(target) && IsPlayerAlive(target)))
 	{
 		float pos[3], vec[3];
 		GetClientAbsOrigin(client, pos);
-		GetClientAbsOrigin(target, vec);
+		if(spot)
+			vec = MovePlace[client];
+		else
+			GetClientAbsOrigin(target, vec);
+		
 		SubtractVectors(vec, pos, vec);
 		GetVectorAngles(vec, ang);
 		if(ang[0] > 180.0)
@@ -1274,7 +1292,20 @@ void Rage_Lunge(int client, const char[] ability, ConfigData cfg)
 {
 	int target;
 	int where = GetWhere(cfg);
-	if(where != -1 && where != WHERE_LOOK)
+	if(HasTargets(cfg))
+	{
+		Spot place;
+		if(!GetOnePlace(client, cfg, place))
+			return;
+		
+		target = place.User;
+		if(!target)
+		{
+			target = -1;
+			MovePlace[client] = place.Pos;
+		}
+	}
+	else if(where != -1 && where != WHERE_LOOK)
 	{
 		int players[MAXTF2PLAYERS];
 		int count = where == Group_Boss ? 0 : GetGroupWithin(client, where, GetWhereDistance(cfg), 0.0, players);
@@ -1447,16 +1478,20 @@ void Rage_Launch(int client, ConfigData cfg)
 	// Launches everyone once. Somebody in two groups gets the speed of the last one
 	int players[MAXTF2PLAYERS];
 	float speeds[MAXTF2PLAYERS];
+	Targets found;
 	for(int group; group < Group_MAX; group++)
 	{
-		float upward = cfg.GetFloat(GroupNames[group]);
-		if(!upward)
+		if(!HasAmount(cfg, group))
 			continue;
 		
-		int count = GetGroup(client, group, cfg, players);
+		int count = GetAmountGroup(client, group, cfg, players, found);
 		for(int i; i < count; i++)
 		{
-			speeds[players[i]] = upward;
+			char buffer[16];
+			GetAmount(cfg, group, players[i], found, buffer, sizeof(buffer));
+			float upward = StringToFloat(buffer);
+			if(upward)
+				speeds[players[i]] = upward;
 		}
 	}
 	
@@ -1564,20 +1599,25 @@ void Rage_Gravity(int client, ConfigData cfg)
 	float duration = cfg.GetFloat("duration", 10.0);
 	
 	int players[MAXTF2PLAYERS];
+	Targets found;
 	for(int group; group < Group_MAX; group++)
 	{
-		char buffer[16];
-		if(!cfg.GetString(GroupNames[group], buffer, sizeof(buffer)))
+		if(!HasAmount(cfg, group))
 			continue;
 		
-		float gravity = StringToFloat(buffer);
-		if(gravity <= 0.0)
-			gravity = 0.001;	// The game takes zero for normal
-		
-		int count = GetGroup(client, group, cfg, players);
+		int count = GetAmountGroup(client, group, cfg, players, found);
 		for(int i; i < count; i++)
 		{
 			int target = players[i];
+			
+			char buffer[16];
+			if(!GetAmount(cfg, group, target, found, buffer, sizeof(buffer)))
+				continue;
+			
+			float gravity = StringToFloat(buffer);
+			if(gravity <= 0.0)
+				gravity = 0.001;	// The game takes zero for normal
+			
 			GravityBy[target] = client;
 			GravityValue[target] = gravity;
 			delete GravityTimer[target];
@@ -2563,6 +2603,21 @@ void StopFlying(int client)
 
 void Rage_TeleportAim(int client, ConfigData cfg)
 {
+	if(HasTargets(cfg))
+	{
+		Spot place;
+		if(!GetOnePlace(client, cfg, place))
+			return;
+		
+		int target = GetClientOfUserId(place.User);
+		if(target)
+			TeleportToPlayer(client, target, cfg);
+		else
+			TeleportToPlace(client, place.Pos, cfg);
+		
+		return;
+	}
+	
 	int where = GetWhere(cfg);
 	if(where != -1 && where != WHERE_LOOK)
 	{
@@ -2635,6 +2690,25 @@ void TeleportToPlayer(int client, int target, ConfigData cfg)
 		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	
 	AfterTeleport(client, cfg, from, to, "sound_teleport_aim");
+}
+
+void TeleportToPlace(int client, const float place[3], ConfigData cfg)
+{
+	float eyes[3], point[3], spot[3];
+	GetClientEyePosition(client, eyes);
+	point = place;
+	point[2] += 1.0;	// Not inside of the ground
+	
+	float mins[3] = {-24.0, -24.0, 0.0};
+	float maxs[3] = {24.0, 24.0, 82.0};
+	float size = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
+	ScaleVector(mins, size);
+	ScaleVector(maxs, size);
+	if(!FindRoom(client, eyes, point, mins, maxs, spot))
+		return;
+	
+	TeleportEntity(client, spot, _, cfg.GetBool("preserve") ? NULL_VECTOR : {0.0, 0.0, 0.0});
+	AfterTeleport(client, cfg, eyes, spot, "sound_teleport_aim");
 }
 
 void StartGhost(int client, float time)

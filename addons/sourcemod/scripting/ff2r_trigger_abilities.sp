@@ -10,6 +10,7 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
+	"targets" chooses players and places in more detail, such as the 2 enemies closest to where the boss looks. See docs/targets.md.
 	
 	"special_start"	// Activates slots when the round starts or the boss joins later. Use other names for more than one, such as "special_start_late"
 	{
@@ -360,6 +361,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets their own roll
 		"random enemy"	"false"		// If a random enemy gets their own roll
 		"distance"		""			// Max distance of enemies and allies. No max range if left blank
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		"no repeats"	"0"			// Last rolls a player can't get again (0 to 4)
 		"rolls"						// More about each slot, for players who get their own roll
 		{
@@ -448,6 +450,7 @@
 		"nearest enemy"	"false"		// If to run it for the nearest enemy
 		"random enemy"	"false"		// If to run it for a random enemy
 		"distance"		""			// Max distance of enemies and allies. No max range if left blank
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
@@ -467,6 +470,7 @@
 		"boss"			"true"		// If it works for the boss
 		"enemies"		"false"		// If it works for enemies
 		"allies"		"false"		// If it works for allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		"interval"		"1.0"		// Time between activations
 		"depth"			"1"			// Minimum depth (1=Feet, 2=Half, 3=Under water)
 		"damage"		"0.0"		// Damage to each player each time
@@ -1905,7 +1909,7 @@ void Rage_Command(int client, ConfigData cfg)
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
-		if(!cfg.GetBool(GroupNames[group], false))
+		if(!IsGroupOn(cfg, group))
 			continue;
 		
 		anyone = true;
@@ -2770,14 +2774,14 @@ void Rage_Dice(int client, const char[] ability, ConfigData cfg)
 	
 	for(int group = Group_Target; group < Group_MAX; group++)
 	{
-		if(cfg.GetBool(GroupNames[group], false))
+		if(IsGroupOn(cfg, group))
 			everyone = true;
 	}
 	
 	// Without the others it is the usual roll of the boss
 	for(int group = everyone ? Group_Boss : Group_MAX; group < Group_MAX; group++)
 	{
-		if(!cfg.GetBool(GroupNames[group], false))
+		if(!IsGroupOn(cfg, group))
 			continue;
 		
 		int before = GetTarget(client);
@@ -3393,13 +3397,15 @@ void CheckWater(int client)
 	if(depth < 1)
 		depth = 1;
 	
+	ContinueTargets(cfg);
+	
 	int players[MAXTF2PLAYERS], found[MAXTF2PLAYERS], amount;
 	for(int group; group < Group_MAX; group++)
 	{
-		if((group != Group_Boss && group != Group_Enemies && group != Group_Allies) || !IsChosen(cfg, group, Group_Boss))
+		if((group != Group_Boss && group != Group_Enemies && group != Group_Allies && group != Group_Listed) || !IsChosen(cfg, group, Group_Boss))
 			continue;
 		
-		int count = GetGroup(client, group, null, players);
+		int count = GetGroup(client, group, group == Group_Listed ? cfg : null, players);
 		for(int i; i < count; i++)
 		{
 			if(GetEntProp(players[i], Prop_Send, "m_nWaterLevel") >= depth)

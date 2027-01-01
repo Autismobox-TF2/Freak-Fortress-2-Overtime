@@ -10,6 +10,7 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
+	"targets" chooses players and places in more detail, such as the 2 enemies closest to where the boss looks. See docs/targets.md.
 	
 	"rage_model"	// Changes the model
 	{
@@ -25,6 +26,7 @@
 		"nearest enemy"	"false"		// If to change the nearest enemy
 		"random enemy"	"false"		// If to change a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -42,6 +44,7 @@
 		"nearest enemy"	"false"		// If to change the nearest enemy
 		"random enemy"	"false"		// If to change a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		"duration"		"0.0"		// Duration. 0 lasts until changed again
 		
 		"plugin_name"	"ff2r_effect_abilities"
@@ -58,6 +61,7 @@
 		"nearest enemy"	""			// Size of the nearest enemy
 		"random enemy"	""			// Size of a random enemy
 		"distance"		"500.0"		// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, with an "amount" in each part, see docs/targets.md
 		"duration"		"10.0"		// Duration
 		
 		"plugin_name"	"ff2r_effect_abilities"
@@ -82,6 +86,7 @@
 		"nearest enemy"	"false"		// If to outline the nearest enemy
 		"random enemy"	"false"		// If to outline a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -101,6 +106,7 @@
 		"nearest enemy"	"false"		// If to show it on the nearest enemy
 		"random enemy"	"false"		// If to show it on a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -118,6 +124,7 @@
 		"nearest enemy"	"false"		// If to color the nearest enemy
 		"random enemy"	"false"		// If to color a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -174,6 +181,7 @@
 		"random enemy"	"false"		// If a random enemy sees the text
 		"dead"			"true"		// If dead players and spectators see the text
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -196,6 +204,7 @@
 		"nearest enemy"	"false"		// If to show it to the nearest enemy
 		"random enemy"	"false"		// If to show it to a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -215,6 +224,7 @@
 		"nearest enemy"	"false"		// If to flash at the nearest enemy
 		"random enemy"	"false"		// If to flash at a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -225,6 +235,7 @@
 		"boss"			"true"	// If the boss sees it
 		"enemies"		"false"	// If enemies see it
 		"allies"		"false"	// If allies see it
+		"targets"		""		// Section that chooses the players instead of these settings, see docs/targets.md
 		"x"				"-1.0"	// Horizontal position (0.0 to 1.0). -1.0 is the center
 		"y"				"0.78"	// Vertical position (0.0 to 1.0). -1.0 is the center
 		"red"			"255"	// Text color
@@ -264,6 +275,7 @@
 		"nearest enemy"	"false"		// If to disguise the nearest enemy
 		"random enemy"	"false"		// If to disguise a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		"delay"			"0.0"		// Time to disguise
 		"duration"		"10.0"		// Duration. 0 lasts until the disguise is lost
 		"class"			"random"	// Class name. "random" copies the class of a random enemy, "target" copies the boss's target
@@ -313,6 +325,7 @@
 		"random enemy"	"false"	// If to play it from a random enemy
 		"everyone"		"false"	// If to play it from every chosen player. Only one of them if false
 		"distance"		""		// Max distance of enemies and allies
+		"targets"		""		// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
@@ -344,6 +357,7 @@
 		"nearest enemy"	"false"								// If the nearest enemy sees the overlay
 		"random enemy"	"false"								// If a random enemy sees the overlay
 		"distance"		""									// Max distance of enemies and allies
+		"targets"		""									// Section that chooses the players instead of these settings, see docs/targets.md
 		"blind"			"false"								// If the rest of the screen goes black. For overlays with transparent parts
 		"muffle"		"false"								// If affected players can't see other players during this
 		"killed"		"false"								// If to only show it to players the boss kills. Ignores "slot" and the groups. Only plays the sound if the path is blank
@@ -791,7 +805,7 @@ void Rage_Text(int client, ConfigData cfg)
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
-		if(!cfg.GetBool(GroupNames[group], group == Group_Boss || group == Group_Enemies || group == Group_Allies))
+		if(!IsGroupOn(cfg, group, group == Group_Boss || group == Group_Enemies || group == Group_Allies))
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
@@ -976,13 +990,15 @@ void DrawHudText(int client)
 	
 	SetHudTextParams(cfg.GetFloat("x", -1.0), cfg.GetFloat("y", 0.78), 0.35, cfg.GetInt("red", 255), cfg.GetInt("green", 255), cfg.GetInt("blue", 255), 255, _, _, 0.01, 0.5);
 	
+	ContinueTargets(cfg);
+	
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
-		if((group != Group_Boss && group != Group_Enemies && group != Group_Allies) || !IsChosen(cfg, group, Group_Boss))
+		if((group != Group_Boss && group != Group_Enemies && group != Group_Allies && group != Group_Listed) || !IsChosen(cfg, group, Group_Boss))
 			continue;
 		
-		int count = GetGroup(client, group, null, players);
+		int count = GetGroup(client, group, group == Group_Listed ? cfg : null, players);
 		for(int i; i < count; i++)
 		{
 			int target = players[i];
@@ -1150,16 +1166,23 @@ void Rage_Scale(int client, ConfigData cfg)
 	float duration = cfg.GetFloat("duration", 10.0);
 	
 	int players[MAXTF2PLAYERS];
+	Targets found;
 	for(int group; group < Group_MAX; group++)
 	{
-		float scale = cfg.GetFloat(GroupNames[group]);
-		if(scale <= 0.0)
+		if(!HasAmount(cfg, group))
 			continue;
 		
-		int count = GetGroup(client, group, cfg, players);
+		int count = GetAmountGroup(client, group, cfg, players, found);
 		for(int i; i < count; i++)
 		{
 			int target = players[i];
+			
+			char buffer[16];
+			GetAmount(cfg, group, target, found, buffer, sizeof(buffer));
+			float scale = StringToFloat(buffer);
+			if(scale <= 0.0)
+				continue;
+			
 			ScaleBy[target] = client;
 			delete ScaleTimer[target];
 			ScaleTimer[target] = CreateTimer(duration, Timer_UndoScale, target);
@@ -1948,6 +1971,15 @@ void Rage_Picture(int client, ConfigData cfg)
 		if(chosen[group] && GetGroupWithin(client, group, distance > 0.0 ? distance : NO_LIMIT, 0.0, one))
 			found[one[0]] = true;
 	}
+	
+	if(chosen[Group_Listed])
+	{
+		int amount = GetGroup(client, Group_Listed, cfg, one);
+		for(int i; i < amount; i++)
+		{
+			found[one[i]] = true;
+		}
+	}
 	distance *= distance;
 	
 	float pos[3], other[3];
@@ -1959,7 +1991,7 @@ void Rage_Picture(int client, ConfigData cfg)
 		
 		if(target == client)
 		{
-			if(!chosen[Group_Boss])
+			if(!chosen[Group_Boss] && !found[target])
 				continue;
 		}
 		else if(target != only && !found[target])

@@ -10,6 +10,7 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
+	"targets" chooses players and places in more detail, such as the 2 enemies closest to where the boss looks. See docs/targets.md.
 	
 	"rage_hold"	// Stops players from moving, aiming and attacking
 	{
@@ -23,6 +24,7 @@
 		"nearest enemy"	"false"	// If to hold the nearest enemy
 		"random enemy"	"false"	// If to hold a random enemy
 		"distance"		""		// Max distance of enemies and allies
+		"targets"		""		// Section that chooses the players instead of these settings, see docs/targets.md
 		"attack"		"false"	// If they can still aim and attack
 		"color"			""		// Color of rings around held players, such as "80 ; 255 ; 90 ; 255". No rings if left blank
 		
@@ -50,6 +52,7 @@
 		"nearest enemy"	"false"		// If to slap the nearest enemy
 		"random enemy"	"false"		// If to slap a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -72,6 +75,7 @@
 		"nearest enemy"	"false"		// If to affect the nearest enemy
 		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -92,6 +96,7 @@
 		"random enemy"	"false"		// If to pull a random enemy
 		"distance"		""			// Max distance of enemies and allies
 		"angle"			"0.0"		// Max angle from the boss's crosshair, in degrees. Needs line of sight. 0 pulls from all around the boss
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -101,6 +106,7 @@
 		"slot"			"0"			// Ability slot
 		"where"			"boss"		// Middle of the beams. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the place instead of "where", see docs/targets.md
 		"count"			"15"		// Amount of beams
 		"interval"		"0.25"		// Time between new beams
 		"distance"		"600.0"		// Max distance from the boss
@@ -133,6 +139,7 @@
 		"nearest enemy"	"false"		// If to affect the nearest enemy
 		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		"800.0"		// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -149,6 +156,7 @@
 		"nearest enemy"	"false"		// If to affect the nearest enemy
 		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		"800.0"		// Max distance of enemies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -193,6 +201,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy taunts
 		"random enemy"	"false"		// If a random enemy taunts
 		"distance"		""			// Max distance of enemies and allies. No max range if left blank
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		// Old settings that still work. Use "rage_repeat" instead
 		"repeat"		"0"			// Extra times to repeat the taunt. Affects everyone in range at that moment
@@ -225,6 +234,7 @@
 		"nearest enemy"	"false"		// If to freeze the nearest enemy
 		"random enemy"	"false"		// If to freeze a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -246,6 +256,7 @@
 		"nearest enemy"	"false"		// If to reverse the nearest enemy
 		"random enemy"	"false"		// If to reverse a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -374,6 +385,7 @@
 		"aimed enemy"	"false"		// If to stop the enemy under the crosshair
 		"nearest enemy"	"false"		// If to stop the nearest enemy
 		"random enemy"	"false"		// If to stop a random enemy
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		"projectiles"	"true"		// If to stop projectiles, including new ones
 		"buildings"		"true"		// If to stop buildings
 		"conditions"	""			// Players with any of these conditions are immune
@@ -408,6 +420,7 @@
 		"nearest enemy"	"false"		// If to affect the nearest enemy
 		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		"1000.0"	// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -442,6 +455,7 @@
 		"nearest enemy"	"false"										// If to affect the nearest enemy
 		"random enemy"	"false"										// If to affect a random enemy
 		"distance"		"800.0"										// Max distance of enemies and allies
+		"targets"		""											// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -493,6 +507,7 @@
 		"nearest enemy"	"false"		// If to stun the nearest enemy
 		"random enemy"	"false"		// If to stun a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -1112,7 +1127,7 @@ void Rage_Hold(int client, ConfigData cfg)
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
-		if(!cfg.GetBool(GroupNames[group], group == Group_Boss || group == Group_Target))
+		if(!IsGroupOn(cfg, group, group == Group_Boss || group == Group_Target))
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
@@ -1422,6 +1437,7 @@ void Rage_Taunt(int client, const char[] ability, ConfigData cfg)
 		pack.WriteCell(count);
 	}
 	
+	StartTargets(cfg);
 	DoTaunt(client, cfg);
 }
 
@@ -1835,6 +1851,9 @@ void Rage_Charm(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
+			if(players[i] == client)
+				continue;
+			
 			CharmUntil[players[i]] = until;
 			CharmBy[players[i]] = GetClientUserId(client);
 			CharmWalk[players[i]] = walk;
@@ -3789,7 +3808,7 @@ void StopTime(int client, const char[] ability, ConfigData cfg)
 		if(!IsChosen(cfg, group, Group_Enemies))
 			continue;
 		
-		int count = GetGroup(client, group, distance > 0.0 ? cfg : null, players);
+		int count = GetGroup(client, group, distance > 0.0 || group == Group_Listed ? cfg : null, players);
 		for(int i; i < count; i++)
 		{
 			int target = players[i];

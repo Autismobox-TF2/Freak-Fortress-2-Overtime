@@ -6,6 +6,7 @@
 	It works on the target when no group is chosen. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
+	"targets" chooses players and places in more detail, such as the 2 enemies closest to where the boss looks. See docs/targets.md.
 	The enemies of a player are the other team, so a power can also turn one of the boss's enemies against the boss.
 	Bosses can't hurt themselves, so a power that hurts its own player does nothing to the boss's health.
 	A power ends when the player dies, and when the boss who gave it is gone. Giving it again starts it over.
@@ -27,6 +28,7 @@
 		"nearest enemy"	"false"			// If the nearest enemy gets this
 		"random enemy"	"false"			// If a random enemy gets this
 		"distance"		""				// Max distance of enemies and allies
+		"targets"		""				// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -46,6 +48,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -66,6 +69,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -87,6 +91,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -107,6 +112,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -124,6 +130,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -144,6 +151,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -160,6 +168,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -180,6 +189,7 @@
 		"nearest enemy"	"false"			// If the nearest enemy gets this
 		"random enemy"	"false"			// If a random enemy gets this
 		"distance"		""				// Max distance of enemies and allies
+		"targets"		""				// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -198,6 +208,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -217,6 +228,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -236,6 +248,7 @@
 		"nearest enemy"	"false"				// If the nearest enemy gets this
 		"random enemy"	"false"				// If a random enemy gets this
 		"distance"		""					// Max distance of enemies and allies
+		"targets"		""					// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -254,6 +267,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -270,6 +284,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -290,6 +305,7 @@
 		"nearest enemy"	"false"									// If the nearest enemy gets this
 		"random enemy"	"false"									// If a random enemy gets this
 		"distance"		""										// Max distance of enemies and allies
+		"targets"		""										// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -309,6 +325,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -329,6 +346,7 @@
 		"nearest enemy"	"false"			// If the nearest enemy gets this
 		"random enemy"	"false"			// If a random enemy gets this
 		"distance"		""				// Max distance of enemies and allies
+		"targets"		""				// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -350,6 +368,7 @@
 		"nearest enemy"		"false"			// If the nearest enemy gets this
 		"random enemy"		"false"			// If a random enemy gets this
 		"distance"			""				// Max distance of enemies and allies
+		"targets"		""					// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"		"ff2r_power_abilities"
 	}
@@ -372,6 +391,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -389,6 +409,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -406,6 +427,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -425,6 +447,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -444,6 +467,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -466,6 +490,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -485,6 +510,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -501,6 +527,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -518,6 +545,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -538,6 +566,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -554,6 +583,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -571,6 +601,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -590,6 +621,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -607,6 +639,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -623,6 +656,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -642,6 +676,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -661,6 +696,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -678,6 +714,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -697,6 +734,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -717,6 +755,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -738,6 +777,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -759,6 +799,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -779,6 +820,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}
@@ -801,6 +843,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets this
 		"random enemy"	"false"		// If a random enemy gets this
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_power_abilities"
 	}

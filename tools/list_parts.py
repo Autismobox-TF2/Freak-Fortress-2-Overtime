@@ -37,6 +37,8 @@ def header(path):
 def setting_type(name, value, options):
     if name == "slot":
         return "slot"
+    if name == "targets":
+        return "targets"
     if CASTS.match(name):
         return "slot to activate"
     if value in ("true", "false"):
