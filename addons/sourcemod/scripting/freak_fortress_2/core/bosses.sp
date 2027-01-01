@@ -1813,7 +1813,7 @@ void Bosses_CreateFromConfig(int client, ConfigMap cfg, int team, int lead = 0, 
 	{
 		Forward_OnBossRemoved(client);
 		VScript_BossRemoved(client);
-		DeleteCfg(Client(client).Cfg);
+		Bosses_DeleteConfig(Client(client).Cfg);
 		Client(client).Cfg = null;
 	}
 	
@@ -1896,7 +1896,7 @@ void Bosses_CreateFromConfig(int client, ConfigMap cfg, int team, int lead = 0, 
 	
 	Forward_OnBossCreated(client, Client(client).Cfg, !active);
 	Goomba_BossCreated(Client(client).Cfg);
-	Music_BossCreated(client);
+	Music_BossCreated(client, active);
 	
 	int leader = lead ? lead : client;
 
@@ -2235,7 +2235,7 @@ void Bosses_ClientDisconnect(int client)
 		DHook_UnhookBoss(client);
 		Forward_OnBossRemoved(client);
 		VScript_BossRemoved(client);
-		DeleteCfg(Client(client).Cfg);
+		Bosses_DeleteConfig(Client(client).Cfg);
 		Client(client).Cfg = null;
 		
 		if(!Enabled)
@@ -2256,6 +2256,18 @@ void Bosses_ClientDisconnect(int client)
 	}
 }
 
+// An ability can remove or change the boss that uses it, while the core and the plugin still read the config.
+// So every config of a boss that was in use stays until the next frame
+void Bosses_DeleteConfig(ConfigMap cfg)
+{
+	RequestFrame(Frame_DeleteConfig, cfg);
+}
+
+static void Frame_DeleteConfig(ConfigMap cfg)
+{
+	DeleteCfg(cfg);
+}
+
 void Bosses_Remove(int client)
 {
 	SlowUntil[client] = 0.0;
@@ -2267,7 +2279,7 @@ void Bosses_Remove(int client)
 		Forward_OnBossRemoved(client);
 		VScript_BossRemoved(client);
 		
-		DeleteCfg(Client(client).Cfg);
+		Bosses_DeleteConfig(Client(client).Cfg);
 		Client(client).Cfg = null;
 		
 		SetEntProp(client, Prop_Send, "m_bForcedSkin", false);
@@ -2378,7 +2390,8 @@ void Bosses_PlayerRunCmd(int client, int buttons)
 					Bosses_UseRage(client);
 			}
 			
-			if(!Client(client).NoHud && !(buttons & IN_SCORE))
+			// An ability can have removed the boss
+			if(Client(client).IsBoss && !Client(client).NoHud && !(buttons & IN_SCORE))
 			{
 				time = GetEngineTime();
 				if(Client(client).RefreshAt < time)
@@ -2493,6 +2506,9 @@ void Bosses_UseSlotOn(int client, int slot, int target)
 
 void Bosses_UseSlot(int client, int low, int high)
 {
+	if(!Client(client).IsBoss)
+		return;
+	
 	char buffer[12];
 	for(int slot = low; slot<=high; slot++)
 	{
@@ -2522,7 +2538,14 @@ void Bosses_UseSlot(int client, int low, int high)
 			int length = snap.KeyBufferSize(i)+1;
 			char[] ability = new char[length];
 			snap.GetKey(i, ability, length);
-			Client(client).Cfg.GetArray(ability, val, sizeof(val));
+			
+			// The ability before this one can have removed the boss, or made another one of the player
+			if(!Client(client).Cfg)
+				break;
+			
+			if(!Client(client).Cfg.GetArray(ability, val, sizeof(val)))
+				continue;
+			
 			if(val.tag != KeyValType_Section || GetSectionType(ability) != Section_Ability)
 				continue;
 			

@@ -13,7 +13,8 @@ They run twice: once with the plugins and extensions that the README recommends,
 | `configs.sp` | Reading and changing boss configs, moved abilities, and which maps FF2 runs on |
 | `helpers.sp` | Small functions that many parts of the core use |
 | `rounds.sp` | A whole round for every boss: health, class, model, weapons, damage, rage, kills and the end of the round |
-| `targets.sp` | Every setting of the `"targets"` section of abilities and of `rage_target_each`, also with a delay, with the bots of the round as targets |
+| `rounds/` | One thing in a round with a boss of its own from `configs/bosses/`, such as several lives |
+| `targets.sp` | Every setting of the `"targets"` section of abilities and of `rage_target_each`, also with a delay, with the bots of a round as targets |
 | `targets_random.sp` | 10,000 random combinations of those settings, compared with a second calculation made from `docs/targets.md` |
 | `projectiles.sp` | The time of grenades and the damage of rockets and pipes, which a TF2 update can move |
 
@@ -41,6 +42,10 @@ The first time, it downloads a TF2 server into that folder. After that it only d
 
 Never put these plugins on a server where people play: the core with the tests in it starts the tests by itself, and stops the server when it is done.
 
+## Testing with bots on your own server
+
+[`bots.cfg`](bots.cfg) has the settings that a server needs to run without players, and why. These tests use it too. Copy it to `tf/cfg`, and put `exec bots.cfg` in `server.cfg`.
+
 ## When a test fails
 
 The end of the output lists what failed, such as `FAIL round: demopan: team that won: expected 2, found 3`. On GitHub, the logs of the server are under "Artifacts" on the page of the test run.
@@ -67,4 +72,4 @@ The text says what is checked, and only shows up when the check fails. `Check`, 
 - **Core functions and variables** can be used in a test, unless they are `static`. The core and the tests are compiled as one plugin.
 - **Something that takes a while**, such as a round, is a list of steps in `rounds.sp`. A step is called every frame until it returns `true`.
 - **A boss that comes with FF2** is tested as soon as its config is in `configs/freak_fortress_2/`. You don't have to add anything.
-- **`configs/ff2_test_boss.cfg`** is a boss for things that the other bosses don't use, such as several lives.
+- **Something that needs its own boss**, such as one ability, is two new files with the same name: the boss in `configs/bosses/` and its steps in `scripting/tests/rounds/`. Copy `ff2_test_ammo`. Nothing else has to change, so tests of different branches don't get in each other's way, also not with their slots.

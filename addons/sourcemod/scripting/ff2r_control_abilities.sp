@@ -1192,7 +1192,7 @@ void EndHold(int client)
 {
 	int boss = GetClientOfUserId(HoldBy[client]);
 	HoldBy[client] = 0;
-	if(boss && IsClientInGame(client) && FF2R_GetBossData(boss))
+	if(boss && IsClientInGame(client) && Subplugin_GetBossData(boss))
 		FF2R_EmitBossSoundToAll("sound_hold_end", boss, _, client, _, SNDLEVEL_TRAFFIC);
 	
 	if(IsClientInGame(client))
@@ -1374,7 +1374,7 @@ void UndoColor(int client, bool removed = false)
 		
 		int color[4] = { 255, 255, 255, 255 };
 		if(!removed && HasSpecialColor(client))
-			GetColor(FF2R_GetBossData(client).GetAbility("special_color"), color);
+			GetColor(Subplugin_GetBossData(client).GetAbility("special_color"), color);
 		
 		SetColor(client, color[0], color[1], color[2], color[3]);
 	}
@@ -1590,7 +1590,7 @@ void Rage_Pull(int client, ConfigData cfg)
 			ScaleVector(vel, multiply + (distance > 1.0 ? speed / distance : 0.0));
 			vel[2] += upward;
 			
-			SetEntPropEnt(target, Prop_Send, "m_hGroundEntity", -1);
+			LiftOff(target);
 			TeleportEntity(target, _, _, vel);
 			
 			if(weightless > 0.0)
@@ -1739,7 +1739,10 @@ Action Timer_AbductBeam(Handle timer, DataPack pack)
 			DispatchSpawn(entity);
 			ActivateEntity(entity);
 			AcceptEntityInput(entity, "Start");
-			KillAfter(entity, cfg.GetFloat("duration", 8.0));
+			float duration = cfg.GetFloat("duration", 8.0);
+			if(!EndEndlessAfter(entity, particle, duration))
+				KillAfter(entity, duration);
+			
 			FF2R_EmitBossSoundToAll("sound_abduct", client, _, entity, _, SNDLEVEL_TRAFFIC);
 		}
 	}
@@ -3794,7 +3797,7 @@ void HidePlayer(int client, bool hide)
 
 AbilityData GetStopConfig()
 {
-	BossData boss = FF2R_GetBossData(StopBy);
+	BossData boss = Subplugin_GetBossData(StopBy);
 	AbilityData cfg;
 	if(boss)
 		cfg = boss.GetAbility(StopAbility);

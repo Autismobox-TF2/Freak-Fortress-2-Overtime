@@ -970,8 +970,9 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 			{
 				if(PayChoice(client, cfg, ChoiceAt[client][i]))
 				{
-					int slot = cfg.GetInt("low", 10) + ChoiceAt[client][i];
-					FF2R_DoBossSlot(client, slot, slot);
+					int slot = cfg.GetInt("low", NO_SLOT);
+					if(slot != NO_SLOT)
+						FF2R_DoBossSlot(client, slot + ChoiceAt[client][i], slot + ChoiceAt[client][i]);
 				}
 				break;
 			}
@@ -998,8 +999,9 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 				PowerAt[client] = 0.0;
 			}
 			
-			int slot = cfg.GetInt("low", 20) + level;
-			FF2R_DoBossSlot(client, slot, slot);
+			int slot = cfg.GetInt("low", NO_SLOT);
+			if(slot != NO_SLOT)
+				FF2R_DoBossSlot(client, slot + level, slot + level);
 		}
 	}
 	else if(!StrContains(ability, "rage_change_setting", false))
@@ -1180,8 +1182,10 @@ public void FF2R_OnAliveChanged2(const int[] alive, const int[] total, int teams
 void Rage_RandomSlot(int client, ConfigData cfg)
 {
 	int count = cfg.GetInt("count", 1);
-	int low = cfg.GetInt("low");
-	int high = cfg.GetInt("high");
+	int low = cfg.GetInt("low", cfg.GetInt("high", NO_SLOT));
+	int high = cfg.GetInt("high", low);
+	if(low == NO_SLOT)
+		return;
 	
 	if(count < 2 || cfg.GetBool("repeat"))
 	{
@@ -2837,14 +2841,15 @@ void RunHold(int client, int buttons)
 	}
 	
 	HoldSince[client] = 0.0;
-	int slot = cfg.GetInt("low", 10);
+	int slot = cfg.GetInt("low", NO_SLOT);
 	if(held >= cfg.GetFloat("half", 0.75))
 		slot = cfg.GetInt("half low", slot);
 	
 	if(held >= cfg.GetFloat("full", 2.0))
 		slot = cfg.GetInt("full low", slot);
 	
-	FF2R_DoBossSlot(client, slot, slot);
+	if(slot != NO_SLOT)
+		FF2R_DoBossSlot(client, slot, slot);
 }
 
 // Part of the enemies who are dead, without what was used up
@@ -2905,8 +2910,9 @@ void RunPower(int client)
 		PowerLevel[client] = level;
 		if(level >= 0)
 		{
-			int slot = cfg.GetInt("low", 10);
-			FF2R_DoBossSlot(client, slot + (level > last ? last + 1 : level), slot + level);
+			int slot = cfg.GetInt("low", NO_SLOT);
+			if(slot != NO_SLOT)
+				FF2R_DoBossSlot(client, slot + (level > last ? last + 1 : level), slot + level);
 		}
 	}
 	
@@ -2963,8 +2969,11 @@ bool GetListPart(ConfigData cfg, const char[] key, int part, char[] buffer, int 
 
 void Rage_Dice(int client, const char[] ability, ConfigData cfg)
 {
-	int low = cfg.GetInt("low", cfg.GetInt("high", 10));
+	int low = cfg.GetInt("low", cfg.GetInt("high", NO_SLOT));
 	int high = cfg.GetInt("high", low);
+	if(low == NO_SLOT)
+		return;
+	
 	bool everyone, rolled[MAXTF2PLAYERS];
 	bool single = cfg.GetBool("one at a time", false);
 	
@@ -3255,7 +3264,7 @@ void ShowDice(int client, ConfigData cfg, ConfigData rerolls)
 	
 	ReplaceString(text, sizeof(text), "\\n", "\n");
 	
-	int low = cfg.GetInt("low", cfg.GetInt("high", 10));
+	int low = cfg.GetInt("low", cfg.GetInt("high", NO_SLOT));
 	if(!GetListPart(cfg, "names", DiceSlot[client] - low, buffer, sizeof(buffer)))
 		IntToString(DiceSlot[client] - low + 1, buffer, sizeof(buffer));
 	
@@ -3284,7 +3293,7 @@ void CheckDice(int client, int buttons)
 		Rerolls[client]--;
 		RerollAt[client] = GetGameTime() + rerolls.GetFloat("cooldown", 10.0);
 		
-		int low = cfg.GetInt("low", cfg.GetInt("high", 10));
+		int low = cfg.GetInt("low", cfg.GetInt("high", NO_SLOT));
 		DiceSlot[client] = GetRandomInt(low, cfg.GetInt("high", low));
 		
 		char sound[PLATFORM_MAX_PATH];
@@ -3313,7 +3322,7 @@ void EndDice(int client)
 	if(!cfg)
 		return;
 	
-	int low = cfg.GetInt("low", cfg.GetInt("high", 10));
+	int low = cfg.GetInt("low", cfg.GetInt("high", NO_SLOT));
 	char name[128];
 	if(GetListPart(cfg, "names", DiceSlot[client] - low, name, sizeof(name)))
 		PrintToChat(client, "%s", name);

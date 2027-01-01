@@ -47,7 +47,8 @@ The first round starts after about a minute and a half. One player is then the b
 
 1. Download `Update-Existing-Server-Files` from the [releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime/releases)
 2. Copy the `addons` and `scripts` folders from the ZIP to your server's `tf` folder.
-3. Restart the server.
+3. (OPTIONAL) In your server, open the folder `tf/addons/sourcemod/data/freak_fortress_2`. There are some optional updated files with "_new" in their name such as `weapons_rewrite_new.cfg`. If you never changed the non-new versions of these files, simply delete your old file and remove the `_new` from the updated file's name to update. If you've ever changed these files yourself, you can copy over the changes from the new file to your own.
+4. Restart the server.
 
 ## Other plugins:
 

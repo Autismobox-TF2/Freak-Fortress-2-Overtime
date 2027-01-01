@@ -386,6 +386,7 @@
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration. 0 lasts until the round ends
 		"damage"		"0.2"		// Damage of the lightning, as a fraction of max health. Never kills
+		"shocks"		"true"		// If shocks follow the lightning
 		"shock damage"	"0.04"		// Damage of each tick, as a fraction of max health
 		"ticks"			"3"			// Damage ticks per shock
 		"interval"		"2.3 ; 3.3"	// Minimum and maximum time between shocks. Taking damage makes it 1 second shorter
@@ -1966,7 +1967,8 @@ void ShowEffect(const char[] effect, const float pos[3], float duration = 2.0)
 	DispatchSpawn(entity);
 	ActivateEntity(entity);
 	AcceptEntityInput(entity, "Start");
-	RemoveLater(entity, duration);
+	if(!EndEndlessAfter(entity, effect, duration))
+		RemoveLater(entity, duration);
 }
 
 void RemoveLater(int entity, float duration)
@@ -2716,8 +2718,7 @@ void RunHop(int client, int at, ConfigData cfg, float now)
 	}
 	vel[2] = cfg.GetFloat("up", 300.0);
 	
-	SetEntPropEnt(client, Prop_Send, "m_hGroundEntity", -1);
-	SetEntityFlags(client, GetEntityFlags(client) & ~FL_ONGROUND);	// The game leaves this until they land
+	LiftOff(client);
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	Powers[at].Next = 0.0;
 	
@@ -2872,7 +2873,7 @@ void RunSmite(int client, int at, ConfigData cfg, float now)
 	int ticks = cfg.GetInt("ticks", 3);
 	if(!Powers[at].Count)
 	{
-		if(Powers[at].Next > now)
+		if(Powers[at].Next > now || !cfg.GetBool("shocks", true))
 			return;
 		
 		Powers[at].Count = ticks > 0 ? ticks : 1;
@@ -2908,7 +2909,7 @@ void StartFirework(int client, ConfigData cfg)
 {
 	float vel[3];
 	vel[2] = cfg.GetFloat("speed", 4096.0);
-	SetEntPropEnt(client, Prop_Send, "m_hGroundEntity", -1);
+	LiftOff(client);
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	
 	AttachParticle(client, "burningplayer_rainbow_flame", cfg.GetFloat("delay", 0.5) + 0.2, 0.0);

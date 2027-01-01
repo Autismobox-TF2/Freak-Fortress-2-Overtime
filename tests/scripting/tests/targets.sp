@@ -54,7 +54,8 @@ static int FindPeople(int client)
 	return count;
 }
 
-void Targets_Run(int client)
+// The tests of the section, or with "each" those of "rage_target_each"
+void Targets_Run(int client, bool each = false)
 {
 	int count = FindPeople(client);
 	int team = GetClientTeam(client);
@@ -88,18 +89,24 @@ void Targets_Run(int client)
 	SetEntProp(Person[8], Prop_Send, "m_iTeamNum", team);
 	SetEntProp(Person[9], Prop_Send, "m_iTeamNum", team);
 	
-	Test_Run("targets: who", Targets_Who);
-	Test_Run("targets: area", Targets_Area);
-	Test_Run("targets: around", Targets_Around);
-	Test_Run("targets: count and order", Targets_Order);
-	Test_Run("targets: several parts", Targets_Parts);
-	Test_Run("targets: keeping players", Targets_Keep);
-	Test_Run("targets: amounts", Targets_Amounts);
-	Test_Run("targets: places", Targets_Places);
-	Test_Run("targets: another boss", Targets_Bosses);
-	Test_Run("targets: random combinations", Targets_Random);
-	Test_Run("targets: random places", Targets_RandomPlaces);
-	Test_Run("targets: for each", Targets_Each);
+	if(each)
+	{
+		Test_Run("targets: for each", Targets_Each);
+	}
+	else
+	{
+		Test_Run("targets: who", Targets_Who);
+		Test_Run("targets: area", Targets_Area);
+		Test_Run("targets: around", Targets_Around);
+		Test_Run("targets: count and order", Targets_Order);
+		Test_Run("targets: several parts", Targets_Parts);
+		Test_Run("targets: keeping players", Targets_Keep);
+		Test_Run("targets: amounts", Targets_Amounts);
+		Test_Run("targets: places", Targets_Places);
+		Test_Run("targets: another boss", Targets_Bosses);
+		Test_Run("targets: random combinations", Targets_Random);
+		Test_Run("targets: random places", Targets_RandomPlaces);
+	}
 	
 	SetEntProp(Person[8], Prop_Send, "m_iTeamNum", enemies);
 	SetEntProp(Person[9], Prop_Send, "m_iTeamNum", enemies);
