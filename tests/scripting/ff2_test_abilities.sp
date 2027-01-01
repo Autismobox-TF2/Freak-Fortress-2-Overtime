@@ -2,7 +2,7 @@
 	The other half of the tests, see tests/README.md. Never put this on a server where people play.
 
 	It is an ability plugin like any other. It counts how often each ability of a boss is used, in the config of that boss
-	as "test uses" and "test forwards", which the tests in rounds.sp look at. It also tests what ability plugins share in parts.sp.
+	as "test uses" and "test forwards", which the tests in rounds.sp look at. It also tests what ability plugins share in parts.sp and projectiles.sp.
 */
 
 #include <sourcemod>
@@ -20,6 +20,8 @@
 
 #include "tests/harness.sp"
 #include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/projectiles.sp"
+#include "tests/projectiles.sp"
 
 public Plugin myinfo =
 {
@@ -37,7 +39,7 @@ public void OnAllPluginsLoaded()
 	Test_Run("parts: colors", Parts_Colors);
 	Test_Run("parts: endless effects", Parts_Endless);
 	Test_Run("parts: end of a round", Parts_RoundOver);
-	Test_Write("DONE abilities");
+	Projectiles_Start();	// Writes that the tests of this plugin are done
 }
 
 static void Count(ConfigData cfg, const char[] key)

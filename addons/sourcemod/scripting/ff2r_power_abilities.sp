@@ -828,6 +828,7 @@
 
 #include "freak_fortress_2/boss_config.sp"
 #include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/projectiles.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
 
@@ -4091,11 +4092,7 @@ Action Timer_Orb(Handle timer, DataPack pack)
 	if(star == -1)
 		return Plugin_Continue;
 	
-	static int offset;
-	if(!offset)
-		offset = FindSendPropInfo("CTFProjectile_EnergyBall", "m_iDeflected") + 4;	// The game keeps the damage behind this one
-	
-	SetEntDataFloat(star, offset, ConfigDamage(client, damage), true);
+	SetEntDataFloat(star, GetDamageOffset(star), ConfigDamage(client, damage), true);
 	RemoveLater(star, 2.0);
 	
 	Shot shot;
