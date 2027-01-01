@@ -858,6 +858,15 @@ static void LookAtChest(int person, float yaw)
 
 static void Targets_Aimed()
 {
+	float eye[3], feet[3];
+	GetClientEyePosition(Person[0], eye);
+	GetClientAbsOrigin(Person[0], feet);
+	Look(0.0);
+	ConfigData level = Section("around=aimed enemy;distance=10");
+	char hit[PEOPLE + 1];
+	Find(level, hit);
+	DeleteCfg(level);
+	Check(false, "MEASURE eyes at %.0f, level look hits %s, classes of 1 2 3 4: %d %d %d %d", eye[2] - feet[2], hit, TF2_GetPlayerClass(Person[1]), TF2_GetPlayerClass(Person[2]), TF2_GetPlayerClass(Person[3]), TF2_GetPlayerClass(Person[4]));
 	LookAtChest(1, 0.0);
 	Expect("around=aimed enemy;distance=10", "1");
 	ExpectEach("low=41;aimed enemy=true", "", "1");
