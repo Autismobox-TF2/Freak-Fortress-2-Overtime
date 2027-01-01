@@ -11,6 +11,7 @@ What earlier changes taught us about TF2, SourceMod and our own code, and how to
 - **An ability that starts slots can start slot 0, 10 or 20 when it has no slot setting.** Tell the website about such an ability (`NEVER_BARE` in its `js/boss.js`). Abilities that use `DoSlots` start nothing then.
 - **The place where the boss looks** is the spot on the map behind the crosshair. Someone who looks at an enemy gets the wall behind them. Use the group `aimed enemy` to hit who is under the crosshair.
 - **`flags` of spells are decimal numbers.** `0x0003` is read as 0.
+- **To turn a boss back into a player**, call `FF2R_CreateBoss` with `null` one frame later. It removes the boss whose abilities are still running.
 - **Write an ability new.** Read what an old plugin did, close it, and then write your own code from that description.
 
 ## Damage and kills
@@ -20,8 +21,14 @@ What earlier changes taught us about TF2, SourceMod and our own code, and how to
 - **During `player_death` the victim still counts as alive.** `IsPlayerAlive` says yes, and only their health is 0.
 - **`SDKHooks_TakeDamage` skips all hooks** unless its last argument is `false`.
 - **Bosses can't hurt themselves.**
+
+## Projectiles
+
+- **`object_deflected` comes before the projectile gets its new direction.** Change its speed one frame later.
+- **`m_vecAbsVelocity` of pipes and jars isn't their real speed**, because the physics engine moves them (move type 6). Measure how far they go in one frame. For rockets, flares and arrows it is right.
 - **An airblasted projectile belongs to the Pyro.** Check that its owner is still a boss before you start slots for them.
 - **Enemy rockets fly through each other**, unless they start at the same place or have a custom model.
+- **A trace from the place of a new projectile** hits that projectile. Filter on the world only.
 
 ## Players, models and weapons
 
@@ -30,7 +37,6 @@ What earlier changes taught us about TF2, SourceMod and our own code, and how to
 - **Some particle effects spread over a model**, such as `burningplayer_red` and the `utaunt_` hazes. An `info_particle_system` shows them at one point only. They need an entity with the player's model, such as an unseen copy that follows the player's bones. Give it `FL_EDICT_ALWAYS` while it runs, or players who don't know the entity yet miss the effect. At the end, take that flag off and move the copy out of sight, or the effect stays on screens. `AttachBodyParticle` in `parts.sp` does this, once pull request 423 is merged.
 - **An effect that is sent without an entity can't be ended.** Only use ones that end by themselves.
 - **A weapon that is taken off but not deleted** still shows in the player's hands. `LookHolstered` in `ff2r_power_abilities.sp` prevents that. Bots can't show this, only a real player.
-- **A trace from the place of a new projectile** hits that projectile. Filter on the world only.
 - **Condition 74 (giant)** sets a boss's health to ten times that of the class, and to the class's own when it ends.
 - **Condition 17 (shield charge)** only makes a Demoman faster, and a stun halves that.
 - **Stuns are shorter for players with much health.** In a test, 3 seconds became 1.9, and 8 became about 6.
@@ -69,6 +75,8 @@ What earlier changes taught us about TF2, SourceMod and our own code, and how to
 - **`ff2_makeboss PLAYER "NAME"`** takes the name from the config, and `name_en` too, so change both in a copy. A boss made in the middle of a round gets no music.
 - **FF2 reads the bosses and `characters.cfg` at a map change**, or after `ff2_reloadcharset`.
 - **A test plugin loads before the ability plugins**, or it doesn't see the buttons. An ability for a test plugin needs that plugin in `"plugin_name"`.
+- **An airblast happens at once when the button goes down**, and then every 0.75 seconds while it is held. Press it when the projectile is within about 250 units.
+- **An arrow of `rage_projectiles` falls** and reaches the ground after about 0.37 seconds, at any speed. Put the target close enough.
 - **A busy machine makes times wrong.** With more than two or three games at once, commands arrive one or two seconds late. Repeat a failed time check alone.
 - **Look at a failed check before you change the plugin.** Most of the first failures were faults in the test. Look at a passed one too, and compare the number that was measured with the config.
 - **Show that a new automated test works** with a branch that has only the test. `tests.yml` can be started by hand on any branch.
