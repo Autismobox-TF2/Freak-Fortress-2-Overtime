@@ -132,7 +132,7 @@ Each ability chooses for itself, so two abilities with a random order get differ
 ```
 
 - **The abilities in its slots need `"target"`**, or `"who" "target"` and `"around" "target"` in a section of their own. Otherwise they affect the same players again for each player it found.
-- **Nobody found** activates `"miss_low"` to `"miss_high"`. Without those, nothing happens.
+- **Nobody found** activates `"miss_low"` to `"miss_high"`. Without those, nothing happens. The target stays the one from before, so an ability with `"target"` in those slots affects that player. `rage_target_near` and `rage_target_aim` clear it there.
 - **A player who dies because of an earlier one is skipped.**
 - **Afterwards the boss has the target from before again**, also for abilities that look at the target later. So `rage_delay` in these slots forgets the player, and with its `"restart"` only the last delay runs. Wait before `rage_target_each` instead. `rage_repeat` does remember the player.
 
