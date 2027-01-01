@@ -709,6 +709,16 @@ static bool Step_RageCharge()
 	Hurt(Boss, FindEnemy(), 100.0);
 	CheckFloat(Client(Boss).GetCharge(0), 150.0, "rage above its maximum");
 	
+	health = GetClientHealth(Boss);
+	Client(Boss).SetCharge(0, 20.0);
+	Client(Boss).Cfg.Set("ragefromdamage", "0");
+	Hurt(Boss, FindEnemy(), 100.0);
+	Check(GetClientHealth(Boss) < health, "a hit without rage did no damage");
+	CheckFloat(Client(Boss).GetCharge(0), 20.0, "rage from damage when it is turned off");
+	Bosses_UseSlot(Boss, 30, 30);
+	CheckFloat(Client(Boss).GetCharge(0), 35.0, "rage from an ability when rage from damage is turned off");
+	Client(Boss).Cfg.DeleteSection("ragefromdamage");
+	
 	Client(Boss).SetCharge(0, 90.0);
 	CallMedic();
 	return true;
