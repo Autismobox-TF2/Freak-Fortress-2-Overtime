@@ -208,10 +208,6 @@ stock int TF2Items_CreateFromMultiCfg(int client, const char[] classname, ArrayL
 */
 stock void ClearFirstPersonView(int weapon, TFClassType class, const char[] classname, int index)
 {
-	// Hands from an ability, such as "special_arms"
-	if(GetEntProp(weapon, Prop_Send, "m_nCustomViewmodelModelIndex") > 0)
-		return;
-	
 	char model[PLATFORM_MAX_PATH];
 	switch(index)
 	{
@@ -244,6 +240,15 @@ stock void ClearFirstPersonView(int weapon, TFClassType class, const char[] clas
 	if(model[0])
 	{
 		int hands = PrecacheModel(model);
+		
+		// Other hands from an ability, such as "special_arms"
+		int current = GetEntProp(weapon, Prop_Send, "m_nCustomViewmodelModelIndex");
+		if(current > 0 && current != hands)
+			return;
+		
+		// TF2 looks up the number of an animation in the weapon's own model and then plays that number on the hands.
+		// Equipping gave the weapon the hands of the player's class, so without this the wrong animations play
+		SetEntityModel(weapon, model);
 		SetEntProp(weapon, Prop_Send, "m_nCustomViewmodelModelIndex", hands);
 		SetEntProp(weapon, Prop_Send, "m_iViewModelIndex", hands);
 	}

@@ -12,6 +12,7 @@
 #define EF_BONEMERGE_FASTCULL	(1 << 7)
 
 static int ModelRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
+static int WeaponRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};	// The weapon whose normal model is hidden
 static StringMap ModelFits;	// If a model has a bone that the hands have too
 
 void FirstPerson_WeaponSwitch(int client)
@@ -89,6 +90,7 @@ static void Frame_Update(int userid)
 	// The game removes this one together with the weapon
 	SetEntPropEnt(weapon, Prop_Send, "m_hExtraWearableViewModel", entity);
 	ModelRef[client] = EntIndexToEntRef(entity);
+	WeaponRef[client] = EntIndexToEntRef(weapon);
 	
 	// Hides the normal model in first person, but not the hands
 	SetEntProp(weapon, Prop_Send, "m_bBeingRepurposedForTaunt", true);
@@ -100,6 +102,11 @@ static void RemoveModel(int client)
 	ModelRef[client] = INVALID_ENT_REFERENCE;
 	if(entity != INVALID_ENT_REFERENCE)
 		TF2Tools_RemoveWearable(client, entity);
+	
+	int weapon = EntRefToEntIndex(WeaponRef[client]);
+	WeaponRef[client] = INVALID_ENT_REFERENCE;
+	if(weapon != INVALID_ENT_REFERENCE)
+		SetEntProp(weapon, Prop_Send, "m_bBeingRepurposedForTaunt", false);
 }
 
 // The model that TF2Items_CreateFromStruct gave a weapon, or 0

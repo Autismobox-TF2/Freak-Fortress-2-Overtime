@@ -80,6 +80,7 @@ static bool Step_FirstPersonShotgun()
 static bool Step_FirstPersonShotgunShown()
 {
 	CheckHolds(TFWeaponSlot_Secondary, false, "shotgun");
+	CheckInt(GetEntProp(GetPlayerWeaponSlot(Boss, TFWeaponSlot_Melee), Prop_Send, "m_bBeingRepurposedForTaunt"), 0, "normal model of the shovel is hidden while the shotgun is out");
 	return true;
 }
 
