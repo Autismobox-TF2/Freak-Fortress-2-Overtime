@@ -10,6 +10,7 @@
 	Groups that are left out are not affected. The boss is not one of the allies.
 	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
 	"angle" is how far from the boss's crosshair enemies and allies can be, in degrees. Needs line of sight. No max angle if left blank.
+	"targets" chooses players and places in more detail, such as the 2 enemies closest to where the boss looks. See docs/targets.md.
 	
 	"rage_condition"	// Gives conditions, see https://wiki.teamfortress.com/wiki/Cheats#addcond. 22 ignites players and 25 makes them bleed. A duration of 0 removes the condition
 	{
@@ -22,6 +23,7 @@
 		"nearest enemy"	""				// Conditions and durations for the nearest enemy
 		"random enemy"	""				// Conditions and durations for a random enemy
 		"distance"		"800.0"			// Max distance of enemies and allies
+		"targets"		""				// Section that chooses the players instead of these settings, with an "amount" in each part, see docs/targets.md
 		"chance"		"100.0"			// Chance per condition and player, in percent
 		"remove"		"false"			// If to remove the conditions instead. Ignores the durations
 		
@@ -87,6 +89,7 @@
 		"nearest enemy"	"false"		// If to heal the nearest enemy
 		"random enemy"	"false"		// If to heal a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		// Old settings that still work. Use "rage_repeat" instead
 		"repeat"		"0"			// Extra times to repeat the heal. Heals everyone in range at that moment. -1 stops active repeats
@@ -117,6 +120,7 @@
 		"nearest enemy"	"false"		// If the nearest enemy gets it
 		"random enemy"	"false"		// If a random enemy gets it
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		"low"			""			// Lowest slot to activate when it ends. Uses "high" if left blank
 		"high"			""			// Highest slot to activate when it ends. Uses "low" if left blank
 		
@@ -146,6 +150,7 @@
 		"nearest enemy"	"false"		// If to change the nearest enemy
 		"random enemy"	"false"		// If to change a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
@@ -261,6 +266,7 @@
 		"nearest enemy"	"false"		// If to affect the nearest enemy
 		"random enemy"	"false"		// If to affect a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
@@ -278,6 +284,7 @@
 		"nearest enemy"	"false"		// If to steal from the nearest enemy
 		"random enemy"	"false"		// If to steal from a random enemy
 		"distance"		""			// Max distance of enemies and allies
+		"targets"		""			// Section that chooses the players instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_status_abilities"
 	}
@@ -808,17 +815,19 @@ void Rage_Condition(int client, ConfigData cfg)
 {
 	char buffer[256];
 	int players[MAXTF2PLAYERS];
+	Targets found;
 	float chance = cfg.GetFloat("chance", 100.0) / 100.0;
 	bool remove = cfg.GetBool("remove", false);
 	for(int group; group < Group_MAX; group++)
 	{
-		if(!cfg.GetString(GroupNames[group], buffer, sizeof(buffer)))
+		if(!HasAmount(cfg, group))
 			continue;
 		
-		int count = GetGroup(client, group, cfg, players);
+		int count = GetAmountGroup(client, group, cfg, players, found);
 		for(int i; i < count; i++)
 		{
-			AddConditions(players[i], buffer, client, chance, remove);
+			if(GetAmount(cfg, group, players[i], found, buffer, sizeof(buffer)))
+				AddConditions(players[i], buffer, client, chance, remove);
 		}
 	}
 }
@@ -1020,6 +1029,8 @@ void SetConditions(int client, ConfigData cfg, bool on, const char[] key = "alwa
 // Does the same part again a few times, for parts with "repeat" and "interval"
 bool StartRepeat(int client, const char[] ability, ConfigData cfg)
 {
+	StartTargets(cfg);
+	
 	int count = cfg.GetInt("repeat");
 	if(count < 0)
 	{
