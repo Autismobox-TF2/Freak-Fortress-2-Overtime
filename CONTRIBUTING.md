@@ -227,6 +227,12 @@ This is about everything players see in the game: the phrases in `addons/sourcem
 
 Documentation, code comments, error logs and texts on GitHub are not part of this.
 
+## Checking the code
+
+`python3 tools/check_code.py` finds mistakes that compile fine and only show up on a server, such as hurting a player inside `TF2_OnTakeDamage`. Every pull request runs it too. The top of the file says what it looks for.
+
+When you find such a mistake, add it there if a script can see it, instead of writing it in a guide.
+
 ## Compiling
 
 Continuous integration compiles every pull request to `main` with SourceMod 1.12 and 1.13, first without the optional includes and then with them. Both must pass, so code that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.

@@ -40,6 +40,39 @@ public void OnAllPluginsLoaded()
 	Test_Write("DONE abilities");
 }
 
+// The core is done with its tests and goes first, like it can when a server stops
+public void OnLibraryRemoved(const char[] name)
+{
+	if(StrEqual(name, "ff2r"))
+		CreateTimer(0.1, Timer_EndPlugins);
+}
+
+// OnPluginEnd of an ability plugin has to work without the core. What goes wrong is in the error log
+static Action Timer_EndPlugins(Handle timer)
+{
+	char file[64];
+	ArrayList files = new ArrayList(ByteCountToCells(sizeof(file)));
+	Handle iter = GetPluginIterator();
+	while(MorePlugins(iter))
+	{
+		GetPluginFilename(ReadPlugin(iter), file, sizeof(file));
+		if(!StrContains(file, "ff2r_"))
+			files.PushString(file);
+	}
+	delete iter;
+	
+	int length = files.Length;
+	for(int i; i < length; i++)
+	{
+		files.GetString(i, file, sizeof(file));
+		ServerCommand("sm plugins unload %s", file);
+	}
+	delete files;
+	
+	ServerCommand("quit");
+	return Plugin_Continue;
+}
+
 static void Count(ConfigData cfg, const char[] key)
 {
 	cfg.SetInt(key, cfg.GetInt(key) + 1);
