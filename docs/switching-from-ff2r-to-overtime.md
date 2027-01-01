@@ -14,7 +14,7 @@ You need SourceMod 1.12 or newer.
 4. Copy everything inside the `Update-Existing-Server-Files` folder of the zip to your `tf` folder. Overwrite the files that are there.
 5. In your server's `tf/addons/sourcemod/plugins` folder, delete `ff2r_epic_abilities.smx`, `ff2r_gray_abilities.smx` and `ff2r_danmaku_abilities.smx`. FF2OT has their abilities in other plugins, so your bosses keep working.
 6. In your server, open the folder `tf/addons/sourcemod/data/freak_fortress_2`. Your own files are unchanged. The newest versions are next to them with `_new` in their names, such as `weapons_rewrite_new.cfg`. FF2 doesn't load those.
-7. Copy the changes you want from each `_new` file to your own file. If you never changed your own file, replace it with the `_new` one.
+7. Copy the changes you want from each `_new` file to your own file. If you never changed your own file, replace it with the `_new` one. If you don't have that file yet, copy the `_new` one and remove `_new` from the name of the copy.
 8. Start the server.
 
 `sm plugins list` in the server console now shows `Freak Fortress 2: Overtime` with the version you downloaded.
