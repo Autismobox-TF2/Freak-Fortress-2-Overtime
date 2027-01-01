@@ -42,6 +42,7 @@ public void OnAllPluginsLoaded()
 	Test_Run("parts: colors", Parts_Colors);
 	Test_Run("parts: endless effects", Parts_Endless);
 	Test_Run("parts: end of a round", Parts_RoundOver);
+	Test_Run("parts: slot of a player who is no boss", Parts_NoBoss);
 	Projectiles_Start();
 }
 
@@ -249,6 +250,14 @@ static void Parts_Endless()
 	Check(!IsEndlessEffect("spell_lightningball_hit_blue"), "the hit of the lightning spell");
 	Check(!IsEndlessEffect("yikes_fx"), "an effect that ends");
 	Check(!IsEndlessEffect(""), "no effect");
+}
+
+// FF2R_DoBossSlot itself gives an error here
+static void Parts_NoBoss()
+{
+	Check(!FF2R_GetBossData(1), "the first player is a boss before any round");
+	DoSlot(1, 0);
+	DoSlot(1, 10, 12);
 }
 
 static void Parts_RoundOver()
