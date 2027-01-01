@@ -972,7 +972,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 				{
 					int slot = cfg.GetInt("low", NO_SLOT);
 					if(slot != NO_SLOT)
-						FF2R_DoBossSlot(client, slot + ChoiceAt[client][i], slot + ChoiceAt[client][i]);
+						DoSlot(client, slot + ChoiceAt[client][i], slot + ChoiceAt[client][i]);
 				}
 				break;
 			}
@@ -1001,7 +1001,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 			
 			int slot = cfg.GetInt("low", NO_SLOT);
 			if(slot != NO_SLOT)
-				FF2R_DoBossSlot(client, slot + level, slot + level);
+				DoSlot(client, slot + level, slot + level);
 		}
 	}
 	else if(!StrContains(ability, "rage_change_setting", false))
@@ -1191,7 +1191,7 @@ void Rage_RandomSlot(int client, ConfigData cfg)
 	{
 		for(int i; i < count; i++)
 		{
-			FF2R_DoBossSlot(client, GetRandomInt(low, high));
+			DoSlot(client, GetRandomInt(low, high));
 		}
 	}
 	else
@@ -1208,7 +1208,7 @@ void Rage_RandomSlot(int client, ConfigData cfg)
 		
 		for(int i; i < count; i++)
 		{
-			FF2R_DoBossSlot(client, slots[i]);
+			DoSlot(client, slots[i]);
 		}
 	}
 }
@@ -1317,7 +1317,7 @@ void DoFilledSlots(int client, ConfigData cfg, const char[] lowKey, const char[]
 		low = high;
 	
 	if(low != NO_SLOT)
-		FF2R_DoBossSlot(client, low, high);
+		DoSlot(client, low, high);
 }
 
 void Rage_Sequence(int client, ConfigData cfg)
@@ -1333,7 +1333,7 @@ void Rage_Sequence(int client, ConfigData cfg)
 	cfg.SetInt("next", next + 1);
 	
 	int slot = StringToInt(buffers[next]);
-	FF2R_DoBossSlot(client, slot, slot);
+	DoSlot(client, slot, slot);
 }
 
 void Rage_Delay(int client, const char[] ability, ConfigData cfg)
@@ -2849,7 +2849,7 @@ void RunHold(int client, int buttons)
 		slot = cfg.GetInt("full low", slot);
 	
 	if(slot != NO_SLOT)
-		FF2R_DoBossSlot(client, slot, slot);
+		DoSlot(client, slot, slot);
 }
 
 // Part of the enemies who are dead, without what was used up
@@ -2912,7 +2912,7 @@ void RunPower(int client)
 		{
 			int slot = cfg.GetInt("low", NO_SLOT);
 			if(slot != NO_SLOT)
-				FF2R_DoBossSlot(client, slot + (level > last ? last + 1 : level), slot + level);
+				DoSlot(client, slot + (level > last ? last + 1 : level), slot + level);
 		}
 	}
 	
@@ -3083,7 +3083,7 @@ bool RollFor(int client, int target, ConfigData cfg, int low, int high)
 	}
 	
 	SetTarget(client, target);
-	FF2R_DoBossSlot(client, slot, slot);
+	DoSlot(client, slot, slot);
 	return again && FF2R_GetBossData(client);
 }
 
@@ -3327,7 +3327,7 @@ void EndDice(int client)
 	if(GetListPart(cfg, "names", DiceSlot[client] - low, name, sizeof(name)))
 		PrintToChat(client, "%s", name);
 	
-	FF2R_DoBossSlot(client, DiceSlot[client], DiceSlot[client]);
+	DoSlot(client, DiceSlot[client], DiceSlot[client]);
 }
 
 void GainRerolls(int client, float damage)
@@ -3439,7 +3439,7 @@ void CheckMarks(int client)
 		if(Mark[target] && MarkBy[target] == client && IsClientInGame(target) && IsPlayerAlive(target))
 		{
 			SetTarget(client, target);
-			FF2R_DoBossSlot(client, low + Mark[target] - 1, low + Mark[target] - 1);
+			DoSlot(client, low + Mark[target] - 1, low + Mark[target] - 1);
 		}
 	}
 	SetTarget(client, before);
@@ -3466,7 +3466,7 @@ void OnMarkedDeath(Event event, const char[] name, bool dontBroadcast)
 	
 	int low = cfg.GetInt("low", NO_SLOT);
 	if(low != NO_SLOT)
-		FF2R_DoBossSlot(client, low + mark - 1, low + mark - 1);
+		DoSlot(client, low + mark - 1, low + mark - 1);
 }
 
 // The body of a marked player blows up

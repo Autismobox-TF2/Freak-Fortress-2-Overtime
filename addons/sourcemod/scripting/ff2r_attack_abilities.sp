@@ -3254,7 +3254,7 @@ void Frame_ShotHit(DataPack pack)
 	if(client && target && IsPlayerAlive(client) && IsPlayerAlive(target) && FF2R_GetBossData(client))
 	{
 		SetTarget(client, target);
-		FF2R_DoBossSlot(client, low, high);
+		DoSlot(client, low, high);
 	}
 }
 
@@ -3367,7 +3367,7 @@ void BlastShot(int entity)
 		if(low && boss && IsPlayerAlive(players[i]))	// A Pyro who airblasts it becomes the owner
 		{
 			SetTarget(boss, players[i]);
-			FF2R_DoBossSlot(boss, low, high);
+			DoSlot(boss, low, high);
 		}
 	}
 	
