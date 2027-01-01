@@ -24,8 +24,8 @@ HURTS = {"SDKHooks_TakeDamage", "ForcePlayerSuicide", "FF2R_DoBossSlot", "DoSlot
 
 # These know if Freak Fortress is still there, so what comes after them is fine
 SAFE = {"Subplugin_GetBossData", "Subplugin_Enabled"}
-# This one only hurts somebody when it ends by itself, not when the plugin ends
-NOT_AT_THE_END = {"EndHeadBomb"}
+# These do nothing when a plugin ends without Freak Fortress, because there are no settings to read then
+NOT_AT_THE_END = {"EndHeadBomb", "DoSlots"}
 
 
 def functions(files):
