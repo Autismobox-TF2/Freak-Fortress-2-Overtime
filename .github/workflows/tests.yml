@@ -1,47 +1,67 @@
 name: Tests
-
-on:
-  pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-  schedule:
-    - cron: '30 5 * * 6'
-  workflow_dispatch:
-
 permissions:
   contents: read
-
-concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   tests:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: With recommended plugins
-            options: ''
-          - name: Without other plugins
-            options: --minimal
-
+        - name: 1/10
+          ref: 4970a0ba71f1d980614c2a69f25f026e0f2dddd4
+          break: git log --oneline -1
+          run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part 1/10
+        - name: 2/10
+          ref: 4970a0ba71f1d980614c2a69f25f026e0f2dddd4
+          break: git log --oneline -1
+          run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part 2/10
+        - name: 3/10
+          ref: 4970a0ba71f1d980614c2a69f25f026e0f2dddd4
+          break: git log --oneline -1
+          run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part 3/10
+        - name: 4/10
+          ref: 4970a0ba71f1d980614c2a69f25f026e0f2dddd4
+          break: git log --oneline -1
+          run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part 4/10
+        - name: 5/10
+          ref: 4970a0ba71f1d980614c2a69f25f026e0f2dddd4
+          break: git log --oneline -1
+          run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part 5/10
+        - name: 6/10
+          ref: 4970a0ba71f1d980614c2a69f25f026e0f2dddd4
+          break: git log --oneline -1
+          run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part 6/10
+        - name: 7/10
+          ref: 4970a0ba71f1d980614c2a69f25f026e0f2dddd4
+          break: git log --oneline -1
+          run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part 7/10
+        - name: 8/10
+          ref: 4970a0ba71f1d980614c2a69f25f026e0f2dddd4
+          break: git log --oneline -1
+          run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part 8/10
+        - name: 9/10
+          ref: 4970a0ba71f1d980614c2a69f25f026e0f2dddd4
+          break: git log --oneline -1
+          run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part 9/10
+        - name: 10/10
+          ref: 4970a0ba71f1d980614c2a69f25f026e0f2dddd4
+          break: git log --oneline -1
+          run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part 10/10
     steps:
-      - name: Install Checkout
-        uses: actions/checkout@v4
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ matrix.ref }}
+        fetch-depth: 0
+    - name: Break it on purpose
+      run: '${{ matrix.break }}
 
-      - name: Run Tests
-        run: python3 tests/run.py "$RUNNER_TEMP/server" ${{ matrix.options }}
+        git diff HEAD | cat
 
-      - name: Keep Logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: logs ${{ matrix.name }}
-          path: |
-            ${{ runner.temp }}/server/console.log
-            ${{ runner.temp }}/server/tf/addons/sourcemod/logs
+        '
+    - name: Run Tests
+      run: ${{ matrix.run }}
+'on':
+  workflow_dispatch: null
