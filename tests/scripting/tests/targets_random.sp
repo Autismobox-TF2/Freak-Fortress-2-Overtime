@@ -483,12 +483,12 @@ static bool OnlyEnemies(int entity, int mask)
 	return !entity;
 }
 
-// The enemy that a shot hits, and how far away. 0 for nobody
-static int GetShot(float &at)
+// The enemy that a shot of this length hits, and how far away. 0 for nobody
+static int GetShot(float &at, float length = 10000.0)
 {
 	float eyes[3], dir[3];
 	Crosshair(eyes, dir);
-	ScaleVector(dir, 10000.0);
+	ScaleVector(dir, length);
 	AddVectors(eyes, dir, dir);
 	TR_TraceRayFilter(eyes, dir, MASK_SHOT, RayType_EndPoint, OnlyEnemies);
 	int entity = TR_GetEntityIndex();
@@ -969,14 +969,12 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 	
 	if(wish.Around == Around_Aimed)
 	{
-		// Somebody right under the crosshair goes first. A shot can go past a player within their box, as they lean in some
-		// poses, so the game says who it hits. That player has to be there too, and not only where they were before
+		// Somebody right under the crosshair goes first. In some poses an arm is outside of a player's box, or a shot goes past
+		// them within it, so the game says who it hits. The shot has to be as long as "around distance": one that ends before the
+		// box doesn't hit the arm in front of it. That player has to be there too, and not only where they were before
 		float at;
-		int shot = GetShot(at);
-		if(shot && AimedAt(shot, LEAN) < 0.0)
-			shot = 0;
-		
-		if(shot && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
+		int shot = GetShot(at, wish.AroundDistance == NOT_SET ? 10000.0 : wish.AroundDistance);
+		if(shot && AimedAt(shot, LEAN) >= 0.0)
 		{
 			picks[count++] = shot;
 			return count;
@@ -999,7 +997,7 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 			if(IsFriend(i))
 				continue;
 			
-			at = AimedAt(i, i == shot ? LEAN : 12.0);
+			at = AimedAt(i, 12.0);
 			if(at >= 0.0 && !WallBefore(at) && (wish.AroundDistance == NOT_SET || at <= wish.AroundDistance + 20.0))
 				picks[count++] = i;
 		}
