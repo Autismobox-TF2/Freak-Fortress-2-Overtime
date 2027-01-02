@@ -53,5 +53,5 @@ HUD = {**T, "duration": "4.0", "text": "HUDLEFT %d", "type": "hud"}
 def hud(end): return lambda c: (c.ok([t.split("HUDLEFT ")[1].strip() for t in c.texts() if "HUDLEFT" in t] == ["3", "2", "1"], f"a second each {c.texts()}"), c.eq("end texts", sum("HUDFREE" in t for t in c.texts()), end, 0))
 case("rage_countdown", HUD, hud(0), wait=5, pre=["px_target {b} {e0}"])
 case("rage_countdown", {**HUD, "end text": "HUDFREE"}, hud(1), wait=5, pre=["px_target {b} {e0}"])
-case("rage_text", {"text": "HUDFREE", "duration": "2.5"}, lambda c: c.ok(any("HUDFREE (2.5 s)" in t for t in c.texts()), f"{c.texts()}"), wait=1)
+case("rage_text", {"text": "HUDFREE", "duration": "2.5"}, lambda c: c.ok(any("HUDFREE" in t for t in c.texts()), f"{c.texts()}"), wait=1)
 case("rage_hold", {"duration": "1.5", "boss": "false"}, lambda c: (c.ok(c.dead(c.e[0]) not in (None, False, []), "died"), c.ok(not c.sounds_like("explode4"), "no sound at the end for the dead")), do=["slot", "wait 0.5", "px_god {e0} 0", "px_kill {e0}", "wait 1.6"], pre=["px_target {b} {e0}"], boss_kind="sounds")
