@@ -39,7 +39,7 @@ The abilities come from `docs/parts.json`, and the settings and choices from `fr
 | When | What runs |
 | --- | --- |
 | A pull request that changes an ability plugin | Every section on each ability of that plugin, about 68 per ability |
-| A pull request that changes something all of them use, such as `targets.sp` or `parts.sp` | Everything, which is about 7,500 cases on nine servers |
+| A pull request that changes something all of them use, such as `targets.sp` or `parts.sp` | Everything, which is about 9,800 cases on ten servers |
 | A pull request that changes only the core | Six sections on every ability |
 | Every Saturday, and by hand | Everything |
 
