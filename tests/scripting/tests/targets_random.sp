@@ -1372,6 +1372,45 @@ static void SetAllies(bool on)
 
 // Compares the scene that was made the time before, and makes the next one. First combinations with an enemy as the second
 // boss, then with an ally, and then places
+static void LookForEdges()
+{
+	float shotAt;
+	int shot = GetShot(shotAt);
+	for(float limit = 60.0; limit < 400.0; limit += 10.0)
+	{
+		int players[MAXTF2PLAYERS];
+		if(GetGroupWithin(Person[0], Group_Aimed, limit, 0.0, players))
+			continue;
+		
+		for(int i = 1; i < PEOPLE; i++)
+		{
+			float at = AimedAt(i, -3.0);
+			if(IsFriend(i) || at < 0.0 || at >= limit - 20.0 || WallBefore(at, 11.0))
+				continue;
+			
+			float eyes[3], ang[3], pos[3], mins[3], maxs[3], dir[3], end[3], hit[3];
+			GetClientEyePosition(Person[0], eyes);
+			GetClientEyeAngles(Person[0], ang);
+			GetClientAbsOrigin(Person[i], pos);
+			GetClientMaxs(Person[i], maxs);
+			Crosshair(eyes, dir);
+			for(int k; k < 3; k++)
+			{
+				end[k] = eyes[k] + dir[k] * limit;
+			}
+			mins = view_as<float>({-10.0, -10.0, -10.0});
+			TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, OnlyEnemies);
+			TR_GetEndPosition(hit);
+			float ray = GetVectorDistance(eyes, hit);
+			int first = TR_GetEntityIndex();
+			TR_TraceHullFilter(eyes, hit, mins, view_as<float>({10.0, 10.0, 10.0}), MASK_SHOT_HULL, OnlyEnemies);
+			int second = TR_GetEntityIndex();
+			TR_GetEndPosition(hit);
+			Test_Write("EDGE seed %d limit %.0f: %d (%d) in the box at %.0f, -6 %.0f, -10 %.0f, -16 %.0f, shot %d at %.0f. Eyes %.0f %.0f %.0f angles %.0f %.0f, person %.0f %.0f %.0f tall %.0f. Ray ends %.0f at %d, hull hits %d did %d frac %.3f start %d", Seed, limit, i, Person[i], at, AimedAt(i, -6.0), AimedAt(i, -10.0), AimedAt(i, -16.0), shot, shotAt, eyes[0], eyes[1], eyes[2], ang[0], ang[1], pos[0] - eyes[0], pos[1] - eyes[1], pos[2] - eyes[2], maxs[2], ray, first, second, TR_DidHit(), TR_GetFraction(), TR_StartSolid());
+		}
+	}
+}
+
 static Action Timer_Settled(Handle timer)
 {
 	static const int Halves[] = { 0, SETTLED_SCENES * 2 / 5, SETTLED_SCENES * 4 / 5, SETTLED_SCENES };
@@ -1393,8 +1432,9 @@ static Action Timer_Settled(Handle timer)
 	{
 		// The same numbers give the same scene, so nobody moves
 		MakeScene();
+		LookForEdges();
 		if(Scene < Halves[2])
-			CompareScene(SETTLED_TRIES);
+			CompareScene(4);
 		else
 			ComparePlaces(SETTLED_TRIES);
 	}
