@@ -59,7 +59,6 @@ void ExtraStart()
 	RegServerCmd("px_value", Px_Value, "px_value <client> <prop>: writes a number the game sends to players");
 	RegServerCmd("px_output", Px_Output, "px_output <class> <output>: an entity of the map does this");
 	RegServerCmd("px_teleporter", Px_Teleporter, "px_teleporter <builder> <client>: a working Teleporter of this builder next to a player");
-	RegServerCmd("px_starts", Px_Starts, "px_starts: writes where special_mvm_teleporter lets minions start");
 	RegServerCmd("px_killall", Px_KillAll, "px_killall <boss>: every enemy of the boss, by the boss");
 	RegServerCmd("px_pack_go", Px_PackGo, "px_pack_go <client>: to the newest pack of px_pack");
 	RegServerCmd("px_respawn", Px_Respawn, "px_respawn <client>");
@@ -392,21 +391,6 @@ Action Px_Teleporter(int args)
 	SetEntPropFloat(entity, Prop_Send, "m_flPercentageConstructed", 1.0);
 	TeleportEntity(entity, pos, NULL_VECTOR, NULL_VECTOR);
 	Write("TELEPORTER %d %d %.0f,%.0f,%.0f", builder, entity, pos[0], pos[1], pos[2]);
-	return Plugin_Handled;
-}
-
-Action Px_Starts(int args)
-{
-	int entity = -1;
-	while((entity = FindEntityByClassname(entity, "trigger_push")) != -1)
-	{
-		float pos[3];
-		GetEntPropVector(entity, Prop_Data, "m_vecOrigin", pos);
-		Write("STARTS start %d %.0f,%.0f,%.0f", entity, pos[0], pos[1], pos[2]);
-	}
-	entity = -1;
-	while((entity = FindEntityByClassname(entity, "obj_teleporter")) != -1)
-		Write("STARTS teleporter %d carried=%d placing=%d disabled=%d built=%.2f", entity, GetEntProp(entity, Prop_Send, "m_bCarried"), GetEntProp(entity, Prop_Send, "m_bPlacing"), GetEntProp(entity, Prop_Send, "m_bDisabled"), GetEntPropFloat(entity, Prop_Send, "m_flPercentageConstructed"));
 	return Plugin_Handled;
 }
 

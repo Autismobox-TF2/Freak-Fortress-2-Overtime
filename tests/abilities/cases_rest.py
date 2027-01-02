@@ -218,8 +218,8 @@ passive("special_announcer", {}, lambda c: c.ok(c.sounds_like("all_dead") or c.s
 def teleporter(c):
     where = [tuple(map(float, e.rest.split()[2].split(","))) for e in c.tr.find("TELEPORTER", 0, c.end)]
     return where[-1] if where else None
-def started(c):  # The ally can become the minion too
+def started(c):  # They start there once they press a button. The ally can become a minion too
     return sorted(round(math.dist(teleporter(c), c.pos(p, 0.6))) for p in (c.a, c.e[0]) if c.at(p, "minion", 0.1) == "1" and c.pos(p, 0.6))
-passive("special_mvm_teleporter", {}, lambda c: c.ok(started(c) and started(c)[0] < 120, f"units between the minion and the Teleporter {started(c)}, {[e.rest for e in c.tr.find('STARTS', 0, c.end)]}"), pre=["px_kill {a}"] + dead(0), do=["px_teleporter {b} {e7}", "wait 6.5", "px_starts", "at_slot {b} 991", "wait 1", "go", "at_cond {e0} 47 0.2", "at_cond {a} 47 0.2", "wait 0.8", "at_clear"], extra={"rage_minions": {"slot": "991", "amount": "2", "weapons only": "true", "character": MIN}})
+passive("special_mvm_teleporter", {}, lambda c: c.ok(started(c) and started(c)[0] < 120, f"units between the minion and the Teleporter {started(c)}"), pre=["px_kill {a}"] + dead(0), do=["px_teleporter {b} {e7}", "wait 6.5", "at_slot {b} 991", "wait 2.3", "go", "at_press {e0} 1 0.1", "at_press {a} 1 0.1", "wait 0.8", "at_clear"], extra={"rage_minions": {"slot": "991", "amount": "2", "weapons only": "true", "character": MIN}})
 passive("special_mvm_teleporter", {}, lambda c: c.ok(buildings(c, T), "a Teleporter without a builder gives no errors"), do=["go", "px_dispenser {e5} {e6} obj_teleporter", "wait 2.5", "at_clear"])
 passive("special_bomb_point", {"minions": "false"}, lambda c: (c.ok(any("atom_bomb" in i["model"] for i in c.info(name="item_teamflag")), f"a bomb {c.info(name='item_')[:1]}"), c.ok(any(i["owner"] in (c.b, c.a) for i in c.info(name="item_teamflag")), "carried by the boss's team")), do=["wait 0.3", "go", "px_output tf_logic_arena OnCapEnabled", "wait 1", "px_info", "wait 0.1", "px_kill {b}", "wait 0.3"], ends_round=True)
