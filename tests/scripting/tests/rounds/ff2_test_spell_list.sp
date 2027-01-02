@@ -8,6 +8,7 @@
 public void Steps_ff2_test_spell_list()
 {
 	AddStep(Step_SpellListCasts);
+	AddStep(Step_SpellListAgain);
 	AddStep(Step_SpellListTooLittle);
 }
 
@@ -17,6 +18,12 @@ static bool Step_SpellListCasts()
 	Bosses_UseSlot(Boss, 41, 41);
 	CheckInt(Uses("special_test_cast"), 1, "uses of a spell that costs 20");
 	CheckFloat(Client(Boss).GetCharge(0), 30.0, "rage of 50 after a spell that costs 20");
+	Wait(0.2);	// A spell works once in a moment, also without a cooldown
+	return true;
+}
+
+static bool Step_SpellListAgain()
+{
 	Bosses_UseSlot(Boss, 41, 41);
 	CheckInt(Uses("special_test_cast"), 2, "uses after the second time");
 	CheckFloat(Client(Boss).GetCharge(0), 10.0, "rage after the second time");
