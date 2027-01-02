@@ -1,0 +1,48 @@
+name: Abilities
+
+on:
+  pull_request:
+  push:
+    branches: [claude/ability-tests]
+  schedule:
+    - cron: '30 6 * * 6'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Only these abilities, with a space between them
+
+permissions:
+  contents: read
+
+concurrency:
+  group: abilities-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  part:
+    name: Abilities, part ${{ matrix.share }} of 8
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4, 5, 6, 7, 8]
+
+    steps:
+      - name: Install Checkout
+        uses: actions/checkout@v4
+
+      - name: Use the Abilities
+        run: python3 tests/abilities.py "$RUNNER_TEMP/server" $ONLY --share ${{ matrix.share }}/8
+        env:
+          ONLY: ${{ inputs.only }}
+
+      - name: Keep Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: abilities ${{ matrix.share }}
+          path: |
+            ${{ runner.temp }}/server/console.log
+            ${{ runner.temp }}/server/abilities
+            ${{ runner.temp }}/server/tf/addons/sourcemod/logs/errors_*.log

@@ -158,8 +158,10 @@ def include_rounds(folder):
     (folder / "rounds_all.sp").write_text("".join(f'#include "rounds/{name}.sp"\n' for name in sorted(steps)))
 
 
-def compile_plugins(work, compiler):
-    """The plugins of this checkout, with the tests inside the core. Works in a copy, because setup.sh edits the source"""
+def compile_plugins(work, compiler, sources=None):
+    """The plugins of this checkout, with the tests inside the core. Works in a copy, because setup.sh edits the source.
+
+    Other tests can give sources of their own: {name of the plugin: file in this repository}"""
     for attempt in range(1, 5):
         # A new copy each time, because a failed download can leave half a file
         shutil.rmtree(work, ignore_errors=True)
@@ -177,7 +179,7 @@ def compile_plugins(work, compiler):
     include_rounds(tests / "tests")
     out = work / "plugins"
     out.mkdir()
-    sources = {"freak_fortress_2": tests / "freak_fortress_2_tests.sp", "ff2_test_abilities": tests / "ff2_test_abilities.sp"}
+    sources = {name: work / path for name, path in (sources or {"freak_fortress_2": "tests/scripting/freak_fortress_2_tests.sp", "ff2_test_abilities": "tests/scripting/ff2_test_abilities.sp"}).items()}
     sources.update({path.stem: path for path in sorted(scripting.glob("ff2r_*_abilities.sp"))})
     failed = []
     for name, source in sources.items():
