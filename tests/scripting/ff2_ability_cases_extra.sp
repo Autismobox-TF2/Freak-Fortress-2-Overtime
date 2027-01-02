@@ -383,6 +383,7 @@ Action Px_Teleporter(int args)
 	DispatchKeyValueVector(entity, "origin", pos);
 	SetEntPropEnt(entity, Prop_Send, "m_hBuilder", builder);
 	SetEntProp(entity, Prop_Send, "m_iTeamNum", GetClientTeam(builder));
+	SetEntProp(entity, Prop_Data, "m_spawnflags", 4);
 	DispatchSpawn(entity);
 	SetEntProp(entity, Prop_Send, "m_bPlacing", false);
 	SetEntProp(entity, Prop_Send, "m_bBuilding", false);
