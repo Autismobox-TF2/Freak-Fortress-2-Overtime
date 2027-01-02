@@ -29,7 +29,7 @@ NEAR = dict(pre=["at_sentry {e5} 90", "wait 0.4"], stage="200 900 1000 1100 1200
 SG = ["at_sentry {e5} 90", "wait 0.4", "px_place {e5} {b} -300 400 0"]
 case("rage_haywire", {"duration": "3.0", "rocket interval": "0.5", "turn interval": "1.0"}, haywire(shots=6, owner=False), wait=4, pre=SG)
 case("rage_haywire", {"duration": "2.0", "rocket interval": "0.25", "traitor": "true", "sentry particle": "ghost_smoke"}, haywire(shots=8, owner=True, effect="ghost_smoke"), wait=3.2, pre=SG)
-case("rage_haywire", {"duration": "2.0", "distance": "150"}, haywire(none=True), wait=1.5, pre=SG)
+case("rage_haywire", {"duration": "2.0", "distance": "150"}, haywire(none=True), wait=1.5, pre=SG, nothing=True)
 case("rage_haywire", {"duration": "4.0", "rocket interval": "0.4", "aim": "1", "turn interval": "0.4", "rocket damage": "60", "traitor": "true"}, haywire(aimed=True, damage=60), wait=5, pre=SG, stage="200 260 320 380 440")
 case("rage_haywire", {"duration": "4.0", "rocket interval": "0.4", "aim": "2", "turn interval": "0.4", "rocket damage": "30"}, haywire(aimed=True, owner=False), wait=5, pre=SG)
 
@@ -119,8 +119,8 @@ TOUCH = ["px_place {e0} {b} 52 0 0", "wait 0.1"]
 case("rage_touch", {"duration": "1.0", "damage": "90", "type": "8", "interval": "0.3", "particle": "ghost_smoke"}, lambda c: (c.eq_hit(c.e[0], 90), c.eq("hits", len(c.dmg(c.e[0])), 4, 1), c.ok(bool(c.hits()) and bool(c.hits()[0]["type"] & 8), "damage type 8"), c.ok("ghost_smoke" in c.effects(), "particle effect"), c.no_hit(c.e[1], "not touched")), wait=2, pre=TOUCH, stage="45 400 600")
 case("rage_touch", {"duration": "1.0", "damage": "10", "push": "800"}, lambda c: c.ok(c.moved(c.e[0], 0.8) > 60, f"thrown {c.moved(c.e[0], 0.8):.0f} units away"), wait=1.5, pre=TOUCH, stage="45 400 600")
 case("rage_touch", {"duration": "1.0", "damage": "10", "reach": "200", "interval": "5"}, lambda c: (c.ok(bool(c.dmg(c.e[0])), "hurts at 180 units"), c.no_hit(c.e[1], "at 400 units")), wait=1.4, stage="180 400 600")
-case("rage_touch", {"duration": "1.0", "damage": "10", "reach": "4"}, lambda c: c.no_hit(c.e[0], "at 180 units with a short reach"), wait=1.4, stage="180 400 600")
-case("rage_touch", {"duration": "1.0", "damage": "10", "front": "true"}, lambda c: c.no_hit(c.e[0], "behind the boss"), wait=1.4, pre=["px_place {e0} {b} -45 0 0"], stage="45 400 600")
+case("rage_touch", {"duration": "1.0", "damage": "10", "reach": "4"}, lambda c: c.no_hit(c.e[0], "at 180 units with a short reach"), wait=1.4, stage="180 400 600", nothing=True)
+case("rage_touch", {"duration": "1.0", "damage": "10", "front": "true"}, lambda c: c.no_hit(c.e[0], "behind the boss"), wait=1.4, pre=["px_place {e0} {b} -45 0 0"], stage="45 400 600", nothing=True)
 case("rage_touch", {"duration": "1.0", "damage": "10", "front": "false"}, lambda c: c.ok(bool(c.dmg(c.e[0])), "hurts behind the boss"), wait=1.4, pre=["px_place {e0} {b} -45 0 0"], stage="45 400 600")
 def blocked(c):
     """If the path of the boss bends, because it can't go straight on"""
@@ -128,7 +128,7 @@ def blocked(c):
     return bool(way) and max(abs((w - way[0] + 540) % 360 - 180) for w in way) > 25
 WALK = ["slot", "at_press {b} 8 1.2 0", "wait 1.6"]
 case("rage_touch", {"duration": "1.5", "damage": "1", "through": "true"}, lambda c: c.ok(c.moved(c.b, 1.3) > 200, f"walks through: {c.moved(c.b, 1.3):.0f} units"), do=WALK, stage="100 900 1200")
-case("rage_touch", {"duration": "1.5", "damage": "1", "through": "false"}, lambda c: c.ok(c.moved(c.b, 1.3) < 120 or blocked(c), f"stopped by the player, or slides past: {c.moved(c.b, 1.3):.0f} units"), do=WALK, stage="100 900 1200")
+case("rage_touch", {"duration": "1.5", "damage": "1", "through": "false"}, lambda c: c.ok(c.moved(c.b, 1.3) < 120 or blocked(c), f"stopped by the player, or slides past: {c.moved(c.b, 1.3):.0f} units"), do=WALK, stage="100 900 1200", nothing=True)
 case("rage_touch", {"duration": "1.0", "damage": "10", "buildings": "40", "reach": "60"}, lambda c: c.ok(bool(c.sentry()) and int(c.sentry()[-1][1]["hp"]) <= int(c.sentry()[0][1]["hp"]) - 35, "hurts the Sentry Gun"), wait=1.4, pre=["at_sentry {e5} 90", "px_place {b} {e5} 0 60 0", "wait 0.3"], stage="500 600 700 800 900 300")
 
 # ---- rage_bombs
@@ -156,7 +156,7 @@ case("rage_projectiles", {"count": "5", "classname": "tf_projectile_pipe", "spee
 case("rage_projectiles", {"count": "3", "turn": "90"}, lambda c: c.eq("degrees between shots", abs((c.info(name=R)[1]["ang"][1] - c.info(name=R)[0]["ang"][1] + 540) % 360 - 180) if len(c.info(name=R)) > 1 else None, 90, 3), do=["slot", "wait 0.1", "px_info", "wait 0.5"], stage="1300 1400")
 case("rage_projectiles", {"count": "1", "pitch": "30"}, lambda c: c.eq("degrees up", -((c.info(name=R)[0]["ang"][0] + 180) % 360 - 180) if c.info(name=R) else None, 30, 3), do=["slot", "wait 0.1", "px_info", "wait 0.5"], stage="1300 1400")
 case("rage_projectiles", {"count": "1", "auto aim": "30"}, lambda c: c.ok(any(c.hits(e) for e in c.e), "hits an enemy off the crosshair"), wait=1.6, stage="400 420 900", pre=["px_face {b} -12 8"])
-case("rage_projectiles", {"count": "1", "auto aim": "10"}, shots(0), wait=0.8, pre=["px_face {b} 0 180"])
+case("rage_projectiles", {"count": "1", "auto aim": "10"}, shots(0), wait=0.8, pre=["px_face {b} 0 180"], nothing=True)
 case("rage_projectiles", {"count": "6", "from": "sky", "radius": "200", "height": "500"}, shots(6, more=lambda c, s: (c.ok(all(math.dist(r["pos"][:2], c.pos(c.b)[:2]) <= 260 for r in s), "within the radius"), c.between("height", max(r["pos"][2] for r in s) - c.pos(c.b)[2], 350, 620))), wait=0.8)
 case("rage_projectiles", {"count": "6", "from": "ground", "radius": "200", "classname": "tf_projectile_pipe"}, shots(6, None, "tf_projectile_pipe", more=lambda c, s: c.ok(all(abs(r["pos"][2] - c.pos(c.b)[2]) < 120 for r in s), "start at the ground")), wait=0.8)
 case("rage_projectiles", {"count": "8", "spread": "25"}, lambda c: c.between("spread in degrees", max((i["ang"][1] for i in c.info(name=R)), default=0) - min((i["ang"][1] for i in c.info(name=R)), default=0), 4, 60), do=["slot", "wait 0.08", "px_info", "wait 0.5"], stage="1300 1400")
@@ -166,7 +166,7 @@ case("rage_projectiles", {"count": "1", "stun": "1.5", "damage": "10"}, lambda c
 case("rage_projectiles", {"count": "1", "damage": "1", "blast": "50", "blast radius": "250", "blast low": "905", "blast high": "906"}, lambda c: (c.ok(any(abs(d - 50) < 4 for d in c.dmg(c.e[1])), f"blast damage {c.dmg(c.e[1])}"), c.no_hit(c.e[3], "outside the blast"), c.started(905, 906)), wait=1.4, stage="300 380 1000 1100")
 case("rage_projectiles", {"count": "1", "damage": "1", "blast": "1", "blast radius": "300", "blast buildings": "60"}, lambda c: c.ok(bool(c.sentry()) and int(c.sentry()[-1][1]["hp"]) <= int(c.sentry()[0][1]["hp"]) - 50, "blast hurts the Sentry Gun"), wait=1.6, stage="350 700 800 900 1000 380", pre=SG)
 case("rage_projectiles", {"count": "1", "sound": "weapons/explode3.wav"}, lambda c: c.ok(any("explode3" in s for s in c.sounds(end=0.3)), "sound of the shot"), wait=0.6, stage="1300 1400")
-case("rage_projectiles", {"count": "3", "interval": "0.4", "freeze": "true"}, lambda c: c.ok(c.moved(c.b, 0.8) < 25, f"boss stands still ({c.moved(c.b, 0.8):.0f} units)"), do=["slot", "at_press {b} 8 0.8", "wait 1.8"], stage="1300 1400")
+case("rage_projectiles", {"count": "3", "interval": "0.4", "freeze": "true"}, lambda c: c.ok(c.moved(c.b, 0.8) < 25, f"boss stands still ({c.moved(c.b, 0.8):.0f} units)"), do=["slot", "at_press {b} 8 0.8", "wait 1.8"], stage="1300 1400", nothing=True)
 case("rage_projectiles", {"count": "1", "model": "models/props_halloween/halloween_gift.mdl", "particle": "ghost_smoke", "speed": "300"}, lambda c: (c.ok(any("halloween_gift" in i["model"] for i in c.info()), "own model"), c.ok("ghost_smoke" in c.effects(), "particle effect")), do=["slot", "wait 0.3", "px_info", "wait 0.3"], stage="1300 1400")
 
 # ---- passives of projectiles
@@ -181,16 +181,16 @@ def beam(c, amount, delay=0.5):
 case("rage_beam", {"delay": "0.5", "damage": "40", "distance": "2000", "color": "9 ; 8 ; 200 ; 250", "particle": "ghost_smoke", "duration": "0"}, lambda c: (c.eq_hit(c.e[0], 40), c.eq("hits after s", c.hits()[0]["time"] - c.t if c.hits() else None, 0.5, 0.15), c.eq("hits", len(c.dmg(c.e[0])), 1, 0), c.ok(any(b["color"] == "9,8,200,250" for b in c.beams()), "color"), c.ok("ghost_smoke" in c.effects(), "particle effect")), wait=1.4)
 case("rage_beam", {"delay": "0.2", "duration": "1.0", "interval": "0.2", "damage": "10"}, lambda c: c.eq("hits", len(c.dmg(c.e[0])), 5, 1), wait=2)
 case("rage_beam", {"delay": "0.2", "damage": "60", "far damage": "10", "distance": "1000"}, lambda c: c.eq_hit(c.e[0], 60 - 50 * c.dist(c.b, c.e[0]) / 1000, 5), wait=0.9, stage="500 1300")
-case("rage_beam", {"delay": "0.2", "damage": "10", "distance": "300"}, lambda c: c.no_hit(c.e[0], "beyond the distance"), wait=0.9, stage="500 1300")
+case("rage_beam", {"delay": "0.2", "damage": "10", "distance": "300"}, lambda c: c.no_hit(c.e[0], "beyond the distance"), wait=0.9, stage="500 1300", nothing=True)
 case("rage_beam", {"delay": "0.2", "damage": "10", "width": "200"}, lambda c: c.ok(bool(c.dmg(c.e[1])), "a wide beam hits next to it"), wait=0.9, stage="300 350 900")
-case("rage_beam", {"delay": "0.2", "damage": "10", "width": "5"}, lambda c: c.no_hit(c.e[1], "next to a narrow beam"), wait=0.9, stage="300 350 900")
+case("rage_beam", {"delay": "0.2", "damage": "10", "width": "5"}, lambda c: c.no_hit(c.e[1], "next to a narrow beam"), wait=0.9, stage="300 350 900", nothing=True)
 case("rage_beam", {"delay": "0.2", "damage": "10", "height": "200"}, lambda c: (c.no_hit(c.e[0], "below a beam that starts higher"), c.ok(bool(c.beams()), "beam shown")), wait=0.9)
-case("rage_beam", {"delay": "0.2", "duration": "0.8", "damage": "1", "freeze": "true"}, lambda c: c.ok(c.moved(c.b, 0.9) < 25, f"boss stands still ({c.moved(c.b, 0.9):.0f} units)"), do=["slot", "at_press {b} 8 0.9", "wait 1.6"], stage="900 1000")
+case("rage_beam", {"delay": "0.2", "duration": "0.8", "damage": "1", "freeze": "true"}, lambda c: c.ok(c.moved(c.b, 0.9) < 25, f"boss stands still ({c.moved(c.b, 0.9):.0f} units)"), do=["slot", "at_press {b} 8 0.9", "wait 1.6"], stage="900 1000", nothing=True)
 case("rage_beam", {"delay": "0.2", "duration": "0.8", "damage": "1", "freeze": "false"}, lambda c: c.ok(c.moved(c.b, 0.9) > 60, f"boss can walk ({c.moved(c.b, 0.9):.0f} units)"), do=["slot", "at_press {b} 8 0.9", "wait 1.6"], stage="900 1000")
 TURN = ["slot", "wait 0.5", "px_face {b} 0 14", "wait 0.3", "px_face {b} 0 -28", "wait 1.2"]
 case("rage_beam", {"delay": "0.1", "duration": "1.2", "interval": "0.1", "damage": "2", "turn": "true"}, lambda c: c.ok(bool(c.dmg(c.e[1])) or bool(c.dmg(c.e[2])), "follows where the boss looks"), do=TURN, stage="300 310 320")
 case("rage_beam", {"delay": "0.1", "duration": "1.2", "interval": "0.1", "damage": "2", "turn": "false"}, lambda c: (c.no_hit(c.e[1], "beam stays"), c.ok(len(c.dmg(c.e[0])) > 8, "keeps hitting straight ahead")), do=TURN, stage="300 310 320")
-case("rage_beam", {"delay": "0.2", "duration": "0.8", "damage": "1", "uber": "true"}, lambda c: (c.ok(not [h for h in c.tr.damage(c.t, c.t + 0.9, victim=c.b) if h["damage"] > 0], "the boss can't be hurt")), do=["slot", "wait 0.5", "px_hit {b} {e0} 50", "wait 1"])
+case("rage_beam", {"delay": "0.2", "duration": "0.8", "damage": "1", "uber": "true"}, lambda c: (c.ok(not [h for h in c.tr.damage(c.t, c.t + 0.9, victim=c.b) if h["damage"] > 0], "the boss can't be hurt")), do=["slot", "wait 0.5", "px_hit {b} {e0} 50", "wait 1"], nothing=True)
 case("rage_beam", {"delay": "0.2", "damage": "1", "buildings": "50", "far buildings": "50"}, lambda c: c.eq("damage to the Sentry Gun", int(c.sentry()[0][1]["hp"]) - int(c.sentry()[-1][1]["hp"]) if c.sentry() else None, 50, 5), wait=0.9, stage="900 1000 1100 1200 1250 400", pre=["at_sentry {e5} 1", "px_sentry_at {e5} {b} 700 0 0", "wait 0.3"])
 case("rage_beam", {"delay": "0.1", "duration": "3.0", "interval": "0.1", "damage": "1"}, lambda c: c.between("hits before it was stopped", len(c.dmg(c.e[0])), 5, 12), do=["slot", "wait 0.9", "slot2", "wait 1.5"], second=("rage_beam", {"duration": "-1"}))
 
@@ -215,7 +215,7 @@ def drain(c):
     c.ok(c.cond(c.e[0], 15, 0, 9) is not None, "stunned")
     c.ok((c.num(c.b, "hp", 1.5) or 0) >= (c.num(c.b, "hp") or 0) + 40, "the boss gets health"), c.ok(any(b["color"].startswith("9,8,7") for b in c.beams()), "color")
 passive("special_drain_beam", {"interval": "0.3", "damage": "8", "heal": "15", "stun": "0.4", "color": "9 ; 8 ; 7 ; 200", "weapon": "tf_weapon_medigun"}, drain, extra_boss=MG, cls="medic", do=["at_health {b} 10000", "at_weapon {b} tf_weapon_medigun", "wait 1", "go", "at_press {b} 1 1.8 0", "wait 2.2"], stage="200 900")
-passive("special_drain_beam", {"distance": "150", "damage": "8"}, lambda c: c.no_hit(c.e[0], "too far"), extra_boss=MG, cls="medic", do=["at_weapon {b} tf_weapon_medigun", "wait 1", "go", "at_press {b} 1 1 0", "wait 1.2"], stage="300 900")
+passive("special_drain_beam", {"distance": "150", "damage": "8"}, lambda c: c.no_hit(c.e[0], "too far"), extra_boss=MG, cls="medic", do=["at_weapon {b} tf_weapon_medigun", "wait 1", "go", "at_press {b} 1 1 0", "wait 1.2"], stage="300 900", nothing=True)
 passive("special_drain_beam", {"width": "150", "damage": "8"}, lambda c: c.ok(bool(c.dmg(c.e[0])), "hits off the crosshair"), extra_boss=MG, cls="medic", do=["at_weapon {b} tf_weapon_medigun", "wait 1", "px_place {e0} {b} 250 80 0", "go", "at_press {b} 1 1 0", "wait 1.2"], stage="300 900")
 
 # ---- rage_rockets
@@ -261,8 +261,8 @@ LAUNCH = {"tf_weapon_rocketlauncher": {"index": "18"}}
 RL = dict(extra_boss=LAUNCH, cls="soldier")
 FIRE = ["at_weapon {b} tf_weapon_rocketlauncher", "wait 1", "go", "at_press {b} 1 0.1 0", "wait 0.25", "px_info", "wait 1.8"]
 passive("special_rockets", {"turn": "200", "aim angle": "80", "lose angle": "90", "retarget": "true"}, homing, do=["px_face {b} 0 20"] + FIRE, stage="700 1300", **RL)
-passive("special_rockets", {"turn": "0"}, lambda c: c.no_hit(c.e[0], "without homing"), do=["px_face {b} 0 20"] + FIRE, stage="700 1300", **RL)
-passive("special_rockets", {"turn": "200", "aim angle": "5"}, lambda c: c.no_hit(c.e[0], "outside the aim angle"), do=["px_face {b} 0 25"] + FIRE, stage="700 1300", **RL)
+passive("special_rockets", {"turn": "0"}, lambda c: c.no_hit(c.e[0], "without homing"), do=["px_face {b} 0 20"] + FIRE, stage="700 1300", **RL, nothing=True)
+passive("special_rockets", {"turn": "200", "aim angle": "5"}, lambda c: c.no_hit(c.e[0], "outside the aim angle"), do=["px_face {b} 0 25"] + FIRE, stage="700 1300", **RL, nothing=True)
 passive("special_rockets", {"extra": "4", "spread": "15"}, lambda c: (c.eq("rockets", len(c.new(R, end=0.6)), 5, 0), c.eq("degrees between", max((i["ang"][1] for i in c.info(name=R)), default=0) - min((i["ang"][1] for i in c.info(name=R)), default=0), 30, 5)), do=FIRE, stage="1300 1400", **RL)
 passive("special_rockets", {"extra": "1", "split": "true", "spread": "20"}, lambda c: c.eq("rockets", len(c.new(R, end=0.6)), 2, 0), do=FIRE, stage="1300 1400", **RL)
 passive("special_rockets", {"drift": "300"}, lambda c: c.ok(len(c.info(name=R)) >= 2 and max(abs((c.info(name=R)[i]["ang"][1] - c.info(name=R)[0]["ang"][1] + 540) % 360 - 180) for i in range(1, len(c.info(name=R)))) > 5, "sways off its path"), do=FIRE[:-1] + ["wait 0.2", "px_info", "wait 0.2", "px_info", "wait 0.2", "px_info", "wait 0.4"], stage="1500 1600", **RL)
@@ -280,9 +280,9 @@ case("rage_parasite", {"place": "3", "delay": "0.1", "duration": "4.0", "stay": 
 case("rage_parasite", {"place": "2", "delay": "0.1", "duration": "2.0", "damage": "5"}, lambda c: c.ok(bool(c.hits()), "sticks to a random enemy"), wait=2.2)
 case("rage_parasite", {"place": "0", "delay": "0.1", "duration": "2.0", "damage": "5"}, lambda c: c.ok(bool(c.dmg(c.e[0])), "starts where the boss looks"), wait=2, pre=["at_look {b} {e0}"], post=["at_look {b} 0"])
 case("rage_parasite", {"place": "3", "delay": "0.1", "duration": "2.0", "damage": "5", "radius": "250", "jump": "false"}, lambda c: (c.ok(bool(c.dmg(c.e[1])), "hurts enemies close to who carries it"), c.no_hit(c.e[2], "far from it")), wait=2, stage="100 200 900")
-case("rage_parasite", {"place": "3", "delay": "0.1", "duration": "1.5", "damage": "5", "through uber": "false", "jump": "false"}, lambda c: c.ok(not [d for d in c.dmg(c.e[0]) if d > 0], "invulnerable players aren't hurt"), wait=1.8, stage="100 700 900", pre=["at_cond {e0} 5 5"])
+case("rage_parasite", {"place": "3", "delay": "0.1", "duration": "1.5", "damage": "5", "through uber": "false", "jump": "false"}, lambda c: c.ok(not [d for d in c.dmg(c.e[0]) if d > 0], "invulnerable players aren't hurt"), wait=1.8, stage="100 700 900", pre=["at_cond {e0} 5 5"], nothing=True)
 case("rage_parasite", {"place": "3", "delay": "0.1", "duration": "1.5", "damage": "5", "through uber": "true", "jump": "false"}, lambda c: c.ok((c.num(c.e[0], "hp", 1.4) or 0) < (c.num(c.e[0], "hp") or 0), "invulnerable players are hurt"), wait=1.8, stage="100 700 900", pre=["at_cond {e0} 5 5"])
-case("rage_parasite", {"place": "3", "delay": "0.1", "duration": "4", "stay": "4", "damage": "5", "interval": "0.2", "jump": "false", "blast off": "true"}, lambda c: c.ok(not c.dmg(c.e[0], 1.4, 9), "gone after hurting themselves"), do=["slot", "wait 1", "px_hit {e0} {e0} 30 64", "wait 1.5"], stage="100 700 900")
+case("rage_parasite", {"place": "3", "delay": "0.1", "duration": "4", "stay": "4", "damage": "5", "interval": "0.2", "jump": "false", "blast off": "true"}, lambda c: c.ok(not c.dmg(c.e[0], 1.4, 9), "gone after hurting themselves"), do=["slot", "wait 1", "px_hit {e0} {e0} 30 64", "wait 1.5"], stage="100 700 900", nothing=True)
 case("rage_parasite", {"place": "3", "delay": "0.1", "duration": "4", "stay": "4", "damage": "5", "interval": "0.2", "jump": "false", "blast off": "false"}, lambda c: c.ok(bool(c.dmg(c.e[0], 1.4, 9)), "stays after hurting themselves"), do=["slot", "wait 1", "px_hit {e0} {e0} 30 64", "wait 1.5"], stage="100 700 900")
 
 # ---- rage_quake_machine
@@ -295,7 +295,7 @@ def quake(c):
     c.ok(any(b["color"] == "49,101,203,255" for b in c.beams()), "rings"), c.ok("ghost_smoke" in c.effects(), "particle effect"), c.ok("ExplosionCore_MidAir" in c.effects(), "landing effect")
 case("rage_quake_machine", {"model": QM, "duration": "2.5", "radius": "600", "damage": "40", "interval": "0.4", "color": "49 ; 101 ; 203 ; 255", "particle": "ghost_smoke", "land particle": "ExplosionCore_MidAir", "knock chance": "0", "gravity": "3.0", "shake": "true"}, quake, wait=5, pre=["at_float {b} 200 1", "wait 0.3"])
 case("rage_quake_machine", {"model": QM, "duration": "2", "radius": "600", "damage": "1", "knock": "500", "knock up": "400", "knock chance": "100", "knock interval": "0.5"}, lambda c: c.ok(c.up(c.e[1], 0.2, 4) > 250, f"thrown up at {c.up(c.e[1], 0.2, 4):.0f} (config 400)"), wait=4)
-case("rage_quake_machine", {"model": QM, "duration": "2", "radius": "600", "damage": "20", "height": "80", "knock chance": "0"}, lambda c: (c.no_hit(c.e[1], "high above the ground")), wait=3.6, pre=["at_float {e1} 200 4"])
+case("rage_quake_machine", {"model": QM, "duration": "2", "radius": "600", "damage": "20", "height": "80", "knock chance": "0"}, lambda c: (c.no_hit(c.e[1], "high above the ground")), wait=3.6, pre=["at_float {e1} 200 4"], nothing=True)
 case("rage_quake_machine", {"model": QM, "duration": "2", "radius": "600", "damage": "40", "buildings": "0.5", "knock chance": "0", "curve": "1.0"}, lambda c: c.ok(bool(c.sentry()) and int(c.sentry()[-1][1]["hp"]) < int(c.sentry()[0][1]["hp"]), "hurts the Sentry Gun"), wait=3.6, **NEAR)
 case("rage_quake_machine", {"model": QM, "duration": "6", "one": "true"}, lambda c: c.eq("machines", len([r for r in c.new() if "halloween_gift" in r["model"]]), 1, 0), do=["slot", "wait 1", "slot", "wait 1", "at_clear"])
 case("rage_quake_machine", {"model": QM, "duration": "2", "one": "false"}, lambda c: c.eq("machines", len([r for r in c.new() if "halloween_gift" in r["model"]]), 2, 0), do=["slot", "wait 1", "slot", "wait 3.5"])
@@ -303,7 +303,7 @@ case("rage_quake_machine", {"model": QM, "duration": "1", "hit damage": "70", "h
 
 # ---- rage_lightning_orb
 case("rage_lightning_orb", {"duration": "1.5", "damage": "11"}, lambda c: (c.ok(bool(c.new("tf_projectile_lightningorb")), "the ball appears"), c.ok(11 in [round(d) for d in c.dmg(c.e[0])], f"damage {c.dmg(c.e[0])[:3]}"), c.eq("gone after s", (c.new("tf_projectile_lightningorb") or [{"end": None, "time": 0}])[0]["end"] and c.new("tf_projectile_lightningorb")[0]["end"] - c.new("tf_projectile_lightningorb")[0]["time"], 1.5, 0.4)), wait=2.4, stage="100 700")
-case("rage_lightning_orb", {"duration": "1.5", "harmless": "true"}, lambda c: c.no_hit(None, "harmless"), wait=2, stage="100 700")
+case("rage_lightning_orb", {"duration": "1.5", "harmless": "true"}, lambda c: c.no_hit(None, "harmless"), wait=2, stage="100 700", nothing=True)
 case("rage_lightning_orb", {"duration": "1.5", "speed": "300"}, lambda c: c.eq("speed", c.info(name="tf_projectile_lightningorb")[0]["speed"] if c.info(name="tf_projectile_lightningorb") else None, 300, 30), do=["slot", "wait 0.4", "px_info", "wait 0.5"], stage="1300 1400")
 case("rage_lightning_orb", {"duration": "2", "follow": "true", "harmless": "true"}, lambda c: c.ok(bool(c.info(1, 9, "tf_projectile_lightningorb")) and math.dist(c.info(1, 9, "tf_projectile_lightningorb")[0]["pos"], c.pos(c.b, 1.2)) < 150, "stays on the boss"), do=["slot", "at_press {b} 8 1.1", "wait 1.2", "px_info", "wait 0.4"], stage="1300 1400")
 case("rage_lightning_orb", {"duration": "2", "pull": "500", "radius": "500", "harmless": "true"}, lambda c: (c.ok(c.dist(c.b, c.e[0], 1.6) < c.dist(c.b, c.e[0]) - 50, "pulls enemies in"), c.ok(abs(c.dist(c.b, c.e[1], 1.6) - c.dist(c.b, c.e[1])) < 25, "not outside the radius")), wait=2, stage="250 900")
@@ -319,7 +319,7 @@ def debris(c):
     c.ok(len({i["color"] for i in c.info() if "hgibs" in i["model"]}) > 1, "random colors")
 case("rage_debris", {"duration": "1.0", "interval": "0.1", "lifetime": "1.0", "minimum speed": "300", "maximum speed": "600", "minimum pitch": "-40", "maximum pitch": "-20", "colors": "true", "spread": "20", "height": "40"}, debris, do=["slot", "wait 0.35", "px_info", "wait 0.4", "px_info", "wait 2"], stage="1300 1400")
 case("rage_debris", {"duration": "1.5", "interval": "0.05", "damage": "25", "reach": "60", "minimum speed": "600", "maximum speed": "700", "minimum pitch": "-10", "maximum pitch": "-5", "spread": "5", "model": "models/gibs/hgibs.mdl"}, lambda c: c.eq_hit(c.e[0], 25, 3), wait=2.4, stage="250 700")
-case("rage_debris", {"duration": "0", "hold": "true"}, lambda c: (c.ok(c.moved(c.b, 0.9) < 25, "the boss can't walk"), c.ok(not c.new("prop_", 1.5, 9), "an \"end\" stops it")), do=["slot", "at_press {b} 8 0.8", "wait 1.1", "slot2", "wait 1.2"], second=("rage_debris", {"end": "true"}), stage="1300 1400")
+case("rage_debris", {"duration": "0", "hold": "true"}, lambda c: (c.ok(c.moved(c.b, 0.9) < 25, "the boss can't walk"), c.ok(not c.new("prop_", 1.5, 9), "an \"end\" stops it")), do=["slot", "at_press {b} 8 0.8", "wait 1.1", "slot2", "wait 1.2"], second=("rage_debris", {"end": "true"}), stage="1300 1400", nothing=True)
 
 # ---- rage_blink_ball
 def blink(c):
@@ -331,7 +331,7 @@ case("rage_blink_ball", {"button": "-1", "speed": "400", "model": "models/props_
 
 # ---- rage_pierce
 HITUBER = ["slot", "wait 0.2", "px_hit {e0} {b} 30", "wait 0.4"]
-case("rage_pierce", {"duration": "3"}, lambda c: c.ok("5" not in (c.at(c.e[0], "cond", 0.5) or "").split(","), "a hit takes the ÜberCharge away"), do=HITUBER, pre=["at_cond {e0} 5 20", "wait 0.1"])
+case("rage_pierce", {"duration": "3"}, lambda c: c.ok("5" not in (c.at(c.e[0], "cond", 0.5) or "").split(","), "a hit takes the ÜberCharge away"), do=HITUBER, pre=["at_cond {e0} 5 20", "wait 0.1"], nothing=True)
 case("rage_pierce", {"duration": "3", "conditions": "28"}, lambda c: c.ok("5" in (c.at(c.e[0], "cond", 0.5) or "").split(","), "conditions that aren't listed stay"), do=HITUBER, pre=["at_cond {e0} 5 20", "wait 0.1"])
 case("rage_pierce", {"duration": "0.5"}, lambda c: c.ok("5" in (c.at(c.e[0], "cond", 1.6) or "").split(","), "over after the duration"), do=["slot", "wait 1.2", "px_hit {e0} {b} 30", "wait 0.5"], pre=["at_cond {e0} 5 20", "wait 0.1"])
 

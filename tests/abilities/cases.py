@@ -18,20 +18,22 @@ def base(name):
 
 
 def _add(kind, part, settings, check, **kw):
+    """With nothing=True, a case is about what must not happen. It passes when nothing happens at all, so it can't be the only one of an ability"""
     assert part in PARTS, part
     known = {s["name"] for s in PARTS[part]["settings"]}
     wrong = [k for k in settings if k not in known and k != "slot"]
-    CASES.append({"kind": kind, "part": part, "settings": settings, "check": check, "unknown": wrong, "id": len(CASES), **kw})
+    assert not wrong, f"{part} has no setting {', '.join(wrong)}"
+    CASES.append({"kind": kind, "part": part, "settings": settings, "check": check, "id": len(CASES), **kw})
 
 
-def case(part, settings, check, wait=1.0, do=None, stage=STAGE, pre=(), post=(), second=None, extra=None, covers=None, boss_kind=None, wall=False, open=False, weak=False, uncertain=None, from_go=False, **more):
-    _add("action", part, settings, check, do=list(do) if do else ["slot", f"wait {wait}"], stage=stage, pre=list(pre), post=list(post), second=second, extra=extra or {}, covers=covers or [], boss_kind=boss_kind, wall=wall, open=open, weak=weak,
-         uncertain=uncertain, from_go=from_go, cls="soldier", extra_boss={}, from_created=False, ends_round=False, alone=False, nobot=False, **more)
+def case(part, settings, check, wait=1.0, do=None, stage=STAGE, pre=(), post=(), second=None, extra=None, boss_kind=None, wall=False, open=False, weak=False, from_go=False, nothing=False, **more):
+    _add("action", part, settings, check, do=list(do) if do else ["slot", f"wait {wait}"], stage=stage, pre=list(pre), post=list(post), second=second, extra=extra or {}, boss_kind=boss_kind, wall=wall, open=open, weak=weak,
+         from_go=from_go, cls="soldier", extra_boss={}, from_created=False, ends_round=False, alone=False, nothing=nothing, **more)
 
 
-def passive(part, settings, check, do=("wait 1",), stage=STAGE, pre=(), post=(), extra=None, covers=None, extra_boss=None, cls="soldier", weak=False, nobot=False, alone=False, from_created=False, ends_round=False, uncertain=None, boss_kind=None, wall=False, open=False, **more):
-    _add("passive", part, settings, check, do=list(do), stage=stage, pre=list(pre), post=list(post), second=None, extra=extra or {}, covers=covers or [], boss_kind=boss_kind, wall=wall, open=open, weak=weak, uncertain=uncertain, from_go=False,
-         cls=cls, extra_boss=extra_boss or {}, from_created=from_created, ends_round=ends_round, alone=alone, nobot=nobot, **more)
+def passive(part, settings, check, do=("wait 1",), stage=STAGE, pre=(), post=(), extra=None, extra_boss=None, cls="soldier", weak=False, alone=False, from_created=False, ends_round=False, boss_kind=None, wall=False, open=False, nothing=False, **more):
+    _add("passive", part, settings, check, do=list(do), stage=stage, pre=list(pre), post=list(post), second=None, extra=extra or {}, boss_kind=boss_kind, wall=wall, open=open, weak=weak, from_go=False,
+         cls=cls, extra_boss=extra_boss or {}, from_created=from_created, ends_round=ends_round, alone=alone, nothing=nothing, **more)
 
 
 def section(name, items, depth=1):
@@ -129,18 +131,3 @@ def bosses(cases):
                 open_[c["boss_kind"]].append(place)
         place.add(c)
     return out
-
-
-def coverage(cases):
-    """{(part, setting): [case ids]} of our own parts, and what no case sets"""
-    got = collections.defaultdict(list)
-    for c in cases:
-        for k in c["settings"]:
-            got[c["part"], k].append(c["id"])
-        for name, a in list(c["extra"].items()) + ([c["second"]] if c["second"] else []):
-            for k in a:
-                got[base(name), k].append(c["id"])
-        for text in c["covers"]:
-            part, _, k = text.partition(".") if "." in text else (c["part"], "", text)
-            got[part, k].append(c["id"])
-    return got

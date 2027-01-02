@@ -32,13 +32,15 @@ Passing tests don't replace "Testing on a server" in [CONTRIBUTING.md](../CONTRI
 
 ## Abilities
 
-`abilities.py` uses the abilities with bots, and measures if they do what their settings say: how long a stun lasts, who is hit, how much damage it does, how fast the boss flies. It has over 1,000 cases for more than 230 abilities. On GitHub, eight servers each take a part, which takes about 12 minutes. The check is called "Abilities".
+`abilities.py` uses the abilities with bots, and measures if they do what their settings say: how long a stun lasts, who is hit, how much damage it does, how fast the boss flies. It has over 1,000 cases for more than 230 abilities. On GitHub, up to eight servers each take a part. Each needs about 12 minutes, and together they take longer when other checks are waiting for a server too. A pull request only tests the abilities of the plugins it changes, and every Saturday it is all of them. The check is called "Abilities".
 
 Run only the ones you need on your own computer, with the same folder as the other tests:
 
 ```bash
 python3 tests/abilities.py ~/ff2-tests rage_heal rage_stun
 ```
+
+`--since origin/main` instead of names takes the abilities that your branch changes, like GitHub does.
 
 A case is a line in one of the files in `abilities/`, with the settings of the ability and what has to happen:
 
@@ -50,6 +52,7 @@ case("rage_heal", {"boss": "true", "amount": "500"}, lambda c: c.eq("heals", c.n
 - `c.num` and `c.at` give what a player had at a time after the ability started. `measure.py` has everything that can be measured.
 - `pre` are commands before the ability starts, and `do` is what happens instead of only starting it. `scripting/ff2_ability_cases.sp` has the commands.
 - `passive` is for an ability that works all the time.
+- `nothing=True` is for a case about what must not happen, such as no damage too far away. It also passes when the ability is broken, so an ability needs another case that shows what it does. `python3 tests/abilities.py --list` finds cases that prove nothing, and needs no server.
 - Put a new ability in the file it fits in. Also test a setting left out, and who must not be reached.
 
 They run on `map/arena_bosstest.bsp`, an open floor made for these tests. Texts are sent to bots only here, because the plugin skips bots.
