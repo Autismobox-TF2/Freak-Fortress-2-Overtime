@@ -1,0 +1,2 @@
+# What changed or went away on purpose. tools/check_changes.py prints these lines when they aren't here.
+# One per line, with the reason behind a #, such as: setting "old name" of rage_example is gone # Never did anything

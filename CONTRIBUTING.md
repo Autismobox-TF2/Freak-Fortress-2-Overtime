@@ -24,7 +24,7 @@ A new boss does not belong here. Neither does an ability that does several thing
 The boss creator website shows every ability as a card, so an ability should do one thing well. A boss gets the rest by adding more abilities.
 
 - **Don't add a second effect as a setting.** Flooding the map and changing how much damage weapons do are two abilities.
-- **Use the shared target settings** in `freak_fortress_2/parts.sp` to choose who is hit. Don't make one ability for enemies and another for every player. An ability that uses them also has the `"targets"` section of [docs/targets.md](docs/targets.md), where "In the code" tells what to call.
+- **Use the shared target settings** in `freak_fortress_2/parts.sp` to choose who is hit. Something that decides who an ability works on, such as a limit on their health, goes in those settings and not in one ability. Don't make one ability for enemies and another for every player. An ability that uses them also has the `"targets"` section of [docs/targets.md](docs/targets.md), where "In the code" tells what to call.
 - **Don't write an ability for the boss alone** if it could work on any player, such as a shield or a skin.
 - **Don't tie an ability to a button.** `special_button` activates any ability, and so do the other triggers.
 - **Use the shared `"where"` setting** to choose the place, such as where the boss looks, on the target or on every enemy. `GetPlaces` reads it, and the spots of `"targets"` too.
@@ -33,6 +33,21 @@ The boss creator website shows every ability as a card, so an ability should do 
 - **Don't count on places in the game's memory that have no name.** A TF2 update can move them. When there is no other way, find the value by what is in it, like `FindFuse` in `freak_fortress_2/projectiles.sp`. Only when nothing recognizes it, use a fixed place, and add a test that fails when it is wrong to `tests/scripting/tests/projectiles.sp`.
 - **Old settings keep working.** Move them below a line that says `// Old settings that still work` in the comment at the top of the plugin. The website then leaves them out of new cards.
 
+## When you are new here
+
+Everyone can help, with or without an agent. You need no rights on this repository, and no server of ours.
+
+1. **Open an issue first**, or pick an open one, and say that you want to work on it. For something new, such as an ability or a setting, wait for a yes from the owner before you build it. For a bug fix or documentation you don't have to wait.
+2. **Fork this repository**, and make a branch from `main` for that one issue.
+3. **Make the change**, and check it as "Making a change" and "Testing on a server" say.
+4. **Open a pull request to `main` of this repository**, not of the original, and turn on "Allow edits by maintainers".
+5. **Wait for the checks and the review.** On your first pull request, the checks start only after a maintainer allows them. A maintainer adds the labels.
+6. **Solve every remark.** Only the owner merges.
+
+Code and files have to be your own, or have a license that allows them here. Name where they came from in the pull request. An ability that does the same as one of an old plugin is written anew, not copied, and gets a line in [docs/old-plugin-credits.md](docs/old-plugin-credits.md).
+
+Found a way to crash or take over a server, or to harm players? Don't open an issue. Report it with "Report a vulnerability" under the Security tab.
+
 ## Making a change
 
 1. Look in [docs/porting-todo.md](docs/porting-todo.md) for an existing item.
@@ -40,7 +55,7 @@ The boss creator website shows every ability as a card, so an ability should do 
 3. Do not break existing bosses. New config keys need a default that keeps today's behavior. Do not rename or remove natives or forwards. Check this for every change, and say the outcome in the pull request. See "Old bosses" below.
 4. Update the documentation the change affects: the comments in `include/ff2r.inc` for the API, the comment at the top of the `.sp` file for ability arguments, and `docs/` for the compatibility layer.
 5. Compile, then check everything you changed on a server. See "Testing on a server" below.
-6. In the pull request, say what changed, which boss needed it, and how you checked each part.
+6. In the pull request, say what changed, which boss needed it or what it can be used for, and how you checked each part. See "Text of a pull request" below.
 7. Wait for the code review, and solve what it finds. See "Code review" below.
 
 ## Issues and pull requests
@@ -52,6 +67,48 @@ Make pull requests as small as possible, and make them often.
 - **Keep changes together only when they can't work or be tested apart.** Say why in the pull request.
 - **Split a big feature into steps.** Each step gets its own issue and pull request, and `main` must work after each one.
 - **Start from `main`.** If a change needs another open pull request or touches the same lines, start from that branch instead. Say so in the text, with the order to merge them in.
+
+### Text of a pull request
+
+Write for someone who hasn't seen the issue or the code. They should understand on the first read what changes and what it means for them. Use these parts, in this order:
+
+1. The 🤖 line if an agent wrote it, then `Fixes #number`, and the pull requests that have to be merged first.
+2. **`## Why`**: what goes wrong or is missing today, in one to three sentences.
+3. **`## What changed`**: numbered steps, one change each.
+4. **`## What changes from now on`**: what server owners, boss makers or contributors do differently after the merge, as steps if there are several. If nobody has to do anything, say so.
+5. **`## Proof`**, if players can see the change. See "Proof" below.
+6. **`## Old bosses`**, **`## Texts for players`** and **`## Tested`**. See "Old bosses", "Texts that players read" and "Testing on a server" below.
+
+How to write them:
+
+- **Say what it was and what it is now.** "It now prints every description that changed", not only "prints descriptions".
+- **Start with what someone notices or does.** Explain the name of a file, script or setting the first time, and leave out details of the code that nobody needs to judge the change.
+- **One change per step, in short sentences.** Put steps that someone follows in the order they do them.
+- **Say it when somebody has to do nothing.** That is an answer too.
+- **Read it once more as someone new to it.** If you have to read a sentence twice, rewrite it.
+
+This example comes from the [boss creator website](https://github.com/Autismobox-TF2/FF2-Boss-Creator), where every ability is a card that people add to their boss. Instead of this:
+
+> - `check_cards` fails for a new card until someone looked at the values that it starts with. `--seen NAME` says that they are good, and puts them in `tools/starts.json`
+
+write this:
+
+> ## Why
+>
+> A new card starts with example values, and nobody had to check those. Once, that gave every new boss a third person view.
+>
+> ## What changed
+>
+> 1. **`tools/check_cards.mjs` now also checks start values.** It fails when a card is new, or when an existing card starts with other values than before. It names the card and the values.
+> 2. **You approve them with `node tools/check_cards.mjs --seen NAME`**, with the name of the card that the check gives. They are saved in the new file `tools/starts.json`.
+>
+> ## What changes from now on
+>
+> In most pull requests, nothing. When yours adds a card, or changes what a card starts with:
+>
+> 1. The check fails and lists the start values.
+> 2. Check if they make a good start, and change them if not.
+> 3. Run the command from above, and commit `tools/starts.json`. The check then passes.
 
 ### Links to bosses
 
@@ -80,12 +137,14 @@ If you can't record it yet, keep the section and say what is still missing. If n
 Someone other than the author reviews the code of every pull request before it is merged. That can be a person or another agent.
 
 - **First ask whether the problem can happen.** If a boss, a plugin, a script or somebody on the server can cause it, the fix is needed, even if nobody has run into it yet. Say in the comment who could.
+- **Read the whole change before you compile or run it**, also changes in `.github/`, `tools/` and `tests/`.
 - **Judge the code**, not only the text of the pull request. Read the whole change against its base branch, and look up how the code it calls really works.
 - **Look for** faults players would notice, things that stay behind after a boss, a round or a map ends, old bosses that would change, and guides that don't match the code.
 - **Leave one comment with the result.** It says **Approved**, **Changes requested** or **Not needed**, and names the commit that was reviewed. An agent's comment starts with the 🤖 line from "Working with agents".
 - **When changes are needed**, say for each fault in which file it is, what goes wrong and how to fix it.
 - **It is only "Not needed" when the problem can never happen.** Say why it can't, and advise to close the pull request and its issue.
 - **Say what you only suspect.** If the code can't show whether something goes wrong, ask for a test.
+- **Check that what it does is what its description says.** No check can see that, and the same goes for which settings work together.
 - **Name every text for players that an agent wrote or changed**, or say that there is none. See "Texts that players read".
 - **Every comment gets solved, however small.** The review says **Changes requested** until they all are. The author solves them without being asked again. When the pull request is already merged, they go in a new one.
 - **An old boss that plays differently is a requested change** when there is a way to keep it as it was, such as a line in its config or a setting that keeps the old way when left out. The owner only chooses when there is no such way, or when the change is something the owner asked for.
@@ -94,7 +153,7 @@ Someone other than the author reviews the code of every pull request before it i
 
 ## Titles
 
-Start every issue and pull request title with one tag in brackets, for example `[Porting] Rewrite Demopan`:
+Start every issue and pull request title with one tag in brackets, for example `[Porting] Rewrite Demopan`. An issue about a bug gets `[Fix]` too:
 
 | Tag | Use it for |
 | --- | --- |
@@ -104,6 +163,7 @@ Start every issue and pull request title with one tag in brackets, for example `
 | `[Compatibility]` | The compatibility layer, or keeping up with game and SourceMod updates |
 | `[Docs]` | Documentation only |
 | `[Extras]` | Anything else, such as tools and workflows |
+| `[Question]` | Only a question, in an issue |
 
 ## Labels
 
@@ -148,14 +208,15 @@ Agents are welcome, under these rules. They apply to everyone.
 - **Label it.** Anything an agent writes on GitHub, such as a pull request, issue or comment, starts its text with 🤖 and says an agent wrote it. Do not put the emoji in the title.
 - **A human reviews everything.** Nothing an agent wrote is merged until a person has read it and understands it. Say "Reviewed by" only when that has happened, and name the person.
 - **People talk to people.** Do not use a bot to answer someone, argue a review or hold a discussion for you. An agent may give you facts or a draft. The reply is yours to write.
-- **You are responsible** for what your agent submits.
-- **Name yourself as co-author.** Every commit your agent makes ends with the line `Co-authored-by: Your Name <ID+username@users.noreply.github.com>`, so GitHub lists you as a contributor too. Your own noreply address is in your [email settings](https://github.com/settings/emails).
+- **You are responsible** for what your agent submits. Read and understand it before you ask for a review. A pull request from a fork stays a draft until then.
+- **Name yourself as co-author.** Every commit your agent makes ends with the line `Co-authored-by: Your Name <ID+username@users.noreply.github.com>`, so GitHub lists you as a contributor too. Your own noreply address is in your [email settings](https://github.com/settings/emails). An agent that doesn't know it asks, and doesn't make one up.
+- **Say only what happened.** An agent that didn't test or look something up says so.
 
 Once a person has read the text, it starts with this line, written by that person or with their approval:
 
 > 🤖 Written by an agent, but I (human) reviewed it before posting.
 
-Only pull requests in our own repositories may open before that. Until the review, they start with:
+Pull requests to this repository and our other ones may open before that, also from a fork. Never open one at the original project, or anywhere else, that nobody has read. Until a person has read the text, it starts with:
 
 > 🤖 Written by an agent. Not yet reviewed by a human.
 
@@ -165,7 +226,7 @@ Every ability and every setting has a description in the comment at the top of i
 
 When you add or change an ability:
 
-1. Add it to the comment at the top of its plugin, with every setting the code reads. Give each setting an example value and a description:
+1. Add it to the comment at the top of its plugin, with every setting the code reads. Give each setting an example value and a description. The example also tells the website what kind of value it is, so write a number such as `0.0` for a setting that is a number. Left empty, the website shows a text box:
 
    ```
    "rage_example"	// Heals players
@@ -178,7 +239,8 @@ When you add or change an ability:
    }
    ```
 2. Run `python3 tools/list_parts.py`, and commit `docs/parts.json` with your change.
-3. Run `python3 tools/check_parts.py`. Every pull request runs it too, and it fails when:
+3. Look at your lines in `docs/parts.json`, and check that the type of each setting is right.
+4. Run `python3 tools/check_parts.py`. Every pull request runs it too, and it fails when:
    - an ability in the code isn't in the comment, or the other way around
    - the code reads a setting that the ability doesn't list
    - an ability or setting has no description, or one of more than 200 characters
@@ -187,6 +249,8 @@ When you add or change an ability:
 The check reads the code as text, so it can miss a setting. When it can't tell which ability a setting belongs to, it accepts the setting if the comment has it anywhere. It also can't tell if a description is right or reads well. The reviewer looks at both.
 
 A setting that works for every ability of a plugin can be explained once, above the first ability. The check then accepts that name for all abilities of that plugin, so still list it at an ability where it matters. An old name that still works gets a line of its own that starts with `//`. A setting that still works, but that new bosses shouldn't use, goes below the line `// Old settings that still work` at the end of its ability.
+
+Name a setting like the other abilities do: look in [docs/parts.json](docs/parts.json) for a name that already means the same, such as `duration`, `distance`, `amount` and `delay`. Abilities don't all use the same units: health can be an amount or a fraction, and a chance a fraction or a percentage. Do it like the closest ability, and name the unit in the description when it isn't clear.
 
 ### Writing a description
 
@@ -235,11 +299,24 @@ Documentation, code comments, error logs and texts on GitHub are not part of thi
 
 When you find such a mistake, add it there if a script can see it, instead of writing it in a guide.
 
+`python3 tools/check_changes.py origin/main` compares your branch with `main`, and names everything old that is gone or different: natives, forwards, server settings, commands, abilities, defaults and phrases. Every pull request runs it. When it names something:
+
+1. Keep the old name or value next to the new one, if you can.
+2. Did you change it on purpose? Put the line that it prints in `tools/on_purpose.txt`, with ` # ` and the reason behind it, and explain it under "Old bosses" in the pull request.
+
+It also warns about every new or changed text for players. Those come from a person, see "Texts that players read".
+
 ## Compiling
 
-Continuous integration compiles every pull request to `main` with SourceMod 1.12 and 1.13, first without the optional includes and then with them. Both must pass, so code that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.
+Continuous integration compiles every pull request with SourceMod 1.12 and 1.13. The core and the default, menu and spell menu abilities are compiled without the optional includes too, and everything with them. Both must pass, so code there that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `ff2r_status_abilities`, `ff2r_power_abilities` and `ff2r_weapon_abilities` always need the optional includes. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.
 
-To compile on your own Linux machine, download SourceMod from [sourcemod.net](https://www.sourcemod.net/downloads.php) and work in a copy of the repository, because the setup scripts edit version numbers in the source:
+The easiest way to compile all plugins and the tests on your own Linux machine is this. It downloads the compiler into the folder, and needs Python 3.12 or newer, but no Docker:
+
+```bash
+python3 tests/run.py ~/ff2-tests --compile
+```
+
+It uses SourceMod 1.12 with the optional includes. To compile in another way, download SourceMod from [sourcemod.net](https://www.sourcemod.net/downloads.php) and work in a copy of the repository, because the setup scripts edit version numbers in the source:
 
 ```bash
 SM=/path/to/sourcemod/addons/sourcemod/scripting
@@ -248,9 +325,10 @@ bash .github/setup.sh
 bash .github/optional.sh
 cd addons/sourcemod/scripting
 $SM/spcomp64 -E -O2 -v2 -i include -i $SM/include freak_fortress_2.sp
+$SM/spcomp64 -E -O2 -v2 -i include -i $SM/include ff2r_status_abilities.sp  # the plugin you changed
 ```
 
-Skip `optional.sh` to check the build without the optional includes.
+Skip `optional.sh` to check a plugin without the optional includes.
 
 Merging to `main` runs the packaging workflow, which publishes a release. Put `[skip]` in the merge commit message when a change needs no release, such as a documentation change. The text of a release lists the title of every pull request merged since the release before it, including the ones merged with `[skip]`.
 
@@ -277,15 +355,16 @@ Every pull request also runs the [automated tests](tests/README.md). They start 
 
 - **They must pass** before a pull request is merged. The log says what failed.
 - **When you fix a bug** that these tests could have found, add a test that fails without your fix.
+- **When you add an ability or a setting**, add a test if bots can show that it works, such as health that goes up. Also test that leaving the setting out changes nothing. "Adding a test" in [tests/README.md](tests/README.md) tells how, and it needs no server of your own.
 - **When you change what a test checks on purpose**, change the test in the same pull request, and say so in its text.
-- **They don't replace the checks below.** They don't look at what an ability does or at anything a player sees.
+- **They don't replace the checks below.** Most abilities aren't used in any of these tests, so green tests say nothing about those. The tests also don't look at anything a player sees.
 
 ## Testing on a server
 
 **Check everything.** Every boss ability, and every addition or change to a plugin, is checked on a server before the pull request is ready. This includes each new setting, and each place where a fix was applied.
 
 - Check the code of the branch itself. A test of another build that contains the same change is not enough.
-- "Not tested" is not a result. Find a way to test it, or take that part out of the pull request.
+- "Not tested" is not a result. Find a way to test it, ask a maintainer as described below, or take that part out of the pull request.
 - If only a person can judge something, such as how it feels to play, ask that as a question to the reviewer.
 - Things around the change, such as downloading the files as a new player, don't have to be checked.
 
@@ -294,6 +373,20 @@ For each change:
 - Turn on `ff2_debug 1` and check SourceMod's error log after each round.
 - Play at least one full round with a boss that uses the change, and one with a default boss.
 - For compatibility layer changes, test with an unmodified old plugin.
+
+### Ways to test
+
+- **A test in `tests/`** runs on GitHub, or on your computer with Docker. Good for everything that bots can show. See [tests/README.md](tests/README.md).
+- **A server of your own with bots.** Follow the installation in the [README](README.md), then use [`tests/bots.cfg`](tests/bots.cfg).
+- **The game itself**, for what only a player sees or hears. Start your server with `-insecure` and join it.
+
+### When you can't test something
+
+Maybe you have no server, or no computer that runs the game. Then:
+
+1. Test everything that you can, and open the pull request as a draft.
+2. Say under "Tested" exactly what is left, and which boss or config shows it.
+3. Ask a maintainer to test that part. Nothing is merged before that is done.
 
 [docs/engine-notes.md](docs/engine-notes.md) lists surprising behavior of TF2, SourceMod and bots.
 
