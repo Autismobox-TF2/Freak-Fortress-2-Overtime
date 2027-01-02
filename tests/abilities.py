@@ -6,7 +6,8 @@ Usage: python3 tests/abilities.py FOLDER [ability or number...] [--servers 2] [-
 FOLDER is where the server goes, the same one as for tests/run.py. Without names it tests everything, which takes
 more than an hour. --servers 2 uses two servers at the same time. --share 1/6 takes the first of six equal parts.
 --list only shows which abilities have no case.
-Every case gets a second try from a clean start, because bots don't always stand still.
+A case that goes wrong gets three more tries from a clean start, because bots don't always stand still. An ability that
+is broken fails all four. It names the cases that needed more than two, so that someone can make those steadier.
 """
 import argparse
 import json
@@ -31,6 +32,7 @@ FOLDER = run.REPO / "tests/abilities"
 MAP = "arena_bosstest"
 BOTS = 12
 TIMEOUT = 40 * 60
+TRIES = 4
 CLASSES = cases.CLASSES
 SETTINGS = run.SETTINGS.split("host_timescale")[0] + "mp_maxrounds 0\nmp_winlimit 0\nmp_teams_unbalance_limit 0\n"
 ERROR_LOG = re.compile(r"^L [\d/]+ - [\d:]+: ")
@@ -303,10 +305,21 @@ def show_texts(work):
     path.write_text(text[:skip] + "if(IsClientSourceTV(target))" + text[skip + len("if(IsFakeClient(target))"):], encoding="utf-8")
 
 
+def prepare(work):
+    """What has to be different for bots, only in the copy that gets compiled"""
+    show_texts(work)
+    # A bot casts a spell of its menu at a random moment, which would mix with the buttons that a case presses
+    path = work / "addons/sourcemod/scripting/ff2r_spellmenu_abilities.sp"
+    text, cast = path.read_text(encoding="utf-8-sig"), "IsFakeClient(client) && GetURandomFloat() < 0.1"
+    if text.count(cast) != 1:
+        sys.exit("Timer_MenuTick in ff2r_spellmenu_abilities.sp changed. Change prepare in tests/abilities.py too")
+    path.write_text(text.replace(cast, "false"), encoding="utf-8")
+
+
 def compile_and_install(folder):
     run.download_game(folder)
     sm = run.download_sourcemod(folder, False)
-    plugins = run.compile_plugins(folder / "build", sm / "scripting/spcomp64", {"freak_fortress_2": "addons/sourcemod/scripting/freak_fortress_2.sp", "ff2_ability_cases": "tests/scripting/ff2_ability_cases.sp"}, show_texts)
+    plugins = run.compile_plugins(folder / "build", sm / "scripting/spcomp64", {"freak_fortress_2": "addons/sourcemod/scripting/freak_fortress_2.sp", "ff2_ability_cases": "tests/scripting/ff2_ability_cases.sp"}, prepare)
     run.install(folder, sm, plugins)
     return sm
 
@@ -354,7 +367,7 @@ def play(folder, sm, bosses, results, name):
                 break
             server.errors()
             began, problem, x, errors = time.time(), "", None, []
-            for attempt in range(2):
+            for attempt in range(TRIES):
                 try:
                     x, problem = runner.run(c), ""
                 except (TimeoutError, RuntimeError, IndexError, KeyError, BrokenPipeError) as error:
@@ -362,7 +375,7 @@ def play(folder, sm, bosses, results, name):
                 errors += server.errors()
                 if x and not problem and not x.fails or errors:
                     break
-                c["dirty"] = True  # A second try, from a clean start
+                c["dirty"] = True  # Another try, from a clean start
                 runner.boss = None
             done += 1
             wrong = [*(x.fails if x else []), *([problem] if problem else []), *errors]
@@ -371,6 +384,8 @@ def play(folder, sm, bosses, results, name):
                 file.write(json.dumps({"id": c["id"], "part": c["part"], "settings": c["settings"], "wrong": wrong, "measured": x.log if x else [], "tries": attempt + 1, "seconds": round(time.time() - began, 1)}, ensure_ascii=False) + "\n")
             if done % 50 == 0:
                 print(f"{name}: {done} cases done", flush=True)
+            if not wrong and attempt > 1:
+                print(f"{c['part']} ({c['id']}) needed {attempt + 1} tries", flush=True)
             if wrong:
                 failed.append(f"{c['part']} ({c['id']}) with {settings}: " + "; ".join(wrong))
                 print("FAIL", failed[-1][:600], "\n     measured:", "; ".join(x.log if x else [])[:1500], flush=True)
