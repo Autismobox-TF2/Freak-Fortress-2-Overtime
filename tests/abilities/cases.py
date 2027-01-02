@@ -74,7 +74,7 @@ class Boss:
         n = len(self.cases)
         c["name"], c["boss"] = c["part"], self
         if c["kind"] == "action":
-            c["name"] = c["part"] if c["part"] == "rage_danmaku_teleport" else f"{c['part']}_{chr(97 + n // 26)}{chr(97 + n % 26)}"  # The plugin looks for that exact name
+            c["name"] = c["part"] if c["part"] in ("rage_danmaku_teleport", "rage_weapon_steal") else f"{c['part']}_{chr(97 + n // 26)}{chr(97 + n % 26)}"  # The plugins look for that exact name
         settings = dict(c["settings"])
         if c["kind"] == "action":
             c["slot"] = int(settings.get("slot", self.next))
