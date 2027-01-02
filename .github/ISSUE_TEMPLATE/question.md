@@ -1,7 +1,7 @@
 ---
 name: Question
 about: If it's only a question and not a bug or feature request
-title: "[Question] My Question"
+title: "[Question] "
 labels: question
 assignees: ''
 

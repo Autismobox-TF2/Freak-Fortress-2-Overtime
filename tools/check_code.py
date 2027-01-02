@@ -6,19 +6,23 @@ It fails when:
 - an ability plugin with parts.sp calls FF2R_DoBossSlot, which gives an error when the player is no boss anymore
 - TF2_OnTakeDamage hurts somebody or starts a slot, which crashes a server with the plugin tf_ontakedamage
 - a command that players can type doesn't look at who may use it
+- the database can't read a query, or doesn't have the table or column in it. Players would lose what they chose
 
 The code is read as text. Calls are followed from function to function, but not through timers, hooks and forwards.
 
 Usage: python3 tools/check_code.py
 """
 import re
+import sqlite3
 import sys
 
-from check_parts import FUNCTION, included, read_code
+from check_parts import FUNCTION, STRING, included, read_code
 from list_parts import SCRIPTS
 
 CALL = re.compile(r"\b([A-Za-z_]\w*)\(")
 COMMAND = re.compile(r"\b(?:RegFreakCmd|RegPlayerCmd)\((?:\"[^\"]*\", )+(\w+)")
+DEFINE = re.compile(rf'^#define[ \t]+(\w+)[ \t]+{STRING}', re.M)
+QUERY = re.compile(rf'"[A-Z]+ (?:[^"\\]|\\.)*"(?:\s*\.\.\.\s*(?:{STRING}|\w+))*')
 HURTS = {"SDKHooks_TakeDamage", "ForcePlayerSuicide", "FF2R_DoBossSlot", "DoSlot", "DoSlots", "Bosses_UseSlot", "Bosses_UseSlotOn", "Bosses_UseAbility"}
 
 
@@ -55,6 +59,26 @@ def find(code, start, wanted, stop=(), until=()):
                     paths.append(path + [call])
 
 
+def queries(files):
+    """Runs every query of a plugin in an empty database, and gives the ones that fail"""
+    found = []
+    for file in files:
+        code = read_code(file)
+        names = dict(DEFINE.findall(code))
+        for match in QUERY.finditer(code):
+            text = "".join(part[1] if part[0].startswith('"') else names.get(part[0], part[0]) for part in re.findall(rf"({STRING}|\w+)", match.group()))
+            # By a word further on, so that a typo in the first one is found too
+            if not re.search(r" (FROM|INTO|TABLE|SET|INDEX) ", text):
+                continue
+            found.append((not text.startswith("CREATE"), re.sub(r"%!?[dis]", "1", text), file))
+    with sqlite3.connect(":memory:") as database:
+        for _, text, file in sorted(found, key=lambda query: query[0]):  # The tables come first
+            try:
+                database.execute(text)
+            except sqlite3.Error as error:
+                yield f"{file.name}: the query \"{text}\" doesn't work: {error}"
+
+
 def main():
     problems = []
     core = SCRIPTS / "freak_fortress_2.sp"
@@ -65,6 +89,7 @@ def main():
         for file in files:
             files += sorted(included(file) - set(files))
         code = functions(files)
+        problems += queries(files)
 
         # The core waits with the slots in SDKHook_UseHitSlot
         for way in find(code, "TF2_OnTakeDamage", HURTS, stop={"SDKHook_UseHitSlot"}):
