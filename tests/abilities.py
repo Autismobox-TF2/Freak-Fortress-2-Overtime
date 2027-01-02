@@ -36,9 +36,14 @@ MAP = "arena_bosstest"
 BOTS = 12
 TIMEOUT = 40 * 60
 TRIES = 4
+STARTS = 3
 CLASSES = cases.CLASSES
 SETTINGS = run.SETTINGS.split("host_timescale")[0] + "mp_maxrounds 0\nmp_winlimit 0\nmp_teams_unbalance_limit 0\n"
 ERROR_LOG = re.compile(r"^L [\d/]+ - [\d:]+: ")
+
+
+class ServerBroke(RuntimeError):
+    """Nothing can be tested on this server anymore"""
 
 
 class Server:
@@ -105,7 +110,7 @@ class Server:
         """Waits this long in the time of the game"""
         state = self.sync()
         if not state:
-            raise TimeoutError("the server does not answer")
+            raise ServerBroke("the server does not answer")
         until, limit = state["time"] + seconds, time.time() + seconds * 3 + 20
         while state["time"] < until:
             time.sleep(min(0.5, max(0.03, (until - state["time"]) * 0.9)))
@@ -127,11 +132,12 @@ class Server:
     def start(self):
         """Loads the plugins in the right order, and adds the bots"""
         for _ in range(60):
-            state = self.sync(3)
-            if state or self.process.poll() is not None:
+            if self.process.poll() is not None:
+                raise ServerBroke("it stopped while it was starting")
+            if self.sync(3):
                 break
         else:
-            raise TimeoutError("the server did not start")
+            raise ServerBroke("it doesn't answer")
         self.send("sv_cheats 1", "tf_bot_kick all")
         time.sleep(1)
         # Plugins see the buttons of a player in the order they were loaded, so this one has to come before the abilities
@@ -141,12 +147,43 @@ class Server:
         for i in range(BOTS):
             self.send(f"bot -team {'blue' if i == 0 else 'red'} -class soldier")
             time.sleep(0.15)
-        self.send("mp_waitingforplayers_cancel 1", "at_puppets 1")
+        self.send("mp_waitingforplayers_cancel 1", "at_puppets 1", "at_record 1")
+        for _ in range(20):
+            self.fresh()
+            self.send("at_names")
+            if not self.sync():
+                raise ServerBroke("it doesn't answer anymore")
+            bots = len(self.trace.find("USERID", 0, 1e12))
+            if bots >= BOTS:
+                return
+            time.sleep(1)
+        raise ServerBroke(f"{bots} of the {BOTS} bots joined")
 
     def stop(self):
-        subprocess.run(["docker", "kill", self.name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self.process.wait()
+        for _ in range(6):  # More than once, because Docker can't stop a server that it is still starting
+            subprocess.run(["docker", "kill", self.name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                self.process.wait(10)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+        else:
+            self.process.kill()
+            self.process.wait()
         subprocess.run(["docker", "network", "rm", self.name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def start_server(*where):
+    for left in reversed(range(STARTS)):
+        (where[1] / "logs/ff2_ability_cases.log").unlink(missing_ok=True)  # It has the answers of the server before
+        server = Server(*where)
+        try:
+            server.start()
+            return server
+        except (ServerBroke, BrokenPipeError) as error:
+            server.stop()
+            print(f"The server didn't start well: {error}. " + ("Starting it again" if left else "The end of its console:\n" + "\n".join([line for line in (where[0] / "console.log").read_text(errors="replace").splitlines() if not line.startswith(("at_", "] at_"))][-40:])), flush=True)
+    raise ServerBroke(f"The server didn't start well {STARTS} times, so nothing was tested. Above is why")
 
 
 class Runner:
@@ -169,7 +206,7 @@ class Runner:
         found = [l for l in self.s.lines if " ROLES" in l]
         ids = [int(x) for x in found[-1].split()[2:]] if found else []
         if len(ids) < 12:
-            raise RuntimeError(f"only {len(ids)} bots")
+            raise ServerBroke(f"only {len(ids)} bots")
         self.b, self.a, self.k, *self.e = ids
         self.boss = None
 
@@ -242,11 +279,11 @@ class Runner:
         boss = c["boss"]
         state = self.s.sync()
         if not state:
-            raise TimeoutError("the server does not answer")
+            raise ServerBroke("the server does not answer")
         if state["round"] != "7":
             self.boss = None
             if not self.round():
-                raise RuntimeError("no round started")
+                raise ServerBroke("no round started")
         fresh = self.boss is not boss or not self.alive()
         if fresh or c.get("dirty"):
             self.roles(boss.cls)
@@ -435,24 +472,26 @@ def touched(files):
 def play(folder, sm, bosses, results, name):
     """Does the cases of these bosses on one server. Gives how many it did, and what went wrong"""
     install_cases(folder, sm, bosses)
-    server = Server(folder, sm, name)
+    try:
+        server = start_server(folder, sm, name)
+    except ServerBroke as error:
+        return 0, [str(error)]
     end, failed, done = time.time() + max(TIMEOUT, sum(len(boss.cases) for boss in bosses) * 10), [], 0
     try:
-        server.start()
         runner = Runner(server)
         for c in (c for boss in bosses for c in boss.cases):
             if time.time() > end or server.process.poll() is not None:
                 failed.append("The server stopped" if server.process.poll() is not None else "It took too long")
                 break
             server.errors()
-            began, problem, x, errors = time.time(), "", None, []
+            began, problem, broke, x, errors = time.time(), "", False, None, []
             for attempt in range(TRIES):
                 try:
-                    x, problem = runner.run(c), ""
+                    x, problem, broke = runner.run(c), "", False
                 except (TimeoutError, RuntimeError, IndexError, KeyError, BrokenPipeError) as error:
-                    problem = f"{type(error).__name__}: {error}"
+                    problem, broke = f"{type(error).__name__}: {error}", isinstance(error, (ServerBroke, BrokenPipeError))
                 errors += server.errors()
-                if x and not problem and not x.fails or errors:
+                if x and not problem and not x.fails or errors or broke and attempt:
                     break
                 c["dirty"] = True  # Another try, from a clean start
                 runner.boss = None
@@ -469,6 +508,9 @@ def play(folder, sm, bosses, results, name):
                 failed.append(f"{c['part']} ({c['id']}) with {settings}: " + "; ".join(wrong))
                 print("FAIL", failed[-1][:600], "\n     measured:", "; ".join(x.log if x else [])[:1500], flush=True)
                 (results / f"{c['id']}.log").write_text("\n".join(server.lines), encoding="utf-8")
+            if broke:  # Every case after this one would wait for it too
+                failed.append("The server broke, so the cases after this one weren't tested")
+                break
     finally:
         server.stop()
     return done, failed
@@ -518,6 +560,7 @@ def main():
     results = folder / "abilities"
     shutil.rmtree(results, ignore_errors=True)
     results.mkdir()
+    run.pull()
     folders = [folder, *(copy_server(folder, folder / f"server{i}") for i in range(2, servers + 1))]
     with ThreadPoolExecutor(servers) as pool:
         plays = [pool.submit(play, each, each / sm.relative_to(folder), bosses[i::servers], results, f"ff2-tests-{i + 1}") for i, each in enumerate(folders)]
