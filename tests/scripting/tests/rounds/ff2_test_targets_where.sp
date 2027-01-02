@@ -9,14 +9,17 @@ static int Beams, BeamsAt[3];	// At the boss and the two of Listed
 static bool Exploded[MAXPLAYERS + 1];
 static int Dead[2];
 static ArrayList Seen;
+static int BossHurt[MAXPLAYERS + 1];	// By the boss
 
 public void Steps_ff2_test_targets_where()
 {
 	AddStep(Step_Instant);
+	AddStep(Step_RingsLater);
 	AddStep(Step_MaxFirst);
 	AddStep(Step_MaxAgain);
 	AddStep(Step_MaxLeft);
 	AddStep(Step_BombsListed);
+	AddStep(Step_BombsExplode);
 	AddStep(Step_BombsBoss);
 	AddStep(Step_DebrisListed);
 	AddStep(Step_DebrisBoss);
@@ -54,7 +57,7 @@ static void RemoveAll(const char[] classname)
 }
 
 // Whether the entities of a class are at the two of Listed or at the boss, and removes them
-static void CheckPlaces(const char[] text, const char[] classname, bool listed)
+static void CheckPlaces(const char[] text, const char[] classname, bool listed, bool keep = false, int least = 0)
 {
 	int atBoss, atFirst, atSecond, count;
 	int entity = -1;
@@ -82,7 +85,11 @@ static void CheckPlaces(const char[] text, const char[] classname, bool listed)
 	else
 		Check(count && atBoss == count, "%s without \"targets\": %d, of which %d at the boss", text, count, atBoss);
 	
-	RemoveAll(classname);
+	if(least)
+		Check(count >= least, "%s: %d, expected at least %d", text, count, least);
+	
+	if(!keep)
+		RemoveAll(classname);
 }
 
 static Action OnBeam(const char[] name, const int[] clients, int count, float delay)
@@ -123,13 +130,34 @@ static bool Step_Instant()
 	Use(35);
 	Check(Beams == 6 && BeamsAt[0] == 6, "beams of light without \"targets\": %d, of which %d at the boss", Beams, BeamsAt[0]);
 	RemoveTempEntHook("BeamPoints", OnBeam);
+	
+	Use(32);
+	Wait(0.3);
 	return true;
 }
 
-// Bombs and debris that start in an enemy hit that enemy right away, and are gone then
+// The rockets go around the players, instead of exploding in them
+static bool Step_RingsLater()
+{
+	CheckPlaces("rings of rockets after a moment", "tf_projectile_rocket", true, _, 6);	// One can still hit somebody else who stands close
+	HookEvent("player_hurt", OnHurtByBoss);
+	return true;
+}
+
+static void OnHurtByBoss(Event event, const char[] name, bool dontBroadcast)
+{
+	if(GetClientOfUserId(event.GetInt("attacker")) == Boss)
+		BossHurt[GetClientOfUserId(event.GetInt("userid"))] += event.GetInt("damageamount");
+}
+
+// Health alone doesn't show it, because TF2 takes away what somebody has too much
 static void CheckHurt(const char[] text)
 {
-	Check(GetClientHealth(Listed[0]) < 2000 && GetClientHealth(Listed[1]) < 1900, "%s with \"targets\": the players have %d and %d health", text, GetClientHealth(Listed[0]), GetClientHealth(Listed[1]));
+	Check(BossHurt[Listed[0]] && BossHurt[Listed[1]], "%s with \"targets\": the players got %d and %d damage", text, BossHurt[Listed[0]], BossHurt[Listed[1]]);
+	for(int i; i < sizeof(BossHurt); i++)
+	{
+		BossHurt[i] = 0;
+	}
 }
 
 static int CountDispensers()
@@ -171,7 +199,15 @@ static bool Step_BombsListed()
 {
 	FindListed();
 	Use(36);
-	Wait(0.5);
+	Wait(0.6);
+	return true;
+}
+
+static bool Step_BombsExplode()
+{
+	CheckPlaces("bombs", "tf_projectile_pipe", true, true, 2);
+	Check(!BossHurt[Listed[0]] && !BossHurt[Listed[1]], "bombs before they explode: the players got %d and %d damage", BossHurt[Listed[0]], BossHurt[Listed[1]]);
+	Wait(1.5);
 	return true;
 }
 
@@ -195,6 +231,7 @@ static bool Step_DebrisListed()
 static bool Step_DebrisBoss()
 {
 	CheckHurt("debris");
+	UnhookEvent("player_hurt", OnHurtByBoss);
 	
 	// What is left of it doesn't count for the next one
 	int entity = -1;

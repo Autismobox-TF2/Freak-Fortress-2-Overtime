@@ -372,9 +372,9 @@ ABILITIES = {
 
     "rage_strike": {"delay": "0.5", "damage": "5", "radius": "60", "push": "0", "_see": "new:info_target"},
     "rage_hammer": {"_see": "new:info_target", "_ground": True},
-    "rage_bombs": {"interval": "0.1", "_until": 0.3, "_see": "new:tf_projectile_pipe"},
+    "rage_bombs": {"interval": "0.1", "speed": "10", "damage": "1", "fuse": "0.6", "_until": 0.4, "_see": "stays:tf_projectile_pipe"},
     "rage_projectiles": {"from": "sky", "radius": "0", "height": "150", "speed": "10", "damage": "1", "_see": "new:tf_projectile_rocket"},
-    "rage_rocket_ring": {"count": "3", "damage": "1", "speed": "10", "end speed": "10", "_see": "new:tf_projectile_rocket|effect:TFExplosion"},
+    "rage_rocket_ring": {"count": "3", "damage": "1", "speed": "10", "end speed": "10", "_see": "stays:tf_projectile_rocket"},
     "rage_meteors": {"distance": "10", "rate": "40", "damage": "1", "speed": "10", "angle": "89", "_see": "new:tf_projectile_rocket"},
     "rage_explosive_dance": {"taunt": "false", "distance": "0", "amount": "1", "count": "3", "damage": "1", "magnitude": "1", "radius": "10", "initial": "0", "_until": 0.3, "_see": "effect:TFExplosion|new:env_explosion"},
     "rage_trap": {"model": SAW, "throw": "0", "delay": "9", "_see": "new:prop_dynamic"},
