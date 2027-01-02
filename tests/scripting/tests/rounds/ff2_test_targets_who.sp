@@ -6,6 +6,7 @@
 #pragma newdecls required
 
 static float Pos[MAXPLAYERS + 1][3];
+static bool Before[MAXPLAYERS + 1];
 
 public void Steps_ff2_test_targets_who()
 {
@@ -16,6 +17,7 @@ public void Steps_ff2_test_targets_who()
 	AddStep(Step_Swallow);
 	AddStep(Step_Swallowed);
 	AddStep(Step_SwallowedAll);
+	AddStep(Step_SwallowedAgain);
 	AddStep(Step_Mark);
 	AddStep(Step_MarkAll);
 	AddStep(Step_Marked);
@@ -175,6 +177,10 @@ static bool IsSwallowed(int client)
 static bool Step_Swallowed()
 {
 	CheckWho("swallowed with \"targets\"", IsSwallowed, false, Enemies_Listed);
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		Before[client] = IsLivingEnemy(client) && IsSwallowed(client);
+	}
 	Use(37);
 	CheckWho("swallowed after the end", IsSwallowed, false, Enemies_None);
 	Gather();
@@ -186,6 +192,28 @@ static bool Step_Swallowed()
 static bool Step_SwallowedAll()
 {
 	CheckWho("swallowed without \"targets\"", IsSwallowed, false, Enemies_All);
+	Use(37);
+	Gather();
+	Use(36);
+	Wait(0.3);
+	return true;
+}
+
+// The ones of the first time still have their "cooldown"
+static bool Step_SwallowedAgain()
+{
+	int count, again;
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!IsLivingEnemy(client) || !IsSwallowed(client))
+			continue;
+		
+		count++;
+		if(Before[client])
+			again++;
+	}
+	CheckInt(count, 2, "swallowed the second time");
+	CheckInt(again, 0, "swallowed twice within the \"cooldown\"");
 	Use(37);
 	Scatter();
 	return true;

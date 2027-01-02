@@ -929,7 +929,10 @@ stock void StartTargets(ConfigData cfg)
 	for(int number = 1; (part = GetTargetsPart(cfg, number)); number++)
 	{
 		part.SetString("kept around", KEPT_LATER);
-		if(KeepsPlayers(part))
+		
+		// ContinueTargets also keeps them with only a cooldown, and those of the last time have to wait
+		char kept[2];
+		if(KeepsPlayers(part) || part.GetString("kept", kept, sizeof(kept)))
 			part.SetString("kept", KEPT_LATER);
 	}
 }
