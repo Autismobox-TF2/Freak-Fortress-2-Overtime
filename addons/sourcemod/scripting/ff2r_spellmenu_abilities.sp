@@ -167,7 +167,6 @@
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 #define FAR_FUTURE		100000000.0
 
-#define NO_SLOT			-2147483647
 
 #define MAG_MAGIC		0x0001	// Can be blocked by sapper effect
 #define MAG_MIND		0x0002	// Can't be blocked by stun effects
@@ -195,6 +194,7 @@ float HudAt[MAXTF2PLAYERS];
 Handle HudSync;
 
 #include "freak_fortress_2/boss_config.sp"
+#include "freak_fortress_2/slots.sp"
 #include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
@@ -1127,9 +1127,9 @@ bool CastSpell(int client, BossData boss, AbilityData ability, ConfigData spell)
 	
 	spell.SetFloat("delayfor", gameTime + spell.GetFloat("cooldown"));
 	
-	int slot = spell.GetInt("high", spell.GetInt("low", NO_SLOT));
+	int slot = GetSlot(spell, "high", GetSlot(spell, "low"));
 	if(slot != NO_SLOT)
-		FF2R_DoBossSlot(client, spell.GetInt("low", slot), slot);
+		FF2R_DoBossSlot(client, GetSlot(spell, "low", slot), slot);
 	
 	if(ability.GetInt("refresh") & RAN_ONUSE)
 		RefreshSpells(client, boss, ability);
@@ -1306,7 +1306,7 @@ void CheckFull(int client, BossData boss, AbilityData ability)
 // The slot that this mana sets off now that it is full, or -1. Only once
 int TakeFull(ConfigData mana, float amount, float maximum)
 {
-	int full = mana.GetInt("full", -1);
+	int full = GetSlot(mana, "full", -1);
 	if(full < 0 || maximum <= 0.0 || amount < maximum)
 		return -1;
 	
@@ -1487,7 +1487,7 @@ void Rage_MenuMode(int client, ConfigData cfg)
 	SpellMode[client] = mode;
 	HudAt[client] = 0.0;
 	
-	int slot = cfg.GetInt("low", -99);
+	int slot = GetSlot(cfg, "low", -99);
 	if(slot != -99)
 		FF2R_DoBossSlot(client, slot + mode, slot + mode);
 }
