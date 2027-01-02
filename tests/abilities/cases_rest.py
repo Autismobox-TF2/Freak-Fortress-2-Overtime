@@ -159,7 +159,7 @@ def kicks(c): return [round(e.time - c.t, 2) for e in c.tr.find("SOUND", c.t, c.
 HOP = ["wait 0.3", "at_wall {b} 300", "go"] + [f"at_press {{b}} {JUMP} 0.05", "wait 0.3"] * 6
 def presses(c): return [round(e.time - c.t, 2) for e in c.tr.find("PRESS", c.t, c.end)]
 passive("special_wall_jump", {"stale": "true"}, lambda c: c.ok(2 <= len(kicks(c)) < len(presses(c)), f"longer between each wall jump, so some presses come too early {kicks(c)} {presses(c)}"), do=HOP)
-passive("special_wall_jump", {"stale": "false"}, lambda c: c.ok(len(kicks(c)) == len(presses(c)), f"a wall jump for each press {kicks(c)} {presses(c)}"), do=HOP)
+passive("special_wall_jump", {"stale": "false"}, lambda c: c.ok(len(kicks(c)) == len(presses(c)) > 3, f"a wall jump for each press {kicks(c)} {presses(c)}"), do=HOP)
 passive("special_wall_jump", {"wall_speed": "1.3"}, lambda c: (c.eq("top speed after a wall jump", c.num(c.b, "speed", 0.3), 1.3 * (c.num(c.b, "speed", -0.05) or 0), 5), c.eq("top speed on the ground again", c.num(c.b, "speed", 2.4), c.num(c.b, "speed", -0.05) or 0, 5)), do=WALL + ["wait 2"])
 for double, left in (("true", 0), ("false", 1)):
     passive("special_wall_jump", {"double": double}, lambda c, left=left: (c.ok(c.up(c.b, 0, 0.3) > 180, "a wall jump"), c.eq("jumps in the air that are used up", value(c, c.b, "m_iAirDash"), left, 0), c.ok(bool(kicks(c)) != bool(left), f"its sound {kicks(c)}")), do=WALL[:-1] + ["wait 0.2", "px_value {b} m_iAirDash", "wait 0.1"])
