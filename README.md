@@ -28,7 +28,7 @@ You need SourceMod 1.12 or newer.
 
 A guide on how to get from a TF2 server without any plugins to your first boss round.
 
-1. Install a normal tf2 server and stop it
+1. Install a normal tf2 server and stop it. [Testing in the game](docs/testing-in-game.md#1-make-a-server) has the commands.
 2. Download the latest build of [Metamod:Source](https://www.sourcemm.net/downloads.php) for your server's system
 3. Copy the `addons` folder from the download to your server's `tf` folder.
 4. Download the latest stable build of [SourceMod](https://www.sourcemod.net/downloads.php?branch=stable) for the same system.
@@ -76,7 +76,7 @@ TF2's own bots (`tf_bot_add` or `tf_bot_quota`) go after the nearest enemy, as t
 
 1. Load the map on a server without players.
 2. Type `sv_cheats 1` and then `nav_generate` in the server console.
-3. Wait three to twelve minutes, depending on the map. The map loads again when `maps/MAPNAME.nav` is ready.
+3. Wait until the map changes, which takes from 15 seconds to twelve minutes. `maps/MAPNAME.nav` is then ready. Type `sv_cheats 0` and then `map MAPNAME`.
 
 Without the file, bots only walk straight at an enemy. `ff2_boss_bots` is the setting: `0` leaves everything to TF2's own bots, `1` helps only bosses and their minions, and `2` helps all bots.
 
