@@ -526,7 +526,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	char key[64];
 	FormatEx(key, sizeof(key), "slot %d", cfg.GetInt("slot"));
 	int target = boss ? GetClientOfUserId(boss.GetInt("target userid")) : 0;
-	if((Done & Do_Hit) || (HasScene("trigger") && (Done & TURNS)))	// It is about whose turn it is
+	if((Done & Do_Hit) || (HasScene("trigger") && (Done & Do_Die)))	// It is about whose turn it is, and this doesn't set the target
 		target = Turn >= 0 && Turn < PEOPLE ? Who[Turn] : 0;
 	
 	See(target ? Find(target) : LOOK, key);
@@ -1115,7 +1115,7 @@ void Take(int i, char now[FACTS][48])
 	}
 	FormatEx(now[at++], 48, "weapons%s", weapons);
 	FormatEx(now[at++], 48, "active %d", active == -1 ? -1 : GetEntProp(active, Prop_Send, "m_iItemDefinitionIndex"));
-int ammo = clip;
+	int ammo = clip;
 	for(int type = 1; type < 32; type++)
 	{
 		ammo = ammo * 7 + GetEntProp(client, Prop_Data, "m_iAmmo", _, type);

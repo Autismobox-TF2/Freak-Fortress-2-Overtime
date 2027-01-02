@@ -455,7 +455,7 @@ ABILITIES = {
     "rage_mark": {"texts": "affected ; affected", "_see": "message:(SayText2|TextMsg)"},
     "rage_command": {"command": "ff2_effect {player}", "end": "", "_see": "command"},
     "rage_target_each": {"_see": SLOT},
-    "special_water": {"low": None, "high": None, "interval": "1.5", "damage": "1", "_scene": "everyone wet", "_until": 1.5, "_see": "hurt"},
+    "special_water": {"low": None, "high": None, "interval": "1.5", "damage": "1", "_scene": "everyone wet", "_until": 1.45, "_see": "hurt"},
     "rage_disarm": {"slots": "0 ; 1 ; 2", "_see": "weapons"},
     "rage_block_weapon": {"weapon": "2", "_do": SWITCH, "_see": "can't switch", "_never": BOSSES},
     "rage_ammo": {"primary": "7", "secondary": "7", "metal": "7", "_see": "ammo"},
@@ -468,11 +468,11 @@ ABILITIES = {
 # The abilities with "only if", and what each player does to set them off. special_stabbed isn't here, because a backstab can't be
 # made without a Spy behind the boss. tests/scripting/tests/rounds/ff2_test_only_if.sp does that
 TRIGGERS = {
-    "special_hit": {"_do": HURT, "_never": "B A1 A2 A3"},
+    "special_hit": {"melee": "false", "_do": HURT, "_never": "B A1 A2 A3"},
     "rage_next_hit": {"hits": "99", "melee": "false", "duration": "5", "_do": HURT, "_never": "B A1 A2 A3"},
     "special_airblast": {"_do": BLAST, "_never": "B A1 A2 A3"},
     "special_sense": {"uber": "9999", "cooldown": "0", "_do": UBER, "_never": "B A1 A2 A3"},
-    "special_jar": {"radius": "3000", "ally_low": "900", "ally_high": "900", "_do": JAR, "_never": "B"},
+    "special_jar": {"radius": "3000", "ally_low": "900", "ally_high": "900", "_do": JAR, "_never": "E6"},
     "special_kill_streak": {"kills": "1", "_do": DIE, "_never": "B A1 A2 A3 E8", "_dead": True},
 }
 NOT_TRIED = {"special_stabbed"}

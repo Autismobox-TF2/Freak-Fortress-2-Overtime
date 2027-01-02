@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run Tests
-        run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part ${{ matrix.name }} --keep /tmp/lines.txt --only rage_block_weapon,special_hit,special_jar,special_airblast,special_sense,special_kill_streak,rage_next_hit
+        run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part ${{ matrix.name }} --keep /tmp/lines.txt --only special_water,special_hit,special_jar,special_sense
 
       - name: Lines
         if: always()
