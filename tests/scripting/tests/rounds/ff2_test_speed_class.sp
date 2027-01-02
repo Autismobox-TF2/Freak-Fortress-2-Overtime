@@ -1,5 +1,5 @@
 /*
-	"rage_speed" with a part of the normal speed, on someone who died during the last one and came back as another class
+	"rage_speed" with a part of the normal speed, on someone who became another class during the last one
 */
 
 #pragma semicolon 1
@@ -14,6 +14,8 @@ public void Steps_ff2_test_speed_class()
 	AddStep(Step_SpeedComesBack);
 	AddStep(Step_SpeedAgain);
 	AddStep(Step_SpeedOther);
+	AddStep(Step_SpeedAlive);
+	AddStep(Step_SpeedTwice);
 }
 
 static float GetSpeed()
@@ -68,5 +70,29 @@ static bool Step_SpeedAgain()
 static bool Step_SpeedOther()
 {
 	CheckFloat(GetSpeed(), 200.0, "half the speed of a Scout, who was a Heavy before");
+	Bosses_UseSlot(Boss, 31, 31);
+	Wait(0.3);
 	return true;
+}
+
+// Still alive, and still slowed down as a Scout
+static bool Step_SpeedAlive()
+{
+	Check(TF2_GetPlayerClass(Runner) == TFClass_Heavy, "\"rage_class\" didn't make the player a Heavy");
+	Bosses_UseSlot(Boss, 30, 30);
+	Wait(0.3);
+	return true;
+}
+
+static bool Step_SpeedTwice()
+{
+	static bool again;
+	CheckFloat(GetSpeed(), 115.0, again ? "half the speed of a Heavy, used twice" : "half the speed of a Heavy, who was a Scout before and didn't die");
+	if(again)
+		return true;
+	
+	again = true;
+	Bosses_UseSlot(Boss, 30, 30);
+	Wait(0.3);
+	return false;
 }

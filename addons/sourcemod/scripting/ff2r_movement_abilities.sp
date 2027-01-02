@@ -441,6 +441,7 @@ int SpeedBy[MAXTF2PLAYERS];
 float SpeedValue[MAXTF2PLAYERS];
 float SpeedUntil[MAXTF2PLAYERS];
 float SpeedBase[MAXTF2PLAYERS];	// What it was before
+TFClassType SpeedClass[MAXTF2PLAYERS];	// The class with that speed
 float SpeedNoHealth[MAXTF2PLAYERS];	// Speed near death, 0.0 if health changes nothing
 bool HasSpecialSpeed[MAXTF2PLAYERS];
 bool SpeedHooked[MAXTF2PLAYERS];
@@ -1009,8 +1010,17 @@ void Rage_Speed(int client, ConfigData cfg)
 				continue;
 			
 			// Another change that still runs doesn't add up
-			if(SpeedUntil[target] < GetGameTime() || (IsRelative(value) && SpeedBase[target] <= 0.0))
+			TFClassType class = TF2_GetPlayerClass(target);
+			bool changed = SpeedClass[target] != class;	// Such as by "rage_class"
+			if(SpeedUntil[target] < GetGameTime() || changed || (IsRelative(value) && SpeedBase[target] <= 0.0))
+			{
+				// Their speed is still the changed one
+				if(changed && SpeedBy[target] && SDKSetSpeed)
+					SDKCall(SDKSetSpeed, target);
+				
+				SpeedClass[target] = class;
 				SpeedBase[target] = GetEntPropFloat(target, Prop_Send, "m_flMaxspeed");
+			}
 			
 			HookSpeed(target);
 			SpeedBy[target] = client;
