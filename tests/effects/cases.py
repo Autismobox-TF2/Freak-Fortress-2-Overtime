@@ -322,6 +322,50 @@ SLOT = "slot 900"
 BOSSES = "B E8"
 SAW = "models/props_forest/sawblade_moving.mdl"
 
+# Abilities that hurt, with enough time to see it: that something starts at a player doesn't show that it also hurts them.
+# The Heavy (E5) and the Spy (E7) are chosen, who stand far from each other, or the two enemies who look at the boss (E1 and E4).
+#   _hurt     who shows "_see", which is being hurt if left out
+#   _by       the section, if it isn't the one for the Heavy and the Spy
+#   _maybe    who stands close enough to be hit too. Nobody else may be
+AT_TWO = {"who": "enemies", "class": "heavy, spy"}
+LOOKERS = {"who": "enemies", "looks at boss": "true"}
+HURTING = {
+    "rage_damage": {"amount": "25"},
+    "rage_strike": {"delay": "1", "damage": "100", "radius": "200"},
+    "rage_hammer": {"damage": "100", "push": "0"},
+    "rage_bombs": {"duration": "1", "speed": "50", "_maybe": "E4"},
+    "rage_rocket_ring": {"_by": {"who": "enemies", "class": "spy"}, "count": "60", "spin": "0", "end speed": "200", "_hurt": "E4", "_maybe": "E1 E2 E3 E5 E6 E7 E8"},
+    "rage_meteors": {"duration": "4", "distance": "60", "angle": "80", "_maybe": "E4"},
+    "rage_projectiles": {"from": "sky", "radius": "30", "steepness": "89", "count": "3", "_maybe": "E4"},
+    "rage_projectiles eyes": {},
+    "rage_trap": {"model": SAW, "delay": "1", "duration": "4"},
+    "rage_ambush": {"duration": "4"},
+    "rage_parasite": {"_hurt": "E5"},
+    "rage_head_bomb": {"duration": "2", "_hurt": "E5 E7", "_see": "hurts"},
+    "rage_tether_bomb": {"duration": "2", "_see": "alive"},
+    "rage_firework": {"damage": "0", "speed": "1000"},
+    "rage_quake_machine": {"model": SAW, "one": "false", "radius": "200", "duration": "4"},
+    "rage_toxic": {"_by": LOOKERS, "radius": "350", "duration": "2", "_see": "hurts"},
+    "rage_pumpkins": {"_by": LOOKERS, "_see": "hurts"},
+    "rage_star_orb": {"_by": LOOKERS, "_see": "hurts"},
+    "rage_light_spear": {"_by": LOOKERS, "_see": "hurts"},
+    "rage_spell": {"_by": LOOKERS, "_see": "hurts"},
+    "rage_explosive_dance": {"taunt": "false", "distance": "80", "magnitude": "50", "count": "15", "_maybe": "E4"},
+    "rage_sentry_buster": {"_hurt": "E4", "_maybe": "E5 E7"},
+    "rage_debris": {"duration": "1", "minimum speed": "1", "maximum speed": "50"},
+    "rage_abduct": {"distance": "40", "duration": "4"},
+    "rage_smite": {"duration": "3"},
+    "rage_swallow": {"radius": "3000", "duration": "4", "_maybe": "E1 E4"},
+    "rage_drown": {"_scene": "longer"},  # TF2 gives them 12 seconds of air
+    "rage_cough": {"interval": "1 ; 1"},
+    "rage_beam": {"duration": "1", "_hurt": "E5"},
+    "rage_blink_ball": {"_hurt": "E5"},
+    "rage_lightning_orb": {"_maybe": "E4"},
+    "rage_slow_blast": {},
+}
+# These have a "damage" too, but not one that hurts the chosen players by itself
+NOT_HURTING = {"rage_shield", "rage_time_stop", "rage_mark", "rage_bad_dispensers", "rage_explosive_shots", "special_water"}
+
 # What each ability needs before its effect can be seen. A new ability works without a line here when its effect is easy to
 # see. Otherwise the test says so. Settings of the ability, and these:
 #   _see      what shows that somebody is affected, as a regular expression for the names that ff2_test_effects.sp writes down
@@ -373,10 +417,10 @@ ABILITIES = {
     "rage_strike": {"delay": "0.5", "damage": "5", "radius": "60", "push": "0", "_see": "new:info_target"},
     "rage_hammer": {"_see": "new:info_target", "_ground": True},
     "rage_bombs": {"interval": "0.1", "speed": "10", "damage": "1", "fuse": "0.6", "_until": 0.4, "_see": "stays:tf_projectile_pipe"},
-    "rage_projectiles": {"from": "sky", "radius": "0", "height": "150", "speed": "10", "damage": "1", "_see": "new:tf_projectile_rocket"},
+    "rage_projectiles": {"from": "sky", "radius": "0", "height": "150", "speed": "10", "damage": "1", "_see": "stays:tf_projectile_rocket"},
     "rage_projectiles eyes": {"damage": "1", "_see": "new:tf_projectile_rocket direction", "_never": "B"},
     "rage_rocket_ring": {"count": "3", "damage": "1", "speed": "10", "end speed": "10", "_see": "stays:tf_projectile_rocket"},
-    "rage_meteors": {"distance": "10", "rate": "40", "damage": "1", "speed": "10", "angle": "89", "_see": "new:tf_projectile_rocket"},
+    "rage_meteors": {"distance": "10", "rate": "40", "damage": "1", "speed": "10", "angle": "89", "_see": "stays:tf_projectile_rocket"},
     "rage_explosive_dance": {"taunt": "false", "distance": "0", "amount": "1", "count": "3", "damage": "1", "magnitude": "1", "radius": "10", "initial": "0", "_until": 0.3, "_see": "effect:TFExplosion|new:env_explosion"},
     "rage_trap": {"model": SAW, "throw": "0", "delay": "9", "_see": "new:prop_dynamic"},
     "rage_quake_machine": {"model": SAW, "one": "false", "damage": "0", "knock chance": "0", "hit damage": "0", "hit push": "0", "_see": "new:prop.*"},
@@ -477,7 +521,8 @@ TRIGGERS = {
     "special_kill_streak": {"kills": "1", "_do": DIE, "_never": "B A1 A2 A3 E8", "_dead": True},
 }
 NOT_TRIED = {"special_stabbed"}
-SETTINGS = {**ABILITIES, **{name: {"_see": SLOT, **items} for name, items in TRIGGERS.items()}}
+SETTINGS = {**ABILITIES, **{name: {"_see": SLOT, **items} for name, items in TRIGGERS.items()},
+            **{f"{key} that hurts": {"_see": items.get("_see", "hurt")} for key, items in HURTING.items()}}
 
 
 def triggers():
@@ -556,6 +601,25 @@ def settings_of(key, settings):
     return own
 
 
+def missing_hurting():
+    """Abilities with a damage that nobody thought about"""
+    known = {key.split(" ")[0] for key in HURTING} | NOT_HURTING
+    return sorted(name for name, (_, settings) in abilities().items() if {"damage", "magnitude"} & set(settings) and name not in known)
+
+
+def hurting_cases():
+    """One case for each ability that hurts. Their numbers start at 60,000"""
+    known = abilities()
+    for at, (key, extra) in enumerate(HURTING.items()):
+        name = key.split(" ")[0]
+        section = dict(extra.get("_by", AT_TWO))
+        own = {k: x for k, x in extra.items() if k[0] != "_"}
+        if "amount" in own:
+            section["amount"] = own.pop("amount")
+        yield {"number": 60000 + at, "ability": name, "key": f"{key} that hurts", "plugin": known[name][0], "variant": "hurts", "boss": f"{key} hurts", "slot": 1000, "parts": [section], "scene": extra.get("_scene", "long"),
+               "do": 0, "settings": own, "place": False, "kind": "hurts", "before": {}, "hurt": extra.get("_hurt", "E1 E4" if section == LOOKERS else "E5 E7").split(), "maybe": extra.get("_maybe", "").split()}
+
+
 def make(part, parts, only, variants):
     """The cases of this part. An ability stays together, because its boss has all of its cases"""
     out = []
@@ -589,6 +653,7 @@ def make(part, parts, only, variants):
     for which, name in enumerate(sorted(triggers())):
         if (not only or name in only) and (which + len(keys)) % parts == part:
             out += [c for c in trigger_cases({name: triggers()[name]}) if name not in NOT_TRIED and (not variants or c["variant"] in variants)]
+    out += [c for c in hurting_cases() if c["number"] % parts == part and (not only or c["ability"] in only) and (not variants or c["variant"] in variants)]
     return out
 
 

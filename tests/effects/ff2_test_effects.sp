@@ -69,6 +69,7 @@ float Until, UsedAt;
 ArrayList Cases;
 int Number, Slot, Done;
 int Turn, TurnPart;	// Whose turn it is to hit, die or be hit
+int Waiting;	// Who got an Übercharge that plugins don't know about yet
 int Spare[PEOPLE];	// Dead players of the boss's team, who can come back
 bool SpareSeen[PEOPLE];
 int LastHealth[PEOPLE];
@@ -1000,6 +1001,7 @@ void Use()
 	Attacked = 0;
 	Turn = -1;
 	TurnPart = 0;
+	Waiting = 0;
 	NextAttack = GetNextAttack();
 	if(Slot)
 		FF2R_DoBossSlot(Who[0], Slot, Slot);
@@ -1010,7 +1012,7 @@ void Use()
 		SDKHook(Who[i], SDKHook_PreThinkPost, OnMoved);
 	}
 	
-	Until = UsedAt + 2.5;
+	Until = UsedAt + (HasScene("longer") ? 15.5 : HasScene("long") ? 9.0 : (Done & Do_Uber) ? 4.5 : 2.5);
 	Phase = Phase_Watch;
 }
 
@@ -1384,6 +1386,13 @@ void Watch()
 	}
 }
 
+// This can be some frames later. Without waiting for it, two enemies can come in the same frame, and the first is the target then
+public void TF2_OnConditionAdded(int client, TFCond condition)
+{
+	if(condition == TFCond_Ubercharged && client == Waiting)
+		Waiting = 0;
+}
+
 // One thing in each frame, so what it starts is about this person
 void TakeTurn()
 {
@@ -1413,16 +1422,20 @@ void TakeTurn()
 			event.Fire();
 		}
 		else if(Done & Do_Uber)
+		{
+			Waiting = client;
 			TF2_AddCondition(client, TFCond_Ubercharged, 0.5);
+		}
 		else if(Turn && Turn != 11)
 			SDKHooks_TakeDamage(client, other, other, 9999.0, DMG_BULLET, _, NULL_VECTOR, NULL_VECTOR, false);
 		return;
 	}
 	
-	if(++TurnPart < 4)
+	if(++TurnPart < 4 || (Waiting && TurnPart < 20))
 		return;
 	
 	TurnPart = 0;
+	Waiting = 0;
 	if((Done & Do_Die) && Turn && Turn != 11)
 	{
 		if(IsPlayerAlive(Who[Turn]))

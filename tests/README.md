@@ -48,6 +48,8 @@ python3 tests/effects/run.py ~/ff2-tests --since origin/main
 python3 tests/effects/run.py ~/ff2-tests --only rage_stun,rage_bombs --variants "cooldown,around look"
 ```
 
+Most of these cases look where something starts, such as a bomb. One more case for each ability with a damage, in `HURTING` in `effects/cases.py`, waits until it is over. It checks that the chosen players were really hurt, and nobody far away. A new ability with a damage makes the test fail until it is in that list.
+
 It leaves this out:
 
 - **Every combination of settings.** Each section tries one setting, and four others per ability have several at random. `targets_random.sp` tries 10,000 random combinations of the chooser itself.

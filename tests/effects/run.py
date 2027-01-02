@@ -77,6 +77,9 @@ def main():
     missing = cases.missing_variants()
     if missing:
         sys.exit("No case in tests/effects/cases.py has these: " + ", ".join(missing))
+    missing = cases.missing_hurting()
+    if missing:
+        sys.exit("Say in HURTING or NOT_HURTING in tests/effects/cases.py if these hurt the players they choose: " + ", ".join(missing))
     part, parts = (int(x) for x in options.part.split("/"))
     only, variants = (x.split(",") if x else [] for x in (options.only, options.variants))
     if options.since:
