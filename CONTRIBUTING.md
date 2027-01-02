@@ -208,7 +208,7 @@ Agents are welcome, under these rules. They apply to everyone.
 - **Label it.** Anything an agent writes on GitHub, such as a pull request, issue or comment, starts its text with 🤖 and says an agent wrote it. Do not put the emoji in the title.
 - **A human reviews everything.** Nothing an agent wrote is merged until a person has read it and understands it. Say "Reviewed by" only when that has happened, and name the person.
 - **People talk to people.** Do not use a bot to answer someone, argue a review or hold a discussion for you. An agent may give you facts or a draft. The reply is yours to write.
-- **You are responsible** for what your agent submits. Read and understand it before you ask for a review, and keep the pull request a draft until then.
+- **You are responsible** for what your agent submits. Read and understand it before you ask for a review. A pull request from a fork stays a draft until then.
 - **Name yourself as co-author.** Every commit your agent makes ends with the line `Co-authored-by: Your Name <ID+username@users.noreply.github.com>`, so GitHub lists you as a contributor too. Your own noreply address is in your [email settings](https://github.com/settings/emails). An agent that doesn't know it asks, and doesn't make one up.
 - **Say only what happened.** An agent that didn't test or look something up says so.
 
@@ -250,7 +250,7 @@ The check reads the code as text, so it can miss a setting. When it can't tell w
 
 A setting that works for every ability of a plugin can be explained once, above the first ability. The check then accepts that name for all abilities of that plugin, so still list it at an ability where it matters. An old name that still works gets a line of its own that starts with `//`. A setting that still works, but that new bosses shouldn't use, goes below the line `// Old settings that still work` at the end of its ability.
 
-Name a setting like the other abilities do: look in [docs/parts.json](docs/parts.json) for a name that already means the same, such as `duration`, `distance`, `amount` and `delay`. Health and chances are usually a fraction, so half is `0.5`.
+Name a setting like the other abilities do: look in [docs/parts.json](docs/parts.json) for a name that already means the same, such as `duration`, `distance`, `amount` and `delay`. Abilities don't all use the same units: health can be an amount or a fraction, and a chance a fraction or a percentage. Do it like the closest ability, and name the unit in the description when it isn't clear.
 
 ### Writing a description
 
@@ -301,9 +301,9 @@ When you find such a mistake, add it there if a script can see it, instead of wr
 
 ## Compiling
 
-Continuous integration compiles every pull request with SourceMod 1.12 and 1.13. The core and the default, menu and spell menu abilities are compiled without the optional includes too, and everything with them. Both must pass, so code there that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. The other ability plugins always need the optional includes. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.
+Continuous integration compiles every pull request with SourceMod 1.12 and 1.13. The core and the default, menu and spell menu abilities are compiled without the optional includes too, and everything with them. Both must pass, so code there that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `ff2r_status_abilities`, `ff2r_power_abilities` and `ff2r_weapon_abilities` always need the optional includes. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.
 
-The easiest way to compile all plugins and the tests on your own Linux machine is this. It downloads the compiler into the folder, and needs Python but no Docker:
+The easiest way to compile all plugins and the tests on your own Linux machine is this. It downloads the compiler into the folder, and needs Python 3.12 or newer, but no Docker:
 
 ```bash
 python3 tests/run.py ~/ff2-tests --compile
@@ -321,7 +321,7 @@ $SM/spcomp64 -E -O2 -v2 -i include -i $SM/include freak_fortress_2.sp
 $SM/spcomp64 -E -O2 -v2 -i include -i $SM/include ff2r_status_abilities.sp  # the plugin you changed
 ```
 
-Skip `optional.sh` to check the core and the three plugins above without the optional includes.
+Skip `optional.sh` to check a plugin without the optional includes.
 
 Merging to `main` runs the packaging workflow, which publishes a release. Put `[skip]` in the merge commit message when a change needs no release, such as a documentation change. The text of a release lists the title of every pull request merged since the release before it, including the ones merged with `[skip]`.
 
