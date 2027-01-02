@@ -9,12 +9,15 @@ static int Beams, BeamsAt[3];	// At the boss and the two of Listed
 static bool Exploded[MAXPLAYERS + 1];
 static int Dead[2];
 static ArrayList Seen;
+static int Close;
+static float ClosePos[3];
 static int BossHurt[MAXPLAYERS + 1];	// By the boss
 
 public void Steps_ff2_test_targets_where()
 {
 	AddStep(Step_Instant);
 	AddStep(Step_RingsLater);
+	AddStep(Step_RingHits);
 	AddStep(Step_MaxFirst);
 	AddStep(Step_MaxAgain);
 	AddStep(Step_MaxLeft);
@@ -141,6 +144,53 @@ static bool Step_RingsLater()
 {
 	CheckPlaces("rings of rockets after a moment", "tf_projectile_rocket", true, _, 6);	// One can still hit somebody else who stands close
 	HookEvent("player_hurt", OnHurtByBoss);
+	
+	// Somebody close to the chosen player, in front of a wall at most
+	Close = 0;
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(client != Listed[0] && client != Listed[1] && IsLivingEnemy(client))
+			Close = client;
+	}
+	Check(Close != 0, "an enemy to stand close to the chosen one");
+	GetClientAbsOrigin(Close, ClosePos);
+	
+	float pos[3], to[3], mins[3], maxs[3];
+	GetClientAbsOrigin(Listed[0], pos);
+	GetClientMins(Close, mins);
+	GetClientMaxs(Close, maxs);
+	pos[2] += 2.0;
+	bool free;
+	for(int i; i < 8 && !free; i++)
+	{
+		to = pos;
+		to[0] += 130.0 * Cosine(DegToRad(45.0 * i));
+		to[1] += 130.0 * Sine(DegToRad(45.0 * i));
+		TR_TraceHullFilter(pos, to, mins, maxs, MASK_PLAYERSOLID, IsWall);
+		free = !TR_DidHit();
+	}
+	Check(free, "room for an enemy close to the chosen one");
+	TeleportEntity(Close, to, NULL_VECTOR, {0.0, 0.0, 0.0});
+	BossHurt[Close] = 0;
+	Use(48);
+	Wait(0.6);
+	return true;
+}
+
+static bool IsWall(int entity, int mask)
+{
+	return !entity;
+}
+
+static bool Step_RingHits()
+{
+	Check(BossHurt[Close] != 0, "a ring of rockets doesn't hurt an enemy who stands close to the chosen one");
+	TeleportEntity(Close, ClosePos, NULL_VECTOR, {0.0, 0.0, 0.0});
+	RemoveAll("tf_projectile_rocket");
+	for(int i; i < sizeof(BossHurt); i++)
+	{
+		BossHurt[i] = 0;
+	}
 	return true;
 }
 
