@@ -129,6 +129,8 @@ Abilities that affect players find nobody with `spot`. Abilities that need one p
 - **`rage_damage`, `rage_heal` and `rage_taunt` with `"repeat"`**, `rage_bombs`, `rage_debris`, `rage_explosive_dance`, `rage_attack`, `rage_gaze`, `rage_swallow`, `special_hud_text` and `special_water` look again each time. Random choices are still made only once: the players of a `count` with `"order" "random"`, those of a `chance`, and the `random enemy` of `around`. With `keep`, all players of the part stay the same.
 - **`rage_bombs`, `rage_debris`, `rage_explosive_dance`, `rage_attack`, `rage_gaze`, `rage_swallow`, `special_hud_text` and `special_water`** choose again when nobody of them is left. With a `cooldown`, they keep their players until then. With a `chance`, they try again right away when nobody was chosen.
 - **`rage_beam`** chooses once, but the beam keeps following its player, or where the boss looks with `"around" "look"`.
+- **`rage_rocket_ring` at a player** starts around that player and flies away, so it hits whoever stands near them, and not the player themselves. All rockets at once would kill anybody.
+- **`rage_bombs` at a player** start inside that player, and fly off in all directions. They only hurt when they explode.
 
 ## The same players for several abilities
 
