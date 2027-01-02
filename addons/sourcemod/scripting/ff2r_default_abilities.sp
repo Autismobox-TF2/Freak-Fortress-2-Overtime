@@ -449,7 +449,7 @@ float MatrixFor[MAXTF2PLAYERS];
 float MatrixDelay[MAXTF2PLAYERS];
 char MatrixName[MAXTF2PLAYERS][64];
 
-MoveType LastMoveType[MAXTF2PLAYERS];
+int Dances[MAXTF2PLAYERS];	// Uses of "rage_explosive_dance" that still go on
 
 bool SpecialCharge[MAXTF2PLAYERS];
 int SpecialChargeButton[MAXTF2PLAYERS];
@@ -1489,6 +1489,13 @@ public void FF2R_OnBossRemoved(int client)
 	
 	delete BossTimers[client];
 	
+	// The timer that would let them move again is gone too
+	if(Dances[client])
+	{
+		Dances[client] = 0;
+		EndDance(client);
+	}
+	
 	for(int target = 1; target <= MaxClients; target++)
 	{
 		if(CloneOwner[target] == client)
@@ -1678,7 +1685,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_explosive_dance", false))
 	{
-		LastMoveType[client] = GetEntityMoveType(client);
+		Dances[client]++;
 		SetEntityMoveType(client, MOVETYPE_NONE);
 		StartTargets(cfg);
 		
@@ -2922,7 +2929,14 @@ Action Timer_RageExplosiveDance(Handle timer, DataPack pack)
 	BossData boss = FF2R_GetBossData(client);
 	AbilityData ability = boss.GetAbility(buffer);
 	if(ability.IsMyPlugin())
+	{
 		Rage_ExplosiveDance(client, ability, buffer, pack.ReadCell());
+	}
+	else
+	{
+		Dances[client]--;
+		EndDance(client);
+	}
 
 	return Plugin_Handled;
 }
@@ -2931,6 +2945,7 @@ void Rage_ExplosiveDance(int client, ConfigData cfg, const char[] ability, int c
 {
 	if(!IsPlayerAlive(client))
 	{
+		Dances[client]--;
 		return;
 	}
 	
@@ -2967,8 +2982,8 @@ void Rage_ExplosiveDance(int client, ConfigData cfg, const char[] ability, int c
 	}
 	else
 	{
-		if(GetEntityMoveType(client) == MOVETYPE_NONE)
-			SetEntityMoveType(client, LastMoveType[client]);
+		Dances[client]--;
+		EndDance(client);
 	}
 }
 
@@ -3011,6 +3026,13 @@ void ExplodeAround(int client, ConfigData cfg, const float pos1[3], bool ground)
 			AcceptEntityInput(entity, "kill");
 		}
 	}
+}
+
+// Lets the boss move again, unless another dance still goes on
+void EndDance(int client)
+{
+	if(!Dances[client] && IsPlayerAlive(client) && GetEntityMoveType(client) == MOVETYPE_NONE)
+		SetEntityMoveType(client, MOVETYPE_WALK);
 }
 
 void SpawnManyObjects(int client, int target, ConfigData cfg)
