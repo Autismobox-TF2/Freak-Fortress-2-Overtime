@@ -332,6 +332,7 @@ void Robots_EntityCreated(int entity, const char[] classname)
 
 void Robots_ConditionRemoved(int client, TFCond condition)
 {
+	LogError("DEBUG removed %d cond %d list %d len %d minion %d boss %d", client, condition, TeleporterList != null, TeleporterList ? TeleporterList.Length : -1, FF2R_GetClientMinion(client), FF2R_GetBossData(client) != null);
 	if(condition == TFCond_DisguisedAsDispenser)
 	{
 		if(TeleporterList && FF2R_GetClientMinion(client) && !FF2R_GetBossData(client))

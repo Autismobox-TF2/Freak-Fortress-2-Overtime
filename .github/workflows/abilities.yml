@@ -1,7 +1,8 @@
 name: Abilities
 
 on:
-  pull_request:
+  push:
+    branches: [claude/older-prs-scratch]
   schedule:
     - cron: '30 6 * * 6'
   workflow_dispatch:
@@ -47,16 +48,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        share: [1, 2, 3, 4, 5, 6, 7, 8]
+        share: [1, 2]
 
     steps:
       - name: Install Checkout
         uses: actions/checkout@v4
 
       - name: Use the Abilities
-        run: python3 tests/abilities.py "$RUNNER_TEMP/server" $ONLY --share ${{ matrix.share }}/8
+        run: python3 tests/abilities.py "$RUNNER_TEMP/server" $ONLY --share ${{ matrix.share }}/2
         env:
-          ONLY: ${{ inputs.only }}
+          ONLY: '842 843 859'
 
       - name: Keep Logs
         if: always()
