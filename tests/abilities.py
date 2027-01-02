@@ -443,6 +443,8 @@ def main():
     if options.since:
         wanted = touched(subprocess.run(["git", "diff", "--name-only", options.since, "HEAD"], cwd=run.REPO, capture_output=True, text=True, check=True).stdout.splitlines())
     wanted = [c for c in wanted if not options.only or c["part"] in options.only or str(c["id"]) in options.only]
+    if not wanted and not options.since:
+        sys.exit("No case has these names or numbers")
     bosses = cases.bosses(wanted)
     if options.plan:
         count = min(8, len(bosses), math.ceil(len(wanted) / 130))
