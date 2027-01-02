@@ -373,7 +373,8 @@ ABILITIES = {
     "rage_strike": {"delay": "0.5", "damage": "5", "radius": "60", "push": "0", "_see": "new:info_target"},
     "rage_hammer": {"_see": "new:info_target", "_ground": True},
     "rage_bombs": {"interval": "0.1", "_until": 0.3, "_see": "new:tf_projectile_pipe"},
-    "rage_projectiles": {"damage": "1", "_see": "new:tf_projectile_rocket direction", "_never": "B"},
+    "rage_projectiles": {"from": "sky", "radius": "0", "height": "150", "speed": "10", "damage": "1", "_see": "new:tf_projectile_rocket"},
+    "rage_projectiles eyes": {"damage": "1", "_see": "new:tf_projectile_rocket direction", "_never": "B"},
     "rage_rocket_ring": {"count": "3", "damage": "1", "speed": "10", "end speed": "10", "_see": "new:tf_projectile_rocket|effect:TFExplosion"},
     "rage_meteors": {"distance": "10", "rate": "40", "damage": "1", "speed": "10", "angle": "89", "_see": "new:tf_projectile_rocket"},
     "rage_explosive_dance": {"taunt": "false", "distance": "0", "amount": "1", "count": "3", "damage": "1", "magnitude": "1", "radius": "10", "initial": "0", "_until": 0.3, "_see": "effect:TFExplosion|new:env_explosion"},
@@ -532,7 +533,7 @@ def included(path, seen):
 def touched(files):
     """The abilities of the plugins that these files are part of, and the sections to try: None for all of them"""
     everything = sorted({*abilities(), *triggers()})
-    if any(f.startswith("tests/effects/") or f in ("tests/run.py", ".github/workflows/targets.yml", ".github/setup.sh", ".github/optional.sh") for f in files):
+    if any(f.startswith("tests/effects/") or f in ("tests/run.py", "tests/bots.cfg", ".github/workflows/targets.yml", ".github/setup.sh", ".github/optional.sh") for f in files):
         return everything, []
     plugins = {path.stem for path in SCRIPTING.glob("ff2r_*.sp") if included(path, set()) & {REPO / f for f in files}}
     mine = sorted(name for name, (plugin, _) in {**abilities(), **triggers()}.items() if plugin in plugins)
