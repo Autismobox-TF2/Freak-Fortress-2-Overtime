@@ -2,9 +2,6 @@ name: Tests
 
 on:
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
   schedule:
     - cron: '30 5 * * 6'
   workflow_dispatch:
@@ -17,8 +14,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Only documents? Then there is nothing to test. Without this job, a required check would wait forever
+  changes:
+    name: Look for changes to test
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.look.outputs.code }}
+
+    steps:
+      - name: Install Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Look at the Changed Files
+        id: look
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || git diff --name-only HEAD^1 HEAD | grep -qvE '^docs/|\.md$'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
   tests:
     name: ${{ matrix.name }}
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -45,3 +64,16 @@ jobs:
           path: |
             ${{ runner.temp }}/server/console.log
             ${{ runner.temp }}/server/tf/addons/sourcemod/logs
+
+  # The one to require for main, because it also has a result when the others are skipped
+  result:
+    name: Tests
+    needs: [changes, tests]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Look at the Results
+        run: |
+          echo "Changes: ${{ needs.changes.result }}, tests: ${{ needs.tests.result }}"
+          [ "${{ needs.changes.result }}" = success ] && { [ "${{ needs.tests.result }}" = success ] || { [ "${{ needs.tests.result }}" = skipped ] && [ -z "${{ needs.changes.outputs.code }}" ]; }; }

@@ -5,6 +5,7 @@ on:
 
 jobs:
   build:
+    name: Compile with SourceMod ${{ matrix.sm-version }}
     runs-on: ubuntu-latest
     strategy:
       matrix:

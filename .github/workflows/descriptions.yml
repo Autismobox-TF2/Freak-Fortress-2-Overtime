@@ -8,6 +8,7 @@ permissions:
 
 jobs:
   check:
+    name: Descriptions and code
     runs-on: ubuntu-latest
 
     steps:
@@ -22,6 +23,7 @@ jobs:
         run: python3 tools/check_code.py
 
   compare:
+    name: Nothing old is gone
     runs-on: ubuntu-latest
 
     steps:
