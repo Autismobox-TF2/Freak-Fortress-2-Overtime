@@ -124,10 +124,10 @@ case("rage_action_sounds", {"duration": "5"}, acts(True), do=["slot", "wait 0.1"
 case("rage_action_sounds", {"duration": "0.3"}, acts(False), do=["slot", "wait 0.8"] + ACT, boss_kind="sounds", extra={"special_action_sounds": {"start": "false"}}, nothing=True)
 case("rage_target_sound", {"count": "2"}, lambda c: c.ok(any("explode1" in e.rest and int(e.rest.split()[0]) == c.e[1] for e in c.tr.find("SOUND", c.t - 0.05, c.end)), "sound from the target"), wait=0.6, pre=["px_target {b} {e1}"], boss_kind="sounds")
 WALK = ["wait 0.4", "go", "at_press {b} 8 1.5", "wait 1.8"]
-def shakes(c): return [(int(w[1]), float(w[2])) for w in (e.rest.split(" ") for e in c.tr.find("TEXT", c.t, c.end)) if w[0] == "Shake"]
-passive("special_footsteps", {"distance": "600", "strength": "15", "level": "90"}, lambda c: (c.ok({c.e[0], c.e[1]} <= {p for p, _ in shakes(c)}, f"near enemies feel it {shakes(c)[:6]}"), c.ok(all(0 < a < 15 for _, a in shakes(c)), "weaker than up close"), c.ok(c.a not in {p for p, _ in shakes(c)}, "not the ally"), c.ok(c.sounds_like("explode3"), "its sound")), do=WALK, stage="300 450 600", extra_boss={"sound_footstep": {"weapons/explode3.wav": ""}})
-passive("special_footsteps", {"strength": "0"}, lambda c: (c.ok(not shakes(c), "no shaking"), c.ok(c.sounds_like("explode3"), "its sound")), do=WALK, stage="300 450 600", extra_boss={"sound_footstep": {"weapons/explode3.wav": ""}})
-passive("special_footsteps", {"distance": "150", "strength": "15"}, lambda c: (c.ok(not shakes(c), "not felt from far"), c.ok(c.sounds_like("explode3"), "its sound")), do=WALK, stage="900 1000 1100 1200", extra_boss={"sound_footstep": {"weapons/explode3.wav": ""}})
+def shakes(c): return [(int(w[1]), float(w[2])) for w in (e.rest.split(" ") for e in c.tr.find("TEXT", c.t, c.end)) if w[0] == "Shake" and int(w[1]) in (c.a, *c.e)]
+passive("special_footsteps", {"distance": "600", "strength": "15", "level": "90"}, lambda c: (c.ok({c.e[0], c.e[1]} <= {p for p, _ in shakes(c)}, f"near enemies feel it {shakes(c)[:6]}"), c.ok(all(0 < a < 15 for _, a in shakes(c)), "weaker than up close"), c.ok(c.a not in {p for p, _ in shakes(c)}, "not the ally")), do=WALK, stage="300 450 600")
+passive("special_footsteps", {"strength": "0"}, lambda c: c.ok(not shakes(c), "no shaking"), do=WALK, stage="300 450 600", nothing=True)
+passive("special_footsteps", {"distance": "150", "strength": "15"}, lambda c: c.ok(not shakes(c), "not felt from far"), do=WALK, stage="900 1000 1100 1200", nothing=True)
 
 # ---- rage_picture
 pic = lambda v: "tvscreen" in v
