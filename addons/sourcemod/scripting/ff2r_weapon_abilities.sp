@@ -930,7 +930,7 @@ void Rage_BlockWeapon(int client, ConfigData cfg)
 			if(weapon == -1 || weapon != GetEntPropEnt(target, Prop_Send, "m_hActiveWeapon"))
 				continue;
 			
-			// Take out the first other weapon, melee first
+			// Take out the first other weapon that the player can use now, melee first. A Spy can't take out the Sapper without a building
 			for(int a = TFWeaponSlot_Melee; a >= TFWeaponSlot_Primary; a--)
 			{
 				int other = a == slot ? -1 : GetPlayerWeaponSlot(target, a);
@@ -938,7 +938,8 @@ void Rage_BlockWeapon(int client, ConfigData cfg)
 				if(other != -1 && GetEntityClassname(other, classname, sizeof(classname)))
 				{
 					FakeClientCommand(target, "use %s", classname);
-					break;
+					if(GetEntPropEnt(target, Prop_Send, "m_hActiveWeapon") != weapon)
+						break;
 				}
 			}
 		}
