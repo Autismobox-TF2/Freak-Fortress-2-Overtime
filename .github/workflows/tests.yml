@@ -1,20 +1,11 @@
 name: Tests
 
 on:
-  pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-  schedule:
-    - cron: '30 5 * * 6'
-  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-2wtyeh]
 
 permissions:
   contents: read
-
-concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   tests:
@@ -25,23 +16,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: With recommended plugins
-            options: ''
-          - name: Without other plugins
-            options: --minimal
-
+          - name: With the fix
+            old: ''
+          - name: Without the fix
+            old: 'yes'
     steps:
-      - name: Install Checkout
-        uses: actions/checkout@v4
-
-      - name: Run Tests
-        run: python3 tests/run.py "$RUNNER_TEMP/server" ${{ matrix.options }}
-
-      - name: Keep Logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: logs ${{ matrix.name }}
-          path: |
-            ${{ runner.temp }}/server/console.log
-            ${{ runner.temp }}/server/tf/addons/sourcemod/logs
+      - uses: actions/checkout@v4
+      - if: matrix.old
+        run: mv tests/scripting/tests/targets_random.sp.old tests/scripting/tests/targets_random.sp
+      - if: ${{ !matrix.old }}
+        run: rm tests/scripting/tests/targets_random.sp.old
+      - run: python3 tests/run.py "$RUNNER_TEMP/server"

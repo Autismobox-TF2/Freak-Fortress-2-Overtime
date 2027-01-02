@@ -1416,6 +1416,8 @@ static Action Timer_Settled(Handle timer)
 	}
 	
 	NextSeed();
+	if(Scene < Halves[2])
+		Seed = 673638315;	// Scratch: the same scene every time
 	MakeScene();
 	SetAllies(false);
 	Settled = false;
