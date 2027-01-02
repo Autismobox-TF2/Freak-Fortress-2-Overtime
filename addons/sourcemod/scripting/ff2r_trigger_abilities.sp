@@ -2541,14 +2541,14 @@ void SplashJar(int client, ConfigData cfg, const float pos[3])
 		float center[3];
 		GetClientAbsOrigin(target, center);
 		center[2] += 40.0;
-		if(GetVectorDistance(center, pos) <= radius + 40.0 && CanSee(pos, center))
+		if(GetVectorDistance(center, pos) <= radius + 40.0 && CanSee(pos, center) && FitsOnlyIf(client, target, cfg))	// Before any of them becomes the target
 			players[count++] = target;
 	}
 	
 	for(int i; i < count && life == BossLife[client]; i++)
 	{
 		int target = players[i];
-		if(!IsClientInGame(target) || !IsPlayerAlive(target) || !FitsOnlyIf(client, target, cfg))
+		if(!IsClientInGame(target) || !IsPlayerAlive(target))
 			continue;
 		
 		SetTarget(client, target);
