@@ -19,7 +19,7 @@ Fixes #
 
 ## Proof
 
-<!-- Pictures or a video from the game, without and with the change. Leave this part out if players can't see it -->
+<!-- Required. The output of the checks and tests and the commit, and what the table under "Proof" in CONTRIBUTING.md asks for your change -->
 
 ## Old bosses
 
@@ -31,4 +31,4 @@ Fixes #
 
 ## Tested
 
-<!-- What you tested, how, and what happened. Also say what you could not test, so a maintainer can -->
+<!-- What you tried yourself, on which server or map, and what happened -->
