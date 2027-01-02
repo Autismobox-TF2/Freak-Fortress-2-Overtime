@@ -2,8 +2,6 @@ name: Abilities
 
 on:
   pull_request:
-  push:
-    branches: [claude/ability-tests]
   schedule:
     - cron: '30 6 * * 6'
   workflow_dispatch:
@@ -19,8 +17,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Nothing that the abilities use? Then there is nothing to test. Without this job, a required check would wait forever
+  changes:
+    name: Look for changes to abilities
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.look.outputs.code }}
+
+    steps:
+      - name: Install Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Look at the Changed Files
+        id: look
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || git diff --name-only HEAD^1 HEAD | grep -qE '^(addons|scripts|tests|docs/parts\.json|\.github/(setup|optional)\.sh|\.github/workflows/abilities\.yml)' ; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # All of them take about an hour on one server. Together, these take about 12 minutes
   part:
     name: Abilities, part ${{ matrix.share }} of 8
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
@@ -35,7 +56,7 @@ jobs:
       - name: Use the Abilities
         run: python3 tests/abilities.py "$RUNNER_TEMP/server" $ONLY --share ${{ matrix.share }}/8
         env:
-          ONLY: ${{ inputs.only || 'rage_countdown rage_disarm rage_flash rage_hammer rage_hold rage_projectiles rage_sky_dive rage_slap rage_switch_team rage_target_sound rage_text special_rolling rage_cloneattack rage_explosive_dance rage_immune rage_instant_teleport rage_new_weapon rage_overlay rage_random_slot rage_stun rage_target_each rage_uber special_dropprop special_interval' }}
+          ONLY: ${{ inputs.only }}
 
       - name: Keep Logs
         if: always()
@@ -45,4 +66,17 @@ jobs:
           path: |
             ${{ runner.temp }}/server/console.log
             ${{ runner.temp }}/server/abilities
-            ${{ runner.temp }}/server/tf/addons/sourcemod/logs/errors_*.log
+            ${{ runner.temp }}/server/tf/addons/sourcemod/logs
+
+  # The one to require for main, because it also has a result when the others are skipped
+  result:
+    name: Abilities
+    needs: [changes, part]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Look at the Results
+        run: |
+          echo "Changes: ${{ needs.changes.result }}, abilities: ${{ needs.part.result }}"
+          [ "${{ needs.changes.result }}" = success ] && { [ "${{ needs.part.result }}" = success ] || { [ "${{ needs.part.result }}" = skipped ] && [ -z "${{ needs.changes.outputs.code }}" ]; }; }

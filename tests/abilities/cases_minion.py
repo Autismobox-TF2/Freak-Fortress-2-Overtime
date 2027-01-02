@@ -59,7 +59,7 @@ passive("special_rolling", {**ROLL, "particle": "ghost_smoke", "maximum speed": 
 passive("special_rolling", {**ROLL, "max damage": "50"}, lambda c: c.eq("most damage from one hit", (lambda d: d[0]["damage"] if d else None)(c.tr.damage(c.t, c.end, victim=c.b)), 50, 2), do=["go", "wait 0.2", "px_hit {b} {e7} 900 2", "wait 0.3"], stage="900 1000")
 passive("special_rolling", {**ROLL, "max damage": "0"}, lambda c: c.ok((lambda d: d and d[0]["damage"] > 500)(c.tr.damage(c.t, c.end, victim=c.b)), "no limit"), do=["go", "wait 0.2", "px_hit {b} {e7} 900 2", "wait 0.3"], stage="900 1000")
 for b in ("true", "false"):
-    passive("special_rolling", {**ROLL, "buildings": b, "damage": "0"}, lambda c, b=b: c.ok((not [i for i in c.info(1.2, name="obj_sentrygun") if i["team"] != int(c.at(c.b, "team"))]) == (b == "true"), f"destroys buildings: {b}"), do=["px_sentry_at {e5} {b} 260 0 0", "go", "wait 1.4", "px_info", "wait 0.2"], stage="900 1000 1100 1200 1300 1400")
+    passive("special_rolling", {**ROLL, "buildings": b, "damage": "0"}, lambda c, b=b: c.ok((not [i for i in c.info(1.2, name="obj_sentrygun") if i["team"] != int(c.at(c.b, "team"))]) == (b == "true"), f"destroys buildings: {b}"), pre=["at_sentry {e5} 90", "wait 0.3"], do=["px_sentry_at {e5} {b} 260 0 0", "go", "wait 1.4", "px_info", "wait 0.2"], stage="900 1000 1100 1200 1300 1400")
 def heading(c, t):
     v = (c.at(c.b, "move", t) or (0,) * 6)[3:5]
     return math.degrees(math.atan2(v[1], v[0]))

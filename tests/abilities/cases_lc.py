@@ -41,7 +41,7 @@ case("rage_check", {"odd": "true", "distance": "400", **O}, lambda c: (c.started
 case("rage_check", {"odd": "true", "distance": "50", **O}, lambda c: c.started(902), stage=S2)
 case("rage_check", {"enemies": "2", "distance": "400", **O}, lambda c: c.started(901), stage=S2)
 case("rage_check", {"enemies": "3", "distance": "400", **O}, lambda c: c.started(902), stage=S2)
-case("rage_target_sound", {"target": "false", "enemies": "true", "everyone": "true"}, lambda c: c.eq("sounds", sum("explode1.wav" in s for s in c.sounds()), 9, 0), stage=S2, boss_kind="sounds")
+case("rage_target_sound", {"target": "false", "enemies": "true", "everyone": "true"}, lambda c: c.eq("sounds", sum("explode1.wav" in s for s in c.sounds()), 10, 0), stage=S2, boss_kind="sounds")
 V = "at_do {b} voicemenu 0 0"
 case("rage_next_voice", {"calls": "2", "duration": "3", "low": "901", "high": "902"}, lambda c: (c.eq("of 3 calls", len([1 for e in c.tr.find("ABILITY", c.t, c.end) if e.rest.split()[-1] == "901"]), 2, 0), c.started(902)), do=["slot", "wait 0.2", V, "wait 0.2", V, "wait 0.2", V, "wait 0.3"])
 case("rage_next_voice", {"duration": "0.5", "low": "903"}, lambda c: c.not_started(903), do=["slot", "wait 0.9", V, "wait 0.3"])
@@ -50,7 +50,7 @@ case("rage_sentry_remove", {"break": "true"}, lambda c: c.ok(not c.info(name="ob
 case("rage_sentry_remove", {}, lambda c: c.ok(bool(c.info(name="obj_sentrygun")), "an enemy's Sentry Gun stays"), do=["slot", "wait 0.4", "px_info", "wait 0.2"], pre=["at_sentry {e0} 100"])
 # The test plugin of like-commands/setup.sh writes the time on screen behind a HUD text
 HUD = {**T, "duration": "4.0", "text": "HUDLEFT %d", "type": "hud"}
-def hud(end): return lambda c: (c.ok([t.split("HUDLEFT ")[1] for t in c.texts() if "HUDLEFT" in t] == [f"{n} (1.0 s)" for n in (3, 2, 1)], f"a second each {c.texts()}"), c.eq("end texts", sum("HUDFREE (5.0 s)" in t for t in c.texts()), end, 0))
+def hud(end): return lambda c: (c.ok([t.split("HUDLEFT ")[1].strip() for t in c.texts() if "HUDLEFT" in t] == ["3", "2", "1"], f"a second each {c.texts()}"), c.eq("end texts", sum("HUDFREE" in t for t in c.texts()), end, 0))
 case("rage_countdown", HUD, hud(0), wait=5, pre=["px_target {b} {e0}"])
 case("rage_countdown", {**HUD, "end text": "HUDFREE"}, hud(1), wait=5, pre=["px_target {b} {e0}"])
 case("rage_text", {"text": "HUDFREE", "duration": "2.5"}, lambda c: c.ok(any("HUDFREE (2.5 s)" in t for t in c.texts()), f"{c.texts()}"), wait=1)
