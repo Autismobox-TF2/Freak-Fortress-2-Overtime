@@ -13,6 +13,7 @@
 #define RANDOM_TRIES	10		// Combinations in each scene
 #define SETTLED_SCENES	150		// Scenes in which everyone hangs still first, for what is about the crosshair
 #define SETTLED_TRIES	40
+#define LEAN	40.0	// How far out of their box a player can stick in some poses
 #define RANDOM_SHOWN	20		// Most differences to write down
 #define NOT_SET			-1.0
 #define WHOS			6
@@ -972,7 +973,10 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 		// poses, so the game says who it hits. That player has to be there too, and not only where they were before
 		float at;
 		int shot = GetShot(at);
-		if(shot && AimedAt(shot, 12.0) >= 0.0 && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
+		if(shot && AimedAt(shot, LEAN) < 0.0)
+			shot = 0;
+		
+		if(shot && (wish.AroundDistance == NOT_SET || at < wish.AroundDistance - 20.0))
 		{
 			picks[count++] = shot;
 			return count;
@@ -995,7 +999,7 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 			if(IsFriend(i))
 				continue;
 			
-			at = AimedAt(i, 12.0);
+			at = AimedAt(i, i == shot ? LEAN : 12.0);
 			if(at >= 0.0 && !WallBefore(at) && (wish.AroundDistance == NOT_SET || at <= wish.AroundDistance + 20.0))
 				picks[count++] = i;
 		}
