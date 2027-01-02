@@ -82,6 +82,28 @@ stock int GetTargets(int client, ConfigData cfg, int players[MAXTF2PLAYERS], Tar
 	return total;
 }
 
+// For abilities that are about the boss without the section
+stock int GetTargetsOrBoss(int client, ConfigData cfg, int players[MAXTF2PLAYERS])
+{
+	Targets found;
+	if(HasTargets(cfg))
+		return GetTargets(client, cfg, players, found);
+	
+	players[0] = client;
+	return 1;
+}
+
+// For abilities with groups of their own, which don't count when this is true. Then "found.Part" is above 0 for the chosen players
+stock bool FindListed(int client, ConfigData cfg, Targets found)
+{
+	if(!HasTargets(cfg))
+		return false;
+	
+	int players[MAXTF2PLAYERS];
+	GetTargets(client, cfg, players, found);
+	return true;
+}
+
 // The players of one part, in its order. "away" goes by player
 stock int GetPartTargets(int client, ConfigData part, int players[MAXTF2PLAYERS], float away[MAXTF2PLAYERS])
 {
