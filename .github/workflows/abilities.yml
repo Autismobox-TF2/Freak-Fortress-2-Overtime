@@ -1,92 +1,45 @@
 name: Abilities
 
 on:
-  pull_request:
-  schedule:
-    - cron: '30 6 * * 6'
-  workflow_dispatch:
-    inputs:
-      only:
-        description: Only these abilities, with a space between them
+  push:
+    branches: [claude/abilities-faults]
 
 permissions:
   contents: read
 
-concurrency:
-  group: abilities-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  # A pull request tests the abilities of the plugins that it changes. Every Saturday and by hand, it is all of them
-  look:
-    name: Look for abilities to test
-    runs-on: ubuntu-latest
-    outputs:
-      parts: ${{ steps.look.outputs.parts }}
-      since: ${{ steps.look.outputs.since }}
-
-    steps:
-      - name: Install Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-
-      - name: Look for Cases That Prove Nothing
-        run: python3 tests/abilities.py --list
-
-      - name: Choose the Cases
-        id: look
-        env:
-          ONLY: ${{ inputs.only }}
-        run: |
-          set -o pipefail # Otherwise "tee" hides that the plan failed
-          since=""
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then since="--since HEAD^1"; fi
-          echo "since=$since" >> "$GITHUB_OUTPUT"
-          python3 tests/abilities.py $ONLY $since --plan | tee -a "$GITHUB_OUTPUT"
-
-  # All of them take about an hour on one server, so at most eight servers share them
   part:
-    name: Abilities, part ${{ matrix.part }}
-    needs: look
-    if: needs.look.outputs.parts != '[]'
+    name: ${{ matrix.fault }}
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(needs.look.outputs.parts) }}
-
+        fault: [bots leave after a case]
     steps:
-      - name: Install Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
-
-      - name: Use the Abilities
-        run: python3 tests/abilities.py "$RUNNER_TEMP/server" $ONLY ${{ needs.look.outputs.since }} --share ${{ matrix.part }}
+          fetch-depth: 3
+      - name: Put the Fault In
         env:
-          ONLY: ${{ inputs.only }}
-
-      - name: Keep Logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: abilities ${{ strategy.job-index }}
-          path: |
-            ${{ runner.temp }}/server/console.log
-            ${{ runner.temp }}/server/abilities
-            ${{ runner.temp }}/server/tf/addons/sourcemod/logs
-
-  # The one to require for main, because it also has a result when there is nothing to test
-  result:
-    name: Abilities
-    needs: [look, part]
-    if: always()
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Look at the Results
+          FAULT: ${{ matrix.fault }}
         run: |
-          echo "Choice: ${{ needs.look.result }}, parts: ${{ needs.part.result }}"
-          [ "${{ needs.look.result }}" = success ] && { [ "${{ needs.part.result }}" = success ] || { [ "${{ needs.part.result }}" = skipped ] && [ '${{ needs.look.outputs.parts }}' = '[]' ]; }; }
+          python3 - <<'P'
+          import os, pathlib, subprocess
+          f = os.environ["FAULT"]; p = pathlib.Path("tests/abilities.py")
+          if f == "slow start before":
+              subprocess.run("git checkout 03a90abc -- tests/abilities.py tests/run.py", shell=True, check=True)
+          s = o = p.read_text()
+          bot = '''self.send(f"bot -team {'blue' if i == 0 else 'red'} -class soldier")'''
+          if f == "no bots": s = s.replace(bot, 'pass')
+          if f == "no bots the first time": s = s.replace(bot, 'pathlib.Path("/tmp/second").exists() and ' + bot).replace('print(f"The server didn', 'pathlib.Path("/tmp/second").touch(); print(f"The server didn')
+          if f == 'one bot too few': s = s.replace('for i in range(BOTS):', 'for i in range(BOTS - 1):')
+          if f == "bots leave after a case": s = s.replace("            done += 1\n", '            done += 1\n            server.send("sm_kick @bots"); runner.boss = None\n')
+          if f == "no image": r = pathlib.Path("tests/run.py"); r.write_text(r.read_text().replace("games:source", "games:sourcenone")); s += "\n"
+          if f.startswith("slow start"): s = s.replace('self.process = subprocess.Popen(command,', 'late = not pathlib.Path("/tmp/second").exists(); pathlib.Path("/tmp/second").touch(); self.process = subprocess.Popen(["sh", "-c", "sleep 185; exec \\"$@\\"", "sh", *command] if late else command,')
+          assert s != o or f == "none"
+          p.write_text(s)
+          P
+          git diff HEAD | grep "^[+-]" | head -20
+      - name: Use the Abilities
+        run: time timeout 720 python3 tests/abilities.py "$RUNNER_TEMP/server" rage_heal rage_scale
