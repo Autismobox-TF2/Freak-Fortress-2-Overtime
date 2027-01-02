@@ -9,7 +9,9 @@ FOLDER is where the TF2 server goes, about 5 GB. ~/ff2-tests when left out. What
               takes what your computer can handle, up to 4
 
 It needs Linux (on Windows: WSL), Git, Python 3.12 or newer, wget and Docker. Docker isn't needed when your pull
-request only changes documents. It tests a copy of your last commit, so you can go on with your work meanwhile.
+request only changes documents. That takes a minute. With other changes it takes 15 minutes to an hour, because a change
+in the core or in something shared tests every ability. It tests a copy of your last commit, so you can go on with your
+work meanwhile.
 """
 import argparse
 import os
@@ -40,12 +42,18 @@ def git(*words, cwd=ROOT, check=True):
     return done.stdout.strip() if done.returncode == 0 else ""
 
 
-def check_names():
-    """So that a check that is added to GitHub can't be forgotten here"""
-    known = set(NAMES) | HELPERS
-    for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
+# The steps of those checks that this script does too, and the ones that only get a computer at GitHub ready or keep logs
+STEPS = {"Install Checkout", "Install Setup SP ${{ matrix.sm-version }}", "Get GitHub Env", "Install Misc", "Minimum Compile ${{ matrix.sm-version }}", "Install Optional Includes", "Full Compile ${{ matrix.sm-version }}", "Check the Packages",
+         "Check Abilities and Settings", "Check Code", "Check That Nothing Is Gone", "Look at the Changed Files", "Run Tests", "Keep Logs", "Look at the Results", "Look for Cases That Prove Nothing", "Choose the Cases", "Use the Abilities"}
+
+
+def check_names(root=ROOT):
+    """So that a check, a step or a script that is added to GitHub can't be forgotten here"""
+    known, mine = set(NAMES) | HELPERS, Path(__file__).read_text(encoding="utf-8")
+    for path in sorted((root / ".github/workflows").glob("*.y*ml")):
         text = path.read_text(encoding="utf-8")
-        if not re.search(r"^  pull_request:", text, re.M):
+        start = re.search(r"""^["']?on["']?:.*(\n([ #-].*)?)*""", text, re.M)  # One line, a list or a part with settings
+        if not start or not re.search(r"\bpull_request", re.sub("#.*", "", start[0])):
             continue
         for job in re.split(r"^  (?=[\w-]+:$)", text[text.index("\njobs:"):], flags=re.M)[1:]:
             name = re.search(r"^    name: (.+)$", job, re.M)
@@ -54,6 +62,13 @@ def check_names():
             for one in names:
                 if one not in known:
                     sys.exit(f'GitHub has a check "{one}" in {path.name} that tools/test_pr.py doesn\'t know. Add it here too')
+            if name == TEXT:
+                continue
+            steps = [step[6:].splitlines()[0].strip() if step.startswith("name: ") else step.splitlines()[0].strip() for step in re.split(r"^ +- (?=\w+:)", job.partition("\n    steps:")[2], flags=re.M)[1:]]
+            if strange := [step for step in steps if step not in STEPS] or ([] if steps else ["no steps found"]):
+                sys.exit(f'"{name}" in {path.name} has a step that tools/test_pr.py doesn\'t know: {strange[0]}. Add it here too')
+            if strange := [script for script in re.findall(r"(?:tools|tests)/\w+\.py|\.github/\w+\.sh", job) if script not in mine]:
+                sys.exit(f"GitHub runs {strange[0]} in {path.name}, and tools/test_pr.py doesn't. Add it here too")
 
 
 def needed(workflow, files):
@@ -157,6 +172,7 @@ def main():
              *((name, [[*python, "tests/run.py", str(folder / "server"), *words]], server_tests) for name, words in TESTS.items()),
              (ABILITIES, [[*python, "tests/abilities.py", str(folder / "server"), "--since", base, "--servers", str(servers)]], abilities)]
     rows, failed = [], []
+    print(f"This takes {'15 minutes to an hour' if abilities else '15 minutes' if server_tests else 'a minute'}. Each test says nothing until it is done", flush=True)
     try:
         for name, commands, wanted in steps:
             if not wanted:

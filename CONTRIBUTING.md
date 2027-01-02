@@ -406,7 +406,9 @@ Say under "Tested" which of these you tried. Leave out what can't apply to your 
 
 ### Ways to test
 
-- **`python3 tools/test_pr.py`** is required for every pull request. It runs everything that GitHub runs, on your last commit, and ends with the part for under "## Proof". It needs Linux or WSL, Git, Python 3.12 or newer, wget and Docker, and about 5 GB of disk space. It says what is missing. With only documents changed, it takes a minute and needs no Docker. A check on the pull request fails when something in it failed, or when code changed after that commit. Then run it again.
+- **`python3 tools/test_pr.py`** is required for every pull request. It runs everything that GitHub runs, on your last commit, and ends with the part for under "## Proof". It needs Linux or WSL, Git, Python 3.12 or newer, wget and Docker, and about 5 GB of disk space. It says what is missing. With only documents changed, it takes a minute and needs no Docker. Otherwise it takes 15 minutes to an hour, because it uses every ability of the plugins you changed, and all abilities when you changed the core. It says nothing during a test, so it doesn't hang. A check on the pull request fails when something in it failed, or when code changed after that commit. Then run it again. That also goes for a merge with `main` that changed the same file as you.
+  - Can't you use Docker? Let GitHub run it: open the Actions tab of your fork, allow workflows, choose "Everything" and start it on your branch. The proof is on the page of that run.
+  - The check only reads the text, so someone could type the result themselves, or change the checks in the same pull request. That's why GitHub runs the same tests again, and the review looks at every change in `tools/`, `tests/` and `.github/`.
 - **A test in `tests/`** runs on GitHub, or on your computer with Docker. Good for everything that bots can show. See [tests/README.md](tests/README.md).
 - **A server on your own computer, with bots and the game itself.** Needed for what only a player sees or hears. [docs/testing-in-game.md](docs/testing-in-game.md) goes from nothing to a video, step by step.
 

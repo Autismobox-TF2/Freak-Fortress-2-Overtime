@@ -65,20 +65,32 @@ def check_proof(body, commits=(), head=None):
     for name in test_pr.NAMES:
         if name not in rows:
             yield f'The output of tools/test_pr.py has no result of "{name}"'
-        elif rows[name] not in ("passed", "not needed", "only on GitHub"):
+        elif rows[name] not in (["only on GitHub"] if name == test_pr.TEXT else ["passed", "not needed"] if name in (*test_pr.TESTS, test_pr.ABILITIES) else ["passed"]):
             yield f'"{name}" didn\'t pass in the output of tools/test_pr.py'
     if not head:
         return
     if commit[1] not in [c["sha"] for c in commits]:
         yield f"tools/test_pr.py ran on commit {commit[1][:7]}, which isn't in this pull request"
         return
-    # Merging main changes nothing of the pull request itself, and documents don't change what was tested
+    # Documents don't change what was tested. A merge may only bring what the other branch changed: a file that both changed,
+    # or that changed by hand, is new
     later = {c["sha"] for c in ask(f"compare/{commit[1]}...{head}")["commits"]}
     for c in commits:
-        if c["sha"] in later and len(c["parents"]) < 2:
-            files = [file["filename"] for file in ask(f"commits/{c['sha']}")["files"]]
-            if code := [file for file in files if not DOCUMENT.search(file)]:
-                yield f"Commit {c['sha'][:7]} changed {code[0]} after tools/test_pr.py ran. Run it again, and replace its output"
+        if c["sha"] not in later:
+            continue
+        files, page = [], 1
+        while len(files) == 100 * (page - 1) and (more := ask(f"commits/{c['sha']}?per_page=100&page={page}")["files"]):
+            files, page = files + more, page + 1
+        here, there = code_of(files), {}
+        if len(c["parents"]) > 1:
+            ours, theirs = (parent["sha"] for parent in c["parents"][:2])
+            there = code_of(ask(f"compare/{ours}...{theirs}")["files"])
+        if changed := [file for file in {**here, **there} if here.get(file) != there.get(file)]:
+            yield f"Commit {c['sha'][:7]} changed {changed[0]} after tools/test_pr.py ran. Run it again, and replace its output"
+
+
+def code_of(files):
+    return {file["filename"]: "gone" if file["status"] == "removed" else file["sha"] for file in files if not DOCUMENT.search(file["filename"])}
 
 
 def check_commits(commits):
