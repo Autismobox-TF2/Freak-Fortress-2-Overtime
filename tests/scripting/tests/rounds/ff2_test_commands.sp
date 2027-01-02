@@ -91,28 +91,32 @@ static void CheckBossCommand(int client, const char[] typed, const char[] filena
 
 static bool Step_BossCommand()
 {
+	// One boss at a time, because the game kicks a player who sends about a hundred commands in a second
+	static int next, tested;
 	int client = FindEnemy();
-	int tested;
 	char name[64], filename[64], buffer[64];
-	ConfigMap cfg;
-	for(int i; (cfg = Bosses_GetConfig(i)); i++)
+	ConfigMap cfg = Bosses_GetConfig(next);
+	if(!cfg)
 	{
-		if(!Preference_CanAccessBoss(client, i, PREF_MENU) || !Bosses_GetBossNameCfg(cfg, name, sizeof(name)) || StrContains(name, "Test ") != 0)
-			continue;
-		
-		tested++;
-		cfg.Get("filename", filename, sizeof(filename));
-		CheckBossCommand(client, name, filename);
-		FormatEx(buffer, sizeof(buffer), "\"%s\"", name);
-		CheckBossCommand(client, buffer, filename);
-		FormatEx(buffer, sizeof(buffer), "#%d", i);
-		CheckBossCommand(client, buffer, filename);
-		FormatEx(buffer, sizeof(buffer), "\"#%d\"", i);
-		CheckBossCommand(client, buffer, filename);
+		Check(tested > 5, "only %d bosses to put in a list", tested);
+		return true;
 	}
 	
-	Check(tested > 5, "only %d bosses to put in a list", tested);
-	return true;
+	int special = next++;
+	if(!Preference_CanAccessBoss(client, special, PREF_MENU) || !Bosses_GetBossNameCfg(cfg, name, sizeof(name)) || StrContains(name, "Test ") != 0)
+		return false;
+	
+	tested++;
+	cfg.Get("filename", filename, sizeof(filename));
+	CheckBossCommand(client, name, filename);
+	FormatEx(buffer, sizeof(buffer), "\"%s\"", name);
+	CheckBossCommand(client, buffer, filename);
+	FormatEx(buffer, sizeof(buffer), "#%d", special);
+	CheckBossCommand(client, buffer, filename);
+	FormatEx(buffer, sizeof(buffer), "\"#%d\"", special);
+	CheckBossCommand(client, buffer, filename);
+	Wait(0.1);
+	return false;
 }
 
 // "ff2_modifier" in the console of a player puts a modifier in their list
