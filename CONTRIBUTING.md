@@ -139,7 +139,7 @@ Every pull request has a `## Proof` section, also one by the owner or an agent o
 - **Say which one is without and which is with the change.**
 - **Pick what fits.** Use a screenshot when one moment shows it, and a short video when it is about movement, sound or timing.
 - **Paste real output.** Never type or change it yourself. Shorten it only where you say so.
-- **Recording is free** with [OBS](https://obsproject.com), or with the Snipping Tool of Windows 11. GitHub takes a video of at most 10 MB, as `.mp4`, `.mov` or `.webm`. Keep it under 20 seconds, or make the picture smaller.
+- **Recording is free** with [OBS](https://obsproject.com), or with the Snipping Tool of Windows 11. GitHub takes a video of at most 10 MB, as `.mp4`, `.mov` or `.webm`. "Record it" in [docs/testing-in-game.md](docs/testing-in-game.md) says how to keep it small and your name out of it.
 - **An agent can't record the game?** Then the person it works for does that.
 - **Record it in the game**, on a server that runs the code of that pull request. Do not use mock-ups or edited pictures. Cropping is fine.
 - **Keep private things out of view.** Everyone can see these files, so check for player names, Steam IDs, chat and server addresses first.
@@ -315,6 +315,8 @@ When you find such a mistake, add it there if a script can see it, instead of wr
 
 ## Compiling
 
+The commands here are for Linux. On Windows, run them in [WSL](https://learn.microsoft.com/windows/wsl/install). Python scripts in `tools/` also run on Windows itself, with `python` instead of `python3`.
+
 Continuous integration compiles every pull request with SourceMod 1.12 and 1.13. The core and the default, menu and spell menu abilities are compiled without the optional includes too, and everything with them. Both must pass, so code there that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `ff2r_status_abilities`, `ff2r_power_abilities` and `ff2r_weapon_abilities` always need the optional includes. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.
 
 The easiest way to compile all plugins and the tests on your own Linux machine is this. It downloads the compiler into the folder, and needs Python 3.12 or newer, but no Docker:
@@ -395,8 +397,7 @@ Say under "Tested" which of these you tried. Leave out what can't apply to your 
 ### Ways to test
 
 - **A test in `tests/`** runs on GitHub, or on your computer with Docker. Good for everything that bots can show. See [tests/README.md](tests/README.md).
-- **A server of your own with bots.** Follow the installation in the [README](README.md), then use [`tests/bots.cfg`](tests/bots.cfg).
-- **The game itself**, for what only a player sees or hears. Start your server with `-insecure` and join it.
+- **A server on your own computer, with bots and the game itself.** Needed for what only a player sees or hears. [docs/testing-in-game.md](docs/testing-in-game.md) goes from nothing to a video, step by step.
 
 All of this is free: TF2, a TF2 server on your own computer and Docker. Nobody tests your change for you. If you can't test it, open an issue instead, so someone else can make it.
 
