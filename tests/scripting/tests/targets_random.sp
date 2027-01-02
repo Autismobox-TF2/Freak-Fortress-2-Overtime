@@ -1379,10 +1379,10 @@ static void Explain(float limit, const char[] what)
 {
 	float at;
 	int shot = GetShot(at), players[MAXTF2PLAYERS];
-	int with = GetGroupWithin(Person[0], Group_Aimed, limit, 0.0, players) ? players[0] : 0;
+	int limited = GetGroupWithin(Person[0], Group_Aimed, limit, 0.0, players) ? players[0] : 0;
 	int without = GetGroupWithin(Person[0], Group_Aimed, 99999.0, 0.0, players) ? players[0] : 0;
 	char text[900];
-	FormatEx(text, sizeof(text), "EDGE %s seed %d limit %.1f shot %d at %.1f, game with %d without %d", what, Seed, limit, shot, at, with, without);
+	FormatEx(text, sizeof(text), "EDGE %s seed %d limit %.1f shot %d at %.1f, game with %d without %d", what, Seed, limit, shot, at, limited, without);
 	float eyes[3], pos[3], mins[3], maxs[3];
 	GetClientEyePosition(Person[0], eyes);
 	for(int i = 1; i < PEOPLE; i++)
@@ -1390,7 +1390,7 @@ static void Explain(float limit, const char[] what)
 		GetClientAbsOrigin(Person[i], pos);
 		GetClientMins(Person[i], mins);
 		GetClientMaxs(Person[i], maxs);
-		if(!IsFriend(i) && (GetVectorDistance(eyes, pos) < 260.0 || Person[i] == with || Person[i] == without))
+		if(!IsFriend(i) && (GetVectorDistance(eyes, pos) < 260.0 || Person[i] == limited || Person[i] == without))
 			Format(text, sizeof(text), "%s [%d=%d %.0f %.0f %.0f tall %.0f aimed %.1f %.1f %.1f wall %d]", text, i, Person[i], pos[0] - eyes[0], pos[1] - eyes[1], pos[2] - eyes[2], maxs[2], AimedAt(i, -3.0), AimedAt(i, 0.0), AimedAt(i, 12.0), WallBefore(AimedAt(i, 12.0)));
 	}
 	float ang[3];
