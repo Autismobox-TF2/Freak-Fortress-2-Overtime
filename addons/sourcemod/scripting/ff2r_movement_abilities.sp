@@ -1233,7 +1233,7 @@ void EndMove(int client, bool land = false)
 		SetEntityMoveType(client, MOVETYPE_WALK);
 	
 	if(state == Move_SlamDrop)
-		SetEntityGravity(client, GetSpecialGravity(client));
+		SetEntityGravity(client, GetUsualGravity(client));
 	
 	if(MoveThirdPerson[client])
 	{
@@ -1600,7 +1600,7 @@ void EndDrop(int client)
 		return;
 	
 	DropBy[client] = 0;
-	SetEntityGravity(client, GravityBy[client] ? GravityValue[client] : GetSpecialGravity(client));
+	SetEntityGravity(client, GetUsualGravity(client));
 }
 
 void Rage_Gravity(int client, ConfigData cfg)
@@ -1631,7 +1631,7 @@ void Rage_Gravity(int client, ConfigData cfg)
 			GravityValue[target] = gravity;
 			delete GravityTimer[target];
 			GravityTimer[target] = CreateTimer(duration, Timer_UndoGravity, target);
-			if(!DropBy[target])
+			if(!HasMoveGravity(target))
 				SetEntityGravity(target, gravity);
 		}
 	}
@@ -1650,9 +1650,21 @@ void UndoGravity(int client, bool removed = false)
 	{
 		GravityBy[client] = 0;
 		delete GravityTimer[client];
-		if(removed || !DropBy[client])
+		if(removed || !HasMoveGravity(client))
 			SetEntityGravity(client, removed ? 1.0 : GetSpecialGravity(client));
 	}
+}
+
+// If a slam, a drop or a climb has its own gravity now. It sets the usual one again when it ends
+bool HasMoveGravity(int client)
+{
+	return DropBy[client] || MoveState[client] == Move_SlamDrop || Climbing[client];
+}
+
+// The gravity a player has outside such a move
+float GetUsualGravity(int client)
+{
+	return GravityBy[client] ? GravityValue[client] : GetSpecialGravity(client);
 }
 
 // The gravity a player has when nothing is changing it
@@ -1846,7 +1858,7 @@ void EndClimb(int client)
 		return;
 	
 	Climbing[client] = false;
-	SetEntityGravity(client, GetSpecialGravity(client));
+	SetEntityGravity(client, GetUsualGravity(client));
 }
 
 // Looks around for the closest wall. Keeps the one the boss is on when another is about as close
