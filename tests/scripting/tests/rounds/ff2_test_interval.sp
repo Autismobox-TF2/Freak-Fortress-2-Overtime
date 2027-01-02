@@ -13,13 +13,14 @@ public void Steps_ff2_test_interval()
 
 static bool Step_IntervalWait()
 {
+	Client(Boss).Cfg.Set("special_interval.low", "30");
+	Client(Boss).Cfg.Set("special_interval.high", "30");
 	Wait(3.3);
 	return true;
 }
 
 static bool Step_IntervalUses()
 {
-	// Every half second, and a bit before this test started
 	int uses = Uses("special_test_replace");
 	Check(uses > 3 && uses < 10, "used %d times in 3.3 seconds, with half a second between", uses);
 	return true;
