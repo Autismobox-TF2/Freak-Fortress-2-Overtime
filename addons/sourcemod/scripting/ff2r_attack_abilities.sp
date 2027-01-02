@@ -3076,11 +3076,11 @@ void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 		ShotBlast[entity] = cfg.GetFloat("blast");
 		ShotRadius[entity] = cfg.GetFloat("blast radius", 150.0);
 		ShotBuildings[entity] = cfg.GetFloat("blast buildings");
-		ShotLow[entity] = cfg.GetInt("blast low", cfg.GetInt("blast high"));
-		ShotHigh[entity] = cfg.GetInt("blast high", ShotLow[entity]);
+		ShotLow[entity] = GetSlot(cfg, "blast low", GetSlot(cfg, "blast high", 0));
+		ShotHigh[entity] = GetSlot(cfg, "blast high", ShotLow[entity]);
 		
-		ShotHitHigh[entity] = cfg.GetInt("hit high", cfg.GetInt("hit low", NO_SLOT));
-		ShotHitLow[entity] = cfg.GetInt("hit low", ShotHitHigh[entity]);
+		ShotHitHigh[entity] = GetSlot(cfg, "hit high", GetSlot(cfg, "hit low"));
+		ShotHitLow[entity] = GetSlot(cfg, "hit low", ShotHitHigh[entity]);
 		ShotLastHit[entity] = 0;
 		ShotTurn[entity] = cfg.GetFloat("homing");
 		ShotTurnAt[entity] = GetGameTime() + hover;
@@ -4833,7 +4833,7 @@ void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage,
 	if(!cfg || client != attacker || GetClientTeam(victim) == GetClientTeam(client))
 		return;
 	
-	if(cfg.GetInt("hit_high", cfg.GetInt("hit_low", NO_SLOT)) != NO_SLOT)
+	if(GetSlot(cfg, "hit_high", GetSlot(cfg, "hit_low")) != NO_SLOT)
 	{
 		SetTarget(client, victim);
 		DoSlots(client, cfg, "hit_low", "hit_high");
