@@ -71,6 +71,9 @@ void ExtraStart()
 	RegServerCmd("px_heal", Px_Heal, "px_heal <medic> <patient>: takes out the Medi Gun next to them and heals them for 3 seconds");
 	RegServerCmd("px_mana", Px_Mana, "px_mana <boss> <slot>: writes the charge");
 	RegServerCmd("px_shove", Px_Shove, "px_shove <class> <client> <speed>: the newest entity of this class flies at a player, from 150 units away with 0 speed it only gets put there");
+	RegServerCmd("rv_own", Rv_Own, "rv_own <client>: the newest rocket is theirs, as after an airblast");
+	RegServerCmd("rv_boss", Rv_Boss, "rv_boss <client> <title>");
+	RegServerCmd("rv_strip", Rv_Strip, "rv_strip <client> <slot>");
 	RegServerCmd("px_deadringer", Px_DeadRinger, "px_deadringer <spy> <attacker>: fakes a death");
 }
 
@@ -1381,5 +1384,31 @@ Action Px_Packed(int args)
 		Format(list, sizeof(list), "%s %s:%s:hidden=%d:state=%d:on=%d:own=%d:sent=%s%s", list, classname, has ? "has" : "off", (GetEntProp(entity, Prop_Send, "m_fEffects") & 32) ? 1 : 0, GetEntProp(entity, Prop_Send, "m_iState"), parent == client, GetEntPropEnt(entity, Prop_Send, "m_hOwner") == client, (GetEdictFlags(entity) & FL_EDICT_DONTSEND) ? "never" : (GetEdictFlags(entity) & FL_EDICT_ALWAYS) ? "always" : "near", GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") == entity ? ":active" : "");
 	}
 	Write("PACKED %d%s", client, list);
+	return Plugin_Handled;
+}
+
+Action Rv_Own(int args)
+{
+	int client = GetCmdArgInt(1), newest = -1;
+	for(int entity = -1; (entity = FindEntityByClassname(entity, "tf_projectile_rocket")) != -1;)
+		newest = entity;
+	if(newest != -1)
+	{
+		SetEntPropEnt(newest, Prop_Send, "m_hOwnerEntity", client);
+		SetEntProp(newest, Prop_Send, "m_iTeamNum", GetClientTeam(client));
+		SetEntProp(newest, Prop_Send, "m_iDeflected", 1);
+	}
+	return Plugin_Handled;
+}
+Action Rv_Boss(int args)
+{
+	char title[64];
+	GetCmdArg(2, title, sizeof(title));
+	ServerCommand("ff2_makeboss \"#%d\" \"%s\" 2", GetClientUserId(GetCmdArgInt(1)), title);
+	return Plugin_Handled;
+}
+Action Rv_Strip(int args)
+{
+	TF2_RemoveWeaponSlot(GetCmdArgInt(1), GetCmdArgInt(2));
 	return Plugin_Handled;
 }

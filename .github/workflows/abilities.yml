@@ -35,7 +35,7 @@ jobs:
       - name: Use the Abilities
         run: python3 tests/abilities.py "$RUNNER_TEMP/server" $ONLY --share ${{ matrix.share }}/8
         env:
-          ONLY: ${{ inputs.only }}
+          ONLY: ${{ inputs.only || 'rage_countdown rage_disarm rage_flash rage_hammer rage_hold rage_projectiles rage_sky_dive rage_slap rage_switch_team rage_target_sound rage_text special_rolling rage_cloneattack rage_explosive_dance rage_immune rage_instant_teleport rage_new_weapon rage_overlay rage_random_slot rage_stun rage_target_each rage_uber special_dropprop special_interval' }}
 
       - name: Keep Logs
         if: always()

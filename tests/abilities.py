@@ -290,10 +290,21 @@ class Runner:
         return out
 
 
+def show_texts(work):
+    """FF2 doesn't send texts to bots. Here it has to, or nobody would get one"""
+    path = work / "addons/sourcemod/scripting/ff2r_effect_abilities.sp"
+    text = path.read_text(encoding="utf-8-sig")
+    start = text.index("void ShowText(")
+    skip = text.index("if(IsFakeClient(target))", start)
+    if skip - start > 300:
+        sys.exit("ShowText in ff2r_effect_abilities.sp changed. Change show_texts in tests/abilities.py too")
+    path.write_text(text[:skip] + "if(IsClientSourceTV(target))" + text[skip + len("if(IsFakeClient(target))"):], encoding="utf-8")
+
+
 def compile_and_install(folder):
     run.download_game(folder)
     sm = run.download_sourcemod(folder, False)
-    plugins = run.compile_plugins(folder / "build", sm / "scripting/spcomp64", {"freak_fortress_2": "addons/sourcemod/scripting/freak_fortress_2.sp", "ff2_ability_cases": "tests/scripting/ff2_ability_cases.sp"})
+    plugins = run.compile_plugins(folder / "build", sm / "scripting/spcomp64", {"freak_fortress_2": "addons/sourcemod/scripting/freak_fortress_2.sp", "ff2_ability_cases": "tests/scripting/ff2_ability_cases.sp"}, show_texts)
     run.install(folder, sm, plugins)
     return sm
 
@@ -371,7 +382,7 @@ def main():
                 file.write(json.dumps({"id": c["id"], "part": c["part"], "settings": c["settings"], "wrong": wrong, "measured": x.log if x else [], "tries": attempt + 1, "seconds": round(time.time() - began, 1)}, ensure_ascii=False) + "\n")
             if wrong:
                 failed.append(f"{c['part']} ({c['id']}) with {settings}: " + "; ".join(wrong))
-                print("FAIL", failed[-1][:600], flush=True)
+                print("FAIL", failed[-1][:600], "\n     measured:", "; ".join(x.log if x else [])[:1500], flush=True)
                 (results / f"{c['id']}.log").write_text("\n".join(server.lines), encoding="utf-8")
     finally:
         server.stop()
