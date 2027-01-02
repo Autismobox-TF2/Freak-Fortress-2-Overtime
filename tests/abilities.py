@@ -289,7 +289,7 @@ class Runner:
         except Exception as error:
             x.ok(False, f"the check broke: {type(error).__name__}: {error}")
         self.steps(c["post"], c)
-        if c["ends_round"]:
+        if c["ends_round"] or any(step.startswith("px_setup") for step in c["post"]):  # There is no boss any more
             self.boss = None
         return x
 
