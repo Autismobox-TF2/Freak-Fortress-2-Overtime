@@ -496,6 +496,8 @@ def trigger_cases(known):
         for i in range(8):
             part = {k: x for k, x in random_parts(rng, False).items() if k not in ("count", "skip", "order")}
             tries[f"together {i + 1}"] = {"parts": [part], "scene": ""}
+        # Enough of them to notice it when the first one becomes the target too early
+        tries["around target with more"] = {"parts": [{"around": "target", "distance": "600"}], "scene": ""}
         for variant, what in tries.items():
             number += 1
             part = {"who": "enemies, allies, boss", **what["parts"][0]}
@@ -533,7 +535,7 @@ def included(path, seen):
 def touched(files):
     """The abilities of the plugins that these files are part of, and the sections to try: None for all of them"""
     everything = sorted({*abilities(), *triggers()})
-    if any(f.startswith("tests/effects/") or f in ("tests/run.py", "tests/bots.cfg", ".github/workflows/targets.yml", ".github/setup.sh", ".github/optional.sh") for f in files):
+    if any(f.startswith(("tests/effects/", "tests/map/")) or f in ("tests/run.py", "tests/bots.cfg", ".github/workflows/targets.yml", ".github/setup.sh", ".github/optional.sh") for f in files):
         return everything, []
     plugins = {path.stem for path in SCRIPTING.glob("ff2r_*.sp") if included(path, set()) & {REPO / f for f in files}}
     mine = sorted(name for name, (plugin, _) in {**abilities(), **triggers()}.items() if plugin in plugins)
