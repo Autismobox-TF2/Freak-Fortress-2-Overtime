@@ -31,6 +31,7 @@ jobs:
       - name: Choose the Cases
         id: look
         run: |
+          set -o pipefail # Otherwise "tee" hides that the plan failed
           since=""
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then since="--since HEAD^1"; fi
           echo "since=$since" >> "$GITHUB_OUTPUT"
