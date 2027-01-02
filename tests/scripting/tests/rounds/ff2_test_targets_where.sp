@@ -5,6 +5,8 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+#define FSOLID_NOT_SOLID	0x0004
+
 static int Beams, BeamsAt[3];	// At the boss and the two of Listed
 static bool Exploded[MAXPLAYERS + 1];
 static int Dead[2];
@@ -134,15 +136,30 @@ static bool Step_Instant()
 	Check(Beams == 6 && BeamsAt[0] == 6, "beams of light without \"targets\": %d, of which %d at the boss", Beams, BeamsAt[0]);
 	RemoveTempEntHook("BeamPoints", OnBeam);
 	
+	OthersSolid(false);
 	Use(32);
 	Wait(0.3);
 	return true;
 }
 
+// Everybody else can stand so close that the rockets hit them right away
+static void OthersSolid(bool solid)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(client == Listed[0] || client == Listed[1] || !IsClientInGame(client))
+			continue;
+		
+		int flags = GetEntProp(client, Prop_Send, "m_usSolidFlags");
+		SetEntProp(client, Prop_Send, "m_usSolidFlags", solid ? flags & ~FSOLID_NOT_SOLID : flags | FSOLID_NOT_SOLID);
+	}
+}
+
 // The rockets go around the players, instead of exploding in them
 static bool Step_RingsLater()
 {
-	CheckPlaces("rings of rockets after a moment", "tf_projectile_rocket", true, _, 6);	// One can still hit somebody else who stands close
+	CheckPlaces("rings of rockets after a moment", "tf_projectile_rocket", true, _, 4);	// The two can still be in each other's way
+	OthersSolid(true);
 	HookEvent("player_hurt", OnHurtByBoss);
 	
 	// Somebody close to the chosen player, in front of a wall at most
