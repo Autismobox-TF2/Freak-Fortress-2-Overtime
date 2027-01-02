@@ -674,7 +674,7 @@ Action Cmd_Names(int args)
 {
 	for(int i = 1; i <= MaxClients; i++)
 	{
-		if(IsClientInGame(i))
+		if(IsClientInGame(i) && !IsClientSourceTV(i))
 			Write("USERID %d %d", i, GetClientUserId(i));
 	}
 	return Plugin_Handled;
