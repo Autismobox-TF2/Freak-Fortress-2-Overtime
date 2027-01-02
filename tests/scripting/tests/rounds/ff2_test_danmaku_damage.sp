@@ -26,7 +26,7 @@ static int DanmakuHit(float damage, int type)
 static bool Step_DanmakuCritical()
 {
 	CheckInt(DanmakuHit(40.0, DMG_CLUB), 40, "damage of a normal hit");
-	CheckInt(DanmakuHit(40.0, DMG_CLUB|DMG_CRIT), 20, "damage of a critical hit with half the damage");
+	CheckInt(DanmakuHit(40.0, DMG_CLUB|DMG_CRIT), 60, "damage of a critical hit of 120 with half the damage");
 	
 	Bosses_UseSlot(Boss, 30, 30);
 	return true;
@@ -35,7 +35,7 @@ static bool Step_DanmakuCritical()
 static bool Step_DanmakuCondition()
 {
 	CheckInt(DanmakuHit(20.0, DMG_CLUB), 60, "damage of a hit with three times the damage");
-	CheckInt(DanmakuHit(20.0, DMG_CLUB|DMG_CRIT), 30, "damage of a critical hit with both");
+	CheckInt(DanmakuHit(20.0, DMG_CLUB|DMG_CRIT), 90, "damage of a critical hit with both");
 	Wait(1.2);
 	return true;
 }
