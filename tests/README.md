@@ -39,7 +39,7 @@ The abilities come from `docs/parts.json`, and the settings and choices from `fr
 | When | What runs |
 | --- | --- |
 | A pull request that changes an ability plugin | Every section on each ability of that plugin, about 68 per ability |
-| A pull request that changes something all of them use, such as `targets.sp` or `parts.sp` | Everything, which is about 9,700 cases on ten servers |
+| A pull request that changes something all of them use, such as `targets.sp` or `parts.sp` | Everything, which is about 7,500 cases on nine servers |
 | A pull request that changes only the core | Six sections on every ability |
 | Every Saturday, and by hand | Everything |
 
@@ -55,6 +55,8 @@ It leaves this out:
 - **The abilities of other plugins for a pull request that changes one plugin.** They run on Saturday.
 - **`special_stabbed` with each condition**, because it needs a real backstab. `rounds/ff2_test_only_if.sp` tries one Spy who fits and one who doesn't.
 - **What a player sees.** An overlay or text counts when the server sends it.
+
+The map, `effects/arena_bosstest.bsp`, was made for the tests of this project and has the same license as the rest of it. Its Hammer file wasn't kept. To change it, turn it back into one with [BSPSource](https://github.com/ata4/bspsrc), change that in Hammer, and compile it again. The test needs the open floor: it puts everyone in place around the middle.
 
 ## Running them yourself
 
