@@ -52,7 +52,7 @@ def play(server, sm, chosen):
     names = cases.write_bosses(bosses, chosen)
     (sm / "data/freak_fortress_2/characters.cfg").write_text('"1"\n{\n\t"name"\t"Tests"\n\t"bosses"\n\t{\n' + "".join(f'\t\t"{n}"\t""\n' for n in names) + "\t}\n}\n")
     (sm / "data/ff2_effects.txt").write_text("".join("\t".join(str(x) for x in (c["number"], c["boss"], c["slot"], c["scene"] or "-", c["do"])) + "\n" for c in chosen))
-    shutil.copy(HERE / "arena_bosstest.bsp", server / "tf/maps")
+    shutil.copy(HERE.parent / "map/arena_bosstest.bsp", server / "tf/maps")
     (server / "tf/cfg/server.cfg").write_text(run.SETTINGS.replace("host_timescale 3", "host_timescale 6"))
     run.MAP = "arena_bosstest"
     run.TIMEOUT = 60 * 60
