@@ -55,7 +55,7 @@ It leaves this out:
 - **The abilities of other plugins for a pull request that changes one plugin.** They run on Saturday.
 - **What a player sees.** An overlay or text counts when the server sends it.
 
-The map, `effects/arena_bosstest.bsp`, was made for the tests of this project and has the same license as the rest of it. Its Hammer file wasn't kept. To change it, turn it back into one with [BSPSource](https://github.com/ata4/bspsrc), change that in Hammer, and compile it again. The test needs the open floor: it puts everyone in place around the middle.
+The map is [`map/arena_bosstest.bsp`](map/README.md), which was made for these tests. Its README says how to change it. The test needs the open floor: it puts everyone in place around the middle.
 
 ## Running them yourself
 
