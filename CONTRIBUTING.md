@@ -72,7 +72,7 @@ How to write them:
 - **Say it when somebody has to do nothing.** That is an answer too.
 - **Read it once more as someone new to it.** If you have to read a sentence twice, rewrite it.
 
-For example, instead of this:
+This example comes from the [boss creator website](https://github.com/Autismobox-TF2/FF2-Boss-Creator), where every ability is a card that people add to their boss. Instead of this:
 
 > - `check_cards` fails for a new card until someone looked at the values that it starts with. `--seen NAME` says that they are good, and puts them in `tools/starts.json`
 
@@ -84,12 +84,12 @@ write this:
 >
 > ## What changed
 >
-> 1. **`tools/check_cards.mjs` now also checks start values.** It fails when a card is new, and names its values.
-> 2. **You approve them with `node tools/check_cards.mjs --seen NAME`.** They are saved in the new file `tools/starts.json`.
+> 1. **`tools/check_cards.mjs` now also checks start values.** It fails when a card is new, or when an existing card starts with other values than before. It names the card and the values.
+> 2. **You approve them with `node tools/check_cards.mjs --seen NAME`**, with the name of the card that the check gives. They are saved in the new file `tools/starts.json`.
 >
 > ## What changes from now on
 >
-> In most pull requests, nothing. When yours adds a card:
+> In most pull requests, nothing. When yours adds a card, or changes what a card starts with:
 >
 > 1. The check fails and lists the start values.
 > 2. Check if they make a good start, and change them if not.
