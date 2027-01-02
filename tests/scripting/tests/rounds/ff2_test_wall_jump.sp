@@ -23,12 +23,30 @@ static bool OnlyWorld(int entity, int mask)
 // Puts the boss in the air next to the closest wall, or far from every wall
 static bool PlaceBoss(bool wall)
 {
+	float pos[3];
+	GetClientAbsOrigin(Boss, pos);
+	pos[2] += 10.0;
+	if(PlaceBossNear(pos, wall))
+		return true;
+	
+	// The middle of an arena has more room than where the boss starts
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "team_control_point")) != -1)
+	{
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+		pos[2] += 60.0;
+		if(PlaceBossNear(pos, wall))
+			return true;
+	}
+	return false;
+}
+
+static bool PlaceBossNear(const float pos[3], bool wall)
+{
 	static const float Mins[] = {-64.0, -64.0, 0.0};
 	static const float Maxs[] = {64.0, 64.0, 64.0};
 	
-	float pos[3], ang[3], end[3];
-	GetClientAbsOrigin(Boss, pos);
-	pos[2] += 60.0;
+	float ang[3], end[3];
 	for(int distance = 20; distance < 1500; distance += 20)
 	{
 		for(int i; i < 16; i++)
@@ -39,7 +57,7 @@ static bool PlaceBoss(bool wall)
 			AddVectors(pos, end, end);
 			
 			// Nothing between, and room for the boss
-			TR_TraceHullFilter(pos, end, {-40.0, -40.0, 0.0}, {40.0, 40.0, 95.0}, MASK_PLAYERSOLID, OnlyWorld);
+			TR_TraceHullFilter(pos, end, {-40.0, -40.0, 0.0}, {40.0, 40.0, 85.0}, MASK_PLAYERSOLID, OnlyWorld);
 			if(TR_DidHit())
 				continue;
 			
