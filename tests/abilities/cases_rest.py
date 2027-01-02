@@ -156,7 +156,7 @@ passive("special_wall_jump", {"walljumps": "false"}, lambda c: c.ok(c.up(c.b, 0,
 passive("special_wall_jump", {"walljumps": "true"}, lambda c: c.ok(c.up(c.b, 0, 0.3) < 50, "no jump without a wall"), do=["wait 0.3", "at_up {b} 300", "go", f"at_press {{b}} {JUMP} 0.1", "wait 0.6"], nothing=True)
 KICK = "taunt_yeti_standee_engineer_kick"
 def kicks(c): return [round(e.time - c.t, 2) for e in c.tr.find("SOUND", c.t, c.end) if KICK in e.rest]
-HOP = ["wait 0.3", "at_wall {b} 300", "go"] + [f"at_press {{b}} {JUMP} 0.05", "wait 0.3"] * 6
+HOP = ["wait 0.3", "at_wall {b} 300", "go"] + [f"at_press {{b}} {JUMP} 0.05", "wait 0.55"] * 9  # The game itself only lets a player jump twice a second
 def presses(c): return [round(e.time - c.t, 2) for e in c.tr.find("PRESS", c.t, c.end)]
 passive("special_wall_jump", {"stale": "true"}, lambda c: c.ok(2 <= len(kicks(c)) < len(presses(c)), f"longer between each wall jump, so some presses come too early {kicks(c)} {presses(c)}"), do=HOP)
 passive("special_wall_jump", {"stale": "false"}, lambda c: c.ok(len(kicks(c)) == len(presses(c)) > 3, f"a wall jump for each press {kicks(c)} {presses(c)}"), do=HOP)
