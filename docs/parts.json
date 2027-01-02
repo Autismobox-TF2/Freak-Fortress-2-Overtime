@@ -100,6 +100,12 @@
 					"example": "true",
 					"description": "If every second attack uses the other fist",
 					"type": "boolean"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses who to attack, see docs/targets.md. Attacks the first player or place it finds, wherever the boss looks, and waits while there is none",
+					"type": "targets"
 				}
 			]
 		},
@@ -935,7 +941,7 @@
 				{
 					"name": "targets",
 					"example": "",
-					"description": "Section that chooses the place instead of \"where\", see docs/targets.md",
+					"description": "Section that chooses the place instead of \"where\", see docs/targets.md. With \"eyes\", shoots at every player and place it finds instead",
 					"type": "targets"
 				},
 				{
@@ -1325,6 +1331,12 @@
 					"example": "",
 					"description": "Particle effect before the beam starts",
 					"type": "text"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses where to aim, see docs/targets.md. Aims at the first player or place it finds and follows that player, or does nothing without one. Keeps its first direction if \"turn\" is false",
+					"type": "targets"
 				}
 			],
 			"sounds": [
@@ -2647,6 +2659,12 @@
 					"example": "30.0",
 					"description": "Size",
 					"type": "number"
+				},
+				{
+					"name": "targets",
+					"example": "",
+					"description": "Section that chooses where to throw it instead of where the boss looks, see docs/targets.md. Only the first player or place it finds. Does nothing without one",
+					"type": "targets"
 				},
 				{
 					"name": "model",

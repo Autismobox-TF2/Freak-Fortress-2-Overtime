@@ -32,6 +32,7 @@
 		"slot"			"0"			// Ability slot
 		"duration"		"8.0"		// Duration
 		"alternate"		"true"		// If every second attack uses the other fist
+		"targets"		""			// Section that chooses who to attack, see docs/targets.md. Attacks the first player or place it finds, wherever the boss looks, and waits while there is none
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -218,7 +219,7 @@
 		"from"			"eyes"						// Where projectiles come from. "eyes" shoots where the boss looks, "sky" drops them, "ground" throws them up
 		"where"			"boss"						// Place for "sky" and "ground". "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
 		"where distance"	""						// Max distance of the players from "where". No max range if left blank
-		"targets"		""							// Section that chooses the place instead of "where", see docs/targets.md
+		"targets"		""							// Section that chooses the place instead of "where", see docs/targets.md. With "eyes", shoots at every player and place it finds instead
 		"radius"		"450.0"						// Radius around the boss with "sky" and "ground"
 		"height"		"800.0"						// Height above the boss with "sky"
 		"steepness"		"50.0"						// Lowest angle they fall at with "sky", in degrees. 90.0 is straight down
@@ -303,6 +304,7 @@
 		"uber"			"false"					// If the boss is invulnerable during the beam
 		"color"			"255 ; 125 ; 80 ; 255"	// Red ; Green ; Blue ; Alpha
 		"particle"		""						// Particle effect before the beam starts
+		"targets"		""						// Section that chooses where to aim, see docs/targets.md. Aims at the first player or place it finds and follows that player, or does nothing without one. Keeps its first direction if "turn" is false
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -601,6 +603,7 @@
 		"damage"		"130.0"		// Damage. Hits each enemy once
 		"speed"			"850.0"		// Speed
 		"radius"		"30.0"		// Size
+		"targets"		""			// Section that chooses where to throw it instead of where the boss looks, see docs/targets.md. Only the first player or place it finds. Does nothing without one
 		"model"			"models/props_halloween/halloween_gift.mdl"	// Model
 		"color"			"255 ; 255 ; 255 ; 255"	// Model color
 		"particle"		"ghost_smoke"	// Particle effect on arrival
@@ -765,6 +768,7 @@ float AttackUntil[MAXTF2PLAYERS];	// 0.0 when the boss attacks by hand
 bool AttackAlternate[MAXTF2PLAYERS];
 bool AttackSecond[MAXTF2PLAYERS];
 float AttackLast[MAXTF2PLAYERS];
+char AttackAbility[MAXTF2PLAYERS][64];
 
 bool HasDamageLimit[MAXTF2PLAYERS];
 
@@ -811,6 +815,7 @@ float BeamAt[MAXTF2PLAYERS];	// Next hit, 0.0 when there is no beam
 float BeamUntil[MAXTF2PLAYERS];
 bool BeamStarted[MAXTF2PLAYERS];
 float BeamAngles[MAXTF2PLAYERS][3];
+Spot BeamPlace[MAXTF2PLAYERS];	// Where it aims with "targets"
 
 #define MASK_WALLS		(CONTENTS_SOLID|CONTENTS_WINDOW|CONTENTS_GRATE)
 #define ROCKET_LIFE		8.0	// Rockets that fly out of the map would never end
@@ -1237,6 +1242,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		AttackUntil[client] = GetGameTime() + cfg.GetFloat("duration", 8.0);
 		AttackAlternate[client] = cfg.GetBool("alternate", true);
 		AttackLast[client] = 0.0;
+		strcopy(AttackAbility[client], sizeof(AttackAbility[]), ability);
+		StartTargets(cfg);
 	}
 	else if(!StrContains(ability, "rage_bombs", false))
 		Rage_Bombs(client, ability, cfg);
@@ -1356,7 +1363,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	if(DebrisUntil[client] && HoldForDebris(client, buttons, vel))
 		return Plugin_Changed;
 	
-	return (AttackUntil[client] && AttackAlone(client, buttons)) ? Plugin_Changed : Plugin_Continue;
+	return (AttackUntil[client] && AttackAlone(client, buttons, vel, angles)) ? Plugin_Changed : Plugin_Continue;
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons)
@@ -1382,7 +1389,7 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 }
 
 // Presses the button whenever the weapon is ready, so other uses of the button are not in the way
-bool AttackAlone(int client, int &buttons)
+bool AttackAlone(int client, int &buttons, float vel[3], float angles[3])
 {
 	float time = GetGameTime();
 	if(time > AttackUntil[client] || !IsPlayerAlive(client))
@@ -1395,6 +1402,27 @@ bool AttackAlone(int client, int &buttons)
 	if(weapon == -1)
 		return false;
 	
+	// A hit lands later than the button, so it aims all the time
+	bool aims;
+	AbilityData cfg = GetSettings(client, AttackAbility[client]);
+	if(HasTargets(cfg))
+	{
+		// The view of the command before this one was changed below, but the choice is about where the player really looks
+		SetEntPropVector(client, Prop_Data, "v_angle", angles);
+		
+		Spot place;
+		ContinueTargets(cfg);
+		if(!GetOnePlace(client, cfg, place))
+			return false;
+		
+		float look = angles[1];
+		float eyes[3];
+		GetClientEyePosition(client, eyes);
+		AimAtPlace(eyes, place, angles);
+		TurnWalk(vel, look - angles[1]);
+		aims = true;
+	}
+	
 	float next = GetEntPropFloat(weapon, Prop_Send, "m_flNextPrimaryAttack");
 	if(next > AttackLast[client])
 	{
@@ -1403,12 +1431,41 @@ bool AttackAlone(int client, int &buttons)
 	}
 	
 	if(time < next)
-		return false;
+		return aims;
 	
 	char classname[36];
 	GetEntityClassname(weapon, classname, sizeof(classname));
 	buttons |= (AttackAlternate[client] && AttackSecond[client] && StrEqual(classname, "tf_weapon_fists")) ? IN_ATTACK2 : IN_ATTACK;
 	return true;
+}
+
+// Keeps the direction that somebody walks in when the angles of their view are changed
+void TurnWalk(float vel[3], float degrees)
+{
+	float turn = DegToRad(degrees);
+	float forwards = vel[0], side = vel[1];
+	vel[0] = forwards * Cosine(turn) + side * Sine(turn);
+	vel[1] = side * Cosine(turn) - forwards * Sine(turn);
+}
+
+// The angles from a position to a place. The middle of the body for a player
+void AimAtPlace(const float from[3], Spot place, float ang[3])
+{
+	float pos[3];
+	place.Get(pos);
+	
+	int target = GetClientOfUserId(place.User);
+	if(target && IsClientInGame(target))
+	{
+		float maxs[3];
+		GetEntPropVector(target, Prop_Send, "m_vecMaxs", maxs);
+		pos[2] += maxs[2] / 2.0;
+	}
+	
+	SubtractVectors(pos, from, pos);
+	GetVectorAngles(pos, ang);
+	ang[0] = NormalAngle(ang[0]);
+	ang[1] = NormalAngle(ang[1]);
 }
 
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
@@ -2834,8 +2891,9 @@ void Rage_Projectiles(int client, const char[] ability, ConfigData cfg)
 {
 	char from[8];
 	cfg.GetString("from", from, sizeof(from), "eyes");
+	bool eyes = StrEqual(from, "eyes", false);
 	ArrayList places;
-	if(!StrEqual(from, "eyes", false))
+	if(!eyes || HasTargets(cfg))
 		places = GetPlaces(client, cfg);
 	
 	if(!places)
@@ -2846,10 +2904,14 @@ void Rage_Projectiles(int client, const char[] ability, ConfigData cfg)
 		return;
 	}
 	
-	for(int i; i < places.Length; i++)
+	int shooter = GetCaster(client, cfg);
+	for(int i; shooter && i < places.Length; i++)
 	{
 		Spot place;
 		places.GetArray(i, place);
+		if(eyes && place.User == GetClientUserId(shooter))
+			continue;	// Nothing to aim at
+		
 		StartProjectiles(client, ability, cfg, place);
 	}
 	delete places;
@@ -2991,7 +3053,9 @@ void ShootProjectile(int boss, int client, ConfigData cfg, int shot, Spot place)
 		GetClientEyeAngles(client, ang);
 		
 		float limit = cfg.GetFloat("auto aim");
-		if(limit > 0.0 && !AimAtEnemy(client, pos, ang, limit))
+		if(HasTargets(cfg))
+			AimAtPlace(pos, place, ang);
+		else if(limit > 0.0 && !AimAtEnemy(client, pos, ang, limit))
 			return;
 		
 		ang[0] -= cfg.GetFloat("pitch");
@@ -3576,12 +3640,21 @@ void Rage_Beam(int client, const char[] ability, ConfigData cfg)
 		return;
 	}
 	
+	if(HasTargets(cfg))
+	{
+		Spot place;
+		if(!GetOnePlace(client, cfg, place))
+			return;
+		
+		BeamPlace[client] = place;
+	}
+	
 	float delay = cfg.GetFloat("delay", 1.0);
 	strcopy(BeamAbility[client], sizeof(BeamAbility[]), ability);
 	BeamStarted[client] = false;
 	BeamAt[client] = GetGameTime() + delay;
 	BeamUntil[client] = BeamAt[client] + duration;
-	GetClientEyeAngles(client, BeamAngles[client]);
+	GetBeamAngles(client, cfg, BeamAngles[client]);
 	
 	float total = delay + duration;
 	if(total > 0.0)
@@ -3601,6 +3674,21 @@ void Rage_Beam(int client, const char[] ability, ConfigData cfg)
 	char effect[64];
 	if(cfg.GetString("particle", effect, sizeof(effect)))
 		AttachParticle(client, effect, delay, 60.0);
+}
+
+void GetBeamAngles(int client, ConfigData cfg, float ang[3])
+{
+	if(!HasTargets(cfg))
+	{
+		GetClientEyeAngles(client, ang);
+		return;
+	}
+	
+	float pos[3];
+	GetClientEyePosition(client, pos);
+	pos[2] += cfg.GetFloat("height");
+	LookAgain(client, cfg, BeamPlace[client]);
+	AimAtPlace(pos, BeamPlace[client], ang);
 }
 
 void EndBeam(int client)
@@ -3646,7 +3734,7 @@ void Beam(int client)
 	float pos[3], ang[3], end[3];
 	GetClientEyePosition(client, pos);
 	if(cfg.GetBool("turn", true))
-		GetClientEyeAngles(client, ang);
+		GetBeamAngles(client, cfg, ang);
 	else
 		ang = BeamAngles[client];
 	
@@ -6095,6 +6183,14 @@ void ThrowBall(int client, const char[] ability, ConfigData cfg)
 	float ang[3];
 	GetClientEyePosition(client, BallPos[client]);
 	GetClientEyeAngles(client, ang);
+	if(HasTargets(cfg))
+	{
+		Spot place;
+		if(!GetOnePlace(client, cfg, place))
+			return;
+		
+		AimAtPlace(BallPos[client], place, ang);
+	}
 	
 	int ref = CreateTrapModel(cfg, "model", BallPos[client], ang);
 	if(ref == INVALID_ENT_REFERENCE)
