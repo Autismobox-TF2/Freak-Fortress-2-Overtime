@@ -11,7 +11,7 @@
 // #define RANDOM_SEED	1		// Starts with this scene, see MakeScene
 #define RANDOM_SCENES	500		// Each with new places for everyone
 #define RANDOM_TRIES	10		// Combinations in each scene
-#define SETTLED_SCENES	2000		// Scenes in which everyone hangs still first, for what is about the crosshair
+#define SETTLED_SCENES	2500		// Scenes in which everyone hangs still first, for what is about the crosshair
 #define SETTLED_TRIES	40
 #define LEAN	40.0	// How far out of their box a player can stick in some poses
 #define RANDOM_SHOWN	20		// Most differences to write down
@@ -1321,7 +1321,10 @@ static void ComparePlaces(int tries)
 		else if(!fine && wish.Around == Around_Look && LooksAtEdge())
 			edges++;
 		else if(!fine && ++different <= RANDOM_SHOWN)
+		{
 			Check(false, "not what the docs say: seed %d found %d places for %s", Seed, places.Length, text);
+			Explain(wish.AroundDistance == NOT_SET ? 99999.0 : wish.AroundDistance, "PLACE");
+		}
 		
 		delete places;
 	}
@@ -1372,42 +1375,48 @@ static void SetAllies(bool on)
 
 // Compares the scene that was made the time before, and makes the next one. First combinations with an enemy as the second
 // boss, then with an ally, and then places
+static void Explain(float limit, const char[] what)
+{
+	float at;
+	int shot = GetShot(at), players[MAXTF2PLAYERS];
+	int with = GetGroupWithin(Person[0], Group_Aimed, limit, 0.0, players) ? players[0] : 0;
+	int without = GetGroupWithin(Person[0], Group_Aimed, 99999.0, 0.0, players) ? players[0] : 0;
+	char text[900];
+	FormatEx(text, sizeof(text), "EDGE %s seed %d limit %.1f shot %d at %.1f, game with %d without %d", what, Seed, limit, shot, at, with, without);
+	float eyes[3], pos[3], mins[3], maxs[3];
+	GetClientEyePosition(Person[0], eyes);
+	for(int i = 1; i < PEOPLE; i++)
+	{
+		GetClientAbsOrigin(Person[i], pos);
+		GetClientMins(Person[i], mins);
+		GetClientMaxs(Person[i], maxs);
+		if(!IsFriend(i) && (GetVectorDistance(eyes, pos) < 260.0 || Person[i] == with || Person[i] == without))
+			Format(text, sizeof(text), "%s [%d=%d %.0f %.0f %.0f tall %.0f aimed %.1f %.1f %.1f wall %d]", text, i, Person[i], pos[0] - eyes[0], pos[1] - eyes[1], pos[2] - eyes[2], maxs[2], AimedAt(i, -3.0), AimedAt(i, 0.0), AimedAt(i, 12.0), WallBefore(AimedAt(i, 12.0)));
+	}
+	float ang[3];
+	GetClientEyeAngles(Person[0], ang);
+	Test_Write("%s angles %.1f %.1f", text, ang[0], ang[1]);
+}
+
 static void LookForEdges()
 {
-	float shotAt;
-	int shot = GetShot(shotAt);
-	for(float limit = 60.0; limit < 400.0; limit += 10.0)
+	for(int turn; turn < 60; turn++)
 	{
-		int players[MAXTF2PLAYERS];
-		if(GetGroupWithin(Person[0], Group_Aimed, limit, 0.0, players))
-			continue;
-		
-		for(int i = 1; i < PEOPLE; i++)
+		Wish wish;
+		char text[800];
+		do { MakeWish(wish, text, sizeof(text)); } while(wish.Around != Around_Aimed);
+		float limit = turn % 2 ? float(50 + turn * 4) : (wish.AroundDistance == NOT_SET ? 99999.0 : wish.AroundDistance);
+		wish.AroundDistance = limit;
+		int players[MAXTF2PLAYERS], picks[PEOPLE + 1];
+		int target = GetGroupWithin(Person[0], Group_Aimed, limit, 0.0, players) ? players[0] : 0;
+		int choices = OfAround(wish, picks);
+		bool fine;
+		for(int i; i < choices; i++)
 		{
-			float at = AimedAt(i, -3.0);
-			if(IsFriend(i) || at < 0.0 || at >= limit - 20.0 || WallBefore(at, 11.0))
-				continue;
-			
-			float eyes[3], ang[3], pos[3], mins[3], maxs[3], dir[3], end[3], hit[3];
-			GetClientEyePosition(Person[0], eyes);
-			GetClientEyeAngles(Person[0], ang);
-			GetClientAbsOrigin(Person[i], pos);
-			GetClientMaxs(Person[i], maxs);
-			Crosshair(eyes, dir);
-			for(int k; k < 3; k++)
-			{
-				end[k] = eyes[k] + dir[k] * limit;
-			}
-			mins = view_as<float>({-10.0, -10.0, -10.0});
-			TR_TraceRayFilter(eyes, end, MASK_SHOT, RayType_EndPoint, OnlyEnemies);
-			TR_GetEndPosition(hit);
-			float ray = GetVectorDistance(eyes, hit);
-			int first = TR_GetEntityIndex();
-			TR_TraceHullFilter(eyes, hit, mins, view_as<float>({10.0, 10.0, 10.0}), MASK_SHOT_HULL, OnlyEnemies);
-			int second = TR_GetEntityIndex();
-			TR_GetEndPosition(hit);
-			Test_Write("EDGE seed %d limit %.0f: %d (%d) in the box at %.0f, -6 %.0f, -10 %.0f, -16 %.0f, shot %d at %.0f. Eyes %.0f %.0f %.0f angles %.0f %.0f, person %.0f %.0f %.0f tall %.0f. Ray ends %.0f at %d, hull hits %d did %d frac %.3f start %d", Seed, limit, i, Person[i], at, AimedAt(i, -6.0), AimedAt(i, -10.0), AimedAt(i, -16.0), shot, shotAt, eyes[0], eyes[1], eyes[2], ang[0], ang[1], pos[0] - eyes[0], pos[1] - eyes[1], pos[2] - eyes[2], maxs[2], ray, first, second, TR_DidHit(), TR_GetFraction(), TR_StartSolid());
+			fine = fine || (picks[i] ? Person[picks[i]] == target : !target);
 		}
+		if(!fine)
+			Explain(limit, "GROUP");
 	}
 }
 
@@ -1434,7 +1443,7 @@ static Action Timer_Settled(Handle timer)
 		MakeScene();
 		LookForEdges();
 		if(Scene < Halves[2])
-			CompareScene(4);
+			CompareScene(20);
 		else
 			ComparePlaces(SETTLED_TRIES);
 	}
