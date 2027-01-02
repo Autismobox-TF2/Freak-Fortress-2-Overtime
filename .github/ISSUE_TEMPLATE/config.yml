@@ -3,3 +3,9 @@ contact_links:
   - name: VSH / Freak Fortress Forum
     url: https://forums.alliedmods.net/forumdisplay.php?f=154
     about: If it's specific to your server and not related to main plugin.
+  - name: Boss creator website
+    url: https://github.com/Autismobox-TF2/FF2-Boss-Creator/issues
+    about: Something about the website, and not about the game.
+  - name: Security problem
+    url: https://github.com/Autismobox-TF2/Freak-Fortress-2-Overtime/security/advisories/new
+    about: Report it in private, not in an issue.

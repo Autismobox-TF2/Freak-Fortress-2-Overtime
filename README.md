@@ -80,6 +80,10 @@ TF2's own bots (`tf_bot_add` or `tf_bot_quota`) go after the nearest enemy, as t
 
 Without the file, bots only walk straight at an enemy. `ff2_boss_bots` is the setting: `0` leaves everything to TF2's own bots, `1` helps only bosses and their minions, and `2` helps all bots.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report a bug, suggest something or make a change.
+
 ## Credits
 
 - [Batfoxkid](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite) - The original Freak Fortress 2 Rewrite, which this is a fork of
