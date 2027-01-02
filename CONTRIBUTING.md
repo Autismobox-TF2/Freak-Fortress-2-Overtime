@@ -127,7 +127,7 @@ Every pull request has a `## Proof` section, also one by the owner or an agent o
 | --- | --- |
 | Every change | The output of the checks and tests you ran, and the commit you ran them on |
 | A fix | The same moment without and with the change: a video or picture, or the output of a test that fails without the fix and passes with it |
-| A new ability or setting | The output of its automated test, a video from the game, and the config of the boss in the video. Also show that leaving the setting out changes nothing |
+| A new ability or setting | The output of its automated test, a video from the game, and the config of the boss in the video. One video may show several settings. For a setting with nothing to see, the output of a test or the log is enough. Also show that leaving the setting out changes nothing |
 | Something players see or hear | A picture or video from the game, without and with the change. Something new only needs the new one |
 | Something nobody sees, such as the core | The output of a test, or the lines of the server's log, without and with the change |
 | The compatibility layer | The same, with an old plugin that you didn't change, and its name |
@@ -139,6 +139,7 @@ Every pull request has a `## Proof` section, also one by the owner or an agent o
 - **Say which one is without and which is with the change.**
 - **Pick what fits.** Use a screenshot when one moment shows it, and a short video when it is about movement, sound or timing.
 - **Paste real output.** Never type or change it yourself. Shorten it only where you say so.
+- **Recording is free** with [OBS](https://obsproject.com), or with the Snipping Tool of Windows 11. GitHub takes a video of at most 10 MB, as `.mp4`, `.mov` or `.webm`. Keep it under 20 seconds, or make the picture smaller.
 - **An agent can't record the game?** Then the person it works for does that.
 - **Record it in the game**, on a server that runs the code of that pull request. Do not use mock-ups or edited pictures. Cropping is fine.
 - **Keep private things out of view.** Everyone can see these files, so check for player names, Steam IDs, chat and server addresses first.
@@ -379,6 +380,17 @@ For each change:
 - Turn on `ff2_debug 1` and check SourceMod's error log after each round.
 - Play at least one full round with a boss that uses the change, and one with a default boss.
 - For compatibility layer changes, test with an unmodified old plugin.
+
+Also try what a boss maker or a player will do sooner or later:
+
+- **Again and again.** Use the ability several times in one round, also while the last use still runs, and play at least three rounds. Nothing may stay behind after the round, the boss or the map.
+- **Every setting** filled in, left empty and left out, and with 0, a number below 0 and a very high one. Then settings together, such as a delay with a duration.
+- **Every target** it accepts: one enemy, all enemies, allies, the boss, and nobody at all.
+- **Every trigger** that makes sense: the rage, a button, a timer, a kill and a hit.
+- **At a bad moment**: when the boss or the target dies, leaves, changes class or is stunned or übercharged in the middle of it.
+- **With more than one boss**, and with an ability that is on the boss twice with other settings.
+
+Say under "Tested" which of these you tried. Leave out what can't apply to your change.
 
 ### Ways to test
 
