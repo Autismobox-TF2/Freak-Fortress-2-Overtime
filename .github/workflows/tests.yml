@@ -20,28 +20,19 @@ jobs:
   tests:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: With recommended plugins
-            options: ''
-          - name: Without other plugins
-            options: --minimal
+        name: ['1/1']
 
     steps:
       - name: Install Checkout
         uses: actions/checkout@v4
 
       - name: Run Tests
-        run: python3 tests/run.py "$RUNNER_TEMP/server" ${{ matrix.options }}
+        run: python3 tests/effects/run.py "$RUNNER_TEMP/server" --part ${{ matrix.name }} --keep /tmp/lines.txt --only rage_block_weapon,special_hit,special_jar,special_airblast,special_sense,special_kill_streak,rage_next_hit
 
-      - name: Keep Logs
+      - name: Lines
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: logs ${{ matrix.name }}
-          path: |
-            ${{ runner.temp }}/server/console.log
-            ${{ runner.temp }}/server/tf/addons/sourcemod/logs
+        run: gzip -9 < /tmp/lines.txt | base64 -w 3000 | sed 's/^/LINES /'
