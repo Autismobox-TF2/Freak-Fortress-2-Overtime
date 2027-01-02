@@ -325,9 +325,9 @@ def compile_and_install(folder):
 def install_cases(folder, sm, bosses):
     """A boss for every group of cases, and the map: an open floor with a wall, without anything in the way"""
     tf, configs, data = folder / "tf", sm / "configs/freak_fortress_2", sm / "data/freak_fortress_2"
-    shutil.copy(FOLDER / f"{MAP}.bsp", tf / "maps")
+    shutil.copy(run.REPO / f"tests/map/{MAP}.bsp", tf / "maps")
     (tf / "cfg/sourcemod/map-cfg").mkdir(parents=True, exist_ok=True)
-    shutil.copy(FOLDER / f"{MAP}.cfg", tf / "cfg/sourcemod/map-cfg")
+    shutil.copy(run.REPO / f"tests/map/{MAP}.cfg", tf / "cfg/sourcemod/map-cfg")
     (tf / "cfg/server.cfg").write_text(SETTINGS)
     shutil.rmtree(configs)
     configs.mkdir()
