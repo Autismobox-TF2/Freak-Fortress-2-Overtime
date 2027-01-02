@@ -16,7 +16,7 @@ def read(lines):
             facts[int(number)][name] = dict(zip(("x", "y", "z", "eyes", "health", "most", "damage", "class", "alive", "ally", "boss", "minion", "thing", "tall"), x))
         elif kind == "SEEN":
             number, name, keys = rest.split(" ", 2)
-            seen[int(number)][name] = {k.rpartition("@")[0]: float(k.rpartition("@")[2]) for k in keys.split("|") if "@" in k}
+            seen[int(number)].setdefault(name, {}).update({k.rpartition("@")[0]: float(k.rpartition("@")[2]) for k in keys.split("|") if "@" in k})
         elif kind == "END":
             ended.add(int(rest))
         elif kind == "FAIL":
