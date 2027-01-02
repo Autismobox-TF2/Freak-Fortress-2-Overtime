@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Uses every ability with bots, and measures if it does what its settings say. See "Abilities" in tests/README.md.
 
-Usage: python3 tests/abilities.py FOLDER [ability or number...] [--servers 2] [--share 1/6] [--list]
+Usage: python3 tests/abilities.py FOLDER [ability or number...] [--since origin/main] [--servers 2] [--share 1/6]
+       python3 tests/abilities.py --list
 
 FOLDER is where the server goes, the same one as for tests/run.py. Without names it tests everything, which takes
-more than an hour. --servers 2 uses two servers at the same time. --share 1/6 takes the first of six equal parts.
---list only shows which abilities have no case.
+more than an hour. --since only tests the abilities of the plugins that changed since that commit. --servers 2 uses two
+servers at the same time. --share 1/6 takes the first of six equal parts. --list needs no server. It shows which abilities have no case, and fails for a case that
+passes when nothing happens, unless it has nothing=True.
 A case that goes wrong gets three more tries from a clean start, because bots don't always stand still. An ability that
 is broken fails all four. It names the cases that needed more than two, so that someone can make those steadier.
 """
 import argparse
 import json
+import math
 import os
 import pathlib
 import re
@@ -275,6 +278,11 @@ class Runner:
         x = Ctx(t, self.b, self.e, self.a, name, t.now)
         if c["from_created"]:
             x.t = next((e.time for e in t.events if e.kind == "CREATED"), x.t)
+        if c["nothing"]:  # Nothing happened because of the ability, and not because a step went wrong
+            for command, kind in (("px_hit", "HIT"), ("at_press", "PRESS")):
+                wanted = sum(step.startswith(command + " ") for step in [*c["pre"], *c["do"]])
+                if len(t.find(kind, 0, 1e12)) < wanted:
+                    x.ok(False, f"{command} did not work")
         if name != "-" and not x.uses:
             x.ok(False, "the ability did not start")
         try:
@@ -294,26 +302,27 @@ class Runner:
         return out
 
 
-def show_texts(work):
-    """FF2 doesn't send texts to bots. Here it has to, or nobody would get one"""
-    path = work / "addons/sourcemod/scripting/ff2r_effect_abilities.sp"
-    text = path.read_text(encoding="utf-8-sig")
-    start = text.index("void ShowText(")
-    skip = text.index("if(IsFakeClient(target))", start)
-    if skip - start > 300:
-        sys.exit("ShowText in ff2r_effect_abilities.sp changed. Change show_texts in tests/abilities.py too")
-    path.write_text(text[:skip] + "if(IsClientSourceTV(target))" + text[skip + len("if(IsFakeClient(target))"):], encoding="utf-8")
+# What has to be different for bots: plugin, in which function, what is there and what it has to be
+FOR_BOTS = (
+    # Plugins don't send texts and shakes to bots, and nobody would get one here
+    ("ff2r_effect_abilities", "void ShowText(", "if(IsFakeClient(target))", "if(IsClientSourceTV(target))"),
+    ("ff2r_effect_abilities", "Action OnFootstep(", "!IsClientInGame(target) || IsFakeClient(target) ||", "!IsClientInGame(target) ||"),
+    ("ff2r_effect_abilities", "Action OnFootstep(", "USERMSG_BLOCKHOOKS", "0"),
+    # A bot casts a spell of its menu at a random moment, which would mix with the buttons that a case presses
+    ("ff2r_spellmenu_abilities", "Action Timer_MenuTick(", "IsFakeClient(client) && GetURandomFloat() < 0.1", "IsFakeClient(client) && GetURandomFloat() < 0.0"),
+)
 
 
 def prepare(work):
-    """What has to be different for bots, only in the copy that gets compiled"""
-    show_texts(work)
-    # A bot casts a spell of its menu at a random moment, which would mix with the buttons that a case presses
-    path = work / "addons/sourcemod/scripting/ff2r_spellmenu_abilities.sp"
-    text, cast = path.read_text(encoding="utf-8-sig"), "IsFakeClient(client) && GetURandomFloat() < 0.1"
-    if text.count(cast) != 1:
-        sys.exit("Timer_MenuTick in ff2r_spellmenu_abilities.sp changed. Change prepare in tests/abilities.py too")
-    path.write_text(text.replace(cast, cast.replace("0.1", "0.0")), encoding="utf-8")
+    """Makes those changes, only in the copy that gets compiled"""
+    for plugin, function, old, new in FOR_BOTS:
+        path = work / f"addons/sourcemod/scripting/{plugin}.sp"
+        text = path.read_text(encoding="utf-8-sig")
+        start = text.find("\n" + function)
+        place = text.find(old, start)
+        if start < 0 or not 0 <= place < text.index("\n}", start):
+            sys.exit(f"{function.split()[-1][:-1]} in {plugin}.sp changed. Change FOR_BOTS in tests/abilities.py too")
+        path.write_text(text[:place] + new + text[place + len(old):], encoding="utf-8")
 
 
 def compile_and_install(folder):
@@ -351,6 +360,76 @@ def copy_server(folder, copy):
     for path in own:
         shutil.copytree(path, copy / path.relative_to(folder))
     return copy
+
+
+def passes_with_nothing(c):
+    """If a case is right when everyone stands still, and the ability does nothing at all"""
+    t, boss, ally, keeper, enemies = Trace(), 1, 2, 3, list(range(4, 13))
+    for i in (boss, ally, keeper, *enemies):
+        t.feed(f"0.0 PLAYER {i} team {3 if i in (boss, ally) else 2}")
+        kind = enemies.index(i) if i in enemies else CLASSES.index("soldier")
+        melee, number = cases.MELEE.get(CLASSES[kind], ("tf_weapon_fists", "5"))
+        known = {"alive": 1, "class": kind + 1, "hp": 3000, "maxhp": 3000, "lives": 1, "rage": "0.0", "boss": c["boss"].title if i == boss else "-", "speed": 300, "cond": "", "glow": 0, "scale": "1.00", "movetype": 2, "gravity": "1.00",
+                 "model": "models/player/soldier.mdl", "weapons": " ".join([*["tf_weapon_shotgun:10:6/32"] * (1 if i == boss else 2), f"{melee}:{number}:-1/0"]), "active": f"{melee}:{number}", "overlay": "", "color": "255,255,255,255,0", "fog": -1, "skin": "0:0:0",
+                 "meters": "cloak 50 uber 0 charge 0 hype 0 rage 0 metal 200", "attack": 1, "fov": 0, "blocked": 0, "ground": 1, "minion": int(i == ally), "target": 0}
+        for key, value in known.items():
+            t.feed(f"0.0 PLAYER {i} {key} {value}")
+        t.feed(f"0.0 MOVE {i} {150 * (i - 1)} 0 0 0 0 0")
+        t.feed(f"0.0 ANGLES {i} 0 0 0")
+    t.feed("1.0 NOTE GO")
+    name = c["name"] if c["kind"] == "action" and not c["from_go"] else "-"
+    if name != "-":
+        t.feed(f"1.0 ABILITY {boss} {name} {c['slot']}")
+    t.now, t.keeper = 10.0, keeper
+    x = Ctx(t, boss, enemies, ally, name, t.now)
+    try:
+        c["check"](x)
+    except Exception:  # It looks for something that isn't there, so it can't pass
+        return False
+    return not x.fails
+
+
+def show_list():
+    """What has a case, and which cases prove nothing"""
+    cases.bosses(cases.CASES)
+    wrong, proven = [], set()
+    for c in cases.CASES:
+        empty = passes_with_nothing(c)
+        if not empty:
+            proven.add(c["part"])
+        if empty != c["nothing"]:
+            wrong.append(f"{c['part']} ({c['id']}) with {json.dumps(c['settings'], ensure_ascii=False)[:200]} " + ("passes when nothing happens. Measure what it does, or add nothing=True if it is about what must not happen" if empty else "has nothing=True, but fails when nothing happens. Remove it"))
+    have = {c["part"] for c in cases.CASES}
+    wrong += [f"{part} only has cases that pass when nothing happens" for part in sorted(have - proven)]
+    print(f"{len(cases.CASES)} cases for {len(have)} of {len(cases.PARTS)} abilities. Without: {', '.join(sorted(set(cases.PARTS) - have))}")
+    sys.exit("\n".join(["", "These cases prove nothing:", *wrong]) if wrong else 0)
+
+
+SCRIPTING = run.REPO / "addons/sourcemod/scripting"
+# The abilities are in the plugins, and these decide how all of them get tested
+SHARED = re.compile(r"(tests/(abilities(/|\.py)|map/|scripting/ff2_ability_cases|run\.py|bots\.cfg)|\.github/(setup|optional)\.sh|\.github/workflows/abilities\.yml|addons/)")
+
+
+def included(path, seen):
+    """This file, and every file of this repository that it includes"""
+    if path not in seen and path.exists():
+        seen.add(path)
+        for name in re.findall(r'^\s*#(?:try)?include\s+["<]([^">]+)[">]', path.read_text(encoding="utf-8-sig"), re.M):
+            name += "" if name.endswith((".sp", ".inc")) else ".inc"
+            for folder in (path.parent, SCRIPTING, SCRIPTING / "include"):
+                included(folder / name, seen)
+    return seen
+
+
+def touched(files):
+    """The cases that use a plugin that one of these files is part of. All of them for what every plugin uses"""
+    files = [file for file in files if not file.endswith(".md")]
+    parts_of = {path.stem: {str(f.resolve().relative_to(run.REPO)) for f in included(path, set())} for path in SCRIPTING.glob("ff2r_*.sp")}
+    of_plugins = set.union(*parts_of.values())
+    if any(SHARED.match(file) and file not in of_plugins and not file.startswith("addons/sourcemod/translations/") for file in files):
+        return cases.CASES
+    plugins = {plugin for plugin, its in parts_of.items() if its & set(files)}
+    return [c for c in cases.CASES if plugins & {cases.PARTS[cases.base(name)]["plugin"] for name in (c["part"], *c["extra"], *([c["second"][0]] if c["second"] else []))}]
 
 
 def play(folder, sm, bosses, results, name):
@@ -398,27 +477,41 @@ def play(folder, sm, bosses, results, name):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", type=pathlib.Path, nargs="?")
-    parser.add_argument("only", nargs="*", help="abilities or numbers of cases")
+    parser.add_argument("only", nargs="*", default=[], help="abilities or numbers of cases")
     parser.add_argument("--share", default="1/1")
     parser.add_argument("--servers", type=int, default=1)
+    parser.add_argument("--since")
     parser.add_argument("--list", action="store_true")
+    parser.add_argument("--plan", action="store_true", help=argparse.SUPPRESS)  # Only says how many parts there are, for GitHub
     options = parser.parse_args()
     for path in sorted(FOLDER.glob("cases_*.py")):
         __import__(path.stem)
 
     if options.list:
-        have = {c["part"] for c in cases.CASES}
-        without = sorted(set(cases.PARTS) - have)
-        print(f"{len(cases.CASES)} cases for {len(have)} of {len(cases.PARTS)} abilities. Without: {', '.join(without)}")
-        return
-    wanted = [c for c in cases.CASES if not options.only or c["part"] in options.only or str(c["id"]) in options.only]
-    if not wanted:
+        show_list()
+    if options.plan:  # There is no folder then
+        options.only = [str(options.folder), *options.only] if options.folder else []
+    unknown = [name for name in options.only if name not in cases.PARTS and not name.isdigit()]
+    if unknown:
+        sys.exit(f"There is no ability {', '.join(unknown)}")
+    wanted = cases.CASES
+    if options.since:
+        wanted = touched(subprocess.run(["git", "diff", "--name-only", options.since, "HEAD"], cwd=run.REPO, capture_output=True, text=True, check=True).stdout.splitlines())
+    wanted = [c for c in wanted if not options.only or c["part"] in options.only or str(c["id"]) in options.only]
+    if not wanted and not options.since:
         sys.exit("No case has these names or numbers")
+    bosses = cases.bosses(wanted)
+    if options.plan:
+        count = min(8, len(bosses), math.ceil(len(wanted) / 130))
+        print(f"parts={json.dumps([f'{i + 1}/{count}' for i in range(count)])}")
+        return
     share, shares = map(int, options.share.split("/"))
-    bosses = [boss for i, boss in enumerate(cases.bosses(wanted)) if i % shares == share - 1]
-    servers = max(1, min(options.servers, len(bosses)))
+    bosses = bosses[share - 1::shares]
     total = sum(len(boss.cases) for boss in bosses)
+    servers = max(1, min(options.servers, len(bosses)))
     print(f"{total} cases with {len(bosses)} bosses on {servers} server{'s' if servers > 1 else ''}", flush=True)
+    if options.since and not total:
+        return
 
     folder = options.folder.resolve()
     sm = compile_and_install(folder)

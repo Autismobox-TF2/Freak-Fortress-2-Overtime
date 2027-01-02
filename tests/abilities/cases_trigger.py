@@ -10,7 +10,7 @@ passive("special_start", {"high": "903"}, lambda c: c.started(903), do=["wait 0.
 def presses(c, slot): return [t for t, s in c.slots() if s == slot]
 def P(b=RL, s=0.08): return f"at_press {{b}} {b} {s}"
 passive("special_button", {"button": "13", "cost": "20", "cooldown": "1.0", "low": "901", "high": "902", "text": "PRESS IT", "y": "0.62"}, lambda c: (c.eq("uses", len(presses(c, 901)), 2, 0), c.started(902), c.eq("rage left", c.num(c.b, "rage", 2.0), 50, 1.5), c.ok(any("0.62 PRESS IT" in t for t in c.texts(-3)), "text at its height")), do=["at_rage {b} 90", "wait 0.4", "go", P(), "wait 0.4", P(), "wait 0.9", P(), "wait 0.8"])
-passive("special_button", {"button": "25", "cost": "50", "cooldown": "0", "low": "903"}, lambda c: c.not_started(903), do=["at_rage {b} 40", "wait 0.3", "go", P(M3), "wait 0.5"])
+passive("special_button", {"button": "25", "cost": "50", "cooldown": "0", "low": "903"}, lambda c: c.not_started(903), do=["at_rage {b} 40", "wait 0.3", "go", P(M3), "wait 0.5"], nothing=True)
 passive("special_button", {"button": "11", "cost": "0", "cooldown": "0.2", "charges": "2", "recharge": "1.5", "low": "904"}, lambda c: (c.eq("uses saved up", len([t for t in presses(c, 904) if t < 1.4]), 2, 0), c.ok(len([t for t in presses(c, 904) if t > 1.4]) == 1, "one more after the recharge")), do=["wait 3.4", "go", P(M2), "wait 0.35", P(M2), "wait 0.35", P(M2), "wait 1.2", P(M2), "wait 0.5"])
 passive("special_button", {"button": "13", "cost": "0", "cooldown": "0", "hold": "0.6", "low": "905"}, lambda c: (c.eq("uses", len(presses(c, 905)), 1, 0), c.ok(presses(c, 905) and presses(c, 905)[0] > 1.0, "only after a long press")), do=["wait 0.3", "go", P(s=0.2), "wait 0.6", P(s=0.8), "wait 1.2"])
 passive("special_button", {"button": "13", "cost": "0", "cooldown": "0.3", "repeat": "true", "low": "906"}, lambda c: c.eq("uses while held for 1.5 s", len(presses(c, 906)), 5, 1), do=["wait 0.3", "go", P(s=1.5), "wait 1.8"])
@@ -18,11 +18,11 @@ passive("special_button", {"button": "13", "cost": "0", "cooldown": "0", "hold":
 passive("special_button", {"button": "13", "cost": "0", "cooldown": "0", "ground": "false", "low": "908"}, lambda c: (c.eq("uses", len(presses(c, 908)), 1, 0), c.ok(presses(c, 908) and presses(c, 908)[0] > 0.4, "only in midair")), do=["wait 0.3", "go", P(), "wait 0.5", "at_float {b} 200 0.5", "wait 0.1", P(), "wait 0.6"])
 passive("special_button", {"button": "13", "cost": "0", "cooldown": "0", "air": "false", "low": "909"}, lambda c: (c.eq("uses", len(presses(c, 909)), 1, 0), c.ok(presses(c, 909) and presses(c, 909)[0] < 0.4, "only on the ground")), do=["wait 0.3", "go", P(), "wait 0.5", "at_float {b} 200 0.5", "wait 0.1", P(), "wait 0.6"])
 passive("special_button", {"button": "13", "cost": "0", "cooldown": "0", "water": "true", "ground": "false", "air": "false", "low": "910"}, lambda c: (c.eq("uses", len(presses(c, 910)), 1, 0)), do=["wait 0.3", "go", P(), "wait 0.4", "px_water {b} 2 1.0", "wait 0.2", P(), "wait 0.9"])
-passive("special_button", {"button": "13", "cost": "0", "cooldown": "0", "limited": "true", "low": "911", "text": "LIMITED"}, lambda c: (c.eq("uses", len(presses(c, 911)), 3, 0), c.ok(presses(c, 911) and presses(c, 911)[0] > 0.3, "nothing before it got uses")), do=["wait 0.3", "go", P(), "wait 0.4", "at_slot {b} 990"] + [P(), "wait 0.25"] * 2 + ["at_slot {b} 991"] + [P(), "wait 0.25"] * 3 + ["wait 0.2"], extra={"rage_button_uses_a": {"slot": "990", "ability": "special_button", "uses": "2", "add": "false"}, "rage_button_uses_b": {"slot": "991", "ability": "special_button", "uses": "1", "add": "true"}}, covers=["special_button.limited", "rage_button_uses.ability", "rage_button_uses.uses", "rage_button_uses.add"])
+passive("special_button", {"button": "13", "cost": "0", "cooldown": "0", "limited": "true", "low": "911", "text": "LIMITED"}, lambda c: (c.eq("uses", len(presses(c, 911)), 3, 0), c.ok(presses(c, 911) and presses(c, 911)[0] > 0.3, "nothing before it got uses")), do=["wait 0.3", "go", P(), "wait 0.4", "at_slot {b} 990"] + [P(), "wait 0.25"] * 2 + ["at_slot {b} 991"] + [P(), "wait 0.25"] * 3 + ["wait 0.2"], extra={"rage_button_uses_a": {"slot": "990", "ability": "special_button", "uses": "2", "add": "false"}, "rage_button_uses_b": {"slot": "991", "ability": "special_button", "uses": "1", "add": "true"}})
 
 # ---- special_hit
 passive("special_hit", {"low": "901", "high": "902", "melee": "true", "cooldown": "0.5"}, lambda c: (c.eq("hits that count", len(presses(c, 901)), 2, 0), c.started(902), c.ok(c.at(c.b, "target", 0.3) == str(c.e[0]), "the enemy becomes the target")), do=["go"] + HB + HB + ["wait 0.2"] + HB)
-passive("special_hit", {"low": "903", "melee": "true"}, lambda c: c.not_started(903), do=["at_weapon {b} tf_weapon_shotgun_soldier", "wait 0.7", "go", "px_hit {e0} {b} 20 2", "wait 0.4"])
+passive("special_hit", {"low": "903", "melee": "true"}, lambda c: c.not_started(903), do=["at_weapon {b} tf_weapon_shotgun_soldier", "wait 0.7", "go", "px_hit {e0} {b} 20 2", "wait 0.4"], nothing=True)
 passive("special_hit", {"low": "904", "melee": "false", "ranged": "true"}, lambda c: c.eq("hits that count", len(presses(c, 904)), 1, 0), do=["go"] + HB + ["at_weapon {b} tf_weapon_shotgun_soldier", "wait 0.7", "px_hit {e0} {b} 20 2", "wait 0.4"])
 passive("special_hit", {"low": "905", "melee": "false"}, lambda c: c.eq("hits that count", len(presses(c, 905)), 2, 0), do=["go"] + HB + ["at_weapon {b} tf_weapon_shotgun_soldier", "wait 0.7", "px_hit {e0} {b} 20 2", "wait 0.4"])
 passive("special_hit", {"low": "906", "chance": "0.4"}, lambda c: c.between("of 25 hits", len(presses(c, 906)), 3, 18), do=["go"] + ["px_hit {e0} {b} 1", "wait 0.05"] * 25 + ["wait 0.2"])
@@ -30,14 +30,14 @@ passive("special_hit", {"low": "907", "condition": "28"}, lambda c: (c.eq("hits 
 passive("special_hit", {"low": "908", "target condition": "30"}, lambda c: c.eq("hits that count", len(presses(c, 908)), 1, 0), do=["go"] + HB + ["at_cond {e0} 30 5"] + HB)
 passive("special_hit", {"low": "909", "target without": "30"}, lambda c: c.eq("hits that count", len(presses(c, 909)), 1, 0), do=["go"] + HB + ["at_cond {e0} 30 5"] + HB)
 passive("special_hit", {"low": "910", "weapons": "6 ; 196"}, lambda c: c.started(910), do=["go"] + HB)
-passive("special_hit", {"low": "911", "weapons": "1105"}, lambda c: c.not_started(911), do=["go"] + HB)
+passive("special_hit", {"low": "911", "weapons": "1105"}, lambda c: c.not_started(911), do=["go"] + HB, nothing=True)
 passive("special_hit", {"low": "912", "every": "3"}, lambda c: c.eq("of 7 hits", len(presses(c, 912)), 2, 0), do=["go"] + ["px_hit {e0} {b} 1", "wait 0.1"] * 7 + ["wait 0.2"])
 passive("special_hit", {"low": "901", "every": "2", "within": "0.5"}, lambda c: (c.eq("times", len(presses(c, 901)), 1, 0), c.ok(presses(c, 901) and presses(c, 901)[0] > 1.0, "a slow second hit starts over")), do=["go", "px_hit {e0} {b} 1", "wait 1", "px_hit {e0} {b} 1", "wait 0.2", "px_hit {e0} {b} 1", "wait 0.3"])
 
 # ---- special_swing
 passive("special_swing", {"weapon slot": "2", "cost": "10", "cooldown": "1.5", "low": "902", "high": "903"}, lambda c: (c.eq("times", len(presses(c, 902)), 2, 1), c.started(903), c.between("rage left", c.num(c.b, "rage", 2.6), 40, 75)), do=["at_rage {b} 90", "wait 0.4", "go", "at_press {b} 1 2.2", "wait 2.8"])
-passive("special_swing", {"weapon slot": "2", "cost": "50", "low": "904"}, lambda c: c.not_started(904), do=["at_rage {b} 20", "wait 0.4", "go", "at_press {b} 1 1", "wait 1.2"])
-passive("special_swing", {"weapon slot": "0", "low": "905"}, lambda c: c.not_started(905), do=["wait 0.4", "go", "at_press {b} 1 1", "wait 1.2"])
+passive("special_swing", {"weapon slot": "2", "cost": "50", "low": "904"}, lambda c: c.not_started(904), do=["at_rage {b} 20", "wait 0.4", "go", "at_press {b} 1 1", "wait 1.2"], nothing=True)
+passive("special_swing", {"weapon slot": "0", "low": "905"}, lambda c: c.not_started(905), do=["wait 0.4", "go", "at_press {b} 1 1", "wait 1.2"], nothing=True)
 passive("special_swing", {"weapon slot": "-1", "low": "906"}, lambda c: c.started(906), do=["wait 0.4", "go", "at_press {b} 1 1", "wait 1.2"])
 
 # ---- special_jar
@@ -55,7 +55,7 @@ passive("special_round_end", {"win_low": "901", "win_high": "902", "lose_low": "
 passive("special_round_end", {"win_low": "901", "lose_low": "903", "lose_high": "904"}, lambda c: (c.started(903, 904), c.not_started(901)), do=["px_kill {a}", "wait 0.2", "go", "px_kill {b}", "wait 1"], ends_round=True)
 
 # ---- special_countdown
-passive("special_countdown", {"time": "3", "text": "CLOCK %s", "low": "905", "high": "906", "y": "0.25"}, lambda c: (c.when(905, 3.0, 1.1), c.started(906)), do=["wait 4.4"], from_created=True, uncertain="the clock is only shown to real players")
+passive("special_countdown", {"time": "3", "text": "CLOCK %s", "low": "905", "high": "906", "y": "0.25"}, lambda c: (c.when(905, 3.0, 1.1), c.started(906)), do=["wait 4.4"], from_created=True)
 passive("special_countdown", {"time": "1", "win": "boss"}, lambda c: c.ok(any(e.rest.split()[0] == c.at(c.b, "team") for e in c.tr.find("WIN", 0, 1e9)), "the boss wins"), do=["wait 2.4"], from_created=True, ends_round=True)
 passive("special_countdown", {"time": "1", "win": "enemies"}, lambda c: c.ok(any(e.rest.split()[0] not in (c.at(c.b, "team"), "0") for e in c.tr.find("WIN", 0, 1e9)), "the enemies win"), do=["wait 2.4"], from_created=True, ends_round=True)
 passive("special_countdown", {"time": "1", "win": "draw"}, lambda c: c.ok(any(e.rest.split()[0] == "0" for e in c.tr.find("WIN", 0, 1e9)), "a draw"), do=["wait 2.4"], from_created=True, ends_round=True)
@@ -71,25 +71,25 @@ passive("special_hazard", {"damage": "50", "block": "true", "low": "912"}, lambd
 
 # ---- special_sense
 passive("special_sense", {"uber": "800", "cooldown": "1.0", "low": "901", "high": "902"}, lambda c: (c.started(901, 902), c.eq("times during the cooldown", len(presses(c, 901)), 1, 0), c.ok(c.at(c.b, "target", 0.5) == str(c.e[0]), "that enemy is the target")), do=["wait 0.3", "go", "at_cond {e0} 5 0.3", "wait 0.6", "at_cond {e0} 5 0.2", "wait 0.6"])
-passive("special_sense", {"uber": "100", "decloak": "0", "low": "903"}, lambda c: c.not_started(903), do=["wait 0.3", "go", "at_cond {e2} 5 0.3", "wait 0.6", "at_cond {e8} 4 0.6", "wait 1"])
+passive("special_sense", {"uber": "100", "decloak": "0", "low": "903"}, lambda c: c.not_started(903), do=["wait 0.3", "go", "at_cond {e2} 5 0.3", "wait 0.6", "at_cond {e8} 4 0.6", "wait 1"], nothing=True)
 passive("special_sense", {"decloak": "1500", "low": "904"}, lambda c: c.started(904), do=["wait 0.3", "go", "at_cond {e8} 4 1", "wait 1.8"])
-passive("special_sense", {"banner": "1500", "low": "905"}, lambda c: c.started(905), do=["wait 0.3", "go", "at_cond {e6} 17 1", "wait 0.8"], uncertain="charging Demoman")
-passive("special_sense", {"sentry": "2500", "low": "906"}, lambda c: c.started(906), do=["wait 0.3", "go", "px_event player_builtobject {e5} 0 2", "wait 0.6"], uncertain="needs a Sentry Gun that is really built")
+passive("special_sense", {"banner": "1500", "low": "905"}, lambda c: c.started(905), do=["wait 0.3", "go", "at_cond {e6} 17 1", "wait 0.8"])
+passive("special_sense", {"sentry": "2500", "low": "906"}, lambda c: c.started(906), do=["wait 0.3", "go", "px_event player_builtobject {e5} 0 2", "wait 0.6"])
 passive("special_sense", {"aim": "3000", "low": "907"}, lambda c: c.started(907), do=["px_place {e4} {b} 600 -450 0", "at_weapon {e4} tf_weapon_sniperrifle", "at_look {e4} {b}", "wait 1", "go", f"at_press {{e4}} {M2} 0.2", "wait 1.6", "at_look {e4} 0"])
 
 # ---- rage_next_hit
 case("rage_next_hit", {"hits": "2", "duration": "5", "low": "901", "high": "902"}, lambda c: (c.eq("of 4 hits", len(presses(c, 901)), 2, 0), c.started(902), c.ok(c.at(c.b, "target", 0.6) == str(c.e[0]), "who is hit is the target")), do=["slot", "wait 0.1"] + HB * 4)
-case("rage_next_hit", {"hits": "1", "duration": "0.5", "low": "903"}, lambda c: c.not_started(903), do=["slot", "wait 0.9"] + HB)
+case("rage_next_hit", {"hits": "1", "duration": "0.5", "low": "903"}, lambda c: c.not_started(903), do=["slot", "wait 0.9"] + HB, nothing=True)
 case("rage_next_hit", {"hits": "1", "add": "true", "low": "904"}, lambda c: c.eq("hits after two uses", len(presses(c, 904)), 2, 0), do=["slot", "wait 0.1", "slot", "wait 0.1"] + HB * 3)
 case("rage_next_hit", {"hits": "1", "add": "false", "low": "905"}, lambda c: c.eq("hits after two uses", len(presses(c, 905)), 1, 0), do=["slot", "wait 0.1", "slot", "wait 0.1"] + HB * 3)
 SG2 = ["at_weapon {b} tf_weapon_shotgun_soldier", "wait 0.7"]
-case("rage_next_hit", {"hits": "1", "melee": "true", "low": "906"}, lambda c: c.not_started(906), do=["slot", "wait 0.1", "px_hit {e0} {b} 20 2", "wait 0.4"], pre=SG2, post=["px_melee"])
+case("rage_next_hit", {"hits": "1", "melee": "true", "low": "906"}, lambda c: c.not_started(906), do=["slot", "wait 0.1", "px_hit {e0} {b} 20 2", "wait 0.4"], pre=SG2, post=["px_melee"], nothing=True)
 case("rage_next_hit", {"hits": "1", "melee": "false", "low": "907"}, lambda c: c.started(907), do=["slot", "wait 0.1", "px_hit {e0} {b} 20 2", "wait 0.4"], pre=SG2, post=["px_melee"])
 
 # ---- targets
 N = "soldier heavy pyro medic sniper engineer demoman scout spy".split()
 for i, k in enumerate(N):
-    case("rage_target_class", {k2: str(901 + j) for j, k2 in enumerate(N)}, lambda c, i=i, k=k: (c.ok([s for _, s in c.slots()] == [901 + i], f"{k} starts slot {901 + i} ({[s for _, s in c.slots()]})")), wait=0.3, pre=[f"px_target {{b}} {{e{i}}}"], covers=[k])
+    case("rage_target_class", {k2: str(901 + j) for j, k2 in enumerate(N)}, lambda c, i=i, k=k: (c.ok([s for _, s in c.slots()] == [901 + i], f"{k} starts slot {901 + i} ({[s for _, s in c.slots()]})")), wait=0.3, pre=[f"px_target {{b}} {{e{i}}}"])
 case("rage_target_class", {"soldier": "", "closest": "true", "heavy": "902"}, lambda c: (c.ok(not c.slots(), "nothing for a class that is left blank"), c.ok(c.at(c.b, "target", 0.2) == str(c.e[0]), "the closest enemy is the target")), wait=0.4)
 case("rage_target_class", {"soldier": "903", "cooldown": "1.0"}, lambda c: c.eq("uses", len(presses(c, 903)), 2, 0), do=["slot", "wait 0.3", "slot", "wait 0.9", "slot", "wait 0.3"], pre=["px_target {b} {e0}"])
 case("rage_target_aim", {"distance": "1000", "low": "904", "high": "905", "miss_low": "906", "miss_high": "907"}, lambda c: (c.started(904, 905), c.not_started(906), c.ok(c.at(c.b, "target", 0.2) == str(c.e[0]), "who is under the crosshair")), wait=0.4)
@@ -135,7 +135,7 @@ case("rage_hold_button", {"button": "25", "low": "906", "sound delay": "0.3", "l
 
 # ---- special_power / rage_power
 passive("special_power", {"half": "0.3", "full": "0.6", "levels": "0.0 ; 0.5 ; 1.0", "low": "901", "text": "POWER %d%", "y": "0.02"}, lambda c: (c.started(901, 902, 903), c.ok(any("POWER 100" in t for t in c.texts()), "text"), c.ok([s for _, s in c.slots()] == [901, 902, 903], f"order {[s for _, s in c.slots()]}")), do=["wait 0.4"] + KILL(7) + ["wait 0.5"], weak=True, from_created=True)
-passive("special_power", {"half": "0.3", "full": "0.6", "low": "901"}, lambda c: (c.started(923), c.ok([s for t, s in c.slots() if s in (921, 922, 923)][-1:] == [921], "no power left after it was used up")), do=["go", "wait 0.2"] + KILL(7) + ["at_slot {b} 981", "wait 0.4", "at_slot {b} 981", "wait 0.4"], weak=True, extra={"rage_power": {"slot": "981", "levels": "0.0 ; 0.5 ; 1.0", "low": "921", "use": "1.0"}}, covers=["rage_power.levels", "rage_power.low", "rage_power.use"])
+passive("special_power", {"half": "0.3", "full": "0.6", "low": "901"}, lambda c: (c.started(923), c.ok([s for t, s in c.slots() if s in (921, 922, 923)][-1:] == [921], "no power left after it was used up")), do=["go", "wait 0.2"] + KILL(7) + ["at_slot {b} 981", "wait 0.4", "at_slot {b} 981", "wait 0.4"], weak=True, extra={"rage_power": {"slot": "981", "levels": "0.0 ; 0.5 ; 1.0", "low": "921", "use": "1.0"}})
 
 # ---- rage_dice / special_rerolls
 case("rage_dice", {"low": "901", "high": "904", "names": "A ; B ; C ; D"}, lambda c: (c.eq("slots started", len(c.slots()), 14, 0), c.ok(len({s for _, s in c.slots()}) >= 3 and all(901 <= s <= 904 for _, s in c.slots()), f"different ones {sorted({s for _, s in c.slots()})}")), do=["slot", "wait 0.15"] * 14)
@@ -148,7 +148,7 @@ passive("special_rerolls", {"start": "0", "maximum": "1", "damage": "300", "time
 AWAY = [f"px_face {{e{i}}} 0 180" for i in range(1, 9)]
 case("rage_gaze", {"duration": "1.5", "angle": "30", "cooldown": "1.6", "distance": "1500", "low": "901", "high": "902"}, lambda c: (c.eq("enemies who look", len(presses(c, 901)), 1, 0), c.started(902), c.ok(c.at(c.b, "target", 0.6) == str(c.e[0]), "that enemy is the target")), wait=1.8, pre=AWAY)
 case("rage_gaze", {"duration": "1.7", "angle": "30", "cooldown": "0.5", "distance": "1500", "low": "903"}, lambda c: c.eq("times", len(presses(c, 903)), 3, 1), wait=2.4, pre=AWAY)
-case("rage_gaze", {"duration": "1", "angle": "30", "distance": "100", "low": "904"}, lambda c: c.not_started(904), wait=1.2)
+case("rage_gaze", {"duration": "1", "angle": "30", "distance": "100", "low": "904"}, lambda c: c.not_started(904), wait=1.2, nothing=True)
 case("rage_gaze", {"duration": "1", "angle": "8", "reverse": "true", "cooldown": "9", "low": "905"}, lambda c: (c.eq("enemies the boss looks at", len(presses(c, 905)), 1, 0)), wait=1.2)
 
 # ---- rage_mark
@@ -176,4 +176,4 @@ passive("special_timer", {"interval": "0.2", "max interval": "0.8", "low": "903"
 
 # ---- special_water
 passive("special_water", {"interval": "0.4", "depth": "1", "damage": "20", "low": "904", "high": "905"}, lambda c: (c.eq("times in 1.4 s", len(presses(c, 904)), 3, 1.1), c.started(905), c.eq_hit_boss(20)), do=["wait 0.2", "go", "px_water {b} 1 1.4", "wait 1.7"])
-passive("special_water", {"interval": "0.4", "depth": "3", "low": "906"}, lambda c: c.not_started(906), do=["wait 0.2", "go", "px_water {b} 1 1", "wait 1.2"])
+passive("special_water", {"interval": "0.4", "depth": "3", "low": "906"}, lambda c: c.not_started(906), do=["wait 0.2", "go", "px_water {b} 1 1", "wait 1.2"], nothing=True)

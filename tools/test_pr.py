@@ -30,7 +30,7 @@ DESCRIPTIONS, COMPARE = "Descriptions and code", "Nothing old is gone"
 TESTS = {"Tests, with recommended plugins": [], "Tests, without other plugins": ["--minimal"]}
 ABILITIES, TEXT = "Abilities", "Text of the pull request"
 NAMES = [DESCRIPTIONS, COMPARE, *COMPILE, *TESTS, ABILITIES, TEXT]
-HELPERS = {"Look for changes to test", "Look for changes to abilities", "${{ matrix.name }}", "Abilities, part ${{ matrix.share }} of 8", "Tests"}
+HELPERS = {"Look for changes to test", "Look for abilities to test", "${{ matrix.name }}", "Abilities, part ${{ matrix.part }}", "Tests"}
 
 
 def git(*words, cwd=ROOT, check=True):
@@ -133,7 +133,11 @@ def main():
         sys.exit("This branch has no changes compared with main")
     if behind := int(git("rev-list", "--count", f"{base}..{main_now}")):
         print(f"main has {behind} newer commits than your branch. GitHub tests your change together with those. Merge main first if you want the same")
-    server_tests, abilities = needed("tests", files), needed("abilities", files)
+    server_tests = needed("tests", files)
+    plan = subprocess.run([sys.executable, "tests/abilities.py", "--since", base, "--plan"], cwd=ROOT, capture_output=True, text=True)
+    if plan.returncode:
+        sys.exit(f"tests/abilities.py went wrong:\n{plan.stdout}{plan.stderr}")
+    abilities = "parts=[]" not in plan.stdout
     if missing := list(missing_tools(server_tests or abilities)):
         sys.exit("Install this first:\n- " + "\n- ".join(missing))
     memory = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9
@@ -147,11 +151,11 @@ def main():
     git("worktree", "prune")
     git("worktree", "add", "--detach", str(copy), commit)
     python = [sys.executable, "-u"]
-    steps = [(DESCRIPTIONS, [[*python, "tools/check_parts.py"], [*python, "tools/check_code.py"]], True),
+    steps = [(DESCRIPTIONS, [[*python, "tools/check_parts.py"], [*python, "tools/check_code.py"], [*python, "tests/abilities.py", "--list"]], True),
              (COMPARE, [[*python, "tools/check_changes.py", base]], True),
              *((name, [[*python, "tools/test_pr.py", "--compile", str(folder), version]], True) for name, version in COMPILE.items()),
              *((name, [[*python, "tests/run.py", str(folder / "server"), *words]], server_tests) for name, words in TESTS.items()),
-             (ABILITIES, [[*python, "tests/abilities.py", str(folder / "server"), "--servers", str(servers)]], abilities)]
+             (ABILITIES, [[*python, "tests/abilities.py", str(folder / "server"), "--since", base, "--servers", str(servers)]], abilities)]
     rows, failed = [], []
     try:
         for name, commands, wanted in steps:

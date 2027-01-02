@@ -21,8 +21,8 @@ case("rage_hammer", {**T, "damage": "50", "push": "0"}, lambda c: (c.ok(not self
 case("rage_hammer", {"damage": "50", "push": "0", "distance": "400"}, lambda c: (hit(c, c.e[0], 50), hit(c, c.e[1], 50), c.ok(not selfhits(c, c.e[3]), "too far")), wait=2)
 case("rage_hammer", {**T, "damage": "50", "push": "300", "push distance": "200", "radius": "160"}, lambda c: (hit(c, c.e[0], 50), hit(c, c.e[1], 50), c.eq("thrown sideways", c.speed(c.e[1], 1.2, 1.55), 260, 45), c.eq("up", c.up(c.e[1], 1.2, 1.55), 300, 50), c.ok(c.speed(c.e[2], 1.2, 1.6) < 30, "300 units further stays")), wait=2.2, pre=["px_target {b} {e0}"])
 case("rage_hammer", {**T, "damage": "50", "wait": "true", "push": "0"}, lambda c: (hit(c, c.e[0], 50), c.ok(not selfhits(c, c.e[0], 0, 2.3), "not before the landing")), wait=4, pre=["px_target {b} {e0}", "at_float {e0} 150 1.2"])
-case("rage_hammer", {**T, "damage": "50", "wait": "false", "push": "0"}, lambda c: (c.ok(not selfhits(c, c.e[0]), "in midair is skipped"), c.ok(not any("hammer_mechanism" in r["model"] for r in c.new()), "no hammer")), wait=3, pre=["px_target {b} {e0}", "at_float {e0} 150 1.2"])
-case("rage_hammer", {"enemies": "false", "boss": "true", "push": "0"}, lambda c: (c.ok(c.dead(c.b) in (None, False, []), "boss lives"), c.ok(c.num(c.b, "hp", 1.0) == c.num(c.b, "hp", 1.8), "boss keeps the health")), wait=2)
+case("rage_hammer", {**T, "damage": "50", "wait": "false", "push": "0"}, lambda c: (c.ok(not selfhits(c, c.e[0]), "in midair is skipped"), c.ok(not any("hammer_mechanism" in r["model"] for r in c.new()), "no hammer")), wait=3, pre=["px_target {b} {e0}", "at_float {e0} 150 1.2"], nothing=True)
+case("rage_hammer", {"enemies": "false", "boss": "true", "push": "0"}, lambda c: (c.ok(c.dead(c.b) in (None, False, []), "boss lives"), c.ok(c.num(c.b, "hp", 1.0) == c.num(c.b, "hp", 1.8), "boss keeps the health")), wait=2, nothing=True)
 case("rage_hammer", {**T, "push": "0"}, lambda c: c.ok(any(int(d[0]) == c.e[0] and d[2] == "necro_smasher" and d[1] == d[0] for d in deaths(c)), f"dies, nobody gets it {deaths(c)}"), wait=2, pre=["px_target {b} {e0}"], weak=True)
 case("rage_hammer", {**T, "push": "0", "icon": "world"}, lambda c: c.ok(any(int(d[0]) == c.e[0] and d[2] == "world" for d in deaths(c)), f"icon {deaths(c)}"), wait=2, pre=["px_target {b} {e0}"], weak=True)
 def slap(c):
@@ -45,9 +45,9 @@ case("rage_check", {"enemies": "3", "distance": "400", **O}, lambda c: c.started
 case("rage_target_sound", {"target": "false", "enemies": "true", "everyone": "true"}, lambda c: c.eq("sounds", sum("explode1.wav" in s for s in c.sounds()), 10, 0), stage=S2, boss_kind="sounds")
 V = "at_do {b} voicemenu 0 0"
 case("rage_next_voice", {"calls": "2", "duration": "3", "low": "901", "high": "902"}, lambda c: (c.eq("of 3 calls", len([1 for e in c.tr.find("ABILITY", c.t, c.end) if e.rest.split()[-1] == "901"]), 2, 0), c.started(902)), do=["slot", "wait 0.2", V, "wait 0.2", V, "wait 0.2", V, "wait 0.3"])
-case("rage_next_voice", {"duration": "0.5", "low": "903"}, lambda c: c.not_started(903), do=["slot", "wait 0.9", V, "wait 0.3"])
-case("rage_sentry_remove", {"break": "false"}, lambda c: c.ok(not c.info(name="obj_sentrygun"), "no Sentry Gun left"), do=["slot", "wait 0.4", "px_info", "wait 0.2"], pre=["at_sentry {b} 100"])
-case("rage_sentry_remove", {"break": "true"}, lambda c: c.ok(not c.info(name="obj_sentrygun"), "no Sentry Gun left"), do=["slot", "wait 0.4", "px_info", "wait 0.2"], pre=["at_sentry {b} 100"])
+case("rage_next_voice", {"duration": "0.5", "low": "903"}, lambda c: c.not_started(903), do=["slot", "wait 0.9", V, "wait 0.3"], nothing=True)
+case("rage_sentry_remove", {"break": "false"}, lambda c: (c.ok(bool(c.sentry()) and c.sentry()[0][0] < 0, "a Sentry Gun before"), c.ok(not c.info(name="obj_sentrygun"), "none after")), do=["slot", "wait 0.4", "px_info", "wait 0.2"], pre=["at_sentry {b} 100"])
+case("rage_sentry_remove", {"break": "true"}, lambda c: (c.ok(bool(c.sentry()) and c.sentry()[0][0] < 0, "a Sentry Gun before"), c.ok(not c.info(name="obj_sentrygun"), "none after")), do=["slot", "wait 0.4", "px_info", "wait 0.2"], pre=["at_sentry {b} 100"])
 case("rage_sentry_remove", {}, lambda c: c.ok(bool(c.info(name="obj_sentrygun")), "an enemy's Sentry Gun stays"), do=["slot", "wait 0.4", "px_info", "wait 0.2"], pre=["at_sentry {e0} 100"])
 # The test plugin of like-commands/setup.sh writes the time on screen behind a HUD text
 HUD = {**T, "duration": "4.0", "text": "HUDLEFT %d", "type": "hud"}
