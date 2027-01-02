@@ -241,7 +241,7 @@ ROBOT = {**MIN, "special_robot": {"giant": "0", "plugin_name": "ff2r_minion_abil
 HIT = ["px_place {e0} {b} 60 0 0", "at_look {b} {e0}", "at_rage {b} 20", "wait 0.2", "go", "at_press {b} 1 0.5", "wait 0.9", "at_look {b} 0"]
 def refund(c): c.eq(f"rage for one minion with {c.num(c.e[0], 'hp', -0.05)} of {c.num(c.e[0], 'maxhp', -0.05)} health", (c.num(c.b, "rage", 0.8) or 0) - (c.num(c.b, "rage", -0.05) or 0), 10, 1), c.ok(c.at(c.e[0], "alive", 0.8) == "0", "the minion is gone")
 passive("special_minion_master", {"boss refund": "10"}, refund, pre=dead(0), do=["at_slot {b} 991", "wait 1"] + HIT, extra={"rage_minions": {"slot": "991", "amount": "1", "character": ROBOT}})
-passive("special_minion_master", {"boss refund": "20", "refund by health": "true"}, refund, pre=dead(0), do=["at_slot {b} 991", "wait 1", "px_hp {e0} 0.5"] + HIT, extra={"rage_minions": {"slot": "991", "amount": "1", "character": ROBOT}})
+passive("special_minion_master", {"boss refund": "20", "refund by health": "true"}, refund, pre=dead(0), do=["at_slot {b} 991", "wait 1", "px_hp {e0} 0.5"] + HIT, extra={"rage_minions": {"slot": "991", "amount": "1", "character": ROBOT}}, weak=True)
 passive("special_minion_master", {"boss refund": "10"}, refund, pre=dead(0), do=["at_slot {b} 991", "wait 1", "at_slot {b} 990", "wait 1"] + HIT, extra={"rage_minions_a": {"slot": "991", "amount": "1", "low prio": "true", "character": ROBOT}, "rage_minions_b": {"slot": "990", "amount": "1", "character": {**ROBOT, "name": "Other Minion"}}})
 passive("special_announcer", {}, lambda c: c.ok(c.sounds_like("all_dead") or c.sounds_like("mvm"), f"its line after four deaths {c.sounds()}"), do=["wait 0.3", "go"] + [f"px_kill {{e{i}}}" for i in range(4, 8)] + ["wait 2"])
 def teleporter(c):
