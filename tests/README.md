@@ -52,7 +52,7 @@ case("rage_heal", {"boss": "true", "amount": "500"}, lambda c: c.eq("heals", c.n
 - `passive` is for an ability that works all the time.
 - Put a new ability in the file it fits in. Also test a setting left out, and who must not be reached.
 
-They run on `abilities/arena_bosstest.bsp`, an open floor made for these tests. Texts are sent to bots only here, because the plugin skips bots.
+They run on `map/arena_bosstest.bsp`, an open floor made for these tests. Texts are sent to bots only here, because the plugin skips bots.
 
 ## Running them yourself
 
