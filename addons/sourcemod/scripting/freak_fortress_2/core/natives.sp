@@ -23,6 +23,7 @@ void Native_PluginLoad()
 	CreateNative("FF2R_ClientHasFile", Native_ClientHasFile);
 	CreateNative("FF2R_GetClientAssist", Native_GetClientAssist);
 	
+	CreateNative("FF2R_SetAssist", Native_SetClientAssist);
 	CreateNative("FF2R_StopMusic", Native_StopMusic);
 	CreateNative("FF2R_PlayMusic", Native_PlayMusic);
 	CreateNative("FF2R_GetClientListing", Native_GetClientListing);
