@@ -26,7 +26,8 @@ case("rage_hammer", {"enemies": "false", "boss": "true", "push": "0"}, lambda c:
 case("rage_hammer", {**T, "push": "0"}, lambda c: c.ok(any(int(d[0]) == c.e[0] and d[2] == "necro_smasher" and d[1] == d[0] for d in deaths(c)), f"dies, nobody gets it {deaths(c)}"), wait=2, pre=["px_target {b} {e0}"], weak=True)
 case("rage_hammer", {**T, "push": "0", "icon": "world"}, lambda c: c.ok(any(int(d[0]) == c.e[0] and d[2] == "world" for d in deaths(c)), f"icon {deaths(c)}"), wait=2, pre=["px_target {b} {e0}"], weak=True)
 def slap(c):
-    for p in c.e[:3]: c.between("sideways", c.speed(p, 0, 0.12), 55, 330); c.between("up", c.up(p, 0, 0.12), 60, 310)
+    for p in c.e[:3]: c.between("sideways", c.speed(p, 0, 0.12), 55, 330)
+    c.between("highest up", max(c.up(p, 0, 0.12) for p in c.e[:3]), 60, 310)  # A weak slap, under 140, leaves a player on the ground
     c.ok(any(("pl_fallpain" in s or "pl_pain" in s) for s in c.sounds()), f"slap sound"); c.ok(c.speed(c.e[4], 0, 0.3) < 30, "too far"); c.ok(not c.hits(c.e[0], by=False), "no damage")
 case("rage_slap", {"distance": "500"}, slap, wait=1)
 case("rage_slap", {"enemies": "false", "boss": "true", "allies": "true"}, lambda c: (c.ok(all(max(c.up(p, 0, .6), c.speed(p, 0, .6)) > 60 for p in (c.b, c.a)), f"boss and ally {c.up(c.b,0,.3)} {c.up(c.a,0,.3)} {c.speed(c.b,0,.3)}"), c.ok(c.up(c.e[0], 0, .2) < 30, "no enemy")), wait=1)
