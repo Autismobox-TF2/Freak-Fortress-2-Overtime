@@ -214,4 +214,4 @@ The section is read by our ability plugins, so it also works there with our plug
 
 List the setting in the opening comment of the plugin, as `"targets"` with an empty value.
 
-An ability that starts slots for each player sets `"slot userid"` of the boss while they run, so `rage_delay` remembers the player. It also has to check `FF2R_GetBossData` and get its config again after each of them, because the slots can end the boss. `Rage_TargetEach` in `ff2r_trigger_abilities.sp` shows how. `DoSlots` takes a blank `"low"` or `"high"` for slot 0, so a new ability that can have them blank needs `DoFilledSlots` from that file.
+An ability that starts slots for each player sets `"slot userid"` of the boss while they run, so `rage_delay` remembers the player. It also has to check `FF2R_GetBossData` and get its config again after each of them, because the slots can end the boss. `Rage_TargetEach` in `ff2r_trigger_abilities.sp` shows how.

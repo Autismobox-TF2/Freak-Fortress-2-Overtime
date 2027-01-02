@@ -650,9 +650,9 @@ static bool ActivateAbility(int client, BossData boss, ConfigData spells, Sorted
 					
 					cfg.SetFloat("delayfor", gameTime + cfg.GetFloat("cooldown"));
 					
-					int slot = cfg.GetInt("cast_high", cfg.GetInt("cast_low", NO_SLOT));
+					int slot = GetSlot(cfg, "cast_high", GetSlot(cfg, "cast_low"));
 					if(slot != NO_SLOT)
-						FF2R_DoBossSlot(client, cfg.GetInt("cast_low", slot), slot);
+						FF2R_DoBossSlot(client, GetSlot(cfg, "cast_low", slot), slot);
 					return true;
 				}
 				
@@ -667,10 +667,10 @@ static bool ActivateAbility(int client, BossData boss, ConfigData spells, Sorted
 		if(refund)
 			SetBossCharge(boss, "0", GetBossCharge(boss, "0") + boss.GetFloat("ragemin"));
 		
-		int slot = cfg.GetInt("nocast_high", cfg.GetInt("nocast_low", NO_SLOT));
+		int slot = GetSlot(cfg, "nocast_high", GetSlot(cfg, "nocast_low"));
 		if(slot != NO_SLOT)
 		{
-			FF2R_DoBossSlot(client, cfg.GetInt("nocast_low", slot), slot);
+			FF2R_DoBossSlot(client, GetSlot(cfg, "nocast_low", slot), slot);
 			return true;
 		}
 	}
