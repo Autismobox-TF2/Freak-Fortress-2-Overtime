@@ -313,7 +313,7 @@ def prepare(work):
     text, cast = path.read_text(encoding="utf-8-sig"), "IsFakeClient(client) && GetURandomFloat() < 0.1"
     if text.count(cast) != 1:
         sys.exit("Timer_MenuTick in ff2r_spellmenu_abilities.sp changed. Change prepare in tests/abilities.py too")
-    path.write_text(text.replace(cast, "false"), encoding="utf-8")
+    path.write_text(text.replace(cast, cast.replace("0.1", "0.0")), encoding="utf-8")
 
 
 def compile_and_install(folder):
