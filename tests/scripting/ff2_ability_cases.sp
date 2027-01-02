@@ -121,6 +121,7 @@ public void OnPluginStart()
 	AddTempEntHook("BeamLaser", OnBeam);
 	AddTempEntHook("BeamEnts", OnBeam);
 	AddTempEntHook("Explosion", OnBeam);
+	AddTempEntHook("GlowSprite", OnGlow);
 
 	static const char messages[][] = { "HudMsg", "TextMsg", "SayText2", "SayText", "HudNotifyCustom", "HintText", "KeyHintText", "Fade", "Shake", "ShowMenu" };
 	for(int i; i < sizeof(messages); i++)
@@ -407,6 +408,16 @@ Action OnBeam(const char[] te, const int[] clients, int count, float delay)
 	return Plugin_Continue;
 }
 
+Action OnGlow(const char[] te, const int[] clients, int count, float delay)
+{
+	float pos[3];
+	TE_ReadVector("m_vecOrigin", pos);
+	if(Recording)
+		Write("GLOW %.2f %d %.1f,%.1f,%.1f", TE_ReadFloat("m_fScale"), TE_ReadNum("m_nBrightness"), pos[0], pos[1], pos[2]);
+
+	return Plugin_Continue;
+}
+
 Action OnMessage(UserMsg id, BfRead msg, const int[] players, int count, bool reliable, bool init)
 {
 	if(!Recording)
@@ -428,7 +439,12 @@ Action OnMessage(UserMsg id, BfRead msg, const int[] players, int count, bool re
 		msg.ReadString(text, sizeof(text));
 		Format(text, sizeof(text), "%.2f,%.2f %s", x, y, text);
 	}
-	else if(StrEqual(name, "Fade") || StrEqual(name, "Shake"))
+	else if(StrEqual(name, "Shake"))
+	{
+		msg.ReadByte();
+		FormatEx(text, sizeof(text), "%.1f", msg.ReadFloat());	// How strong
+	}
+	else if(StrEqual(name, "Fade"))
 	{
 	}
 	else

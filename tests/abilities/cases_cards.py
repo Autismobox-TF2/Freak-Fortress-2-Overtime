@@ -10,7 +10,7 @@ flat = lambda a, b: math.dist(a[:2], b[:2])
 FAR = "300 450 600 750 900 1050"
 
 case("rage_hold", {"duration": "0.8", **OFF, "aimed enemy": "true"}, lambda c: c.ok(held(c) == [2] and not c.span_held(c.b), f"only the one under the crosshair, held {held(c)}"), wait=1.2, **LOOK(2))
-case("rage_hold", {"duration": "0.8", **OFF, "aimed enemy": "true", "distance": "120"}, lambda c: c.ok(held(c) == [], f"nobody beyond the distance, held {held(c)}"), wait=1.2, **LOOK(3))
+case("rage_hold", {"duration": "0.8", **OFF, "aimed enemy": "true", "distance": "120"}, lambda c: c.ok(held(c) == [], f"nobody beyond the distance, held {held(c)}"), wait=1.2, **LOOK(3), nothing=True)
 case("rage_hold", {"duration": "0.8", **OFF, "nearest enemy": "true"}, lambda c: c.ok(held(c) == [1], f"only the nearest, held {held(c)}"), wait=1.2, pre=["px_place {e0} {b} 800 0 0", "wait 0.1"])
 case("rage_hold", {"duration": "0.8", **OFF, "random enemy": "true", "distance": "500"}, lambda c: c.ok(len(held(c)) == 1 and held(c)[0] < 3, f"one within the distance, held {held(c)}"), wait=1.2)
 case("rage_hold", {"duration": "0.8", "nearest enemy": "true"}, lambda c: c.ok(held(c) == [0, 2], f"next to the usual target, held {held(c)}"), wait=1.2, pre=["px_target {b} {e2}"])
@@ -74,7 +74,7 @@ case("rage_repeat", {"count": "1", "low": "905"}, lambda c: c.eq("times", len(fi
 passive("special_damage_multi", {"players": "2.0", "buildings": "1.0"}, lambda c: c.eq_hit(c.e[0], 90, 3), do=["go", "px_hit {e0} {b} 15 0", "wait 0.4"], extra={"special_damage_multi_2": {"players": "3.0", "buildings": "1.0"}})
 speeds = lambda c: [round(float(e.rest), 2) for e in c.tr.find("TIMESCALE", c.t + 0.05, c.end)]
 for part in ("rage_matrix_attack", "rage_dodge_hitscan"):
-    case(part, {"timescale": "1.0", "duration": "0.5"}, lambda c: c.ok(speeds(c) == [], f"leaves the speed of the game alone {speeds(c)}"), do=["at_slot {b} 931", "wait 0.3", "slot", "wait 0.8"], boss_kind="sounds", extra={"rage_slow_time": {"slot": "931", "timescale": "0.5", "duration": "6"}}, post=["host_timescale 1", "wait 6"])
+    case(part, {"timescale": "1.0", "duration": "0.5"}, lambda c: c.ok(speeds(c) == [], f"leaves the speed of the game alone {speeds(c)}"), do=["at_slot {b} 931", "wait 0.3", "slot", "wait 0.8"], boss_kind="sounds", extra={"rage_slow_time": {"slot": "931", "timescale": "0.5", "duration": "6"}}, post=["host_timescale 1", "wait 6"], nothing=True)
 
 # ---- points of the review
 case("rage_shuffle", {"enemies": "true", "nearest enemy": "true", "distance": "350"}, lambda c: c.ok(traded2(c, 0, 1), "two players in range trade places, also when one is in two groups"), wait=0.7)
@@ -100,3 +100,7 @@ for ability, settings, check in (
     ("rage_speed", {"boss": "200"}, lambda c: c.eq("speed of the boss", c.speed(c.b, 2.0, 2.8), 200, 20)),
     ("rage_condition", {"boss": "30 ; 9999", "duration": ""}, lambda c: c.ok("30" in (c.at(c.b, "cond", 2.5) or "").split(","), "the boss still has the condition"))):
     passive("special_start", {"low": "950"}, check, do=["wait 1.8", "at_press {b} 8 1.2 0", "wait 1.4"], from_created=True, extra={ability: {k: v for k, v in {**ALWAYS, **settings}.items() if v}})
+# Time goes slower, and the seconds of the game last longer: 2 at half speed are 1
+slowed = lambda c, scale, s: (lambda t: (c.ok([v for _, v in t][:2] == [scale, 1.0], f"speed of the game {t}"), c.eq("seconds of the game", t[1][0] - t[0][0] if len(t) > 1 else None, s, 0.2)))([(e.time, round(float(e.rest), 2)) for e in c.tr.find("TIMESCALE", c.t - 0.05, c.end) if e.time > c.t - 0.05][-2:])
+case("rage_matrix_attack", {"timescale": "0.5", "duration": "3", "initial": "0.2", "damage": "70", "speed": "900"}, lambda c: (slowed(c, 0.5, 1.5), c.eq_hit(c.e[0], 70, 2), c.ok(c.moved(c.b, 1.0) > 60, f"dashes to the enemy ({c.moved(c.b, 1.0):.0f} units)")), do=["slot", "wait 0.3", "at_press {b} 1 0.2", "wait 2"], pre=["at_look {b} {e0}", "wait 0.1"], post=["host_timescale 1"])
+case("rage_dodge_hitscan", {"timescale": "0.5", "duration": "3", "speed": "555"}, lambda c: (slowed(c, 0.5, 1.5), c.eq("speed", c.num(c.b, "speed", 0.8), 555, 2), c.ok((c.num(c.b, "speed", 2.0) or 555) < 540, "normal speed after"), c.ok(c.cond(c.b, 64) is not None, "see-through")), wait=2.2, post=["host_timescale 1"])

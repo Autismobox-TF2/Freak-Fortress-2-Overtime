@@ -80,8 +80,7 @@ for who, on, off in (("boss", ("b",), ("0", "a")), ("enemies", ("0",), ("b", "a"
     case("rage_fog", {"duration": "0.8", "boss": "false", "enemies": "false", "allies": "false", who: "true"}, val("fog", on, off, fog), wait=1.4)
 
 # ---- rage_music
-case("rage_music", {"path": "ui/gamestartup2.mp3", "time": "1.5", "name": "MYSONG", "artist": "MYARTIST", "duration": "0"}, lambda c: c.skip("the music only goes to real players"), wait=1, uncertain="music goes to real players")
-case("rage_music", {"path": "ui/gamestartup2.mp3", "time": "60", "duration": "1.0"}, lambda c: c.ok(any(e.time - c.t > 0.7 and "gamestartup2" not in e.rest for e in c.tr.find("MUSIC", c.t, c.end)), "the boss's own music comes back"), wait=2.2, boss_kind="sounds", uncertain="bots may have no music")
+case("rage_music", {"path": "ui/gamestartup2.mp3", "time": "60", "duration": "1.0"}, lambda c: c.ok(any(e.time - c.t > 0.7 and "gamestartup2" not in e.rest for e in c.tr.find("MUSIC", c.t, c.end)), "the boss's own music comes back"), wait=2.2, boss_kind="sounds")
 
 # ---- texts
 def seen(c, word): return {int(p) for t in c.texts() if word in t and len(t.split(" ")) > 1 for p in t.split(" ")[1].split(",") if p.isdigit()}
@@ -96,7 +95,6 @@ NOBODY = {"boss": "false", "target": "false", "enemies": "false", "allies": "fal
 case("rage_text", {"text": "T {boss} AND {target}", "type": "hud", "x": "0.33", "y": "0.44", "duration": "2"}, lambda c: (text("T ", ("b", "0", "a"), (), "HudMsg")(c), c.ok(any("0.33,0.4" in t for t in c.texts()), "at its place"), c.ok(not any("{boss}" in t or "{target}" in t for t in c.texts()), f"names filled in {[t[-60:] for t in c.texts() if ' AND ' in t][:1]}")), wait=0.6, pre=["px_target {b} {e0}"])
 case("rage_text", {"text": "CENTERED", "type": "center"}, text("CENTERED", ("b", "0"), (), "TextMsg"), wait=0.6)
 case("rage_text", {"text": "HINTED", "type": "hint"}, text("HINTED", ("b", "0"), (), "HintText"), wait=0.6)
-case("rage_text", {"text": "{olive}CHATTED", "type": "chat"}, lambda c: c.skip("a chat message only goes to real players"), wait=0.6, uncertain="chat goes to real players")
 for who, on, off, pre in (("boss", ("b",), ("0", "a"), []), ("target", ("2",), ("b", "0"), ["px_target {b} {e2}"]), ("enemies", ("0", "7"), ("b", "a"), []), ("allies", ("a",), ("b", "0"), [])):
     case("rage_text", {"text": "FOR " + who.upper(), "type": "center", **NOBODY, who: "true"}, text("FOR " + who.upper(), on, off), wait=0.6, pre=pre)
 case("rage_text", {"text": "NEARBY", "type": "center", **NOBODY, "enemies": "true", "distance": "400"}, text("NEARBY", ("0", "1"), ("3", "7")), wait=0.6)
@@ -121,22 +119,23 @@ def dis(c): return "".join(e.rest for e in c.tr.find("DISGUISE", c.t, c.end)[:1]
 ACT = ["at_press {b} 2 0.1", "wait 0.8", "at_press {b} 1 0.3", "wait 0.6", "px_hit {e0} {b} 9999", "wait 0.4"]
 def acts(on): return lambda c: [c.ok(c.sounds_like(f"explode{n}") == on, f"{what} sound {'plays' if on else 'does not play'}") for n, what in ((3, "jump"), (4, "attack"), (5, "kill"))]
 passive("special_action_sounds", {"start": "true"}, acts(True), do=["wait 0.4", "go"] + ACT, boss_kind="sounds")
-passive("special_action_sounds", {"start": "false"}, acts(False), do=["wait 0.4", "go"] + ACT, boss_kind="sounds")
+passive("special_action_sounds", {"start": "false"}, acts(False), do=["wait 0.4", "go"] + ACT, boss_kind="sounds", nothing=True)
 case("rage_action_sounds", {"duration": "5"}, acts(True), do=["slot", "wait 0.1"] + ACT, boss_kind="sounds", extra={"special_action_sounds": {"start": "false"}})
-case("rage_action_sounds", {"duration": "0.3"}, acts(False), do=["slot", "wait 0.8"] + ACT, boss_kind="sounds", extra={"special_action_sounds": {"start": "false"}})
-case("rage_target_sound", {"count": "2"}, lambda c: c.ok(any("explode1" in e.rest and int(e.rest.split()[0]) == c.e[1] for e in c.tr.find("SOUND", c.t - 0.05, c.end)), "sound from the target"), wait=0.6, pre=["px_target {b} {e1}"], boss_kind="sounds", uncertain="one or two at once can't be told apart in the record")
+case("rage_action_sounds", {"duration": "0.3"}, acts(False), do=["slot", "wait 0.8"] + ACT, boss_kind="sounds", extra={"special_action_sounds": {"start": "false"}}, nothing=True)
+case("rage_target_sound", {"count": "2"}, lambda c: c.ok(any("explode1" in e.rest and int(e.rest.split()[0]) == c.e[1] for e in c.tr.find("SOUND", c.t - 0.05, c.end)), "sound from the target"), wait=0.6, pre=["px_target {b} {e1}"], boss_kind="sounds")
 WALK = ["wait 0.4", "go", "at_press {b} 8 1.5", "wait 1.8"]
-passive("special_footsteps", {"distance": "600", "strength": "15", "level": "90"}, lambda c: (text("", ("0",), ())(c) if False else c.ok(any(t.startswith("Shake") for t in c.texts()) or any(e.rest.startswith("Shake") for e in c.tr.find("TEXT", c.t, c.end)) or c.skip("no plugin can see this shake"), "the ground shakes")), do=WALK, stage="300 450 600", uncertain="own sounds need the real client")
-passive("special_footsteps", {"strength": "0"}, lambda c: c.ok(not any(e.rest.startswith("Shake") for e in c.tr.find("TEXT", c.t, c.end)), "no shaking"), do=WALK, stage="300 450 600")
-passive("special_footsteps", {"distance": "150", "strength": "15"}, lambda c: c.ok(not any(str(c.e[3]) in e.rest.split(" ")[1].split(",") for e in c.tr.find("TEXT", c.t, c.end) if e.rest.startswith("Shake")), "not felt from far"), do=WALK, stage="900 1000 1100 1200")
+def shakes(c): return [(int(w[1]), float(w[2])) for w in (e.rest.split(" ") for e in c.tr.find("TEXT", c.t, c.end)) if w[0] == "Shake" and int(w[1]) in (c.a, *c.e)]
+passive("special_footsteps", {"distance": "600", "strength": "15", "level": "90"}, lambda c: (c.ok({c.e[0], c.e[1]} <= {p for p, _ in shakes(c)}, f"near enemies feel it {shakes(c)[:6]}"), c.ok(all(0 < a < 15 for _, a in shakes(c)), "weaker than up close"), c.ok(c.a not in {p for p, _ in shakes(c)}, "not the ally")), do=WALK, stage="300 450 600")
+passive("special_footsteps", {"strength": "0"}, lambda c: c.ok(not shakes(c), "no shaking"), do=WALK, stage="300 450 600", nothing=True)
+passive("special_footsteps", {"distance": "150", "strength": "15"}, lambda c: c.ok(not shakes(c), "not felt from far"), do=WALK, stage="900 1000 1100 1200", nothing=True)
 
 # ---- rage_picture
 pic = lambda v: "tvscreen" in v
 for more, on, off, pre in GROUPS:
     more = {"boss": "false", "enemies": "false", **more}
     case("rage_picture", {"path": "effects/tvscreen_noise002a", "duration": "0.8", **more}, both(val("overlay", on, off, pic), back("overlay", on[0], 1.4, pic)), wait=1.7, pre=pre)
-case("rage_picture", {"path": "effects/tvscreen_noise002a", "duration": "1", "blind": "true", "muffle": "true"}, lambda c: (c.ok(any(e.rest.startswith("Fade") for e in c.tr.find("TEXT", c.t - 0.05, c.end)), "screens go black"), c.ok(True, "")), wait=1.6, uncertain="muffle: who sees whom is only on a client")
-case("rage_picture", {"path": "effects/tvscreen_noise002a", "duration": "3", "killed": "true"}, lambda c: (c.ok(pic(c.at(c.e[0], "overlay", 0.5) or "") or c.sounds_like("explode7"), "for who dies"), c.ok(not pic(c.at(c.e[1], "overlay", 0.5) or ""), "not for others")), do=["go", "px_hit {e0} {b} 9999", "wait 0.7"], boss_kind="sounds", from_go=True, uncertain="the picture of a dead player")
+case("rage_picture", {"path": "effects/tvscreen_noise002a", "duration": "1", "blind": "true", "muffle": "true"}, lambda c: (c.ok(any(e.rest.startswith("Fade") for e in c.tr.find("TEXT", c.t - 0.05, c.end)), "screens go black"), c.ok(True, "")), wait=1.6)
+case("rage_picture", {"path": "effects/tvscreen_noise002a", "duration": "3", "killed": "true"}, lambda c: (c.ok(pic(c.at(c.e[0], "overlay", 0.5) or "") or c.sounds_like("explode7"), "for who dies"), c.ok(not pic(c.at(c.e[1], "overlay", 0.5) or ""), "not for others")), do=["go", "px_hit {e0} {b} 9999", "wait 0.7"], boss_kind="sounds", from_go=True)
 
 # ---- rage_slow_time
 def slow(c):

@@ -32,7 +32,7 @@ void ExtraStart()
 	RegServerCmd("px_hp", Px_Hp, "px_hp <client> <part of full health>");
 	RegServerCmd("px_health", Px_Health, "px_health <health>: every enemy of the keeper's team, not the keeper");
 	RegServerCmd("px_sequence", Px_Sequence, "px_sequence <client>: the animation of a player and the weapon in hand");
-	RegServerCmd("px_flying", Px_Flying, "px_flying <class>: how fast every entity of this class moves now");
+	RegServerCmd("px_flying", Px_Flying, "px_flying <class>: how fast every entity of this class moves now, and how fast up");
 	RegServerCmd("px_dump", Px_Dump, "px_dump <class>: every float from 100 bytes before m_hDeflectOwner to 300 after it, of the first entity of this class");
 	RegServerCmd("px_melee", Px_Melee, "px_melee: everyone takes out the melee weapon");
 	RegServerCmd("px_secondary", Px_Secondary, "px_secondary: everyone tries to take out the secondary weapon");
@@ -793,6 +793,9 @@ Action Px_Hit(int args)
 	int victim, attacker;
 	if(GetPlayer(1, victim) && GetPlayer(2, attacker))
 	{
+		if(IsPlayerAlive(victim) && IsPlayerAlive(attacker))
+			Write("HIT %d %d", victim, attacker);
+
 		int weapon = GetEntPropEnt(attacker, Prop_Send, "m_hActiveWeapon");
 		float pos[3];
 		GetClientAbsOrigin(victim, pos);
@@ -1258,7 +1261,7 @@ Action Px_Flying(int args)
 	{
 		float speed[3];
 		GetEntPropVector(entity, Prop_Data, "m_vecAbsVelocity", speed);
-		Write("FLYING %d %.0f", entity, GetVectorLength(speed));
+		Write("FLYING %d %.0f %.0f", entity, GetVectorLength(speed), speed[2]);
 	}
 	return Plugin_Handled;
 }

@@ -19,7 +19,7 @@ def sway(c, p, start=0, end=9):
     return (max((abs(v[2]) for v in a), default=0), max((abs(v[1] - a[0][1]) for v in a), default=0))
 case("rage_dizzy", {"duration": "2.0", "sway": "30", "fov": "120", "aim": "true", "flash": "true"}, lambda c: (c.between("view tilts up to", sway(c, c.e[0])[0], 15, 45), c.ok(c.span(c.e[0], "fov", lambda v: v == "120") is not None, "field of view 120"), c.eq("ends after s", (c.span(c.e[0], "fov", lambda v: v == "120") or [0, None])[1], 2.0, 0.6), c.ok(any("Fade" in t for t in c.texts()), "screen flashes"), c.ok(sway(c, c.b)[0] < 3, "not the boss")), wait=3)
 case("rage_dizzy", {"duration": "1.5", "sway": "0", "tilt": "180", "fov": "0", "flash": "false", "enemies": "false", "target": "true"}, lambda c: (c.ok(sway(c, c.e[0])[0] > 150, f"upside down ({sway(c, c.e[0])[0]:.0f})"), c.ok(sway(c, c.e[1])[0] < 5, "only the target"), c.ok(not any("Fade" in t for t in c.texts()), "no flashes"), c.ok(c.span(c.e[0], "fov", lambda v: v not in ("0", "90", "75")) is None, "field of view stays")), wait=2.2, pre=["px_target {b} {e0}"])
-case("rage_dizzy", {"duration": "1.5", "aim": "false", "sway": "40"}, lambda c: c.ok(sway(c, c.e[0])[1] < 6, f"aim stays ({sway(c, c.e[0])[1]:.0f} degrees)"), wait=2)
+case("rage_dizzy", {"duration": "1.5", "aim": "false", "sway": "40"}, lambda c: c.ok(sway(c, c.e[0])[1] < 6, f"aim stays ({sway(c, c.e[0])[1]:.0f} degrees)"), wait=2, nothing=True)
 case("rage_dizzy", {"duration": "1.2", "enemies": "true", "distance": "400"}, lambda c: (c.ok(sway(c, c.e[0])[0] > 3, "near"), c.ok(sway(c, c.e[3])[0] < 3, "not far away")), wait=1.8)
 case("rage_dizzy", {"duration": "1.2", "enemies": "false", "allies": "true", "boss": "true"}, lambda c: (c.ok(sway(c, c.a)[0] > 3 and sway(c, c.b)[0] > 3, "ally and boss"), c.ok(sway(c, c.e[0])[0] < 3, "no enemies")), wait=1.8)
 
@@ -72,7 +72,7 @@ case("rage_taunt", {"boss": "true"}, lambda c: (c.ok(c.cond(c.b, 7) is not None,
 case("rage_taunt", {"target": "true"}, lambda c: (c.ok(c.cond(c.e[1], 7) is not None, "the target taunts"), c.ok(c.cond(c.e[0], 7) is None, "no others")), wait=1.2, pre=["px_target {b} {e1}"])
 case("rage_taunt", {"allies": "true", "distance": "300"}, lambda c: c.ok(c.cond(c.a, 7) is not None, "the ally taunts"), wait=1.2)
 case("rage_taunt", {"through uber": "true"}, lambda c: c.ok(c.cond(c.e[0], 7) is not None, "invulnerable enemies taunt"), wait=1.2, pre=["at_cond {e0} 5 5"])
-case("rage_taunt", {"through uber": "false"}, lambda c: c.ok(c.cond(c.e[0], 7) is None, "invulnerable enemies don't"), wait=1.2, pre=["at_cond {e0} 5 5"])
+case("rage_taunt", {"through uber": "false"}, lambda c: c.ok(c.cond(c.e[0], 7) is None, "invulnerable enemies don't"), wait=1.2, pre=["at_cond {e0} 5 5"], nothing=True)
 case("rage_taunt", {"repeat": "2", "interval": "0.8"}, lambda c: c.ok(c.cond(c.e[4], 7, 0.7, 9) is not None, "someone who comes near later taunts too"), do=["slot", "wait 0.4", "px_place {e4} {b} 300 100 0", "wait 1.6"], stage="150 300 450 600 1300")
 
 # ---- rage_freeze
@@ -83,7 +83,7 @@ case("rage_freeze", {"duration": "3.0", "health": "40", "model": "models/props_h
 case("rage_freeze", {"duration": "3.0", "presses": "3"}, lambda c: c.between("free after s", (frozen(c, c.e[0]) or [0, None])[1], 0.3, 2.2), do=["slot", "wait 0.4"] + ["at_press {e0} 2 0.1", "wait 0.3"] * 5 + ["wait 1.6"], pre=["px_target {b} {e0}"])
 case("rage_freeze", {"duration": "3.0", "breaks": "1"}, lambda c: c.between("free after s", (frozen(c, c.e[0]) or [0, None])[1], 0.3, 1.2), do=["slot", "wait 0.6", "px_hit {e0} {b} 10 128", "wait 2.8"], pre=["px_target {b} {e0}"])
 case("rage_freeze", {"duration": "1.5", "breaks": "0"}, lambda c: c.eq("frozen s", (frozen(c, c.e[0]) or [0, None])[1], 1.5, 0.4), do=["slot", "wait 0.6", "px_hit {e0} {b} 10 128", "wait 1.6"], pre=["px_target {b} {e0}"])
-case("rage_freeze", {"duration": "1.5", "breaks": "16"}, lambda c: c.ok(not frozen(c, c.e[0]), "invulnerable players aren't frozen"), wait=1, pre=["px_target {b} {e0}", "at_cond {e0} 5 5"])
+case("rage_freeze", {"duration": "1.5", "breaks": "16"}, lambda c: c.ok(not frozen(c, c.e[0]), "invulnerable players aren't frozen"), wait=1, pre=["px_target {b} {e0}", "at_cond {e0} 5 5"], nothing=True)
 case("rage_freeze", {"duration": "1.0", "target": "false", "boss": "true", "allies": "true"}, lambda c: (c.ok(bool(frozen(c, c.b)) and bool(frozen(c, c.a)), "boss and ally"), c.ok(not frozen(c, c.e[0]), "no enemies")), wait=1.6)
 
 # ---- rage_reverse
@@ -102,7 +102,7 @@ def swallow(c):
 case("rage_swallow", {"duration": "2.5", "radius": "800", "pull": "300", "speed": "500", "reach": "60", "damage": "20", "max damage": "55", "throw": "700", "overlay": "effects/tvscreen_noise002a", "safe": "2"}, swallow, wait=4.5, stage="120 500 1300")
 case("rage_swallow", {"duration": "3", "damage": "100", "max damage": "30", "reach": "60"}, lambda c: c.eq("damage with a limit", max(c.dmg(c.e[0]) or [0]), 30, 3), wait=4.5, stage="100 1300 1400")
 case("rage_swallow", {"duration": "0"}, lambda c: c.ok(not c.dmg(c.e[0], 0, 1.4) and bool(c.speed(c.e[0], 1.4, 2.6) > 200 or c.dmg(c.e[0], 1.4, 3)), "stays until the end is used"), do=["slot", "wait 1.6", "slot2", "wait 1.5"], second=("rage_swallow", {"end": "true"}), stage="100 1300 1400")
-case("rage_swallow", {"duration": "1.0", "radius": "300", "pull": "600"}, lambda c: c.ok(c.moved(c.e[1], 0.8) < 25, "not beyond the radius"), wait=2, stage="200 800")
+case("rage_swallow", {"duration": "1.0", "radius": "300", "pull": "600"}, lambda c: c.ok(c.moved(c.e[1], 0.8) < 25, "not beyond the radius"), wait=2, stage="200 800", nothing=True)
 
 # ---- rage_lock_up
 def lockup(c):
@@ -111,10 +111,10 @@ def lockup(c):
     c.ok(any("w_easteregg" in i["model"] for i in c.info()) or any("w_easteregg" in r["model"] for r in c.new()), "other model with someone inside")
     c.eq("over after s", max((h["time"] for h in c.hits(c.e[0])), default=0) - c.t, 3.6, 0.8)
 case("rage_lock_up", {"speed": "700", "turn": "360", "duration": "4.0", "reach": "60", "damage": "6", "interval": "0.4", "model": GIFT, "trap model": "models/player/saxton_hale/w_easteregg.mdl", "hide": "true", "sound interval": "1"}, lockup, do=["slot", "wait 1.5", "px_info", "wait 3.5"], stage="250 1200")
-case("rage_lock_up", {"speed": "700", "turn": "360", "duration": "4.0", "hurt": "false"}, lambda c: c.ok(not [h for h in c.tr.damage(c.t + 1.4, c.end, attacker=c.a) if h["damage"] > 0], "can't be hurt inside"), do=["slot", "wait 1.6", "px_hit {e0} {a} 20 2", "wait 0.5", "at_clear"], stage="250 1200")
+case("rage_lock_up", {"speed": "700", "turn": "360", "duration": "4.0", "hurt": "false"}, lambda c: c.ok(not [h for h in c.tr.damage(c.t + 1.4, c.end, attacker=c.a) if h["damage"] > 0], "can't be hurt inside"), do=["slot", "wait 1.6", "px_hit {e0} {a} 20 2", "wait 0.5", "at_clear"], stage="250 1200", nothing=True)
 case("rage_lock_up", {"speed": "700", "turn": "360", "duration": "4.0", "hurt": "true"}, lambda c: c.ok(bool([h for h in c.tr.damage(c.t + 1.4, c.end, attacker=c.a) if h["damage"] > 0]), "can be hurt inside"), do=["slot", "wait 1.6", "px_hit {e0} {a} 20 2", "wait 0.5", "at_clear"], stage="250 1200")
-case("rage_lock_up", {"speed": "700", "turn": "360", "duration": "4.0", "damage": "4", "interval": "0.3", "uber": "true"}, lambda c: c.ok(not c.dmg(c.e[0], 2.2, 9), "an ÜberCharge ends it"), do=["slot", "wait 1.6", "at_cond {e0} 5 2", "wait 1.6"], stage="250 1200")
-case("rage_lock_up", {"speed": "250", "duration": "1.0"}, lambda c: (c.no_hit(None, "gone before it arrives"), c.ok(all(r["end"] for r in c.new("prop_")) if c.new("prop_") else True, "gone after the duration")), wait=2, stage="900 1200")
+case("rage_lock_up", {"speed": "700", "turn": "360", "duration": "4.0", "damage": "4", "interval": "0.3", "uber": "true"}, lambda c: c.ok(not c.dmg(c.e[0], 2.2, 9), "an ÜberCharge ends it"), do=["slot", "wait 1.6", "at_cond {e0} 5 2", "wait 1.6"], stage="250 1200", nothing=True)
+case("rage_lock_up", {"speed": "250", "duration": "1.0"}, lambda c: (c.no_hit(None, "gone before it arrives"), c.ok(all(r["end"] for r in c.new("prop_")) if c.new("prop_") else True, "gone after the duration")), wait=2, stage="900 1200", nothing=True)
 
 # ---- special_late_kill
 passive("special_late_kill", {"delay": "1.2", "particle": "ghost_smoke", "gib": "true"}, lambda c: (c.ok(not c.dead(c.e[0], 0, 0.9), "not dead right away"), c.ok(c.dead(c.e[0], 0.9, 2.0), "dead after 1.2 s"), c.ok("ghost_smoke" in c.effects(), "particle effect")), do=["go", "px_hit {e0} {b} 900", "wait 2.2"], weak=True)
@@ -126,7 +126,7 @@ def packs(c):
     dark = [i for i in c.info() if i["class"].startswith("item_") and i["color"] == "10,0,0,255"]
     c.eq("dark packs", len(dark), 3, 0)
 case("rage_bad_pickups", {"count": "3", "duration": "2", "color": "10 ; 0 ; 0 ; 255"}, packs, do=["px_pack item_healthkit_small {e3}", "px_pack item_healthkit_medium {e4}", "px_pack item_ammopack_small {e2}", "px_pack item_healthkit_full {e1}", "at_stage {b} 1200 1300", "slot", "wait 0.2", "px_info", "wait 2.3"])
-case("rage_bad_pickups", {"count": "50", "duration": "0", "health": "1.0"}, lambda c: c.ok((c.num(c.e[4], "hp", 1.0) or 0) < (c.num(c.e[4], "hp") or 0) - 20, f"health from {c.at(c.e[4], 'hp')} to {c.at(c.e[4], 'hp', 1.0)}"), do=["px_pack item_healthkit_medium {e8}", "wait 0.1", "px_place {e8} {b} 0 -300 0", "slot", "wait 0.3", "px_hp {e4} 0.5", "wait 0.1", "px_pack_go {e4}", "wait 1"], uncertain="needs a pack that exists before")
+case("rage_bad_pickups", {"count": "50", "duration": "0", "health": "1.0"}, lambda c: c.ok((c.num(c.e[4], "hp", 1.0) or 0) < (c.num(c.e[4], "hp") or 0) - 20, f"health from {c.at(c.e[4], 'hp')} to {c.at(c.e[4], 'hp', 1.0)}"), do=["px_pack item_healthkit_medium {e8}", "wait 0.1", "px_place {e8} {b} 0 -300 0", "slot", "wait 0.3", "px_hp {e4} 0.5", "wait 0.1", "px_pack_go {e4}", "wait 1"])
 
 # ---- rage_sky_dive
 def dive(c):
@@ -142,7 +142,7 @@ TS = ["slot", "at_press {e0} 8 0.8 0", "at_press {a} 8 0.8 0", "at_press {b} 16 
 case("rage_time_stop", {"duration": "1.2", "low": "906", "high": "907"}, lambda c: (c.ok(stopped(c, c.e[0]), "enemies stand still"), c.ok(not stopped(c, c.a) and not stopped(c, c.b), "boss and ally walk"), c.when(906, 1.2, 0.3), c.started(907), c.ok(sum(c.dmg(c.e[0], 0, 1.0)) == 0 and near50(sum(c.dmg(c.e[0], 1.0, 9))), f"damage comes at the end ({sum(c.dmg(c.e[0], 1.0, 9)):g})")), do=TS, stage="500 600")
 def near50(x): return abs(x - 50) < 6
 case("rage_time_stop", {"duration": "1.2", "damage": "later", "max damage": "20"}, lambda c: c.eq("damage at the end", sum(c.dmg(c.e[0], 1.0, 9)), 20, 3), do=TS, stage="500 600")
-case("rage_time_stop", {"duration": "1.2", "damage": "none"}, lambda c: c.eq("damage", sum(c.dmg(c.e[0])), 0, 0), do=TS, stage="500 600")
+case("rage_time_stop", {"duration": "1.2", "damage": "none"}, lambda c: c.eq("damage", sum(c.dmg(c.e[0])), 0, 0), do=TS, stage="500 600", nothing=True)
 case("rage_time_stop", {"duration": "1.2", "damage": "normal"}, lambda c: c.eq("damage at once", sum(c.dmg(c.e[0], 0, 0.9)), 50, 5), do=TS, stage="500 600")
 case("rage_time_stop", {"duration": "1.2", "distance": "400", "allies": "true"}, lambda c: (c.ok(not stopped(c, c.e[0]), "not beyond the distance"), c.ok(stopped(c, c.a), "ally")), do=TS, stage="700 800")
 case("rage_time_stop", {"duration": "1.2", "enemies": "false"}, lambda c: c.ok(not stopped(c, c.e[0]), "enemies walk"), do=TS, stage="500 600")
@@ -152,7 +152,7 @@ def rocket(c, t0, t1): return [i for i in c.info(t0, t1, R)]
 case("rage_time_stop", {"duration": "1.2", "projectiles": "true", "turn": "true"}, lambda c: (c.ok(bool(rocket(c, .1, .5)) and bool(rocket(c, .5, .9)) and math.dist(rocket(c, .1, .5)[0]["pos"], rocket(c, .5, .9)[0]["pos"]) < 10, "the rocket hangs still"), c.ok(bool(rocket(c, 1.4, 9)) and rocket(c, 1.4, 9)[0]["team"] == c.num(c.b, "team"), "then it is the boss's")), do=PS, stage="1200 1300")
 case("rage_time_stop", {"duration": "1.2", "projectiles": "false"}, lambda c: c.ok(bool(rocket(c, .1, .5)) and bool(rocket(c, .5, .9)) and math.dist(rocket(c, .1, .5)[0]["pos"], rocket(c, .5, .9)[0]["pos"]) > 60, "the rocket flies on"), do=PS, stage="1200 1300")
 case("rage_time_stop", {"duration": "1.0", "buildings": "true"}, lambda c: c.ok(any(s["disabled"] == "1" for _, s in c.sentry()) and c.sentry()[-1][1]["disabled"] == "0", "Sentry Gun off, and on again after"), wait=1.8, pre=SG)
-case("rage_time_stop", {"duration": "1.0", "buildings": "false"}, lambda c: c.ok(not any(s["disabled"] == "1" for _, s in c.sentry()), "Sentry Gun stays on"), wait=1.4, pre=SG)
+case("rage_time_stop", {"duration": "1.0", "buildings": "false"}, lambda c: c.ok(not any(s["disabled"] == "1" for _, s in c.sentry()), "Sentry Gun stays on"), wait=1.4, pre=SG, nothing=True)
 
 # ---- rage_drown
 def drowning(c, p): return [h for h in c.tr.damage(c.t, c.end, victim=p) if h["type"] & 16384]
@@ -186,5 +186,5 @@ case("rage_daze", {"duration": "1.5", "slowdown": "0.8", "flags": "1", "particle
 case("rage_daze", {"duration": "1.0", "flags": "98"}, lambda c: (c.eq_cond(c.e[0], 15, 1.0, 0.85), c.ok(c.moved(c.e[0], 0.8) < 60, "can't really walk")), do=["slot", "at_press {e0} 8 0.8", "wait 2.6"], pre=["px_target {b} {e0}"])
 case("rage_daze", {"duration": "1.0", "target": "false", "enemies": "true", "distance": "400"}, lambda c: (c.ok(c.cond(c.e[0], 15) is not None and c.cond(c.e[1], 15) is not None, "near enemies"), c.ok(c.cond(c.e[3], 15) is None, "not beyond the distance")), wait=1.4)
 case("rage_daze", {"duration": "1.0", "target": "false", "allies": "true"}, lambda c: c.ok(c.cond(c.a, 15) is not None, "ally"), wait=1.4)
-case("rage_daze", {"duration": "1.0", "uber": "false"}, lambda c: c.ok(c.cond(c.e[0], 15) is None, "not with ÜberCharge"), wait=1, pre=["px_target {b} {e0}", "at_cond {e0} 5 5"])
+case("rage_daze", {"duration": "1.0", "uber": "false"}, lambda c: c.ok(c.cond(c.e[0], 15) is None, "not with ÜberCharge"), wait=1, pre=["px_target {b} {e0}", "at_cond {e0} 5 5"], nothing=True)
 case("rage_daze", {"duration": "1.0", "uber": "true"}, lambda c: c.ok(c.cond(c.e[0], 15) is not None, "also with ÜberCharge"), wait=1.3, pre=["px_target {b} {e0}", "at_cond {e0} 5 5"])
