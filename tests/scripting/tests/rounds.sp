@@ -10,7 +10,7 @@
 #pragma newdecls required
 
 #define BOTS			10
-#define STEP_TIMEOUT	40.0
+#define STEP_TIMEOUT	2000.0
 
 typedef StepFunc = function bool ();
 

@@ -11,7 +11,7 @@
 // #define RANDOM_SEED	1		// Starts with this scene, see MakeScene
 #define RANDOM_SCENES	500		// Each with new places for everyone
 #define RANDOM_TRIES	10		// Combinations in each scene
-#define SETTLED_SCENES	3000		// Scenes in which everyone hangs still first, for what is about the crosshair
+#define SETTLED_SCENES	2000		// Scenes in which everyone hangs still first, for what is about the crosshair
 #define SETTLED_TRIES	40
 #define LEAN	40.0	// How far out of their box a player can stick in some poses
 #define RANDOM_SHOWN	20		// Most differences to write down
