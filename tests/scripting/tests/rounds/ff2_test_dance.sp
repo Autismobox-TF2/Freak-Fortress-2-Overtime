@@ -13,6 +13,8 @@ public void Steps_ff2_test_dance()
 	AddStep(Step_DanceTwiceAgain);
 	AddStep(Step_DanceTwiceStands);
 	AddStep(Step_DanceNoclip);
+	AddStep(Step_DanceLongNoclip);
+	AddStep(Step_DanceLongNoclipFlies);
 	AddStep(Step_DanceRemoved);
 	AddStep(Step_DanceStays);
 }
@@ -71,9 +73,28 @@ static bool Step_DanceNoclip()
 	return true;
 }
 
-static bool Step_DanceRemoved()
+// The explosions end first, so the boss flies on
+static bool Step_DanceLongNoclip()
 {
 	Check(GetEntityMoveType(Boss) == MOVETYPE_WALK, "the boss still flies through walls after \"rage_noclip\" ended during the explosions");
+	SetEntityMoveType(Boss, MOVETYPE_WALK);
+	
+	Bosses_UseSlot(Boss, 33, 33);
+	Bosses_UseSlot(Boss, 30, 30);
+	Wait(2.0);
+	return true;
+}
+
+static bool Step_DanceLongNoclipFlies()
+{
+	Check(GetEntityMoveType(Boss) == MOVETYPE_NOCLIP, "the boss doesn't fly through walls anymore after the explosions, while \"rage_noclip\" still goes on");
+	Wait(1.5);
+	return true;
+}
+
+static bool Step_DanceRemoved()
+{
+	Check(GetEntityMoveType(Boss) == MOVETYPE_WALK, "the boss still flies through walls after \"rage_noclip\" ended");
 	SetEntityMoveType(Boss, MOVETYPE_WALK);	// So that the next check is only about being removed
 	
 	Bosses_UseSlot(Boss, 30, 30);
