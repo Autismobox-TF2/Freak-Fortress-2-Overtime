@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = os.environ.get("GITHUB_REPOSITORY", "Autismobox-TF2/Freak-Fortress-2-Overtime")
-PARTS = ["Why", "What changed", "What changes from now on", "Old bosses", "Texts for players", "Tested"]
+PARTS = ["Why", "What changed", "What changes from now on", "Proof", "Old bosses", "Texts for players", "Tested"]
 AD = re.compile(r"generated (by|with) \[?claude|claude-session:|claude\.ai/(code|chat|share)", re.I)
 FIXES = re.compile(r"\b(fix(es|ed)?|close[sd]?|resolve[sd]?):?\s+(#|https://github\.com/\S+/issues/)\d+", re.I)
 
