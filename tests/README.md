@@ -32,14 +32,14 @@ Passing tests don't replace "Testing on a server" in [CONTRIBUTING.md](../CONTRI
 
 ## Targets
 
-`effects/run.py` uses every ability that has `"targets"` with every kind of target and every condition, and checks in the game **who was really affected**: who lost health, was moved, got the condition or the overlay, whose sentry gun stopped, where the rocket came out. It compares that with what [docs/targets.md](../docs/targets.md) says. On GitHub, the check is called "Targets".
+`effects/run.py` uses every ability that has `"targets"` or `"only if"` with every kind of target and every condition, and checks in the game **who was really affected**: who lost health, was moved, got the condition or the overlay, whose sentry gun stopped, where the rocket came out. It compares that with what [docs/targets.md](../docs/targets.md) says. On GitHub, the check is called "Targets".
 
 The abilities come from `docs/parts.json`, and the settings and choices from `freak_fortress_2/targets.sp`. So a new ability with `"targets"` is tested without doing anything, and a new setting or choice makes the test fail until `effects/cases.py` has a section with it. When the test can't see what a new ability does, it says so. Then give it a line in `ABILITIES`, which says what to look for and what the players have to do.
 
 | When | What runs |
 | --- | --- |
 | A pull request that changes an ability plugin | Every section on each ability of that plugin, about 68 per ability |
-| A pull request that changes something all of them use, such as `targets.sp` or `parts.sp` | Everything, which is about 7,500 cases on nine servers |
+| A pull request that changes something all of them use, such as `targets.sp` or `parts.sp` | Everything, which is about 9,800 cases on ten servers |
 | A pull request that changes only the core | Six sections on every ability |
 | Every Saturday, and by hand | Everything |
 
@@ -53,6 +53,7 @@ It leaves this out:
 - **Every combination of settings.** Each section tries one setting, and four others per ability have several at random. `targets_random.sp` tries 10,000 random combinations of the chooser itself.
 - **Other settings of the ability**, such as its damage. They have a value that makes the effect easy to see.
 - **The abilities of other plugins for a pull request that changes one plugin.** They run on Saturday.
+- **`special_stabbed` with each condition**, because it needs a real backstab. `rounds/ff2_test_only_if.sp` tries one Spy who fits and one who doesn't.
 - **What a player sees.** An overlay or text counts when the server sends it.
 
 The map is [`map/arena_bosstest.bsp`](map/README.md), which was made for these tests. Its README says how to change it. The test needs the open floor: it puts everyone in place around the middle.

@@ -204,6 +204,34 @@ Each ability chooses for itself, so two abilities with a random order get differ
 - **Afterwards the boss has the target from before again**, also for abilities that look at the target later.
 - **`rage_delay` in these slots remembers the player**, unless another ability in the same slot chose a new target. Give it `"restart" "false"`, or only the delay of the last player runs. When the player died or left during the delay, there is no target. `rage_repeat` remembers the player too.
 
+## Only if
+
+Abilities that a player sets off can have a section `"only if"`, with what that player needs. They are `special_hit`, `special_jar`, `special_airblast`, `special_stabbed`, `special_kill_streak`, `special_sense` and `rage_next_hit`. This activates slot 10 when the boss hits a Medic in midair, and not more than once every 5 seconds for the same Medic:
+
+```
+"special_hit"
+{
+	"low"		"10"
+	"high"		"10"
+	"only if"
+	{
+		"class"		"medic"
+		"state"		"air"
+		"cooldown"	"5.0"
+	}
+	"plugin_name"	"ff2r_trigger_abilities"
+}
+```
+
+It is one part without a number, and has the same settings as a part of `"targets"`: the area, `who` and the conditions. `count`, `order`, `skip` and `keep` don't count, as it is about one player. Without `who`, it can be anybody.
+
+- **`special_hit`** looks at the player before the hit, and `rage_next_hit` after it. A hit that doesn't fit isn't used up by `hits` and `every`.
+- **`special_kill_streak`** looks at the player who just died, so only settings such as `class` and `distance` are useful there. A kill that doesn't fit doesn't count, and doesn't end the streak.
+- **`special_sense`** tries a `chance` once for each time a Sniper aims at the boss, and again when its own `cooldown` is over while they still aim.
+- **`special_jar`** also looks at allies and the boss before it activates their slots. A player who doesn't fit gets no slots, and keeps the usual effect of the jar.
+
+For other abilities, `rage_check` with `"who" "target"` in `"targets"` activates slots only when the target fits.
+
 ## On Batfoxkid's version
 
 The section is read by our ability plugins, so it also works there with our plugins installed. The exception is everything in `ff2r_default_abilities`, such as `rage_stun`, `rage_overlay` and `rage_tradespam`, because that version has its own copy of that plugin, which doesn't know the section. There they use their normal target and distance.
@@ -212,7 +240,9 @@ The section is read by our ability plugins, so it also works there with our plug
 
 `freak_fortress_2/targets.sp` reads the section. An ability that goes through the groups with `IsChosen` and `GetGroup` from `parts.sp`, or that uses `GetPlaces`, has it without any change: in that loop, `Group_Listed` is one more group, and the only one that counts. An ability with a value for each group uses `HasAmount`, `GetAmountGroup` and `GetAmount`. One that looks for players again and again calls `StartTargets` when it starts.
 
-`FitsConditions` checks the conditions of one player, except `cooldown`.
+`FitsConditions` checks the conditions of one player, except `cooldown`. An ability that a player sets off asks `FitsOnlyIf` before it activates and calls `StartOnlyIf` when it does, and lists `"only if"` with an empty value.
+
+An ability about buildings makes a list of those it can use and gives it to `ChooseEntities`, which leaves only the chosen ones.
 
 List the setting in the opening comment of the plugin, as `"targets"` with an empty value.
 

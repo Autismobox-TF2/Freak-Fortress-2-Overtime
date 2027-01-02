@@ -17409,6 +17409,12 @@
 					"example": "0.0",
 					"description": "Max time between hits with \"every\" before the count resets. 0 means no limit",
 					"type": "number"
+				},
+				{
+					"name": "only if",
+					"example": "",
+					"description": "Section with what the enemy needs before the hit, such as their class or health. See \"Only if\" in docs/targets.md",
+					"type": "only if"
 				}
 			]
 		},
@@ -17522,6 +17528,12 @@
 					"example": "",
 					"description": "Model of the thrown jar. Uses the default model if left blank",
 					"type": "text"
+				},
+				{
+					"name": "only if",
+					"example": "",
+					"description": "Section with what each player needs, such as their class or health. See \"Only if\" in docs/targets.md",
+					"type": "only if"
 				}
 			],
 			"single": true
@@ -17545,6 +17557,12 @@
 					"description": "Highest slot to activate. Uses \"low\" if left blank",
 					"default": "\"low\"",
 					"type": "slot to activate"
+				},
+				{
+					"name": "only if",
+					"example": "",
+					"description": "Section with what the enemy needs, such as their class or health. See \"Only if\" in docs/targets.md",
+					"type": "only if"
 				}
 			],
 			"single": true
@@ -17568,6 +17586,12 @@
 					"description": "Highest slot to activate. Uses \"low\" if left blank",
 					"default": "\"low\"",
 					"type": "slot to activate"
+				},
+				{
+					"name": "only if",
+					"example": "",
+					"description": "Section with what the Spy needs, such as their class or health. See \"Only if\" in docs/targets.md",
+					"type": "only if"
 				}
 			],
 			"single": true
@@ -17589,6 +17613,12 @@
 					"example": "8.0",
 					"description": "Max time between kills",
 					"type": "number"
+				},
+				{
+					"name": "only if",
+					"example": "",
+					"description": "Section with what an enemy needs for the kill to count, such as their class or health. See \"Only if\" in docs/targets.md",
+					"type": "only if"
 				},
 				{
 					"name": "low",
@@ -17844,6 +17874,12 @@
 					"type": "number"
 				},
 				{
+					"name": "only if",
+					"example": "",
+					"description": "Section with what the enemy needs, such as their class or health. See \"Only if\" in docs/targets.md",
+					"type": "only if"
+				},
+				{
 					"name": "low",
 					"example": "10",
 					"description": "Lowest slot to activate. Uses \"high\" if left blank",
@@ -17895,6 +17931,12 @@
 					"example": "true",
 					"description": "If only melee hits count",
 					"type": "boolean"
+				},
+				{
+					"name": "only if",
+					"example": "",
+					"description": "Section with what the enemy needs for the hit to count, such as their class or health. See \"Only if\" in docs/targets.md",
+					"type": "only if"
 				},
 				{
 					"name": "low",

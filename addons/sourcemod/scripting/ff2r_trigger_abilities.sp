@@ -67,6 +67,7 @@
 		"weapons"		""		// Item indexes of weapons that count, such as "5 ; 1105". All weapons count if left blank
 		"every"			"1"		// Hits needed to activate, such as 3 for every third hit
 		"within"		"0.0"	// Max time between hits with "every" before the count resets. 0 means no limit
+		"only if"		""			// Section with what the enemy needs before the hit, such as their class or health. See "Only if" in docs/targets.md
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
@@ -92,6 +93,7 @@
 		"radius"		"200.0"		// Splash radius
 		"usual"			"false"		// If enemies also get the jar's normal effect
 		"model"			""			// Model of the thrown jar. Uses the default model if left blank
+		"only if"		""			// Section with what each player needs, such as their class or health. See "Only if" in docs/targets.md
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
@@ -100,6 +102,7 @@
 	{
 		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
 		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
+		"only if"		""			// Section with what the enemy needs, such as their class or health. See "Only if" in docs/targets.md
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
@@ -108,6 +111,7 @@
 	{
 		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
 		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
+		"only if"		""			// Section with what the Spy needs, such as their class or health. See "Only if" in docs/targets.md
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
@@ -116,6 +120,7 @@
 	{
 		"kills"			"3"			// Kills needed
 		"time"			"8.0"		// Max time between kills
+		"only if"		""			// Section with what an enemy needs for the kill to count, such as their class or health. See "Only if" in docs/targets.md
 		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
 		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
@@ -183,6 +188,7 @@
 		"banner"		"800.0"		// Max distance of a Soldier using a banner or a charging Demoman. 0 to disable
 		"aim"			"2000.0"	// Max distance of a scoped Sniper aiming at the boss. 0 to disable
 		"cooldown"		"10.0"		// Cooldown per player
+		"only if"		""			// Section with what the enemy needs, such as their class or health. See "Only if" in docs/targets.md
 		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
 		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
@@ -196,6 +202,7 @@
 		"add"			"false"		// If to add to the hits left
 		"duration"		"10.0"		// Time limit. 0 means no limit
 		"melee"			"true"		// If only melee hits count
+		"only if"		""			// Section with what the enemy needs for the hit to count, such as their class or health. See "Only if" in docs/targets.md
 		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
 		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
@@ -711,6 +718,7 @@ float WaterAt[MAXTF2PLAYERS];
 bool HasSense[MAXTF2PLAYERS];
 float SenseAt[MAXTF2PLAYERS];
 float SensedUntil[MAXTF2PLAYERS][MAXTF2PLAYERS];	// Boss, then the enemy
+bool SenseUnlucky[MAXTF2PLAYERS][MAXTF2PLAYERS];	// The "chance" failed, until the enemy stops aiming
 
 float GazeUntil[MAXTF2PLAYERS];
 float GazeAt[MAXTF2PLAYERS];
@@ -2017,9 +2025,13 @@ void PlayerTookDamage(int victim, int attacker, int inflictor, float damage, int
 	if(!(damagetype & DMG_CLUB) && cfg.GetBool("melee", true))
 		return;
 	
+	if(!FitsOnlyIf(attacker, victim, cfg))
+		return;
+	
 	if(--NextHitsLeft[attacker] < 1)
 		NextHitUntil[attacker] = 0.0;
 	
+	StartOnlyIf(victim, cfg);
 	SetTarget(attacker, victim);
 	
 	// Not during the hit, because the slots can take the weapon that is hitting
@@ -2226,14 +2238,14 @@ bool HitCounts(int attacker, int damagetype, ConfigData cfg)
 	return condition == -1 || TF2_IsPlayerInCondition(attacker, view_as<TFCond>(condition));
 }
 
-bool TargetFits(int victim, ConfigData cfg)
+bool TargetFits(int attacker, int victim, ConfigData cfg)
 {
 	int condition = cfg.GetInt("target condition", -1);
 	if(condition != -1 && !TF2_IsPlayerInCondition(victim, view_as<TFCond>(condition)))
 		return false;
 	
 	condition = cfg.GetInt("target without", -1);
-	return condition == -1 || !TF2_IsPlayerInCondition(victim, view_as<TFCond>(condition));
+	return (condition == -1 || !TF2_IsPlayerInCondition(victim, view_as<TFCond>(condition))) && FitsOnlyIf(attacker, victim, cfg);
 }
 
 // The hit itself can give a condition, such as with a weapon that marks for death
@@ -2262,7 +2274,7 @@ Action HitTakeDamage(int victim, int &attacker, int &inflictor, float &damage, i
 	for(int i; i < hits; i++)
 	{
 		AbilityData cfg = boss.GetAbility(HitAbility[attacker][i]);
-		check.fits[i] = cfg && TargetFits(victim, cfg);
+		check.fits[i] = cfg && TargetFits(attacker, victim, cfg);
 	}
 	
 	HitChecks.PushArray(check);
@@ -2307,7 +2319,7 @@ void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage,
 	{
 		AbilityData cfg = boss.GetAbility(HitAbility[attacker][i]);
 		if(!checked)	// Another plugin gave this hit to the boss
-			check.fits[i] = cfg && TargetFits(victim, cfg);
+			check.fits[i] = cfg && TargetFits(attacker, victim, cfg);
 		
 		counts[i] = cfg && check.fits[i] && HitReadyAt[attacker][i] <= GetGameTime() && HitCounts(attacker, damagetype, cfg);
 		
@@ -2341,6 +2353,7 @@ void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage,
 			break;
 		
 		HitReadyAt[attacker][i] = GetGameTime() + cfg.GetFloat("cooldown");
+		StartOnlyIf(victim, cfg);
 		SetTarget(attacker, victim);
 		DoSlots(attacker, cfg, "low", "high");
 	}
@@ -2515,7 +2528,7 @@ void SplashJar(int client, ConfigData cfg, const float pos[3])
 		float center[3];
 		GetClientAbsOrigin(target, center);
 		center[2] += 40.0;
-		if(GetVectorDistance(center, pos) <= radius + 40.0 && CanSee(pos, center))
+		if(GetVectorDistance(center, pos) <= radius + 40.0 && CanSee(pos, center) && FitsOnlyIf(client, target, cfg))	// Before any of them becomes the target
 			players[count++] = target;
 	}
 	
@@ -2528,6 +2541,7 @@ void SplashJar(int client, ConfigData cfg, const float pos[3])
 		SetTarget(client, target);
 		if(GetClientTeam(target) == team)
 		{
+			StartOnlyIf(target, cfg);
 			DoSlots(client, cfg, "ally_low", "ally_high");
 			continue;
 		}
@@ -2540,6 +2554,7 @@ void SplashJar(int client, ConfigData cfg, const float pos[3])
 			TF2_RemoveCondition(target, TFCond_Jarated);
 			TF2_RemoveCondition(target, TFCond_Milked);
 		}
+		StartOnlyIf(target, cfg);
 		DoSlots(client, cfg, "low", "high");
 	}
 }
@@ -2566,7 +2581,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
 	if(attacker && attacker != client && HasKillStreak[attacker] && GetClientTeam(attacker) != GetClientTeam(client))
-		CountKill(attacker);
+		CountKill(attacker, client);
 }
 
 // The settings of an ability that goes on, or null when it is not there anymore
@@ -2597,8 +2612,9 @@ void StabbedTakeDamagePost(int victim, int attacker, int inflictor, float damage
 	if(HasStabbed[victim] && damagecustom == TF_CUSTOM_BACKSTAB && IsPlayerAlive(victim))
 	{
 		AbilityData cfg = GetSettings(victim, "special_stabbed");
-		if(cfg)
+		if(cfg && FitsOnlyIf(victim, attacker, cfg))
 		{
+			StartOnlyIf(attacker, cfg);
 			SetTarget(victim, attacker);
 			DoSlots(victim, cfg, "low", "high");
 		}
@@ -2607,16 +2623,17 @@ void StabbedTakeDamagePost(int victim, int attacker, int inflictor, float damage
 	active = false;
 }
 
-void CountKill(int client)
+void CountKill(int client, int victim)
 {
 	AbilityData cfg = GetSettings(client, "special_kill_streak");
-	if(!cfg)
+	if(!cfg || !FitsOnlyIf(client, victim, cfg))
 		return;
 	
 	float time = GetGameTime();
 	if(time > StreakAt[client] + cfg.GetFloat("time", 8.0))
 		StreakKills[client] = 0;
 	
+	StartOnlyIf(victim, cfg);
 	StreakAt[client] = time;
 	if(++StreakKills[client] < cfg.GetInt("kills", 3))
 		return;
@@ -2636,8 +2653,9 @@ void OnAirblast(Event event, const char[] name, bool dontBroadcast)
 	if(client && boss && HasAirblast[boss] && IsPlayerAlive(boss) && IsPlayerAlive(client) && GetClientTeam(boss) != GetClientTeam(client))
 	{
 		AbilityData blast = GetSettings(boss, "special_airblast");
-		if(blast)
+		if(blast && FitsOnlyIf(boss, client, blast))
 		{
+			StartOnlyIf(client, blast);
 			SetTarget(boss, client);
 			DoSlots(boss, blast, "low", "high");
 		}
@@ -2944,6 +2962,7 @@ void ForgetNoticed(int client)
 	{
 		GazedUntil[client][target] = 0.0;
 		SensedUntil[client][target] = 0.0;
+		SenseUnlucky[client][target] = false;
 	}
 }
 
@@ -3724,7 +3743,17 @@ void Sense(int target, const char[] what, int only = 0)
 		if(GetVectorDistance(pos1, pos2) > cfg.GetFloat(what))
 			continue;
 		
+		bool unlucky;
+		if(!FitsOnlyIf(client, target, cfg, unlucky))
+		{
+			if(only)
+				SenseUnlucky[client][target] = unlucky;
+			
+			continue;
+		}
+		
 		SensedUntil[client][target] = GetGameTime() + cfg.GetFloat("cooldown", 10.0);
+		StartOnlyIf(target, cfg);
 		SetTarget(client, target);
 		DoSlots(client, cfg, "low", "high");
 	}
@@ -3739,7 +3768,9 @@ void CheckAim(int client)
 	
 	for(int target = 1; target <= MaxClients; target++)
 	{
-		if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && TF2_IsPlayerInCondition(target, TFCond_Zoomed) && GetClientAimTarget(target, true) == client)
+		if(target == client || !IsClientInGame(target) || !IsPlayerAlive(target) || !TF2_IsPlayerInCondition(target, TFCond_Zoomed) || GetClientAimTarget(target, true) != client)
+			SenseUnlucky[client][target] = false;
+		else if(!SenseUnlucky[client][target])
 			Sense(target, "aim", client);
 	}
 }

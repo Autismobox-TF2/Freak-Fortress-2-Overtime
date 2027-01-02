@@ -39,6 +39,8 @@ def setting_type(name, value, options):
         return "slot"
     if name == "targets" and not value:  # "special_mobility" has a number with that name
         return "targets"
+    if name == "only if" and not value:
+        return "only if"
     if CASTS.match(name):
         return "slot to activate"
     if value in ("true", "false"):
