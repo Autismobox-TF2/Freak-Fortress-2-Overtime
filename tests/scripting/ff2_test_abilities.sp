@@ -143,7 +143,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	if(StrEqual(ability, "rage_test_targets"))
 	{
 		Targets_Run(client);
-		Tests_Done();
+		Targets_SettledStart(client);	// Calls Tests_Done at the end
 	}
 	
 	if(StrEqual(ability, "special_test_replace"))
