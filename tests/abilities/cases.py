@@ -9,6 +9,8 @@ PARTS = {p["name"]: p for p in json.load(open(f"{HERE}/../../docs/parts.json", e
 STAGE = "150 300 450 600 750 900 1050 1200 1350"
 CLASSES = "scout sniper soldier demoman medic heavy pyro spy engineer".split()
 MELEE = {"scout": ("tf_weapon_bat", "190"), "sniper": ("tf_weapon_club", "193"), "soldier": ("tf_weapon_shovel", "196"), "demoman": ("tf_weapon_bottle", "191"), "medic": ("tf_weapon_bonesaw", "198"), "pyro": ("tf_weapon_fireaxe", "192"), "engineer": ("tf_weapon_wrench", "197")}
+# Sections that a boss may name itself: any projectile, and what "section" of rage_danmaku_resupply names
+OWN_NAMES = {"special_projectile_model": "tf_projectile_", "special_danmaku_soul": "other"}
 MARKS = [*range(901, 925)]
 
 
@@ -21,7 +23,7 @@ def _add(kind, part, settings, check, **kw):
     """With nothing=True, a case is about what must not happen. It passes when nothing happens at all, so it can't be the only one of an ability"""
     assert part in PARTS, part
     known = {s["name"] for s in PARTS[part]["settings"]}
-    wrong = [k for k in settings if k not in known and k != "slot"]
+    wrong = [k for k in settings if k not in known and k != "slot" and not k.startswith(OWN_NAMES.get(part, "-"))]
     assert not wrong, f"{part} has no setting {', '.join(wrong)}"
     CASES.append({"kind": kind, "part": part, "settings": settings, "check": check, "id": len(CASES), **kw})
 

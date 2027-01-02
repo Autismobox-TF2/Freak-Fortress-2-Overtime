@@ -66,12 +66,12 @@ case("rage_stunsg", {**STUN, "scaling": "false"}, lambda c: c.eq("seconds off at
 case("rage_stunsg", {**STUN, "building": "4", "distance": "3000", "duration": "1.0", "add": "0.3", "max": "5", "scaling": "false"}, lambda c: c.eq("seconds off with two buildings", off(c), 1.6, 0.2), pre=ALL, wait=2.5, post=["at_clear"])
 case("rage_stunsg", {**STUN, "building": "4", "distance": "3000", "duration": "1.0", "add": "2", "max": "1.3", "scaling": "false"}, lambda c: c.eq("the longest time", off(c), 1.3, 0.2), pre=ALL, wait=2.5, post=["at_clear"])
 case("rage_stunsg", {**STUN, "ammo": "0.5"}, lambda c: c.eq("shells left of 100", (lambda b: float(b[0][-1][1]["shells"]) if b else None)(buildings(c, S)), 50, 1), pre=SENTRY + ["at_cond {b} 64 5", "px_sentry {e5} shells 100", "wait 0.1"], wait=0.6, stage=NEAR, post=["at_clear"])
-case("rage_stunsg", {**STUN, "health": "0.5", "distance": "300"}, lambda c: c.ok(not hurt(c) and off(c) is None, "not beyond the distance"), pre=ALL, wait=2, post=["at_clear"])
-case("rage_stunsg", {**STUN, "health": "0"}, lambda c: c.ok(not c.info(0.5, name="obj_sentrygun"), "destroys it"), pre=SENTRY, do=["slot", "wait 1", "px_info", "wait 0.2"], stage=NEAR, post=["at_clear"])
+case("rage_stunsg", {**STUN, "health": "0.5", "distance": "300"}, lambda c: c.ok(not hurt(c) and off(c) is None, "not beyond the distance"), pre=ALL, wait=2, post=["at_clear"], nothing=True)
+case("rage_stunsg", {**STUN, "health": "0"}, lambda c: c.ok(buildings(c, S) and not c.info(0.5, name="obj_sentrygun"), "destroys it"), pre=SENTRY, do=["slot", "wait 1", "px_info", "wait 0.2"], stage=NEAR, post=["at_clear"])
 OWN = ["at_sentry {b} 90", "wait 0.5"]
 # TF2 itself blocks damage to buildings of the same team
 case("rage_stunsg", {**STUN, "health": "0.5", "friendly": "true"}, lambda c: c.eq("seconds off of the boss's own Sentry Gun", off(c), 1.5, 0.3), pre=OWN, wait=2.5, stage=NEAR, post=["at_clear"])
-case("rage_stunsg", {**STUN, "health": "0.5"}, lambda c: c.ok(not hurt(c) and off(c) is None, "not the boss's own Sentry Gun"), pre=OWN, wait=1, stage=NEAR, post=["at_clear"])
+case("rage_stunsg", {**STUN, "health": "0.5"}, lambda c: c.ok(not hurt(c) and off(c) is None, "not the boss's own Sentry Gun"), pre=OWN, wait=1, stage=NEAR, post=["at_clear"], nothing=True)
 
 # ---- rage_target_player
 MAKE = ["px_target {b} {e1}", "at_slot {b} 992", "wait 0.9"]
@@ -82,7 +82,7 @@ OFF = {"target": "false", "boss": "false", "enemies": "false", "allies": "false"
 for group in ("allies", "target"):
     case("rage_target_player", {**OFF, group: "true"}, lambda c: (c.ok(c.at(c.e[1], "boss", -0.03) == "Second Boss", "there was a second boss"), c.ok(turned(c), f"a normal player on the other team: {c.at(c.e[1], 'boss', 0.9)}"), c.ok(c.at(c.b, "boss", 0.9) not in ("-", None), "the boss stays")), pre=MAKE, extra=SECOND)
 case("rage_target_player", {**OFF, "enemies": "true"}, lambda c: c.ok(c.at(c.e[1], "boss", 0.9) == "Second Boss", "a boss on the same team isn't an enemy"), pre=MAKE, extra=SECOND)
-case("rage_target_player", {**OFF, "boss": "true"}, lambda c: c.ok(c.at(c.b, "boss", 0.9) not in ("-", None), "the last boss stays a boss"))
+case("rage_target_player", {**OFF, "boss": "true"}, lambda c: c.ok(c.at(c.b, "boss", 0.9) not in ("-", None), "the last boss stays a boss"), nothing=True)
 
 # ---- spells and buttons
 MENU = {"special_spell_menu": menu([SP(901, button="special")])}
@@ -139,20 +139,20 @@ passive("special_anchor", {"basic": "0.3", "full": "9", "speed": "-1"}, lambda c
 # ---- special_weighdown
 DIVE = ["wait 0.3", "go", "at_up {b} 500", "wait 0.25", f"at_press {{b}} {DUCK} 0.3 89", "wait 2"]
 passive("special_weighdown", {"delay": "0.2", "gravity": "4", "velocity": "1200"}, lambda c: (c.ok(c.down(c.b, 0, 1.5) < -1100, f"falls at {c.down(c.b, 0, 1.5):.0f}"), c.ok(any(float(v) == 4 for _, v in c.tr.between(c.b, "gravity", c.t, c.t + 1.5)), "its gravity"), c.eq("gravity after landing", c.num(c.b, "gravity", 2.2), 1, 0.01)), do=DIVE)
-passive("special_weighdown", {"delay": "5", "gravity": "4", "velocity": "1200"}, lambda c: c.ok(c.down(c.b, 0, 1.5) > -1000, f"not before its delay {c.down(c.b, 0, 1.5):.0f}"), do=DIVE)
+passive("special_weighdown", {"delay": "5", "gravity": "4", "velocity": "1200"}, lambda c: c.ok(c.down(c.b, 0, 1.5) > -1000, f"not before its delay {c.down(c.b, 0, 1.5):.0f}"), do=DIVE, nothing=True)
 
 # ---- special_wall_jump
 WALL = ["wait 0.3", "at_wall {b} 200", "go", f"at_press {{b}} {JUMP} 0.1", "wait 0.6"]
 passive("special_wall_jump", {"walljumps": "true"}, lambda c: c.between("upward speed off a wall", c.up(c.b, 0, 0.3), 180, 420), do=WALL)
 passive("special_wall_jump", {"walljumps": "true", "wall_jump": "2.0"}, lambda c: c.between("upward speed off a wall, twice as high", c.up(c.b, 0, 0.3), 421, 900), do=WALL)
-passive("special_wall_jump", {"walljumps": "false"}, lambda c: c.ok(c.up(c.b, 0, 0.3) < 50, f"no jump off a wall {c.up(c.b, 0, 0.3):.0f}"), do=WALL)
-passive("special_wall_jump", {"walljumps": "true"}, lambda c: c.ok(c.up(c.b, 0, 0.3) < 50, "no jump without a wall"), do=["wait 0.3", "at_up {b} 300", "go", f"at_press {{b}} {JUMP} 0.1", "wait 0.6"])
+passive("special_wall_jump", {"walljumps": "false"}, lambda c: c.ok(c.up(c.b, 0, 0.3) < 50, f"no jump off a wall {c.up(c.b, 0, 0.3):.0f}"), do=WALL, nothing=True)
+passive("special_wall_jump", {"walljumps": "true"}, lambda c: c.ok(c.up(c.b, 0, 0.3) < 50, "no jump without a wall"), do=["wait 0.3", "at_up {b} 300", "go", f"at_press {{b}} {JUMP} 0.1", "wait 0.6"], nothing=True)
 
 # ---- kills
 KILL = ["wait 0.3", "go", "px_hit {e2} {b} 9999"]
 def packs(c): return [i for i in c.info(name="tf_ammo_pack") if i["model"] == AMMO]
 passive("spawn_many_objects_on_kill", {"model": AMMO, "skin": "1", "amount": "6", "distance": "150"}, lambda c: (c.eq("pickups", len(packs(c)), 6, 0), c.ok(all(i["skin"] == 1 for i in packs(c)), "their skin"), c.between("height above who died", packs(c)[0]["pos"][2] - c.pos(c.e[2], -0.02)[2] if packs(c) else None, 140, 165)), do=KILL + ["px_info", "wait 0.3"])
-passive("spawn_many_objects_on_kill", {"model": AMMO, "amount": "3"}, lambda c: c.ok(not packs(c), "nothing when they die by themselves"), do=["wait 0.3", "go", "px_kill {e2}", "px_info", "wait 0.3"])
+passive("spawn_many_objects_on_kill", {"model": AMMO, "amount": "3"}, lambda c: c.ok(not packs(c), "nothing when they die by themselves"), do=["wait 0.3", "go", "px_kill {e2}", "px_info", "wait 0.3"], nothing=True)
 passive("spawn_many_objects_on_death", {"model": AMMO, "skin": "0", "amount": "n/3 + 4", "distance": "30"}, lambda c: c.between("pickups by formula", len(packs(c)), 6, 8), do=["wait 0.3", "go", "px_kill {b}", "px_info", "wait 0.3"], ends_round=True)
 passive("special_dissolve", {}, lambda c: (c.ok(c.dead(c.e[2]), "a kill"), c.ok(c.new("env_entity_dissolver") or c.new("env_") or c.new("tf_ragdoll") and all(r["end"] for r in c.new("tf_ragdoll")), f"the body dissolves {[r['class'] for r in c.new('')][:9]}")), do=KILL + ["wait 3"])
 passive("special_cbs_multimelee", {"1": "416", "2": "416"}, lambda c: (c.ok("tf_weapon_shovel:416" in (c.at(c.b, "weapons", 0.6) or ""), f"the new melee weapon {c.at(c.b, 'weapons', 0.6)}"), c.ok("tf_weapon_shovel:416" in (c.at(c.b, "active", 0.6) or c.at(c.b, "weapons", 0.6) or ""), "in hand")), do=KILL + ["wait 0.8"])
