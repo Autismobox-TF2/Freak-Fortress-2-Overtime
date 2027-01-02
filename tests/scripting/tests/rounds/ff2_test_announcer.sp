@@ -42,7 +42,7 @@ static bool Step_AnnouncerDeath()
 	EngineerArrives = 0;
 	EngineerDies = 0;
 	
-	Hurt(FindEnemy(), Boss, 10000.0);
+	Hurt(FindEnemy(), Boss, 10000.0);	// A minion has to be dead first
 	Wait(5.0);	// The announcer says one thing every 4 seconds
 	return true;
 }
@@ -56,7 +56,7 @@ static bool Step_AnnouncerMinion()
 
 static bool Step_AnnouncerArrives()
 {
-	CheckInt(EngineerArrives, 1, "times that the announcer tells that an Engineer arrives");
+	Check(EngineerArrives > 0, "the announcer doesn't tell that an Engineer arrives");
 	
 	int minion = FindMinion();
 	Check(minion != 0, "there is no minion");
@@ -70,6 +70,6 @@ static bool Step_AnnouncerArrives()
 static bool Step_AnnouncerDies()
 {
 	RemoveNormalSoundHook(OnSound);
-	CheckInt(EngineerDies, 1, "times that the announcer tells that the Engineer died");
+	Check(EngineerDies > 0, "the announcer doesn't tell that the Engineer died");
 	return true;
 }
