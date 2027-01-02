@@ -39,7 +39,7 @@ Everyone can help, with or without an agent. You need no rights on this reposito
 
 1. **Open an issue first**, or pick an open one, and say that you want to work on it. For something new, such as an ability or a setting, wait for a yes from the owner before you build it. For a bug fix or documentation you don't have to wait.
 2. **Fork this repository**, and make a branch from `main` for that one issue.
-3. **Make the change, test it yourself and keep the proof.** See "Making a change", "Testing on a server" and "Proof". A pull request without proof isn't reviewed.
+3. **Make the change, test it yourself and keep the proof.** After your last commit, run `python3 tools/test_pr.py`, which runs every test that GitHub runs. See "Making a change", "Testing on a server" and "Proof". A pull request without proof isn't reviewed.
 4. **Open a pull request to `main` of this repository**, not of the original, and turn on "Allow edits by maintainers".
 5. **Wait for the checks and the review.** On your first pull request, the checks start only after a maintainer allows them. A maintainer adds the labels.
 6. **Solve every remark.** Only the owner merges.
@@ -127,7 +127,7 @@ Every pull request has a `## Proof` section, also one by the owner or an agent o
 
 | Your change | Proof |
 | --- | --- |
-| Every change | The output of the checks and tests you ran, and the commit you ran them on |
+| Every change | What `python3 tools/test_pr.py` prints at the end: every test, its result and the commit |
 | A fix | The same moment without and with the change: a video or picture, or the output of a test that fails without the fix and passes with it |
 | A new ability or setting | The output of its automated test, a video from the game, and the config of the boss in the video. Also show that leaving the setting out changes nothing |
 | Something players see or hear | A picture or video from the game, without and with the change. Something new only needs the new one |
@@ -392,6 +392,7 @@ For each change:
 
 ### Ways to test
 
+- **`python3 tools/test_pr.py`** is required for every pull request. It runs everything that GitHub runs, on your last commit, and ends with the part for under "## Proof". It needs Linux or WSL, Git, Python 3.12 or newer, wget and Docker, and about 5 GB of disk space. It says what is missing. With only documents changed, it takes a minute and needs no Docker. A check on the pull request fails when something in it failed, or when code changed after that commit. Then run it again.
 - **A test in `tests/`** runs on GitHub, or on your computer with Docker. Good for everything that bots can show. See [tests/README.md](tests/README.md).
 - **A server of your own with bots.** Follow the installation in the [README](README.md), then use [`tests/bots.cfg`](tests/bots.cfg).
 - **The game itself**, for what only a player sees or hears. Start your server with `-insecure` and join it.
