@@ -35,11 +35,11 @@ The boss creator website shows every ability as a card, so an ability should do 
 
 ## When you are new here
 
-Everyone can help, with or without an agent. You need no rights on this repository, and no server of ours.
+Everyone can help, with or without an agent. You need no rights on this repository. You test your change yourself, and everything you need for that is free.
 
 1. **Open an issue first**, or pick an open one, and say that you want to work on it. For something new, such as an ability or a setting, wait for a yes from the owner before you build it. For a bug fix or documentation you don't have to wait.
 2. **Fork this repository**, and make a branch from `main` for that one issue.
-3. **Make the change**, and check it as "Making a change" and "Testing on a server" say.
+3. **Make the change, test it yourself and keep the proof.** See "Making a change", "Testing on a server" and "Proof". A pull request without proof isn't reviewed.
 4. **Open a pull request to `main` of this repository**, not of the original, and turn on "Allow edits by maintainers".
 5. **Wait for the checks and the review.** On your first pull request, the checks start only after a maintainer allows them. A maintainer adds the labels.
 6. **Solve every remark.** Only the owner merges.
@@ -76,7 +76,7 @@ Write for someone who hasn't seen the issue or the code. They should understand 
 2. **`## Why`**: what goes wrong or is missing today, in one to three sentences.
 3. **`## What changed`**: numbered steps, one change each.
 4. **`## What changes from now on`**: what server owners, boss makers or contributors do differently after the merge, as steps if there are several. If nobody has to do anything, say so.
-5. **`## Proof`**, if players can see the change. See "Proof" below.
+5. **`## Proof`**: what the table under "Proof" below asks for.
 6. **`## Old bosses`**, **`## Texts for players`** and **`## Tested`**. See "Old bosses", "Texts that players read" and "Testing on a server" below.
 
 How to write them:
@@ -121,16 +121,28 @@ When an issue or pull request names a boss that doesn't come with Freak Fortress
 
 ### Proof
 
-When a change is about something players can see, such as text on the screen, a menu, a model, a color or an effect, the issue and the pull request both have a `## Proof` section.
+Every pull request has a `## Proof` section, also one by the owner or an agent of the owner. "I tested it and it works" is not proof. Someone who reads it has to see that it works.
 
-- **In the issue**, show the problem.
-- **In the pull request**, show the same moment without and with the change, and say which is which.
-- **Pick what fits.** Use a screenshot when one moment shows it, and a short video when it is about movement or timing.
+| Your change | Proof |
+| --- | --- |
+| Every change | The output of the checks and tests you ran, and the commit you ran them on |
+| A fix | The same moment without and with the change: a video or picture, or the output of a test that fails without the fix and passes with it |
+| A new ability or setting | The output of its automated test, a video from the game, and the config of the boss in the video. Also show that leaving the setting out changes nothing |
+| Something players see or hear | A picture or video from the game, without and with the change. Something new only needs the new one |
+| Something nobody sees, such as the core | The output of a test, or the lines of the server's log, without and with the change |
+| The compatibility layer | The same, with an old plugin that you didn't change, and its name |
+| A check, tool or workflow | Its output when all is well, and its output with a mistake that you put in on purpose |
+| Only documents | The output of each command that you wrote down or changed. If there is none, say that only text changed |
+
+- **An issue about a bug has proof too.** Show the problem.
+- **Say which commit it shows.** When you change the code after that, test again and replace the proof. Commits that only merge the base branch in don't count.
+- **Say which one is without and which is with the change.**
+- **Pick what fits.** Use a screenshot when one moment shows it, and a short video when it is about movement, sound or timing.
+- **Paste real output.** Never type or change it yourself. Shorten it only where you say so.
+- **An agent can't record the game?** Then the person it works for does that.
 - **Record it in the game**, on a server that runs the code of that pull request. Do not use mock-ups or edited pictures. Cropping is fine.
 - **Keep private things out of view.** Everyone can see these files, so check for player names, Steam IDs, chat and server addresses first.
 - **Upload the files to GitHub.** Do not commit them. Drag them into the text on the website, or let the GitHub CLI do it: `gh pr edit 12 --body-file text.md --attach before.png --attach after.png`. Where the text says `![Without the change](before.png)`, the picture appears in that place. A video needs a line of its own.
-
-If you can't record it yet, keep the section and say what is still missing. If nothing can be seen, leave the section out and describe the test as usual.
 
 ### Code review
 
@@ -138,6 +150,7 @@ Someone other than the author reviews the code of every pull request before it i
 
 - **First ask whether the problem can happen.** If a boss, a plugin, a script or somebody on the server can cause it, the fix is needed, even if nobody has run into it yet. Say in the comment who could.
 - **Read the whole change before you compile or run it**, also changes in `.github/`, `tools/` and `tests/`.
+- **Look at the proof first.** Is it all there, does it show this change, and is it about the newest code? If not, ask for it, and say **Changes requested**.
 - **Judge the code**, not only the text of the pull request. Read the whole change against its base branch, and look up how the code it calls really works.
 - **Look for** faults players would notice, things that stay behind after a boss, a round or a map ends, old bosses that would change, and guides that don't match the code.
 - **Leave one comment with the result.** It says **Approved**, **Changes requested** or **Not needed**, and names the commit that was reviewed. An agent's comment starts with the 🤖 line from "Working with agents".
@@ -357,7 +370,7 @@ Every pull request also runs the [automated tests](tests/README.md). They start 
 **Check everything.** Every boss ability, and every addition or change to a plugin, is checked on a server before the pull request is ready. This includes each new setting, and each place where a fix was applied.
 
 - Check the code of the branch itself. A test of another build that contains the same change is not enough.
-- "Not tested" is not a result. Find a way to test it, ask a maintainer as described below, or take that part out of the pull request.
+- "Not tested" is not a result. Find a way to test it, or take that part out of the pull request.
 - If only a person can judge something, such as how it feels to play, ask that as a question to the reviewer.
 - Things around the change, such as downloading the files as a new player, don't have to be checked.
 
@@ -373,13 +386,7 @@ For each change:
 - **A server of your own with bots.** Follow the installation in the [README](README.md), then use [`tests/bots.cfg`](tests/bots.cfg).
 - **The game itself**, for what only a player sees or hears. Start your server with `-insecure` and join it.
 
-### When you can't test something
-
-Maybe you have no server, or no computer that runs the game. Then:
-
-1. Test everything that you can, and open the pull request as a draft.
-2. Say under "Tested" exactly what is left, and which boss or config shows it.
-3. Ask a maintainer to test that part. Nothing is merged before that is done.
+All of this is free: TF2, a TF2 server on your own computer and Docker. Nobody tests your change for you. If you can't test it, open an issue instead, so someone else can make it.
 
 [docs/engine-notes.md](docs/engine-notes.md) lists surprising behavior of TF2, SourceMod and bots.
 
