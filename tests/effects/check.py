@@ -45,6 +45,8 @@ NOISE = re.compile("heard:|sound:.*([Pp]ain|footsteps|vo/|physics/)|slot |condit
 
 def answers(case, facts):
     """Every right set of people"""
+    if case["kind"] == "hurts":
+        return {frozenset(case["hurt"])}
     extra = cases.SETTINGS.get(case["key"], {})
     s = scene(facts[case["number"]], case["kind"] if case["kind"] in ("buildings", "packs") else "", case["kind"] == "buildings" and "dispensers" not in case["scene"])
     never = set(extra.get("_never", "").split())
@@ -101,6 +103,7 @@ def report(chosen, lines, errors, code, server):
                 continue
             sets = {frozenset(same.get(n, n) for n in a) for a in answers(c, facts)}
             got = frozenset(same.get(n, n) for n, own in seen[c["number"]].items() if n not in extra.get("_ignore", "").split() and any(sign.match(k) and at <= extra.get("_until", 99) for k, at in own.items()))
+            got -= set(c.get("maybe", ())) - set().union(*sets)
             if got in sets:
                 ok += 1
             else:

@@ -1005,7 +1005,7 @@ void Use()
 		SDKHook(Who[i], SDKHook_PreThinkPost, OnMoved);
 	}
 	
-	Until = UsedAt + 2.5;
+	Until = UsedAt + (HasScene("longer") ? 15.5 : HasScene("long") ? 9.0 : 2.5);
 	Phase = Phase_Watch;
 }
 
