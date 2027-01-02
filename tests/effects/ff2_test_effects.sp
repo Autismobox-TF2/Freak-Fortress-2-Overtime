@@ -375,6 +375,17 @@ void Frame_Later(int ref)
 Action Timer_Entity(Handle timer, int ref)
 {
 	Frame_Entity(ref);
+	
+	// Not for one that exploded right away
+	int entity = EntRefToEntIndex(ref);
+	char key[96];
+	if(entity != -1 && GetEntityClassname(entity, key, sizeof(key)) && !StrContains(key, "tf_projectile_"))
+	{
+		float pos[3];
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+		Format(key, sizeof(key), "stays:%s", key);
+		SeeAt(pos, key);
+	}
 	return Plugin_Stop;
 }
 
@@ -663,6 +674,11 @@ public void OnGameFrame()
 					float at;
 					snap.GetKey(k, key, sizeof(key));
 					Seen[i].GetValue(key, at);
+					if(strlen(text) > 1700)	// Go on in another line, or the last ones are lost
+					{
+						Say("SEEN %d %s %s", Number, Names[i], text[1]);
+						text[0] = 0;
+					}
 					Format(text, sizeof(text), "%s|%s@%.2f", text, key, at);
 				}
 				delete snap;

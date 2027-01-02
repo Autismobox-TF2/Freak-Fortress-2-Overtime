@@ -4,15 +4,17 @@
 	void SentryBuster_MapStart()
 	void SentryBuster_BossEquipped(int client, BossData boss)
 	void SentryBuster_ConditionRemoved(int client, TFCond condition)
-	void SentryBuster_Rage(int client)
+	void SentryBuster_Rage(int client, int boss)
 	void SentryBuster_BossRemoved(int client)
+	void SentryBuster_PlayerDied(int client)
 */
 
 #pragma semicolon 1
 #pragma newdecls required
 
 static bool Spinning[MAXTF2PLAYERS];
-static int Removed[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
+static int By[MAXTF2PLAYERS];	// The boss whose ability this player exploded with last
+static int Removed[MAXTF2PLAYERS];	// Changes whenever the boss of this player's explosion is removed, so old timers can tell
 
 void SentryBuster_MapStart()
 {
@@ -43,12 +45,28 @@ void SentryBuster_ConditionRemoved(int client, TFCond condition)
 		BossData boss = FF2R_GetBossData(client);
 		AbilityData ability = boss.GetAbility("rage_sentry_buster");
 		if(ability.IsMyPlugin() && ability.GetBool("death", true))
-			SentryBuster_Rage(client);
+			SentryBuster_Rage(client, client);
 	}
 }
 
 // Otherwise the explosion would kill the player in the next round
-void SentryBuster_BossRemoved(int client)
+void SentryBuster_BossRemoved(int boss)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client) && (client == boss || By[client] == boss))
+			StopPlayer(client);
+	}
+}
+
+// Otherwise somebody who died before the explosion would die again after coming back. The boss itself still explodes
+void SentryBuster_PlayerDied(int client)
+{
+	if(By[client] != client)
+		StopPlayer(client);
+}
+
+static void StopPlayer(int client)
 {
 	Removed[client]++;
 	SDKUnhook(client, SDKHook_PreThink, SentryBusterDelay);
@@ -61,10 +79,11 @@ void SentryBuster_BossRemoved(int client)
 	}
 }
 
-void SentryBuster_Rage(int client)
+void SentryBuster_Rage(int client, int boss)
 {
 	if(IsPlayerAlive(client) && !IsInvuln(client))
 	{
+		By[client] = boss;
 		TF2Tools_AddCondition(client, TFCond_UberchargedOnTakeDamage, 10.0);
 		TF2Tools_AddCondition(client, TFCond_HalloweenKartNoTurn, 15.0);
 
@@ -110,7 +129,10 @@ static Action SentryBusterExplode(Handle timer, DataPack pack)
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
 
-		AbilityData ability = FF2R_GetBossData(client).GetAbility("rage_sentry_buster");
+		// Everyone else has the settings of the boss, and an enemy explodes for the boss
+		int boss = By[client];
+		AbilityData ability = FF2R_GetBossData(boss).GetAbility("rage_sentry_buster");
+		int owner = GetClientTeam(client) == GetClientTeam(boss) ? client : boss;
 
 		EmitGameSoundToAll("MVM.SentryBusterExplode", SOUND_FROM_WORLD, .origin = pos);
 		
@@ -120,7 +142,7 @@ static Action SentryBusterExplode(Handle timer, DataPack pack)
 			DispatchKeyValueFloat(entity, "DamageForce", ability.GetFloat("force", 200.0));
 			DispatchKeyValueInt(entity, "iMagnitude", ability.GetInt("magnitude", 750));
 			DispatchKeyValueInt(entity, "iRadiusOverride", ability.GetInt("radius", 300));
-			SetEntPropEnt(entity, Prop_Data, "m_hOwnerEntity", client);
+			SetEntPropEnt(entity, Prop_Data, "m_hOwnerEntity", owner);
 			DispatchSpawn(entity);
 			TeleportEntity(entity, pos, NULL_VECTOR, NULL_VECTOR);
 			AcceptEntityInput(entity, "Explode");

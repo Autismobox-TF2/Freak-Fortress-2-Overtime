@@ -151,6 +151,9 @@
 		"low prio"			"false"		// If they can turn into another kind of minion later, even while alive
 		"high prio"			"false"		// If they count as real players instead of minions
 		"weapons only"		"false"		// If the character is only used for weapons and looks. They don't count as bosses
+		"where"				"boss"		// Where they start. Doesn't count with "killed" and "sentry". "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""			// Max distance of the players from "where". No max range if left blank
+		"targets"			""			// Section that chooses the places instead of these settings, see docs/targets.md. With several places, each next one gets the next minion
 		
 		"character"	// Boss config of the minions
 		{
@@ -1380,7 +1383,11 @@ void Rage_Minions(int client, const char[] ability, ConfigData cfg)
 				victims = amount;
 			}
 			
-			SpawnCloneList(victim, victims, minion, owner, team1, pos, cfg);
+			ArrayList places = GetPlaces(client, cfg);
+			if(!places || places.Length)
+				SpawnCloneList(victim, victims, minion, owner, team1, pos, cfg, places);
+			
+			delete places;
 		}
 	}
 }
@@ -1511,7 +1518,7 @@ Action Timer_CloneSentry(Handle timer, DataPack pack)
 	return Plugin_Stop;
 }
 
-void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int team, const float pos[3], ConfigData ability)
+void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int team, const float pos[3], ConfigData ability, ArrayList places = null)
 {
 	bool rivalTeam = ability.GetBool("rival", false);
 	bool teleToSpawn = ability.GetBool("move to spawn", false);
@@ -1580,7 +1587,16 @@ void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int 
 		if(!teleToSpawn)
 		{
 			float spot[3];
-			FindFreeSpotOrSame(client, pos, spot);
+			if(places)
+			{
+				Spot place;
+				places.GetArray(i % places.Length, place);
+				FindFreeSpotOrSame(client, place.Pos, spot);
+			}
+			else
+			{
+				FindFreeSpotOrSame(client, pos, spot);
+			}
 			TeleportEntity(client, spot, _, vel);
 		}
 		

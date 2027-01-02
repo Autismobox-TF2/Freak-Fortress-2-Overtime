@@ -199,6 +199,9 @@
 		"fuse"			"0.0"		// Time before a bomb explodes. 0 uses TF2's default of about 2.15 seconds
 		"speed"			"500.0"		// Max horizontal speed
 		"model"			""			// Bomb model, such as "models/props_lakeside_event/bomb_temp.mdl"
+		"where"			"boss"		// Where the bombs come from. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the places instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -401,6 +404,9 @@
 		"end speed"		"3800.0"	// Final speed
 		"growth"		"1.0"		// Acceleration. 2.0 reaches the final speed halfway
 		"tilt"			"false"		// If the ring tilts with the boss's aim
+		"where"			"boss"		// Middle of the ring. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the places instead of these settings, see docs/targets.md
 		"model"			""			// Rocket model. Uses the default model if left blank
 		"particle"		""			// Particle effect on the rockets
 		"hit_low"		""			// Lowest slot to activate on hit. The hurt enemy becomes the target. Uses "hit_high" if left blank
@@ -551,6 +557,9 @@
 		"up"			"1250.0"	// Length of the upward beam
 		"width"			"100.0"		// Beam width
 		"color"			"255 ; 186 ; 1 ; 255"	// Color
+		"where"			"boss"		// Middle of the beams. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the places instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -573,6 +582,9 @@
 		"hold"			"false"		// If the boss can't walk or jump during this
 		"colors"		"false"		// If each piece has a random color
 		"model"			"models/gibs/hgibs.mdl"	// Model. Needs physics
+		"where"			"boss"		// Where the debris comes from. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the places instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -697,6 +709,7 @@
 		"magnitude"		"750"	// Explosion magnitude
 		"radius"		"300"	// Explosion radius
 		"force"			"200.0"	// Explosion push force
+		"targets"		""		// Section that chooses who explodes instead of the boss, see docs/targets.md. The explosion of an enemy hurts the other enemies
 
 		"plugin_name"	"ff2r_attack_abilities"
 	}
@@ -1200,7 +1213,12 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
 	if(!StrContains(ability, "rage_sentry_buster", false))
 	{
-		SentryBuster_Rage(client);
+		int players[MAXTF2PLAYERS];
+		int count = GetTargetsOrBoss(client, cfg, players);
+		for(int i; i < count; i++)
+		{
+			SentryBuster_Rage(players[i], client);
+		}
 		return;
 	}
 	
@@ -1288,6 +1306,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 			float duration = cfg.GetFloat("duration", 5.0);
 			DebrisUntil[client] = GetGameTime() + (duration > 0.0 ? duration : 9999.0);
 			DebrisAt[client] = 0.0;
+			StartTargets(cfg);
 			strcopy(DebrisAbility[client], sizeof(DebrisAbility[]), ability);
 			FF2R_EmitBossSoundToAll("sound_debris", client, _, client, _, SNDLEVEL_TRAFFIC);
 		}
@@ -1399,6 +1418,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	{
 		ReleaseHold(client);
 		EndTouch(client);
+		SentryBuster_PlayerDied(client);
 	}
 }
 
@@ -2471,6 +2491,8 @@ void Rage_Bombs(int client, const char[] ability, ConfigData cfg)
 	if(interval < 0.1)
 		interval = 0.1;
 	
+	StartTargets(cfg);
+	
 	DataPack pack;
 	CreateDataTimer(interval, Timer_Bombs, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
 	pack.WriteCell(GetClientUserId(client));
@@ -2501,10 +2523,32 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 	if(cfg.GetString("model", model, sizeof(model)))
 		PrecacheModel(model);
 	
-	float speed = cfg.GetFloat("speed", 500.0);
-	float pos[3], vel[3];
-	GetClientEyePosition(client, pos);
+	float pos[3];
+	ContinueTargets(cfg);
+	ArrayList places = GetPlaces(client, cfg);
+	if(!places)
+	{
+		GetClientEyePosition(client, pos);
+		ThrowBombs(client, cfg, model, pos, false);
+		return Plugin_Continue;
+	}
 	
+	for(int i; i < places.Length && HasRoomForEffects(); i++)
+	{
+		Spot place;
+		places.GetArray(i, place);
+		pos = place.Pos;
+		pos[2] += 68.0;	// As high as the eyes of most players
+		ThrowBombs(client, cfg, model, pos, true);
+	}
+	delete places;
+	return Plugin_Continue;
+}
+
+void ThrowBombs(int client, ConfigData cfg, const char[] model, const float pos[3], bool inside)
+{
+	float speed = cfg.GetFloat("speed", 500.0);
+	float vel[3];
 	int minimum = cfg.GetInt("minimum", 3);
 	int maximum = cfg.GetInt("maximum", 5);
 	int count = GetRandomInt(minimum, maximum > minimum ? maximum : minimum);
@@ -2522,13 +2566,14 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 		SetEntPropEnt(entity, Prop_Send, "m_hThrower", client);
 		DispatchSpawn(entity);
 		SetFuse(entity, cfg.GetFloat("fuse"));
+		if(inside)	// They start in an enemy, where they would be gone right away. After touching something, only the fuse counts
+			SetEntProp(entity, Prop_Send, "m_bTouched", true);
+		
 		if(model[0])
 			SetEntityModel(entity, model);
 		
 		TeleportEntity(entity, pos, vel, vel);
 	}
-	
-	return Plugin_Continue;
 }
 
 public void OnEntityCreated(int entity, const char[] classname)
@@ -4686,9 +4731,29 @@ bool TraceRay_NotClient(int entity, int mask, int client)
 
 void Rage_RocketRing(int client, const char[] ability, ConfigData cfg)
 {
-	float eyes[3], pos[3];
+	float pos[3];
+	ArrayList places = GetPlaces(client, cfg);
+	if(!places)
+	{
+		GetClientAbsOrigin(client, pos);
+		ShootRing(client, ability, cfg, pos, 0.0);
+		return;
+	}
+	
+	for(int i; i < places.Length && HasRoomForEffects(); i++)
+	{
+		Spot place;
+		places.GetArray(i, place);
+		ShootRing(client, ability, cfg, place.Pos, 50.0);	// Around an enemy, and not in them
+	}
+	delete places;
+}
+
+void ShootRing(int client, const char[] ability, ConfigData cfg, const float feet[3], float radius)
+{
+	float eyes[3], pos[3], start[3];
 	GetClientEyeAngles(client, eyes);
-	GetClientAbsOrigin(client, pos);
+	pos = feet;
 	pos[2] += 40.0;
 	
 	int count = cfg.GetInt("count", 20);
@@ -4705,7 +4770,19 @@ void Rage_RocketRing(int client, const char[] ability, ConfigData cfg)
 		ang[0] = rocket.tilt * Cosine(DegToRad(rocket.spinYaw));
 		ang[1] = NormalAngle(rocket.spinYaw + rocket.baseYaw);
 		
-		int entity = CreateRocket(client, Rocket_Normal, pos, ang, speed, damage, cfg);
+		start = pos;
+		if(radius > 0.0)
+		{
+			float dir[3];
+			GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
+			ScaleVector(dir, radius);
+			AddVectors(pos, dir, start);
+			TR_TraceRayFilter(pos, start, MASK_SOLID, RayType_EndPoint, TraceRay_World);
+			if(TR_DidHit())
+				TR_GetEndPosition(start);
+		}
+		
+		int entity = CreateRocket(client, Rocket_Normal, start, ang, speed, damage, cfg);
 		if(entity == -1)
 			break;
 		
@@ -5835,14 +5912,34 @@ int CreateTrapModel(ConfigData cfg, const char[] key, const float pos[3], const 
 
 void Rage_LightCross(int client, ConfigData cfg)
 {
+	float pos[3];
+	ArrayList places = GetPlaces(client, cfg);
+	if(!places)
+	{
+		GetClientAbsOrigin(client, pos);
+		DrawLightCross(client, cfg, pos);
+		return;
+	}
+	
+	for(int i; i < places.Length; i++)
+	{
+		Spot place;
+		places.GetArray(i, place);
+		DrawLightCross(client, cfg, place.Pos);
+	}
+	delete places;
+}
+
+void DrawLightCross(int client, ConfigData cfg, const float feet[3])
+{
 	int color[4] = { 255, 186, 1, 255 };
 	GetColor(cfg, color);
 	
 	float duration = cfg.GetFloat("duration", 3.0);
 	float width = cfg.GetFloat("width", 100.0);
 	float pos[3], ang[3], end[3], vec[3];
-	GetClientAbsOrigin(client, pos);
 	GetClientEyeAngles(client, ang);
+	pos = feet;
 	pos[2] += 50.0;
 	ang[0] = 0.0;
 	for(int i; i < 3; i++)
@@ -5887,13 +5984,34 @@ void ThrowDebris(int client, float time)
 	if(!cfg.GetString("model", model, sizeof(model)))
 		strcopy(model, sizeof(model), "models/gibs/hgibs.mdl");
 	
+	float pos[3];
+	ContinueTargets(cfg);
+	ArrayList places = GetPlaces(client, cfg);
+	if(!places)
+	{
+		GetClientAbsOrigin(client, pos);
+		ThrowPiece(client, cfg, model, pos, time);
+		return;
+	}
+	
+	for(int i; i < places.Length && HasRoomForEffects(); i++)
+	{
+		Spot place;
+		places.GetArray(i, place);
+		ThrowPiece(client, cfg, model, place.Pos, time);
+	}
+	delete places;
+}
+
+void ThrowPiece(int client, ConfigData cfg, const char[] model, const float feet[3], float time)
+{
 	int entity = (DebrisList.Length < 100 && PrecacheModel(model)) ? CreateEntityByName("prop_physics_override") : -1;
 	if(entity == -1)
 		return;
 	
 	float pos[3], ang[3], vel[3];
-	GetClientAbsOrigin(client, pos);
 	GetClientEyeAngles(client, ang);
+	pos = feet;
 	pos[2] += cfg.GetFloat("height", 30.0);
 	float spread = cfg.GetFloat("spread", 65.0);
 	ang[0] = GetRandomFloat(cfg.GetFloat("minimum pitch", -75.0), cfg.GetFloat("maximum pitch", -15.0));

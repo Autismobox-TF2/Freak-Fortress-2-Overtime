@@ -100,6 +100,9 @@
 		"duration"		"0.0"		// Time before it breaks. 0 means never
 		"max"			"0"			// Max Dispensers. Breaks the first one at the limit. 0 means no limit
 		"by target"		"false"		// If the target places it instead of the boss
+		"where"			""		// Where to place it. In front of the boss if left blank. "look" is where the boss looks. Also "boss", "target", "enemies", "allies", "aimed enemy", "nearest enemy" and "random enemy"
+		"where distance"	""		// Max distance of the players from "where". No max range if left blank
+		"targets"		""			// Section that chooses the places instead of these settings, see docs/targets.md
 		
 		"plugin_name"	"ff2r_building_abilities"
 	}
@@ -909,12 +912,31 @@ void RunDispensers(float time)
 
 void Rage_Dispenser(int client, ConfigData cfg)
 {
-	static const float Mins[] = { -24.0, -24.0, 0.0 };
-	static const float Maxs[] = { 24.0, 24.0, 55.0 };
-	
 	int builder = GetCaster(client, cfg);
 	if(!builder)
 		return;
+	
+	ArrayList places = GetPlaces(client, cfg);
+	if(!places)
+	{
+		PlaceDispenser(builder, cfg);
+		return;
+	}
+	
+	for(int i; i < places.Length; i++)
+	{
+		Spot place;
+		places.GetArray(i, place);
+		PlaceDispenser(builder, cfg, place.Pos, false);
+	}
+	delete places;
+}
+
+// "front" is in front of who builds it, at "distance"
+void PlaceDispenser(int builder, ConfigData cfg, const float place[3] = NULL_VECTOR, bool front = true)
+{
+	static const float Mins[] = { -24.0, -24.0, 0.0 };
+	static const float Maxs[] = { 24.0, 24.0, 55.0 };
 	
 	int max = cfg.GetInt("max");
 	int count, first = -1;
@@ -942,20 +964,32 @@ void Rage_Dispenser(int client, ConfigData cfg)
 	{
 		SetVariantInt(9999);
 		AcceptEntityInput(first, "RemoveHealth");
+		
+		// It is only gone at the end of the frame, and the next place has to break another one
+		Placed.Erase(Placed.FindValue(EntIndexToEntRef(first)));
 	}
 	
 	float start[3], pos[3], ang[3];
-	GetClientAbsOrigin(builder, start);
-	start[2] += 18.0;
 	GetClientEyeAngles(builder, ang);
 	ang[0] = 0.0;
 	ang[2] = 0.0;
-	GetAngleVectors(ang, pos, NULL_VECTOR, NULL_VECTOR);
-	ScaleVector(pos, cfg.GetFloat("distance", 80.0));
-	AddVectors(start, pos, pos);
-	TR_TraceHullFilter(start, pos, Mins, Maxs, MASK_PLAYERSOLID, TraceRay_World);
-	TR_GetEndPosition(pos);
-	start = pos;
+	if(front)
+	{
+		GetClientAbsOrigin(builder, start);
+		start[2] += 18.0;
+		GetAngleVectors(ang, pos, NULL_VECTOR, NULL_VECTOR);
+		ScaleVector(pos, cfg.GetFloat("distance", 80.0));
+		AddVectors(start, pos, pos);
+		TR_TraceHullFilter(start, pos, Mins, Maxs, MASK_PLAYERSOLID, TraceRay_World);
+		TR_GetEndPosition(pos);
+		start = pos;
+	}
+	else
+	{
+		start = place;
+		start[2] += 18.0;
+		pos = start;
+	}
 	pos[2] -= 200.0;
 	TR_TraceHullFilter(start, pos, Mins, Maxs, MASK_PLAYERSOLID, TraceRay_World);
 	TR_GetEndPosition(pos);
