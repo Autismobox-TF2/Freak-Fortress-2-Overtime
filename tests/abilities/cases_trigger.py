@@ -146,8 +146,8 @@ passive("special_rerolls", {"start": "0", "maximum": "1", "damage": "300", "time
 
 # ---- rage_gaze
 AWAY = [f"px_face {{e{i}}} 0 180" for i in range(1, 9)]
-case("rage_gaze", {"duration": "1.5", "angle": "30", "cooldown": "1.6", "low": "901", "high": "902"}, lambda c: (c.eq("enemies who look", len(presses(c, 901)), 1, 0), c.started(902), c.ok(c.at(c.b, "target", 0.6) == str(c.e[0]), "that enemy is the target")), wait=1.8, pre=AWAY)
-case("rage_gaze", {"duration": "1.7", "angle": "30", "cooldown": "0.5", "low": "903"}, lambda c: c.eq("times", len(presses(c, 903)), 3, 1), wait=2.4, pre=AWAY)
+case("rage_gaze", {"duration": "1.5", "angle": "30", "cooldown": "1.6", "distance": "1500", "low": "901", "high": "902"}, lambda c: (c.eq("enemies who look", len(presses(c, 901)), 1, 0), c.started(902), c.ok(c.at(c.b, "target", 0.6) == str(c.e[0]), "that enemy is the target")), wait=1.8, pre=AWAY)
+case("rage_gaze", {"duration": "1.7", "angle": "30", "cooldown": "0.5", "distance": "1500", "low": "903"}, lambda c: c.eq("times", len(presses(c, 903)), 3, 1), wait=2.4, pre=AWAY)
 case("rage_gaze", {"duration": "1", "angle": "30", "distance": "100", "low": "904"}, lambda c: c.not_started(904), wait=1.2)
 case("rage_gaze", {"duration": "1", "angle": "8", "reverse": "true", "cooldown": "9", "low": "905"}, lambda c: (c.eq("enemies the boss looks at", len(presses(c, 905)), 1, 0)), wait=1.2)
 

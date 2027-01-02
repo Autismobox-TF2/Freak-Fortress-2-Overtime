@@ -59,7 +59,7 @@ case("rage_tradespam", {"count": "3", "delay": "0.2", "duration": "1.0", "distan
 
 # ---- points of the review
 case("rage_launch", {"boss": "", "enemies": "500", "nearest enemy": "500", "distance": "2000", "forward": "2", "push": "300"}, lambda c: c.ok(200 < c.speed(c.e[0], 0.1, 0.4) < 380, f"somebody in two groups is launched once {c.speed(c.e[0], 0.1, 0.4)}"), wait=0.8)
-has = lambda c, k, t: [i for i, e in enumerate(c.e) if str(k) in (c.at(e, "cond", t) or "").split(",")]
+has = lambda c, k, t: [i for i, e in enumerate([*c.e, c.tr.keeper]) if str(k) in (c.at(e, "cond", t) or "").split(",")]
 case("rage_disguise", {"boss": "false", "random enemy": "true", "delay": "0.6", "duration": "5"}, lambda c: c.ok(len(has(c, 2, 0.3)) == 1 and has(c, 2, 0.3) == has(c, 3, 1.0), f"the same player: smoke {has(c, 2, 0.3)}, disguise {has(c, 3, 1.0)}"), wait=1.4)
 # These need rv_test.smx (rv_test.sp, next to this file)
 AIR = ["slot", "wait 0.1", "rv_own {e1}", "px_shove tf_projectile_rocket {b} 600", "wait 1"]
