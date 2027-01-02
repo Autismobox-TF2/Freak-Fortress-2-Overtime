@@ -299,6 +299,13 @@ Documentation, code comments, error logs and texts on GitHub are not part of thi
 
 When you find such a mistake, add it there if a script can see it, instead of writing it in a guide.
 
+`python3 tools/check_changes.py origin/main` compares your branch with `main`, and names everything old that is gone or different: natives, forwards, server settings, commands, abilities, defaults and phrases. Every pull request runs it. When it names something:
+
+1. Keep the old name or value next to the new one, if you can.
+2. Did you change it on purpose? Put the line that it prints in `tools/on_purpose.txt`, with ` # ` and the reason behind it, and explain it under "Old bosses" in the pull request.
+
+It also warns about every new or changed text for players. Those come from a person, see "Texts that players read".
+
 ## Compiling
 
 Continuous integration compiles every pull request with SourceMod 1.12 and 1.13. The core and the default, menu and spell menu abilities are compiled without the optional includes too, and everything with them. Both must pass, so code there that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `ff2r_status_abilities`, `ff2r_power_abilities` and `ff2r_weapon_abilities` always need the optional includes. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.

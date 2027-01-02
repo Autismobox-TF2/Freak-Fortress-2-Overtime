@@ -189,7 +189,7 @@ def main():
         before, _ = read(Path(folder))
     now, used = read(ROOT)
 
-    allowed = {line.split("#")[0].strip() for line in ON_PURPOSE.read_text(encoding="utf-8").splitlines()} if ON_PURPOSE.exists() else set()
+    allowed = {re.split(r"(?:^|\s)#\s", line)[0].strip() for line in ON_PURPOSE.read_text(encoding="utf-8").splitlines()} if ON_PURPOSE.exists() else set()
     found = [line for line in compare(before, now) if line not in allowed]
     missing = sorted(name for name in used if f'"{name}" (en)' not in now["phrase"] and name not in SOURCEMOD)
     for name in missing:

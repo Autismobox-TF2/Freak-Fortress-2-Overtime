@@ -22,7 +22,7 @@ from list_parts import SCRIPTS
 CALL = re.compile(r"\b([A-Za-z_]\w*)\(")
 COMMAND = re.compile(r"\b(?:RegFreakCmd|RegPlayerCmd)\((?:\"[^\"]*\", )+(\w+)")
 DEFINE = re.compile(rf'^#define[ \t]+(\w+)[ \t]+{STRING}', re.M)
-QUERY = re.compile(rf'"(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP)\w* (?:[^"\\]|\\.)*"(?:\s*\.\.\.\s*(?:{STRING}|\w+))*')
+QUERY = re.compile(rf'"[A-Z]+ (?:[^"\\]|\\.)*"(?:\s*\.\.\.\s*(?:{STRING}|\w+))*')
 HURTS = {"SDKHooks_TakeDamage", "ForcePlayerSuicide", "FF2R_DoBossSlot", "DoSlot", "DoSlots", "Bosses_UseSlot", "Bosses_UseSlotOn", "Bosses_UseAbility"}
 
 
@@ -67,6 +67,9 @@ def queries(files):
         names = dict(DEFINE.findall(code))
         for match in QUERY.finditer(code):
             text = "".join(part[1] if part[0].startswith('"') else names.get(part[0], part[0]) for part in re.findall(rf"({STRING}|\w+)", match.group()))
+            # By a word further on, so that a typo in the first one is found too
+            if not re.search(r" (FROM|INTO|TABLE|SET|INDEX) ", text):
+                continue
             found.append((not text.startswith("CREATE"), re.sub(r"%!?[dis]", "1", text), file))
     with sqlite3.connect(":memory:") as database:
         for _, text, file in sorted(found, key=lambda query: query[0]):  # The tables come first
