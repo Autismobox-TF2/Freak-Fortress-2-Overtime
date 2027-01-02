@@ -983,7 +983,7 @@ static int OfAround(Wish wish, int picks[PEOPLE + 1])
 			char model[64];
 			GetClientModel(Person[shot], model, sizeof(model));
 			if(more > 8.0)
-				Test_Write("LEAN scene %d: a shot at %.0f hits somebody %.0f outside of their box, %s, sequence %d, boss at %.0f away", Scene, at, more, model, GetEntProp(Person[shot], Prop_Send, "m_nSequence"), AimedAt(shot, 40.0));
+				Test_Write("LEAN seed %d: a shot at %.0f hits somebody %.0f outside of their box, %s, sequence %d, boss at %.0f away", Seed, at, more, model, GetEntProp(Person[shot], Prop_Send, "m_nSequence"), AimedAt(shot, 40.0));
 		}
 		if(shot && AimedAt(shot, LEAN) < 0.0)
 			shot = 0;

@@ -26,7 +26,7 @@ import zipfile
 REPO = pathlib.Path(__file__).resolve().parent.parent
 IMAGE = "ghcr.io/pterodactyl/games:source"  # Debian with the 32-bit libraries that a TF2 server needs
 MAP = "arena_lumberyard"
-TIMEOUT = 15 * 60
+TIMEOUT = 45 * 60
 SOURCEMOD = "https://sm.alliedmods.net/smdrop/1.12/"
 METAMOD = "https://mms.alliedmods.net/mmsdrop/1.12/"
 DEPOTS = "https://github.com/SteamRE/DepotDownloader/releases/download/DepotDownloader_3.4.0/DepotDownloader-linux-x64.zip"
