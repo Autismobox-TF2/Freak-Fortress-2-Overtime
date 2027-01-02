@@ -113,6 +113,8 @@ class Boss:
             items.update({"sound_danmaku_teleport": {"weapons/explode4.wav": ""}, "sound_teleport_aim": {"weapons/explode5.wav": ""}, "sound_hold_button": {"weapons/explode3.wav": ""}, "sound_hold_button_loop": {"weapons/explode5.wav": ""}, "sound_action_jump": {"weapons/explode3.wav": ""}, "sound_action_attack": {"weapons/explode4.wav": ""},
                           "sound_action_kill": {"weapons/explode5.wav": ""}, "sound_slow_time": {"weapons/explode2.wav": ""}, "sound_slow_time_end": {"weapons/explode6.wav": ""}, "sound_picture": {"weapons/explode7.wav": ""}, "sound_hammer_hit": {"weapons/explode5.wav": ""}, "sound_hammer_miss": {"weapons/explode7.wav": ""}, "sound_hold_end": {"weapons/explode4.wav": ""},
                           "sound_bgm": {"ui/gamestartup1.mp3": {"time": "60"}}})
+        if self.kind == "reactions":
+            items["sound_danmaku_reaction"] = {"weapons/explode6.wav": "soldier", "weapons/explode7.wav": "heavy", "weapons/explode4.wav": "pyro"}
         for k, v in self.sounds.items():
             items[k] = v
         return section("character", items, 0) + "\n"

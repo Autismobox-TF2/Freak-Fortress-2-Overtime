@@ -67,7 +67,7 @@ void ExtraStart()
 	RegServerCmd("px_ragdolls", Px_Ragdolls, "px_ragdolls: writes how every body looks");
 	RegServerCmd("px_disguise", Px_Disguise, "px_disguise <client>: writes who they look like");
 	RegServerCmd("px_undisguise", Px_Undisguise, "px_undisguise <client>");
-	RegServerCmd("px_sentry", Px_Sentry, "px_sentry <builder> <shells/level/hp> <value>");
+	RegServerCmd("px_sentry", Px_Sentry, "px_sentry <builder> <shells/rockets/level/hp> <value>");
 	RegServerCmd("px_marker", Px_Marker, "px_marker <medic>: heals the newest revive marker");
 	RegServerCmd("px_weapons", Px_Weapons, "px_weapons <client>: writes everything about their weapons");
 	RegServerCmd("px_arms", Px_Arms, "px_arms <client>: writes the models of the weapons in their own view");
@@ -550,6 +550,10 @@ Action Px_Sentry(int args)
 		if(StrEqual(what, "shells"))
 		{
 			SetEntProp(entity, Prop_Send, "m_iAmmoShells", value);
+		}
+		else if(StrEqual(what, "rockets"))
+		{
+			SetEntProp(entity, Prop_Send, "m_iAmmoRockets", value);
 		}
 		else if(StrEqual(what, "level"))
 		{

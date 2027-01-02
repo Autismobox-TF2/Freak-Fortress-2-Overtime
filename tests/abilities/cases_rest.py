@@ -66,6 +66,7 @@ case("rage_stunsg", {**STUN, "scaling": "false"}, lambda c: c.eq("seconds off at
 case("rage_stunsg", {**STUN, "building": "4", "distance": "3000", "duration": "1.0", "add": "0.3", "max": "5", "scaling": "false"}, lambda c: c.eq("seconds off with two buildings", off(c), 1.6, 0.2), pre=ALL, wait=2.5, post=["at_clear"])
 case("rage_stunsg", {**STUN, "building": "4", "distance": "3000", "duration": "1.0", "add": "2", "max": "1.3", "scaling": "false"}, lambda c: c.eq("the longest time", off(c), 1.3, 0.2), pre=ALL, wait=2.5, post=["at_clear"])
 case("rage_stunsg", {**STUN, "ammo": "0.5"}, lambda c: c.eq("shells left of 100", (lambda b: float(b[0][-1][1]["shells"]) if b else None)(buildings(c, S)), 50, 1), pre=SENTRY + ["at_cond {b} 64 5", "px_sentry {e5} shells 100", "wait 0.1"], wait=0.6, stage=NEAR, post=["at_clear"])
+case("rage_stunsg", {**STUN, "rocket": "0.4", "ammo": "1.0"}, lambda c: (lambda b: (c.eq("rockets left of 20", float(b[0][-1][1]["rockets"]) if b else None, 8, 0), c.eq("shells left of 100", float(b[0][-1][1]["shells"]) if b else None, 100, 1)))(buildings(c, S)), pre=SENTRY + ["at_cond {b} 64 5", "px_sentry {e5} level 3", "px_sentry {e5} shells 100", "px_sentry {e5} rockets 20", "wait 0.1"], wait=0.6, stage=NEAR, post=["at_clear"])
 case("rage_stunsg", {**STUN, "health": "0.5", "distance": "300"}, lambda c: c.ok(not hurt(c) and off(c) is None, "not beyond the distance"), pre=ALL, wait=2, post=["at_clear"], nothing=True)
 case("rage_stunsg", {**STUN, "health": "0"}, lambda c: c.ok(buildings(c, S) and not c.info(0.5, name="obj_sentrygun"), "destroys it"), pre=SENTRY, do=["slot", "wait 1", "px_info", "wait 0.2"], stage=NEAR, post=["at_clear"])
 OWN = ["at_sentry {b} 90", "wait 0.5"]
@@ -83,6 +84,11 @@ for group in ("allies", "target"):
     case("rage_target_player", {**OFF, group: "true"}, lambda c: (c.ok(c.at(c.e[1], "boss", -0.03) == "Second Boss", "there was a second boss"), c.ok(turned(c), f"a normal player on the other team: {c.at(c.e[1], 'boss', 0.9)}"), c.ok(c.at(c.b, "boss", 0.9) not in ("-", None), "the boss stays")), pre=MAKE, extra=SECOND)
 case("rage_target_player", {**OFF, "enemies": "true"}, lambda c: c.ok(c.at(c.e[1], "boss", 0.9) == "Second Boss", "a boss on the same team isn't an enemy"), pre=MAKE, extra=SECOND)
 case("rage_target_player", {**OFF, "boss": "true"}, lambda c: c.ok(c.at(c.b, "boss", 0.9) not in ("-", None), "the last boss stays a boss"), nothing=True)
+RIVALS = [*(f'rv_boss {{e{i}}} "{{title}}"' for i in range(3)), "wait 1.2", "px_place {e0} {b} 200 0 0", "px_place {e1} {b} 500 0 0", "px_place {e2} {b} 900 0 0", "wait 0.2"]
+def players(c): return [i for i in range(3) if c.at(c.e[i], "boss", 0.9) in ("-", None)]
+for chosen, more, want in (("enemies", {}, [0, 1]), ("enemies", {"distance": "300"}, [0]), ("nearest enemy", {}, [0]), ("aimed enemy", {}, [1])):
+    case("rage_target_player", {**OFF, chosen: "true", **more}, lambda c, want=want: (c.ok(all(c.at(c.e[i], "boss", -0.03) not in ("-", None) for i in range(3)), "three enemy bosses"), c.ok(players(c) == want, f"turns into players {players(c)}, should be {want}. The last boss of a team stays"), c.ok(all(c.at(c.e[i], "alive", 0.9) == "1" for i in range(3)), "nobody dies")), pre=RIVALS + (["px_place {e1} {b} 500 200 0", "wait 0.1", "at_look {b} {e1}", "wait 0.2"] if chosen == "aimed enemy" else []), post=["at_look {b} 0", "px_setup 3"])
+case("rage_target_player", {**OFF, "allies": "true", "distance": "300"}, lambda c: c.ok(c.at(c.e[1], "boss", 0.9) == "Second Boss", "not beyond the distance"), pre=MAKE + ["px_place {e1} {b} 600 0 0", "wait 0.1"], extra=SECOND)
 
 # ---- spells and buttons
 MENU = {"special_spell_menu": menu([SP(901, button="special")])}
@@ -147,6 +153,18 @@ passive("special_wall_jump", {"walljumps": "true"}, lambda c: c.between("upward 
 passive("special_wall_jump", {"walljumps": "true", "wall_jump": "2.0"}, lambda c: c.between("upward speed off a wall, twice as high", c.up(c.b, 0, 0.3), 421, 900), do=WALL)
 passive("special_wall_jump", {"walljumps": "false"}, lambda c: c.ok(c.up(c.b, 0, 0.3) < 50, f"no jump off a wall {c.up(c.b, 0, 0.3):.0f}"), do=WALL, nothing=True)
 passive("special_wall_jump", {"walljumps": "true"}, lambda c: c.ok(c.up(c.b, 0, 0.3) < 50, "no jump without a wall"), do=["wait 0.3", "at_up {b} 300", "go", f"at_press {{b}} {JUMP} 0.1", "wait 0.6"], nothing=True)
+KICK = "taunt_yeti_standee_engineer_kick"
+def kicks(c): return [round(e.time - c.t, 2) for e in c.tr.find("SOUND", c.t, c.end) if KICK in e.rest]
+HOP = ["wait 0.3", "at_wall {b} 300", "go"] + [f"at_press {{b}} {JUMP} 0.05", "wait 0.1"] * 14
+def gaps(c): return [round(b - a, 2) for a, b in zip(kicks(c), kicks(c)[1:])]
+passive("special_wall_jump", {"stale": "true"}, lambda c: c.ok(len(gaps(c)) >= 2 and gaps(c)[-1] >= gaps(c)[0] + 0.05, f"longer between each wall jump {kicks(c)}"), do=HOP)
+passive("special_wall_jump", {"stale": "false"}, lambda c: c.ok(len(gaps(c)) >= 3 and max(gaps(c)) <= 0.4, f"the same time between each wall jump {kicks(c)}"), do=HOP)
+passive("special_wall_jump", {"wall_speed": "1.3"}, lambda c: (c.eq("top speed after a wall jump", c.num(c.b, "speed", 0.3), 1.3 * (c.num(c.b, "speed", -0.05) or 0), 5), c.eq("top speed on the ground again", c.num(c.b, "speed", 2.4), c.num(c.b, "speed", -0.05) or 0, 5)), do=WALL + ["wait 2"])
+for double, left in (("true", 0), ("false", 1)):
+    passive("special_wall_jump", {"double": double}, lambda c, left=left: (c.ok(c.up(c.b, 0, 0.3) > 180, "a wall jump"), c.eq("jumps in the air that are used up", value(c, c.b, "m_iAirDash"), left, 0), c.ok(bool(kicks(c)) != bool(left), f"its sound {kicks(c)}")), do=WALL[:-1] + ["wait 0.2", "px_value {b} m_iAirDash", "wait 0.1"])
+AIR = ["wait 0.3", "at_up {b} 300", "wait 0.1", "go", f"at_press {{b}} {JUMP} 0.1", "wait 0.5"]
+passive("special_wall_jump", {"double_jump": "1.0"}, lambda c: c.between("upward speed of a double jump", c.up(c.b, 0, 0.3), 150, 330), do=AIR, cls="scout")
+passive("special_wall_jump", {"double_jump": "2.0", "double_speed": "1.5"}, lambda c: (c.between("upward speed of a double jump, twice as high", c.up(c.b, 0, 0.3), 331, 900), c.eq("top speed after a double jump", c.num(c.b, "speed", 0.3), min(520, 1.5 * (c.num(c.b, "speed", -0.05) or 0)), 5)), do=AIR, cls="scout")
 
 # ---- kills
 KILL = ["wait 0.3", "go", "px_hit {e2} {b} 9999"]
@@ -154,7 +172,7 @@ def packs(c, model=AMMO): return [i for i in c.info(name="tf_ammo_pack") if i["m
 passive("spawn_many_objects_on_kill", {"model": AMMO, "skin": "1", "amount": "6", "distance": "150"}, lambda c: (c.eq("pickups", len(packs(c)), 6, 0), c.ok(all(i["skin"] == 1 for i in packs(c)), "their skin"), c.between("height above who died", packs(c)[0]["pos"][2] - c.pos(c.e[2], -0.02)[2] if packs(c) else None, 140, 165)), do=KILL + ["px_info", "wait 0.3"])
 passive("spawn_many_objects_on_kill", {"model": MEDKIT, "amount": "3"}, lambda c: c.ok(not packs(c, MEDKIT), "nothing when they die by themselves"), do=["wait 0.3", "go", "px_kill {e2}", "px_info", "wait 0.3"], nothing=True)
 passive("spawn_many_objects_on_death", {"model": MEDIUM, "skin": "0", "amount": "n/3 + 4", "distance": "30"}, lambda c: c.between("pickups by formula", len(packs(c, MEDIUM)), 6, 8), do=["wait 0.3", "go", "px_kill {b}", "px_info", "wait 0.3"], ends_round=True)
-passive("special_dissolve", {}, lambda c: (c.ok(c.dead(c.e[2]), "a kill"), c.ok(c.new("env_entity_dissolver") or c.new("env_") or c.new("tf_ragdoll") and all(r["end"] for r in c.new("tf_ragdoll")), f"the body dissolves {[r['class'] for r in c.new('')][:9]}")), do=KILL + ["wait 3"])
+passive("special_dissolve", {}, lambda c: (c.ok(c.dead(c.e[2]), "a kill"), c.ok(any("env_entity_dissolver" in e.rest for e in c.tr.find("MADE", c.t, c.end)), "the body dissolves")), do=KILL + ["wait 3"])
 passive("special_cbs_multimelee", {"1": "416", "2": "416"}, lambda c: (c.ok("tf_weapon_shovel:416" in (c.at(c.b, "weapons", 0.6) or ""), f"the new melee weapon {c.at(c.b, 'weapons', 0.6)}"), c.ok("tf_weapon_shovel:416" in (c.at(c.b, "active", 0.6) or c.at(c.b, "weapons", 0.6) or ""), "in hand")), do=KILL + ["wait 0.8"])
 
 # ---- special_democharge: a charge takes rage between the minimum and the maximum
@@ -183,7 +201,9 @@ case("rage_weapon_steal", {"slot": "100", "pickups": "true", "classswap": "true"
 case("rage_weapon_steal", {"slot": "100", "pickups": "false", "classswap": "false"}, lambda c: (c.ok(holds(c, c.e[2], "fireaxe:5", 0.6), f"a player whose melee weapon is stolen gets a normal one {c.at(c.e[2], 'weapons', 0.6)}"), c.ok(c.at(c.e[3], "weapons", 1.3) == c.at(c.e[3], "weapons", -0.05), "only one weapon for each use")), do=["slot", "wait 0.1"] + STEAL)
 
 # ---- special_danmaku_changes
-passive("special_danmaku_changes", {"Classnames": {"tf_weapon_fireaxe": {"attributes": "2 ; 1.5"}}, "Indexes": {"193": {"attributes": "2 ; 1.7"}}}, lambda c: (c.ok("2:1.50" in weapon(c, c.e[2], "tf_weapon_fireaxe").get("attributes", ""), f"by classname {weapon(c, c.e[2], 'tf_weapon_fireaxe')}"), c.ok("2:1." not in weapon(c, c.e[3], "tf_weapon_bonesaw").get("attributes", ""), "not other weapons")), do=["wait 1", "px_weapons {e2}", "px_weapons {e3}", "px_weapons {e4}", "wait 0.1"], from_created=True)
+CHANGES = {"Classnames": {"tf_weapon_fireaxe": {"attributes": "2 ; 1.5"}, "tf_weapon_club": {"attributes": "2 ; 1.3"}}, "Indexes": {"3 193": {"attributes": "2 ; 1.7"}}}
+def attributes(c, client, classname): return weapon(c, client, classname).get("attributes", "")
+passive("special_danmaku_changes", CHANGES, lambda c: (c.ok("2:1.50" in attributes(c, c.e[2], "tf_weapon_fireaxe"), f"by classname {weapon(c, c.e[2], 'tf_weapon_fireaxe')}"), c.ok("2:1.70" in attributes(c, c.e[4], "tf_weapon_club"), f"by index, which wins over the classname {weapon(c, c.e[4], 'tf_weapon_club')}"), c.ok(weapon(c, c.e[3], "tf_weapon_bonesaw") and "2:1." not in attributes(c, c.e[3], "tf_weapon_bonesaw"), "not other weapons")), do=["wait 1", "px_weapons {e2}", "px_weapons {e3}", "px_weapons {e4}", "wait 0.1"], from_created=True)
 
 # ---- special_danmaku_killtrack
 def strange(c): return [int(m[1]) for e in c.tr.find("STRANGE", 0, c.end) for m in [re.search(r"tf_weapon_shovel .*raw=(-?\d+)", e.rest)] if m and e.rest.startswith(f"{c.b} ")]
@@ -193,6 +213,7 @@ passive("special_danmaku_killtrack", {}, lambda c: (lambda v: c.ok(len(v) == 2 a
 SOUL = {"projectiles": "true", "rageonkill": "30", "critmulti": "2.0", "weapons": {"0": {"soldier": {"name": "tf_weapon_rocketlauncher", "index": "18"}}}, "other": {"0": {"soldier": {"name": "tf_weapon_shovel", "index": "416"}}},
         "difficulty": {"basediff": "1", "1": {"name": "Easy", "health": "0.5"}, "2": {"name": "Hard", "tf_weapon_rocketlauncher": {"attributes": {"fire rate bonus": "0.5"}}}}}
 passive("special_danmaku_soul", SOUL, lambda c: (c.ok(holds(c, c.b, "rocketlauncher", 1), f"its weapon {c.at(c.b, 'weapons', 1)}"), c.ok(not holds(c, c.b, "shovel", 1), "in place of the others"), c.eq("health of the difficulty", c.num(c.b, "hp", 0.2), 15000, 200)), do=["wait 1.2"], from_created=True)
+passive("special_danmaku_soul", {"classes": {"heavy": ""}, "weapons": {"0": {"heavy": {"name": "tf_weapon_fists", "index": "43"}, "soldier": {"name": "tf_weapon_shovel", "index": "416"}}}}, lambda c: (c.eq("class", c.num(c.b, "class", 1), 6, 0), c.ok(holds(c, c.b, "fists:43", 1) and not holds(c, c.b, "shovel", 1), f"the weapon of that class {c.at(c.b, 'weapons', 1)}")), do=["wait 1.2"], from_created=True)
 passive("special_danmaku_soul", SOUL, lambda c: c.eq("rage for a kill", (c.num(c.b, "rage", 0.4) or 0) - (c.num(c.b, "rage", -0.05) or 0), 30, 1), do=["wait 0.5", "go", "px_hit {e2} {b} 9999", "wait 0.5"])
 case("rage_danmaku_resupply", {"difficulty": "1"}, lambda c: (c.ok("6:0.50" in weapon(c, c.b, "tf_weapon_rocketlauncher").get("attributes", ""), f"the weapon of the next difficulty {weapon(c, c.b, 'tf_weapon_rocketlauncher')}"), c.ok(all(r["end"] for r in c.new("tf_projectile", -1)), "its rockets are gone")), pre=["wait 0.4", "px_face {b} -60 0", "px_shoot {b} tf_projectile_rocket 300 10"], do=["slot", "wait 1.5", "px_weapons {b}", "wait 0.1"], extra={"special_danmaku_soul": SOUL})
 case("rage_danmaku_resupply", {"section": "other", "reequip": "1"}, lambda c: (c.ok(holds(c, c.b, "shovel", 0.5) and not holds(c, c.b, "rocketlauncher", 0.5), "weapons of the section"), c.ok(holds(c, c.b, "rocketlauncher", 1.6), "and its own after the time")), pre=["wait 0.4"], wait=1.9, extra={"special_danmaku_soul": SOUL})
@@ -200,6 +221,9 @@ case("rage_danmaku_resupply", {"section": "other", "reequip": "1"}, lambda c: (c
 passive("special_danmaku_soul", {**SOUL, "critmulti": "0.5"}, lambda c: (c.eq("damage of a critical hit of 40, which is 120 without the ability", (c.dmg(c.e[1]) or [None])[0], 60, 2), c.eq("damage of another hit", (c.dmg(c.e[2]) or [None])[0], 40, 2)), do=["wait 0.5", "go", "px_hit {e1} {b} 40 1048576", "px_hit {e2} {b} 40", "wait 0.4"])
 # ---- rage_danmaku_condition
 case("rage_danmaku_condition", {"damage": "3", "duration": "1.2", "conditions": {"28": "1.0", "32": "0.5"}}, lambda c: (c.eq_cond(c.b, 28, 1.0), c.eq_cond(c.b, 32, 0.5), c.eq("damage of 20", (c.dmg(c.e[1]) or [None])[0], 60, 3), c.eq("damage after it ends", (c.dmg(c.e[1], 1.3) or [None])[0], 20, 2)), do=["slot", "wait 0.3", "px_hit {e1} {b} 20", "wait 1.2", "px_hit {e1} {b} 20", "wait 0.3"])
+def scared(c): return sorted((c.e.index(int(e.rest.split()[0])), e.rest[-5]) for e in c.tr.find("SOUND", c.t - 0.05, c.end) if "weapons/explode" in e.rest and int(e.rest.split()[0]) in c.e)
+case("rage_danmaku_condition", {"scare": "400"}, lambda c: c.ok(scared(c) == [(0, "6"), (1, "7")], f"each enemy near enough has the sound of their class {scared(c)}"), boss_kind="reactions")
+case("rage_danmaku_condition", {"scare": "0"}, lambda c: c.ok(not scared(c), f"nobody says something {scared(c)}"), boss_kind="reactions", nothing=True)
 
 # ---- robots
 # A sound that an ability replaces never gets to the test plugin, so only the voice of the enemy is left
@@ -209,10 +233,14 @@ passive("special_robot", {"giant": "0"}, lambda c: c.ok(c.sounds_like("vo/soldie
 passive("special_robot", {"giant": "1"}, lambda c: c.ok(c.sounds_like("vo/soldier_battlecry02") and not c.sounds_like("vo/soldier_battlecry01"), f"another voice for the boss only {c.sounds()}"), do=VOICE)
 passive("special_robot", {"giant": "1"}, lambda c: (c.ok(c.sounds_like("giant_soldier"), f"sounds of a giant {c.sounds()}"), c.ok(c.sounds_like("giant_soldier_loop", -9), "its engine")), do=STEP, from_created=True)
 passive("special_robot", {"giant": "2"}, lambda c: c.ok(c.sounds_like("sentrybuster"), f"a Sentry Buster {c.sounds(-9)}"), do=STEP, from_created=True)
+for vip, word in (("1", "eng"), ("2", "spy"), ("3", "sentry_buster")):
+    passive("special_robot", {"vip": vip}, lambda c, word=word: c.ok([s for s in c.sounds(-9) if "mvm" in s.lower() and word in s.lower().split("mvm", 1)[1]], f"the announcer tells that it is there {c.sounds(-9)}"), do=["wait 1.5"], extra={"special_announcer": {}}, from_created=True)
+passive("special_robot", {"vip": "0"}, lambda c: c.ok(not [s for s in c.sounds(-9) if "announcer" in s.lower() or "vo/mvm_" in s.lower()], f"the announcer says nothing {c.sounds(-9)}"), do=["wait 1.5"], extra={"special_announcer": {}}, from_created=True, nothing=True)
 ROBOT = {**MIN, "special_robot": {"giant": "0", "plugin_name": "ff2r_minion_abilities"}}
 HIT = ["px_place {e0} {b} 60 0 0", "at_look {b} {e0}", "at_rage {b} 20", "wait 0.2", "go", "at_press {b} 1 0.5", "wait 0.9", "at_look {b} 0"]
 def refund(c): c.eq("rage for one minion", (c.num(c.b, "rage", 0.8) or 0) - (c.num(c.b, "rage", -0.05) or 0), 10, 1), c.ok(c.at(c.e[0], "alive", 0.8) == "0", "the minion is gone")
 passive("special_minion_master", {"boss refund": "10"}, refund, pre=dead(0), do=["at_slot {b} 991", "wait 1"] + HIT, extra={"rage_minions": {"slot": "991", "amount": "1", "character": ROBOT}})
+passive("special_minion_master", {"boss refund": "20", "refund by health": "true"}, refund, pre=dead(0), do=["at_slot {b} 991", "wait 1", "px_hp {e0} 0.5"] + HIT, extra={"rage_minions": {"slot": "991", "amount": "1", "character": ROBOT}})
 passive("special_minion_master", {"boss refund": "10"}, refund, pre=dead(0), do=["at_slot {b} 991", "wait 1", "at_slot {b} 990", "wait 1"] + HIT, extra={"rage_minions_a": {"slot": "991", "amount": "1", "low prio": "true", "character": ROBOT}, "rage_minions_b": {"slot": "990", "amount": "1", "character": {**ROBOT, "name": "Other Minion"}}})
 passive("special_announcer", {}, lambda c: c.ok(c.sounds_like("all_dead") or c.sounds_like("mvm"), f"its line after four deaths {c.sounds()}"), do=["wait 0.3", "go"] + [f"px_kill {{e{i}}}" for i in range(4, 8)] + ["wait 2"])
 def teleporter(c):
