@@ -89,6 +89,10 @@ static Action Interval_Timer(Handle timer, int client)
 					low = high = GetRandomInt(low, high);
 				
 				DoSlot(client, low, high);
+				
+				// An ability on that slot changed or removed the boss, or ended the round. Then this timer is stopped, and a new boss has its own
+				if(IntervalTimer[client] != timer)
+					return Plugin_Continue;
 			}
 		}
 
