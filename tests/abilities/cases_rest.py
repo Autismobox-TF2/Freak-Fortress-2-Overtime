@@ -178,10 +178,9 @@ def lost(c, a, b): return (c.num(c.b, "hp", a) or 0) - (c.num(c.b, "hp", b) or 0
 passive("special_razorback_shield", {"secondary": "false", "durability": "250"}, lambda c: (c.ok(lost(c, -0.1, 0.25) < 5, f"blocks a hit of 100, lost {lost(c, -0.1, 0.25)}"), c.ok(holds(c, c.b, "handgun_scout_primary", 0.25), "still there"), c.ok(not holds(c, c.b, "handgun_scout_primary", 1.2), "breaks after its durability"), c.ok(lost(c, 1.2, 1.7) > 50, "then hits hurt again")), do=BACK + ["px_hit {b} {e0} 100 2", "wait 0.4", "px_hit {b} {e0} 100 2", "wait 0.2", "px_hit {b} {e0} 100 2", "wait 0.7", "px_hit {b} {e0} 100 2", "wait 0.5"])
 
 # ---- rage_weapon_steal
-# Only real swings, px_hit skips the hook that steals
-def swing(who): return [f"px_place {{{who}}} {{b}} 60 0 0", f"at_look {{b}} {{{who}}}", "wait 0.1", "at_press {b} 1 0.3", "wait 0.9"]
-STEAL = ["slot", "go"] + swing("e2") + swing("e3") + ["at_look {b} 0"]
-case("rage_weapon_steal", {"pickups": "false", "classswap": "true"}, lambda c: (c.ok(holds(c, c.e[2], "fireaxe", 0) and not holds(c, c.e[2], "fireaxe", 0.9), f"the Pyro loses the melee weapon {c.at(c.e[2], 'weapons', 0.9)}"), c.ok(holds(c, c.b, "fireaxe", 0.9), f"the boss has it {c.at(c.b, 'weapons', 0.9)}"), c.ok(c.at(c.b, "class", 0.9) == c.at(c.e[2], "class", 0.9), "and the class that goes with it"), c.ok(holds(c, c.e[3], "bonesaw", 1.95), "only one weapon for each use")), do=STEAL)
+STEAL = ["px_hit {e2} {b} 10", "wait 0.6", "px_hit {e3} {b} 10", "wait 0.6"]
+case("rage_weapon_steal", {"pickups": "false", "classswap": "true"}, lambda c: (c.ok(holds(c, c.e[2], "flamethrower", -0.05) and not holds(c, c.e[2], "flamethrower", 0.6), f"the Pyro loses the weapon in their hands {c.at(c.e[2], 'weapons', 0.6)}"), c.ok(holds(c, c.b, "flamethrower", 0.6), f"the boss has it {c.at(c.b, 'weapons', 0.6)}"), c.ok(c.at(c.b, "class", 0.6) == c.at(c.e[2], "class", 0.6), "and the class that goes with it"), c.ok(holds(c, c.e[3], "bonesaw:198", 1.3), "only one weapon for each use")), pre=["at_weapon {e2} tf_weapon_flamethrower", "wait 0.2"], do=["slot", "wait 0.1"] + STEAL)
+case("rage_weapon_steal", {"pickups": "false", "classswap": "false"}, lambda c: (c.ok(holds(c, c.e[2], "fireaxe:5", 0.6), f"a player whose melee weapon is stolen gets a normal one {c.at(c.e[2], 'weapons', 0.6)}"), c.ok(holds(c, c.e[3], "bonesaw:198", 1.3), "only one weapon for each use")), do=["slot", "wait 0.1"] + STEAL)
 
 # ---- special_danmaku_changes
 passive("special_danmaku_changes", {"Classnames": {"tf_weapon_fireaxe": {"attributes": "2 ; 1.5"}}, "Indexes": {"193": {"attributes": "2 ; 1.7"}}}, lambda c: (c.ok("2:1.50" in weapon(c, c.e[2], "tf_weapon_fireaxe").get("attributes", ""), f"by classname {weapon(c, c.e[2], 'tf_weapon_fireaxe')}"), c.ok("2:1." not in weapon(c, c.e[3], "tf_weapon_bonesaw").get("attributes", ""), "not other weapons")), do=["wait 1", "px_weapons {e2}", "px_weapons {e3}", "px_weapons {e4}", "wait 0.1"], from_created=True)
@@ -198,15 +197,16 @@ passive("special_danmaku_soul", SOUL, lambda c: c.eq("rage for a kill", (c.num(c
 case("rage_danmaku_resupply", {"difficulty": "1"}, lambda c: (c.ok("6:0.50" in weapon(c, c.b, "tf_weapon_rocketlauncher").get("attributes", ""), f"the weapon of the next difficulty {weapon(c, c.b, 'tf_weapon_rocketlauncher')}"), c.ok(all(r["end"] for r in c.new("tf_projectile", -1)), "its rockets are gone")), pre=["wait 0.4", "px_face {b} -60 0", "px_shoot {b} tf_projectile_rocket 300 10"], do=["slot", "wait 1.5", "px_weapons {b}", "wait 0.1"], extra={"special_danmaku_soul": SOUL})
 case("rage_danmaku_resupply", {"section": "other", "reequip": "1"}, lambda c: (c.ok(holds(c, c.b, "shovel", 0.5) and not holds(c, c.b, "rocketlauncher", 0.5), "weapons of the section"), c.ok(holds(c, c.b, "rocketlauncher", 1.6), "and its own after the time")), pre=["wait 0.4"], wait=1.9, extra={"special_danmaku_soul": SOUL})
 
-passive("special_danmaku_soul", {**SOUL, "critmulti": "0.5"}, lambda c: (c.eq("damage of a critical hit of 40", (c.dmg(c.e[1]) or [None])[0], 20, 2), c.eq("damage of another hit", (c.dmg(c.e[2]) or [None])[0], 40, 2)), do=["wait 0.5", "go", "px_hit {e1} {b} 40 1048576", "px_hit {e2} {b} 40", "wait 0.4"])
+passive("special_danmaku_soul", {**SOUL, "critmulti": "0.5"}, lambda c: (c.eq("damage of a critical hit of 40, which is 120 without the ability", (c.dmg(c.e[1]) or [None])[0], 60, 2), c.eq("damage of another hit", (c.dmg(c.e[2]) or [None])[0], 40, 2)), do=["wait 0.5", "go", "px_hit {e1} {b} 40 1048576", "px_hit {e2} {b} 40", "wait 0.4"])
 # ---- rage_danmaku_condition
 case("rage_danmaku_condition", {"damage": "3", "duration": "1.2", "conditions": {"28": "1.0", "32": "0.5"}}, lambda c: (c.eq_cond(c.b, 28, 1.0), c.eq_cond(c.b, 32, 0.5), c.eq("damage of 20", (c.dmg(c.e[1]) or [None])[0], 60, 3), c.eq("damage after it ends", (c.dmg(c.e[1], 1.3) or [None])[0], 20, 2)), do=["slot", "wait 0.3", "px_hit {e1} {b} 20", "wait 1.2", "px_hit {e1} {b} 20", "wait 0.3"])
 
 # ---- robots
-PAIN = ["wait 0.5", "go", "px_sound {b} player/pl_fallpain.wav", "wait 0.2"]
+VOICE = ["wait 0.5", "go", "px_sound {b} vo/soldier_battlecry01.mp3", "wait 0.2"]
 STEP = ["wait 0.5", "go", "px_sound {b} player/footsteps/concrete1.wav", "wait 0.2"]
-passive("special_robot", {"giant": "0"}, lambda c: c.ok(c.sounds_like("mvm/") and not c.sounds_like("player/pl_fallpain"), f"falls like a robot {c.sounds()}"), do=PAIN)
-passive("special_robot", {"giant": "1"}, lambda c: (c.ok(c.sounds_like("giant_soldier"), f"steps of a giant {c.sounds()}"), c.ok(c.sounds_like("giant_soldier_loop", -9), "its engine")), do=STEP, from_created=True)
+passive("special_robot", {"giant": "0"}, lambda c: c.ok(c.sounds_like("vo/mvm/norm/soldier_mvm_battlecry01"), f"the voice of a robot {c.sounds()}"), do=VOICE)
+passive("special_robot", {"giant": "1"}, lambda c: c.ok(c.sounds_like("vo/mvm/mght/soldier_mvm_m_battlecry01"), f"the voice of a giant {c.sounds()}"), do=VOICE)
+passive("special_robot", {"giant": "1"}, lambda c: (c.ok(c.sounds_like("giant_soldier"), f"sounds of a giant {c.sounds()}"), c.ok(c.sounds_like("giant_soldier_loop", -9), "its engine")), do=STEP, from_created=True)
 passive("special_robot", {"giant": "2"}, lambda c: c.ok(c.sounds_like("sentrybuster"), f"a Sentry Buster {c.sounds(-9)}"), do=STEP, from_created=True)
 ROBOT = {**MIN, "special_robot": {"giant": "0", "plugin_name": "ff2r_minion_abilities"}}
 HIT = ["px_place {e0} {b} 60 0 0", "at_look {b} {e0}", "at_rage {b} 20", "wait 0.2", "go", "at_press {b} 1 0.5", "wait 0.9", "at_look {b} 0"]
@@ -219,6 +219,6 @@ def teleporter(c):
     return where[-1] if where else None
 def started(c):  # The ally can become the minion too
     return sorted(round(math.dist(teleporter(c), c.pos(p, 0.6))) for p in (c.a, c.e[0]) if c.at(p, "minion", 0.1) == "1" and c.pos(p, 0.6))
-passive("special_mvm_teleporter", {}, lambda c: c.ok(started(c) and started(c)[0] < 120, f"units between the minion and the Teleporter {started(c)}, {buildings(c, T)}"), pre=["px_kill {a}"] + dead(0), do=["px_teleporter {b} {e7}", "wait 6.5", "at_slot {b} 991", "wait 1", "px_info", "go", "at_cond {e0} 47 0.2", "at_cond {a} 47 0.2", "wait 0.8", "at_clear"], extra={"rage_minions": {"slot": "991", "amount": "2", "weapons only": "true", "character": MIN}})
+passive("special_mvm_teleporter", {}, lambda c: c.ok(started(c) and started(c)[0] < 120, f"units between the minion and the Teleporter {started(c)}, {[e.rest for e in c.tr.find("STARTS", 0, c.end)]}, {[(c.cond(p, 47), c.at(p, 'minion', 0.1)) for p in (c.a, c.e[0])]}"), pre=["px_kill {a}"] + dead(0), do=["px_teleporter {b} {e7}", "wait 6.5", "px_starts", "at_slot {b} 991", "wait 1", "px_info", "go", "at_cond {e0} 47 0.2", "at_cond {a} 47 0.2", "wait 0.8", "at_clear"], extra={"rage_minions": {"slot": "991", "amount": "2", "weapons only": "true", "character": MIN}})
 passive("special_mvm_teleporter", {}, lambda c: c.ok(buildings(c, T), "a Teleporter without a builder gives no errors"), do=["go", "px_dispenser {e5} {e6} obj_teleporter", "wait 2.5", "at_clear"])
 passive("special_bomb_point", {"minions": "false"}, lambda c: (c.ok(any("atom_bomb" in i["model"] for i in c.info(name="item_teamflag")), f"a bomb {c.info(name='item_')[:1]}"), c.ok(any(i["owner"] in (c.b, c.a) for i in c.info(name="item_teamflag")), "carried by the boss's team")), do=["wait 0.3", "go", "px_output tf_logic_arena OnCapEnabled", "wait 1", "px_info", "wait 0.1", "px_kill {b}", "wait 0.3"], ends_round=True)
