@@ -230,8 +230,23 @@ def install(server, sm, plugins):
     shutil.copy(server / "bin/steamclient.so", steam)
 
 
+def pull():
+    """Downloads the image before the server starts. Otherwise a slow download counts as time of the server, and nothing can stop it"""
+    if not subprocess.run(["docker", "image", "inspect", IMAGE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        return
+    print("Downloading the Docker image", flush=True)
+    for _ in range(3):
+        try:
+            if not subprocess.run(["docker", "pull", "-q", IMAGE], stdout=subprocess.DEVNULL, timeout=5 * 60).returncode:
+                return
+        except subprocess.TimeoutExpired:
+            print("It took more than 5 minutes", flush=True)
+    sys.exit(f"Could not download the Docker image {IMAGE}")
+
+
 def run(server, sm):
     """On a network without a way out: the server can't be joined, and can't send anything"""
+    pull()
     print("Running the tests", flush=True)
     start = f"exec ./srcds_linux -game tf -console -insecure -nomaster -norestart -port 27015 +ip 0.0.0.0 +sv_lan 1 +exec bots.cfg +maxplayers 24 +map {MAP}"
     # TF2 doesn't start without any network
