@@ -227,6 +227,7 @@
 		"sniper"		"18"		// Slot for Snipers
 		"spy"			"19"		// Slot for Spies
 		"cooldown"		"0.0"		// Cooldown
+		"targets"		""			// Section that chooses a new target first, see docs/targets.md. Only the first player it finds. Replaces "closest"
 		
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
@@ -242,6 +243,7 @@
 		"enemies"		"0"			// Amount of enemies needed within "distance"
 		"odd"			"false"		// If there has to be an odd number of enemies within "distance"
 		"distance"		""			// Max distance of enemies for the two above. No max range if left blank
+		"targets"		""			// Section that chooses who "enemies" and "odd" count, see docs/targets.md. Needs at least one player if "enemies" is 0
 		"low"			"11"		// Lowest slot to activate. Uses "high" if left blank
 		"high"			"11"		// Highest slot to activate. Uses "low" if left blank
 		"else low"		""			// Lowest slot to activate if a requirement isn't met. Uses "else high" if left blank
@@ -404,6 +406,7 @@
 		"distance"		"0.0"		// Max distance (0=No limit)
 		"reverse"		"false"		// If it checks which enemies the boss looks at instead
 		"cooldown"		"6.0"		// Cooldown per enemy
+		"targets"		""			// Section that chooses who it looks for instead of enemies within "distance", see docs/targets.md
 		"low"			"10"		// Lowest slot to activate. Uses "high" if left blank
 		"high"			"10"		// Highest slot to activate. Uses "low" if left blank
 		
@@ -420,6 +423,7 @@
 		"damage"		"1.0 ; 2.0"	// Damage multiplier from the boss's team for each mark
 		"blasts"		"100.0 ; 0.0"	// Explosion damage to other enemies on death for each mark
 		"blast radius"	"300.0"		// Explosion radius
+		"targets"		""			// Section that chooses who gets a mark instead of every enemy, see docs/targets.md
 		"low"			"10"		// Slot to activate when a player with the first mark dies. Each next mark uses the next slot
 		"alive"			""			// Slot to activate every second for each living player with the first mark, who becomes the target. Each next mark uses the next slot
 		
@@ -1017,13 +1021,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		strcopy(GazeAbility[client], sizeof(GazeAbility[]), ability);
 		GazeUntil[client] = GetGameTime() + cfg.GetFloat("duration", 15.0);
+		StartTargets(cfg);
 	}
 
 	if(!StrContains(ability, "rage_target_class", false))
 	{
-		if(cfg.GetBool("closest", false))
+		if(HasTargets(cfg) || cfg.GetBool("closest", false))
 		{
-			int closest = GetClosestEnemy(client);
+			int closest = HasTargets(cfg) ? GetOnePlayer(client, cfg) : GetClosestEnemy(client);
 			if(!closest)
 				return;
 			
@@ -1690,10 +1695,15 @@ void Rage_Check(int client, ConfigData cfg)
 	
 	int enemies = cfg.GetInt("enemies");
 	bool odd = cfg.GetBool("odd", false);
+	bool listed = HasTargets(cfg);
+	if(listed && enemies < 1)
+		enemies = 1;
+	
 	if(enemies > 0 || odd)
 	{
 		int players[MAXTF2PLAYERS];
-		int count = GetGroupWithin(client, Group_Enemies, GetMaxDistance(cfg), 0.0, players);
+		Targets found;
+		int count = listed ? GetTargets(client, cfg, players, found) : GetGroupWithin(client, Group_Enemies, GetMaxDistance(cfg), 0.0, players);
 		if(count < enemies || (odd && !(count % 2)))
 			right = false;
 	}
@@ -3345,7 +3355,7 @@ void Rage_Mark(int client, const char[] ability, ConfigData cfg)
 	
 	float duration = cfg.GetFloat("duration", 20.0);
 	int players[MAXTF2PLAYERS];
-	int count = GetGroup(client, Group_Enemies, cfg, players);
+	int count = GetGroup(client, HasTargets(cfg) ? Group_Listed : Group_Enemies, cfg, players);
 	char buffer[128];
 	for(int i; i < count; i++)
 	{
@@ -3515,13 +3525,20 @@ void CheckGaze(int client)
 	float pos1[3], pos2[3];
 	GetClientAbsOrigin(client, pos1);
 	
+	ContinueTargets(cfg);
+	Targets found;
+	bool listed = FindListed(client, cfg, found);
+	
 	for(int target = 1; target <= MaxClients; target++)
 	{
-		if(GazedUntil[client][target] > time || !IsClientInGame(target) || !IsPlayerAlive(target) || GetClientTeam(target) == team)
+		if(GazedUntil[client][target] > time || target == client || !IsClientInGame(target) || !IsPlayerAlive(target))
+			continue;
+		
+		if(listed ? !found.Part[target] : GetClientTeam(target) == team)
 			continue;
 		
 		GetClientAbsOrigin(target, pos2);
-		if((distance > 0.0 && GetVectorDistance(pos1, pos2) > distance) || !(reverse ? LooksAt(client, target, angle) : LooksAt(target, client, angle)))
+		if((!listed && distance > 0.0 && GetVectorDistance(pos1, pos2) > distance) || !(reverse ? LooksAt(client, target, angle) : LooksAt(target, client, angle)))
 			continue;
 		
 		GazedUntil[client][target] = time + cfg.GetFloat("cooldown", 6.0);
