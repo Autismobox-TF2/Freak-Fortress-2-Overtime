@@ -26,7 +26,7 @@ SourceMod's error log has to stay empty too. A test run fails when any plugin lo
 
 Passing tests don't replace "Testing on a server" in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-- **What an ability does.** The tests check that the core uses an ability at the right moment, not that a stun stuns.
+- **What most abilities do.** The tests check that the core uses an ability at the right moment. Only abilities with a test of their own in `rounds/` are checked for what they do, such as that a stun stuns.
 - **Anything a player sees or hears**, such as models, menus, texts and sounds. Bots don't have a screen.
 - **Bosses from other repositories**, and old FF2 plugins that run through the compatibility layer.
 
@@ -44,7 +44,7 @@ Never put these plugins on a server where people play: the core with the tests i
 
 ## Testing with bots on your own server
 
-[`bots.cfg`](bots.cfg) has the settings that a server needs to run without players, and why. These tests use it too. Copy it to `tf/cfg`, and put `exec bots.cfg` in `server.cfg`.
+[`bots.cfg`](bots.cfg) has the settings that a server needs to run without players, and why. These tests use it too. Copy it to `tf/cfg`, and put `exec bots.cfg` in `tf/cfg/server.cfg`. A new server doesn't have that file yet, so make it. [docs/testing-in-game.md](../docs/testing-in-game.md) has all steps.
 
 ## When a test fails
 
@@ -55,6 +55,8 @@ Is the test wrong, or the plugin? Read what the code is meant to do before you c
 ## Adding a test
 
 When you fix a bug that these tests could have found, add a test for it. Check that it fails without your fix.
+
+When you add an ability or a setting, add a test if bots can show that it works. Also test that leaving the setting out changes nothing.
 
 A test is a function with checks. Add it to the file it fits in, and to the list at the top of that file:
 

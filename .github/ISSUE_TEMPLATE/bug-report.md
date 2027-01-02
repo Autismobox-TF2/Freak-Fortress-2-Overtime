@@ -1,7 +1,7 @@
 ---
 name: Bug Report
 about: A bug report template for issues
-title: "[Bug] Bug I Have"
+title: "[Fix] "
 labels: bug
 assignees: ''
 
