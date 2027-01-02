@@ -20,7 +20,7 @@ void ConVar_PluginStart()
 	
 	Cvar[SpecTeam] = CreateConVar("ff2_game_spec", "1", "If to handle spectator teams as real fighting teams", _, true, 0.0, true, 1.0);
 	Cvar[BossVsBoss] = CreateConVar("ff2_game_bvb", "0", "How many bosses per a team, 0 to disable", FCVAR_NOTIFY, true, 0.0, true, float(MaxClients/2));
-	Cvar[BossSewer] = CreateConVar("ff2_game_suicide", "1", "If bosses can use kill binds during the round", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+	Cvar[BossSewer] = CreateConVar("ff2_game_killbinds", "0", "If bosses can use kill binds during the round", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 	Cvar[HealthBar] = CreateConVar("ff2_game_healthbar", "3", "If a health bar and/or text will be shown, 1 = Health Bar, 2 = Health Display, 3 = Both", FCVAR_NOTIFY, true, 0.0, true, 3.0);
 	Cvar[RefreshDmg] = CreateConVar("ff2_game_healthbar_refreshdmg", "1", "Refresh health display when damage or healing is done", _, true, 0.0, true, 1.0);
 	Cvar[RefreshTime] = CreateConVar("ff2_game_healthbar_refreshtime", "2.8", "Refresh rate of the health display", _, true, 0.0);

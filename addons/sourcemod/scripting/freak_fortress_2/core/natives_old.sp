@@ -38,7 +38,7 @@ void NativeOld_PluginLoad()
 	CreateNative("FF2_SetBossLives", NativeOld_SetBossLives);
 	CreateNative("FF2_GetBossMaxLives", NativeOld_GetBossMaxLives);
 	CreateNative("FF2_SetBossMaxLives", NativeOld_SetBossMaxLives);
-	CreateNative("FF2_GetBossCharge", NativeOld_GetBossCharge);
+	
 	CreateNative("FF2_SetBossCharge", NativeOld_SetBossCharge);
 	CreateNative("FF2_GetBossRageDamage", NativeOld_GetBossRageDamage);
 	CreateNative("FF2_SetBossRageDamage", NativeOld_SetBossRageDamage);

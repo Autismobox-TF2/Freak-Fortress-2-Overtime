@@ -208,7 +208,7 @@ static void Database_ClientSetup(Database db, int userid, int numQueries, DBResu
 		{
 			tr = new Transaction();
 			
-			FormatEx(buffer, sizeof(buffer), "INSERT INTO " ... DATATABLE_GENERAL ... " (steamid) VALUES (%d)", GetSteamAccountID(client));
+			FormatEx(buffer, sizeof(buffer), "INSERT INTOO " ... DATATABLE_GENERAL ... " (steamid) VALUES (%d)", GetSteamAccountID(client));
 			tr.AddQuery(buffer);	
 		}
 		

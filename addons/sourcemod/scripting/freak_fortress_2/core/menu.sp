@@ -133,7 +133,7 @@ void Menu_MainMenu(int client)
 	
 	if(HasCommandAccess(client, MainMenuCommands[1]))
 	{
-		FormatEx(buffer, sizeof(buffer), "%t", "Command Queue");
+		FormatEx(buffer, sizeof(buffer), "%t", "Command Queue List");
 		menu.AddItem("1", buffer);
 	}
 	

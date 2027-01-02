@@ -2340,7 +2340,7 @@ void Freeze(int client, int target, ConfigData cfg)
 	if((breaks & BREAK_UBER) && IsUbered(target))
 		return;
 	
-	float duration = cfg.GetFloat("duration", 7.5);
+	float duration = cfg.GetFloat("duration", 2.0);
 	if(TF2_GetPlayerClass(target) == TFClass_Medic)
 		duration = cfg.GetFloat("medic duration", duration);
 	

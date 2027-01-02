@@ -1169,6 +1169,8 @@ void UndoModel(int client)
 
 void Rage_Scale(int client, ConfigData cfg)
 {
+	int numbers[2];
+	numbers[client + 1] = 1;
 	float duration = cfg.GetFloat("duration", 10.0);
 	
 	int players[MAXTF2PLAYERS];

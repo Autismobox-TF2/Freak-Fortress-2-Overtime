@@ -608,7 +608,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		Rage_Condition(client, cfg);
 	else if(!StrContains(ability, "rage_heal", false))
 	{
-		if(StartRepeat(client, ability, cfg))
+		if(StartRepeat(client, ability, cfg) && client > 999)
 			DoHeal(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_shield", false))
