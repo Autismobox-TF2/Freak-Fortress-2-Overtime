@@ -233,7 +233,7 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	if(ability.IsMyPlugin())
 	{
 		ability.GetString("projectile", SentryProjectile[client], sizeof(SentryProjectile[]));
-		if(ability.GetInt("build low", -1) != -1)
+		if(GetSlot(ability, "build low", -1) != -1)
 			SDKHook(client, SDKHook_WeaponSwitchPost, OnSentryWeaponSwitch);
 	}
 }
@@ -688,9 +688,9 @@ void DoSentrySlots(int client, const char[] lowKey, const char[] highKey)
 	if(!cfg.IsMyPlugin())
 		return;
 	
-	int low = cfg.GetInt(lowKey, -1);
+	int low = GetSlot(cfg, lowKey, -1);
 	if(low != -1)
-		DoSlot(client, low, cfg.GetInt(highKey, low));
+		DoSlot(client, low, GetSlot(cfg, highKey, low));
 }
 
 void OnSentryWeaponSwitch(int client, int weapon)
