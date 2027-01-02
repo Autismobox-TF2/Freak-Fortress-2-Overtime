@@ -30,6 +30,31 @@ Passing tests don't replace "Testing on a server" in [CONTRIBUTING.md](../CONTRI
 - **Anything a player sees or hears**, such as models, menus, texts and sounds. Bots don't have a screen.
 - **Bosses from other repositories**, and old FF2 plugins that run through the compatibility layer.
 
+## Targets
+
+`effects/run.py` uses every ability that has `"targets"` with every kind of target and every condition, and checks in the game **who was really affected**: who lost health, was moved, got the condition or the overlay, whose sentry gun stopped, where the rocket came out. It compares that with what [docs/targets.md](../docs/targets.md) says. On GitHub, the check is called "Targets".
+
+The abilities come from `docs/parts.json`, and the settings and choices from `freak_fortress_2/targets.sp`. So a new ability with `"targets"` is tested without doing anything, and a new setting or choice makes the test fail until `effects/cases.py` has a section with it. When the test can't see what a new ability does, it says so. Then give it a line in `ABILITIES`, which says what to look for and what the players have to do.
+
+| When | What runs |
+| --- | --- |
+| A pull request that changes an ability plugin | Every section on each ability of that plugin, about 68 per ability |
+| A pull request that changes something all of them use, such as `targets.sp` or `parts.sp` | Everything, which is about 9,700 cases on ten servers |
+| A pull request that changes only the core | Six sections on every ability |
+| Every Saturday, and by hand | Everything |
+
+```bash
+python3 tests/effects/run.py ~/ff2-tests --since origin/main
+python3 tests/effects/run.py ~/ff2-tests --only rage_stun,rage_bombs --variants "cooldown,around look"
+```
+
+It leaves this out:
+
+- **Every combination of settings.** Each section tries one setting, and four others per ability have several at random. `targets_random.sp` tries 10,000 random combinations of the chooser itself.
+- **Other settings of the ability**, such as its damage. They have a value that makes the effect easy to see.
+- **The abilities of other plugins for a pull request that changes one plugin.** They run on Saturday.
+- **What a player sees.** An overlay or text counts when the server sends it.
+
 ## Running them yourself
 
 You need Linux with Docker and Python 3.12 or newer, and about 5 GB of disk space.
