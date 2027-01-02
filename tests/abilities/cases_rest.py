@@ -7,7 +7,7 @@ from cases_minion import MIN, back, dead
 
 M3, DUCK, JUMP = 33554432, 4, 2
 SECOND = {"rage_target_boss": {"slot": "992", "character": {"name": "Second Boss", "class": "scout", "health_formula": "777"}}}
-AMMO = "models/items/ammopack_small.mdl"
+AMMO, MEDKIT, MEDIUM = (f"models/items/{name}.mdl" for name in ("ammopack_small", "medkit_small", "medkit_medium"))  # One for each case, because pickups stay for a while
 
 
 def weapon(c, client, classname):
@@ -150,10 +150,10 @@ passive("special_wall_jump", {"walljumps": "true"}, lambda c: c.ok(c.up(c.b, 0, 
 
 # ---- kills
 KILL = ["wait 0.3", "go", "px_hit {e2} {b} 9999"]
-def packs(c): return [i for i in c.info(name="tf_ammo_pack") if i["model"] == AMMO]
+def packs(c, model=AMMO): return [i for i in c.info(name="tf_ammo_pack") if i["model"] == model]
 passive("spawn_many_objects_on_kill", {"model": AMMO, "skin": "1", "amount": "6", "distance": "150"}, lambda c: (c.eq("pickups", len(packs(c)), 6, 0), c.ok(all(i["skin"] == 1 for i in packs(c)), "their skin"), c.between("height above who died", packs(c)[0]["pos"][2] - c.pos(c.e[2], -0.02)[2] if packs(c) else None, 140, 165)), do=KILL + ["px_info", "wait 0.3"])
-passive("spawn_many_objects_on_kill", {"model": AMMO, "amount": "3"}, lambda c: c.ok(not packs(c), f"nothing when they die by themselves {len(packs(c))} {c.slots(-9)}"), do=["wait 0.3", "go", "px_kill {e2}", "px_info", "wait 0.3"], nothing=True)
-passive("spawn_many_objects_on_death", {"model": AMMO, "skin": "0", "amount": "n/3 + 4", "distance": "30"}, lambda c: c.between("pickups by formula", len(packs(c)), 6, 8), do=["wait 0.3", "go", "px_kill {b}", "px_info", "wait 0.3"], ends_round=True)
+passive("spawn_many_objects_on_kill", {"model": MEDKIT, "amount": "3"}, lambda c: c.ok(not packs(c, MEDKIT), "nothing when they die by themselves"), do=["wait 0.3", "go", "px_kill {e2}", "px_info", "wait 0.3"], nothing=True)
+passive("spawn_many_objects_on_death", {"model": MEDIUM, "skin": "0", "amount": "n/3 + 4", "distance": "30"}, lambda c: c.between("pickups by formula", len(packs(c, MEDIUM)), 6, 8), do=["wait 0.3", "go", "px_kill {b}", "px_info", "wait 0.3"], ends_round=True)
 passive("special_dissolve", {}, lambda c: (c.ok(c.dead(c.e[2]), "a kill"), c.ok(c.new("env_entity_dissolver") or c.new("env_") or c.new("tf_ragdoll") and all(r["end"] for r in c.new("tf_ragdoll")), f"the body dissolves {[r['class'] for r in c.new('')][:9]}")), do=KILL + ["wait 3"])
 passive("special_cbs_multimelee", {"1": "416", "2": "416"}, lambda c: (c.ok("tf_weapon_shovel:416" in (c.at(c.b, "weapons", 0.6) or ""), f"the new melee weapon {c.at(c.b, 'weapons', 0.6)}"), c.ok("tf_weapon_shovel:416" in (c.at(c.b, "active", 0.6) or c.at(c.b, "weapons", 0.6) or ""), "in hand")), do=KILL + ["wait 0.8"])
 
@@ -220,7 +220,6 @@ def teleporter(c):
     return where[-1] if where else None
 def started(c):  # The ally can become the minion too
     return sorted(round(math.dist(teleporter(c), c.pos(p, 0.6))) for p in (c.a, c.e[0]) if c.at(p, "minion", 0.1) == "1" and c.pos(p, 0.6))
-def walk(c): return [[(round(e.time - c.t, 2), e.rest) for e in c.tr.find("MOVE", c.t - 1.3, c.end) + c.tr.find("PLAYER", c.t - 1.3, c.end) if e.rest.startswith((f"{p} -", f"{p} cond", f"{p} alive", f"{p} minion"))] for p in (c.a, c.e[0])]
-passive("special_mvm_teleporter", {}, lambda c: c.ok(started(c) and started(c)[0] < 120, f"units between the minion and the Teleporter {started(c)} {teleporter(c)} {walk(c)}"), pre=["px_kill {a}"] + dead(0), do=["px_teleporter {b} {e7}", "wait 6.5", "px_starts", "at_slot {b} 991", "wait 1", "go", "at_cond {e0} 47 0.2", "at_cond {a} 47 0.2", "wait 0.8", "at_clear"], extra={"rage_minions": {"slot": "991", "amount": "2", "weapons only": "true", "character": MIN}})
+passive("special_mvm_teleporter", {}, lambda c: c.ok(started(c) and started(c)[0] < 120, f"units between the minion and the Teleporter {started(c)}, {[e.rest for e in c.tr.find('STARTS', 0, c.end)]}"), pre=["px_kill {a}"] + dead(0), do=["px_teleporter {b} {e7}", "wait 6.5", "px_starts", "at_slot {b} 991", "wait 1", "go", "at_cond {e0} 47 0.2", "at_cond {a} 47 0.2", "wait 0.8", "at_clear"], extra={"rage_minions": {"slot": "991", "amount": "2", "weapons only": "true", "character": MIN}})
 passive("special_mvm_teleporter", {}, lambda c: c.ok(buildings(c, T), "a Teleporter without a builder gives no errors"), do=["go", "px_dispenser {e5} {e6} obj_teleporter", "wait 2.5", "at_clear"])
 passive("special_bomb_point", {"minions": "false"}, lambda c: (c.ok(any("atom_bomb" in i["model"] for i in c.info(name="item_teamflag")), f"a bomb {c.info(name='item_')[:1]}"), c.ok(any(i["owner"] in (c.b, c.a) for i in c.info(name="item_teamflag")), "carried by the boss's team")), do=["wait 0.3", "go", "px_output tf_logic_arena OnCapEnabled", "wait 1", "px_info", "wait 0.1", "px_kill {b}", "wait 0.3"], ends_round=True)
