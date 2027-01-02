@@ -81,8 +81,8 @@ static Action Interval_Timer(Handle timer, int client)
 	{
 		if(IsPlayerAlive(client))
 		{
-			int high = ability.GetInt("high", ability.GetInt("low", NO_SLOT));
-			int low = ability.GetInt("low", high);
+			int high = GetSlot(ability, "high", GetSlot(ability, "low"));
+			int low = GetSlot(ability, "low", high);
 			if(high != NO_SLOT)
 			{
 				if(ability.GetBool("rand"))

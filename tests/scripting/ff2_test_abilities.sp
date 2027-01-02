@@ -39,6 +39,7 @@ public void OnAllPluginsLoaded()
 	Test_Run("parts: which players are chosen", Parts_Chosen);
 	Test_Run("parts: maximum distance", Parts_Distance);
 	Test_Run("parts: curve", Parts_Curve);
+	Test_Run("parts: blank slots", Parts_Slots);
 	Test_Run("parts: colors", Parts_Colors);
 	Test_Run("parts: endless effects", Parts_Endless);
 	Test_Run("parts: end of a round", Parts_RoundOver);
@@ -216,6 +217,25 @@ static void Parts_Distance()
 	CheckFloat(GetMaxDistance(cfg), NO_LIMIT, "with a blank \"distance\"");
 	cfg.SetString("distance", "450.5");
 	CheckFloat(GetMaxDistance(cfg), 450.5, "with \"distance\"");
+	DeleteCfg(cfg);
+}
+
+static void Parts_Slots()
+{
+	ConfigData cfg = Empty();
+	CheckInt(GetSlot(cfg, "low"), NO_SLOT, "a slot that is left out");
+	CheckInt(GetSlot(cfg, "low", 5), 5, "the usual slot for one that is left out");
+	cfg.SetString("low", "");
+	CheckInt(GetSlot(cfg, "low"), NO_SLOT, "a blank slot");
+	CheckInt(GetSlot(cfg, "low", 5), 5, "the usual slot for a blank one");
+	cfg.SetString("low", "0");
+	CheckInt(GetSlot(cfg, "low", 5), 0, "slot 0");
+	cfg.SetString("low", "-1");
+	CheckInt(GetSlot(cfg, "low", 5), -1, "slot -1");
+	cfg.SetString("low", "0x0A");
+	CheckInt(GetSlot(cfg, "low", 5), 10, "slot 0x0A");
+	cfg.SetInt("low", 12);
+	CheckInt(GetSlot(cfg, "low"), 12, "a slot that was changed during the round");
 	DeleteCfg(cfg);
 }
 
