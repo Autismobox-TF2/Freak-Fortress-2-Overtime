@@ -374,6 +374,7 @@ ABILITIES = {
     "rage_hammer": {"_see": "new:info_target", "_ground": True},
     "rage_bombs": {"interval": "0.1", "_until": 0.3, "_see": "new:tf_projectile_pipe"},
     "rage_projectiles": {"from": "sky", "radius": "0", "height": "150", "speed": "10", "damage": "1", "_see": "new:tf_projectile_rocket"},
+    "rage_projectiles eyes": {"damage": "1", "_see": "new:tf_projectile_rocket direction", "_never": "B"},
     "rage_rocket_ring": {"count": "3", "damage": "1", "speed": "10", "end speed": "10", "_see": "new:tf_projectile_rocket|effect:TFExplosion"},
     "rage_meteors": {"distance": "10", "rate": "40", "damage": "1", "speed": "10", "angle": "89", "_see": "new:tf_projectile_rocket"},
     "rage_explosive_dance": {"taunt": "false", "distance": "0", "amount": "1", "count": "3", "damage": "1", "magnitude": "1", "radius": "10", "initial": "0", "_until": 0.3, "_see": "effect:TFExplosion|new:env_explosion"},
