@@ -26,13 +26,12 @@ SourceMod's error log has to stay empty too. A test run fails when any plugin lo
 
 Passing tests don't replace "Testing on a server" in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-- **About 30 abilities** that have no case in `abilities/` yet. `python3 tests/abilities.py --list` names them.
 - **Anything a player sees or hears**, such as models, menus, texts and sounds. Bots don't have a screen.
 - **Bosses from other repositories**, and old FF2 plugins that run through the compatibility layer.
 
 ## Abilities
 
-`abilities.py` uses the abilities with bots, and measures if they do what their settings say: how long a stun lasts, who is hit, how much damage it does, how fast the boss flies. It has over 1,000 cases for more than 230 abilities. On GitHub, up to eight servers each take a part. Each needs about 12 minutes, and together they take longer when other checks are waiting for a server too. A pull request only tests the abilities of the plugins it changes, and every Saturday it is all of them. The check is called "Abilities".
+`abilities.py` uses the abilities with bots, and measures if they do what their settings say: how long a stun lasts, who is hit, how much damage it does, how fast the boss flies. It has over 1,000 cases, at least one for every ability, but not every setting has one. On GitHub, up to eight servers each take a part. Each needs about 12 minutes, and together they take longer when other checks are waiting for a server too. A pull request only tests the abilities of the plugins it changes, and every Saturday it is all of them. The check is called "Abilities".
 
 Run only the ones you need on your own computer, with the same folder as the other tests:
 

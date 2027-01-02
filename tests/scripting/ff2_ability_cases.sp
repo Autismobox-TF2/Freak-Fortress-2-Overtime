@@ -291,7 +291,7 @@ void OnDamage(int victim, int attacker, int inflictor, float damage, int damaget
 
 public void OnEntityCreated(int entity, const char[] classname)
 {
-	if(StrEqual(classname, "tf_projectile_syringe") || StrEqual(classname, "tf_projectile_cleaver"))
+	if(StrEqual(classname, "tf_projectile_syringe") || StrEqual(classname, "tf_projectile_cleaver") || StrEqual(classname, "env_entity_dissolver"))
 		Write("MADE %d index=%d class=%s", entity, EntRefToEntIndex(entity), classname);
 	if(entity < 0 || entity > MAX_ENTITIES)
 		return;

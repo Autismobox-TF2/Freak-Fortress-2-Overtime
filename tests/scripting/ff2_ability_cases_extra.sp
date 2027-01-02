@@ -42,7 +42,7 @@ void ExtraStart()
 	RegServerCmd("px_fuse", Px_Fuse, "px_fuse: writes where a pipe keeps its fuse");
 	RegServerCmd("px_water", Px_Water, "px_water <client> <level> <seconds>: as if in water");
 	RegServerCmd("px_world", Px_World, "px_world <client> <damage>: damage of the map");
-	RegServerCmd("px_airblast", Px_Airblast, "px_airblast <pyro> <client>: the event of an airblast, and a push");
+	RegServerCmd("px_airblast", Px_Airblast, "px_airblast <pyro> <client> [class]: the event of an airblast. With a class, of the newest projectile of this class");
 	RegServerCmd("px_unboss", Px_Unboss, "px_unboss <client>: no longer a boss, as at the start of a new round");
 	RegServerCmd("px_own", Px_Own, "px_own <client> <class>: the newest projectile of this class is theirs, as after an airblast");
 	RegServerCmd("px_hide", Px_Hide, "px_hide <client> <slot>: hides this weapon like a boss's config does");
@@ -56,6 +56,9 @@ void ExtraStart()
 	RegServerCmd("px_bleed", Px_Bleed, "px_bleed <client> <by> <seconds>");
 	RegServerCmd("px_sound", Px_Sound, "px_sound <client> <file>: says it, as if by themselves");
 	RegServerCmd("px_kill", Px_Kill, "px_kill <client>");
+	RegServerCmd("px_value", Px_Value, "px_value <client> <prop>: writes a number the game sends to players");
+	RegServerCmd("px_output", Px_Output, "px_output <class> <output>: an entity of the map does this");
+	RegServerCmd("px_teleporter", Px_Teleporter, "px_teleporter <builder> <client>: a working Teleporter of this builder next to a player");
 	RegServerCmd("px_killall", Px_KillAll, "px_killall <boss>: every enemy of the boss, by the boss");
 	RegServerCmd("px_pack_go", Px_PackGo, "px_pack_go <client>: to the newest pack of px_pack");
 	RegServerCmd("px_respawn", Px_Respawn, "px_respawn <client>");
@@ -64,7 +67,7 @@ void ExtraStart()
 	RegServerCmd("px_ragdolls", Px_Ragdolls, "px_ragdolls: writes how every body looks");
 	RegServerCmd("px_disguise", Px_Disguise, "px_disguise <client>: writes who they look like");
 	RegServerCmd("px_undisguise", Px_Undisguise, "px_undisguise <client>");
-	RegServerCmd("px_sentry", Px_Sentry, "px_sentry <builder> <shells/level/hp> <value>");
+	RegServerCmd("px_sentry", Px_Sentry, "px_sentry <builder> <shells/rockets/level/hp> <value>");
 	RegServerCmd("px_marker", Px_Marker, "px_marker <medic>: heals the newest revive marker");
 	RegServerCmd("px_weapons", Px_Weapons, "px_weapons <client>: writes everything about their weapons");
 	RegServerCmd("px_arms", Px_Arms, "px_arms <client>: writes the models of the weapons in their own view");
@@ -330,10 +333,64 @@ Action Px_Airblast(int args)
 		Event event = CreateEvent("object_deflected", true);
 		event.SetInt("userid", GetClientUserId(pyro));
 		event.SetInt("ownerid", GetClientUserId(client));
-		event.SetInt("weaponid", 0);
-		event.SetInt("object_entindex", client);
+		int entity = client;
+		if(GetCmdArgs() > 2)
+		{
+			char class[64];
+			GetCmdArg(3, class, sizeof(class));
+			int found = -1;
+			while((found = FindEntityByClassname(found, class)) != -1)
+				entity = found;
+		}
+		event.SetInt("weaponid", entity != client);	// 0 is a player
+		event.SetInt("object_entindex", entity);
 		event.Fire();
 	}
+	return Plugin_Handled;
+}
+
+Action Px_Value(int args)
+{
+	int client;
+	char prop[64];
+	GetCmdArg(2, prop, sizeof(prop));
+	if(GetPlayer(1, client))
+		Write("VALUE %d %s %d", client, prop, GetEntProp(client, Prop_Send, prop));
+	return Plugin_Handled;
+}
+
+Action Px_Output(int args)
+{
+	char class[64], output[64];
+	GetCmdArg(1, class, sizeof(class));
+	GetCmdArg(2, output, sizeof(output));
+	int entity = FindEntityByClassname(-1, class);
+	if(entity != -1)
+		FireEntityOutput(entity, output);
+	return Plugin_Handled;
+}
+
+// The builder is known before it spawns, as when a player builds one
+Action Px_Teleporter(int args)
+{
+	int builder, client;
+	if(!GetPlayer(1, builder) || !GetPlayer(2, client))
+		return Plugin_Handled;
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	pos[1] += 60.0;
+	int entity = CreateEntityByName("obj_teleporter");
+	DispatchKeyValueVector(entity, "origin", pos);
+	SetEntPropEnt(entity, Prop_Send, "m_hBuilder", builder);
+	SetEntProp(entity, Prop_Send, "m_iTeamNum", GetClientTeam(builder));
+	SetEntProp(entity, Prop_Data, "m_spawnflags", 4);
+	DispatchSpawn(entity);
+	SetEntProp(entity, Prop_Send, "m_bPlacing", false);
+	SetEntProp(entity, Prop_Send, "m_bBuilding", false);
+	SetEntProp(entity, Prop_Send, "m_bDisabled", false);
+	SetEntPropFloat(entity, Prop_Send, "m_flPercentageConstructed", 1.0);
+	TeleportEntity(entity, pos, NULL_VECTOR, NULL_VECTOR);
+	Write("TELEPORTER %d %d %.0f,%.0f,%.0f", builder, entity, pos[0], pos[1], pos[2]);
 	return Plugin_Handled;
 }
 
@@ -373,6 +430,8 @@ Action Px_Sound(int args)
 	char path[PLATFORM_MAX_PATH];
 	GetCmdArg(2, path, sizeof(path));
 	PrecacheSound(path);
+	RemoveNormalSoundHook(OnSound);	// After the abilities, to hear what they make of it
+	AddNormalSoundHook(OnSound);
 	EmitSoundToAll(path, client, SNDCHAN_VOICE);
 	return Plugin_Handled;
 }
@@ -491,6 +550,10 @@ Action Px_Sentry(int args)
 		if(StrEqual(what, "shells"))
 		{
 			SetEntProp(entity, Prop_Send, "m_iAmmoShells", value);
+		}
+		else if(StrEqual(what, "rockets"))
+		{
+			SetEntProp(entity, Prop_Send, "m_iAmmoRockets", value);
 		}
 		else if(StrEqual(what, "level"))
 		{
