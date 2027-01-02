@@ -216,6 +216,7 @@
 		"max"			"10.0"		// Max stun duration, before "scaling"
 		"solo"			"5.75"		// Stun duration on single hit
 		"scaling"		"true"		// If the level changes the stun duration. 10% longer at level 2, 20% at level 3, 20% shorter for mini-sentries. Always the same duration if false
+		"targets"		""			// Section that chooses the buildings instead of "distance" and "friendly", see docs/targets.md
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -2343,6 +2344,8 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 		float pos1[3], pos2[3];
 		GetClientEyePosition(client, pos1);
 		
+		bool listed = HasTargets(cfg);
+		ArrayList list = new ArrayList();
 		int victims;
 		int victim[256];
 		
@@ -2369,6 +2372,12 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 			if(GetEntProp(entity, Prop_Send, "m_bCarried") || GetEntProp(entity, Prop_Send, "m_bPlacing"))
 				continue;
 			
+			if(listed)
+			{
+				list.Push(entity);
+				continue;
+			}
+			
 			if(!friendly)
 			{
 				if(GetEntProp(entity, Prop_Send, "m_iTeamNum") == team)
@@ -2381,6 +2390,17 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 			
 			victim[victims++] = entity;
 		}
+		
+		if(listed)
+		{
+			ChooseEntities(client, cfg, list);
+			while(victims < sizeof(victim) && victims < list.Length)
+			{
+				victim[victims] = list.Get(victims);
+				victims++;
+			}
+		}
+		delete list;
 		
 		if(victims == 1)
 		{
