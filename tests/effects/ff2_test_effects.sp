@@ -674,6 +674,11 @@ public void OnGameFrame()
 					float at;
 					snap.GetKey(k, key, sizeof(key));
 					Seen[i].GetValue(key, at);
+					if(strlen(text) > 1700)	// Go on in another line, or the last ones are lost
+					{
+						Say("SEEN %d %s %s", Number, Names[i], text[1]);
+						text[0] = 0;
+					}
 					Format(text, sizeof(text), "%s|%s@%.2f", text, key, at);
 				}
 				delete snap;
