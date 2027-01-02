@@ -195,7 +195,7 @@ class Runner:
 
     def stage(self, c, first=False):
         names = f"{self.b}"
-        self.do("at_puppets 1", "at_clear")
+        self.do("at_puppets 1", "at_clear", *(f"at_look {client} 0" for client in (self.a, *self.e)))
         self.do(f"px_ally {self.a} {self.b}")  # Or the ally is staged as an enemy
         self.do(f"at_stage {names} {c['stage']}", f"at_look {names} 0")
         self.do(f"px_ally {self.a} {self.b}", "px_melee")
