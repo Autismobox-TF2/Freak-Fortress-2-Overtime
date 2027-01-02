@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Uses every ability with bots, and measures if it does what its settings say. See "Abilities" in tests/README.md.
 
-Usage: python3 tests/abilities.py FOLDER [ability or number...] [--share 1/6] [--list]
+Usage: python3 tests/abilities.py FOLDER [ability or number...] [--servers 2] [--share 1/6] [--list]
 
 FOLDER is where the server goes, the same one as for tests/run.py. Without names it tests everything, which takes
-about 50 minutes. --share 1/6 takes the first of six equal parts. --list only shows which abilities have no case.
+more than an hour. --servers 2 uses two servers at the same time. --share 1/6 takes the first of six equal parts.
+--list only shows which abilities have no case.
 Every case gets a second try from a clean start, because bots don't always stand still.
 """
 import argparse
@@ -17,6 +18,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import run
 
@@ -37,13 +39,13 @@ ERROR_LOG = re.compile(r"^L [\d/]+ - [\d:]+: ")
 class Server:
     """Sends commands to the console of the server, and reads what ff2_ability_cases.sp writes while it writes it"""
 
-    def __init__(self, folder, sm):
-        self.folder, self.sm = folder, sm
+    def __init__(self, folder, sm, name):
+        self.folder, self.sm, self.name = folder, sm, name
         self.trace, self.lines, self.seen, self.state = Trace(), [], threading.Condition(), {}
         self.count, self.errors_read = 0, 0
         start = f"exec ./srcds_linux -game tf -console -insecure -nomaster -norestart -port 27015 +ip 0.0.0.0 +sv_lan 1 +exec bots.cfg +maxplayers 24 +map {MAP}"
-        subprocess.run(["docker", "network", "create", "--internal", "ff2-tests"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        command = ["docker", "run", "--rm", "-i", "--name", "ff2-tests", "--network", "ff2-tests", "--security-opt", "seccomp=unconfined", "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/server", "-e", "LD_LIBRARY_PATH=/server:/server/bin",
+        subprocess.run(["docker", "network", "create", "--internal", name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        command = ["docker", "run", "--rm", "-i", "--name", name, "--network", name, "--security-opt", "seccomp=unconfined", "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/server", "-e", "LD_LIBRARY_PATH=/server:/server/bin",
                    "-v", f"{folder}:/server", "-w", "/server", "--entrypoint", "script", run.IMAGE, "-qefc", start, "/dev/null"]
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=open(folder / "console.log", "wb"), stderr=subprocess.STDOUT)
         threading.Thread(target=self.read, daemon=True).start()
@@ -137,9 +139,9 @@ class Server:
         self.send("mp_waitingforplayers_cancel 1", "at_puppets 1")
 
     def stop(self):
-        subprocess.run(["docker", "kill", "ff2-tests"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["docker", "kill", self.name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.process.wait()
-        subprocess.run(["docker", "network", "rm", "ff2-tests"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["docker", "network", "rm", self.name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 class Runner:
@@ -327,35 +329,22 @@ def install_cases(folder, sm, bosses):
         path.write_text(re.sub(r'("damage vs bosses"\s+)"[^"]*"', r'\1"1.0"', path.read_text(encoding="utf-8")), encoding="utf-8")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("folder", type=pathlib.Path, nargs="?")
-    parser.add_argument("only", nargs="*", help="abilities or numbers of cases")
-    parser.add_argument("--share", default="1/1")
-    parser.add_argument("--list", action="store_true")
-    options = parser.parse_args()
-    for path in sorted(FOLDER.glob("cases_*.py")):
-        __import__(path.stem)
+def copy_server(folder, copy):
+    """Another server that shares the files of the game, so it takes little space"""
+    shutil.rmtree(copy, ignore_errors=True)
+    ours = {"build", "abilities", "console.log", *(path.name for path in folder.glob("server?*") if path.is_dir())}
+    own = {folder / "tf/addons", folder / "tf/cfg"}
+    shutil.copytree(folder, copy, copy_function=os.link, symlinks=True, ignore=lambda where, names: [n for n in names if pathlib.Path(where) == folder and n in ours or pathlib.Path(where) / n in own])
+    for path in own:
+        shutil.copytree(path, copy / path.relative_to(folder))
+    return copy
 
-    if options.list:
-        have = {c["part"] for c in cases.CASES}
-        without = sorted(set(cases.PARTS) - have)
-        print(f"{len(cases.CASES)} cases for {len(have)} of {len(cases.PARTS)} abilities. Without: {', '.join(without)}")
-        return
-    wanted = [c for c in cases.CASES if not options.only or c["part"] in options.only or str(c["id"]) in options.only]
-    share, shares = map(int, options.share.split("/"))
-    bosses = [boss for i, boss in enumerate(cases.bosses(wanted)) if i % shares == share - 1]
-    total = sum(len(boss.cases) for boss in bosses)
-    print(f"{total} cases with {len(bosses)} bosses", flush=True)
 
-    folder = options.folder.resolve()
-    sm = compile_and_install(folder)
+def play(folder, sm, bosses, results, name):
+    """Does the cases of these bosses on one server. Gives how many it did, and what went wrong"""
     install_cases(folder, sm, bosses)
-    results = folder / "abilities"
-    shutil.rmtree(results, ignore_errors=True)
-    results.mkdir()
-    server = Server(folder, sm)
-    end, failed, done = time.time() + TIMEOUT, [], 0
+    server = Server(folder, sm, name)
+    end, failed, done = time.time() + max(TIMEOUT, sum(len(boss.cases) for boss in bosses) * 10), [], 0
     try:
         server.start()
         runner = Runner(server)
@@ -380,12 +369,54 @@ def main():
             settings = json.dumps(c["settings"], ensure_ascii=False)
             with open(results / "results.jsonl", "a", encoding="utf-8") as file:
                 file.write(json.dumps({"id": c["id"], "part": c["part"], "settings": c["settings"], "wrong": wrong, "measured": x.log if x else [], "tries": attempt + 1, "seconds": round(time.time() - began, 1)}, ensure_ascii=False) + "\n")
+            if done % 50 == 0:
+                print(f"{name}: {done} cases done", flush=True)
             if wrong:
                 failed.append(f"{c['part']} ({c['id']}) with {settings}: " + "; ".join(wrong))
                 print("FAIL", failed[-1][:600], "\n     measured:", "; ".join(x.log if x else [])[:1500], flush=True)
                 (results / f"{c['id']}.log").write_text("\n".join(server.lines), encoding="utf-8")
     finally:
         server.stop()
+    return done, failed
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("folder", type=pathlib.Path, nargs="?")
+    parser.add_argument("only", nargs="*", help="abilities or numbers of cases")
+    parser.add_argument("--share", default="1/1")
+    parser.add_argument("--servers", type=int, default=1)
+    parser.add_argument("--list", action="store_true")
+    options = parser.parse_args()
+    for path in sorted(FOLDER.glob("cases_*.py")):
+        __import__(path.stem)
+
+    if options.list:
+        have = {c["part"] for c in cases.CASES}
+        without = sorted(set(cases.PARTS) - have)
+        print(f"{len(cases.CASES)} cases for {len(have)} of {len(cases.PARTS)} abilities. Without: {', '.join(without)}")
+        return
+    wanted = [c for c in cases.CASES if not options.only or c["part"] in options.only or str(c["id"]) in options.only]
+    if not wanted:
+        sys.exit("No case has these names or numbers")
+    share, shares = map(int, options.share.split("/"))
+    bosses = [boss for i, boss in enumerate(cases.bosses(wanted)) if i % shares == share - 1]
+    servers = max(1, min(options.servers, len(bosses)))
+    total = sum(len(boss.cases) for boss in bosses)
+    print(f"{total} cases with {len(bosses)} bosses on {servers} server{'s' if servers > 1 else ''}", flush=True)
+
+    folder = options.folder.resolve()
+    sm = compile_and_install(folder)
+    results = folder / "abilities"
+    shutil.rmtree(results, ignore_errors=True)
+    results.mkdir()
+    folders = [folder, *(copy_server(folder, folder / f"server{i}") for i in range(2, servers + 1))]
+    with ThreadPoolExecutor(servers) as pool:
+        plays = [pool.submit(play, each, each / sm.relative_to(folder), bosses[i::servers], results, f"ff2-tests-{i + 1}") for i, each in enumerate(folders)]
+    done, failed = sum(p.result()[0] for p in plays), [line for p in plays for line in p.result()[1]]
+    for copy in folders[1:]:
+        shutil.copy(copy / "console.log", folder / f"console-{copy.name}.log")
+        shutil.rmtree(copy)
     print(f"\n{done - len([f for f in failed if '(' in f])} of {total} cases passed" + ("" if not failed else f", {len(failed)} went wrong:\n" + "\n".join(f[:600] for f in failed)))
     sys.exit(1 if failed or done < total else 0)
 
