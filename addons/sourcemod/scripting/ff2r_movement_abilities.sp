@@ -1149,6 +1149,7 @@ void UndoSpeed(int client)
 	if(SpeedBy[client])
 	{
 		SpeedBy[client] = 0;
+		SpeedUntil[client] = 0.0;	// They can come back as another class, so the next one looks at the speed again
 		if(SDKSetSpeed)
 			SDKCall(SDKSetSpeed, client);
 	}
@@ -1679,6 +1680,7 @@ void UndoChanges(int client)
 void ForgetChanges(int client)
 {
 	SpeedBy[client] = 0;
+	SpeedUntil[client] = 0.0;
 	SpeedHooked[client] = false;
 	HasSpecialSpeed[client] = false;
 	GravityBy[client] = 0;
