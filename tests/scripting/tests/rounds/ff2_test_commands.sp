@@ -91,7 +91,8 @@ static void CheckBossCommand(int client, const char[] typed, const char[] filena
 
 static bool Step_BossCommand()
 {
-	// One boss at a time, because the game kicks a player who sends about a hundred commands in a second
+	// One boss at a time, because the game kicks a player who sends more than 40 commands in a second
+	// (sv_quota_stringcmdspersecond)
 	static int next, tested;
 	int client = FindEnemy();
 	char name[64], filename[64], buffer[64];
@@ -115,7 +116,7 @@ static bool Step_BossCommand()
 	CheckBossCommand(client, buffer, filename);
 	FormatEx(buffer, sizeof(buffer), "\"#%d\"", special);
 	CheckBossCommand(client, buffer, filename);
-	Wait(0.1);
+	Wait(0.25);
 	return false;
 }
 
